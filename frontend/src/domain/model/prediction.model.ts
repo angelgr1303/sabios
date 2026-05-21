@@ -77,8 +77,13 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'final_score',
 ];
 
-/** Prediction types reserved for PLATINUM leagues only. */
+/** Prediction types reserved for PLATINUM leagues only.
+ *  PRO leagues see them locked with a "Upgrade to PLATINUM" upsell. */
 export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
+  'match_mvp',
+  'semifinalists',
+  'first_eliminated',
+  'total_tournament_goals',
   'final_score',
 ];
 

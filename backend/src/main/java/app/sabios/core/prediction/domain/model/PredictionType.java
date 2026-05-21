@@ -36,9 +36,9 @@ public class PredictionType {
     // P2 — extended tournament-level predictions.
     public static final String FINAL_MATCHUP            = "final_matchup";            // FREE
     public static final String TOP_SCORER_TEAM          = "top_scorer_team";          // FREE
-    public static final String SEMIFINALISTS            = "semifinalists";            // PRO/PLATINUM
-    public static final String FIRST_ELIMINATED         = "first_eliminated";         // PRO/PLATINUM
-    public static final String TOTAL_TOURNAMENT_GOALS   = "total_tournament_goals";   // PRO/PLATINUM
+    public static final String SEMIFINALISTS            = "semifinalists";            // PLATINUM-only
+    public static final String FIRST_ELIMINATED         = "first_eliminated";         // PLATINUM-only
+    public static final String TOTAL_TOURNAMENT_GOALS   = "total_tournament_goals";   // PLATINUM-only
     public static final String FINAL_SCORE              = "final_score";              // PLATINUM-only
 
     private static final List<String> VALUES = List.of(
@@ -50,20 +50,23 @@ public class PredictionType {
 
     /**
      * Prediction types that require at least Liga PRO (PRO or PLATINUM) to use.
-     * {@link #FINAL_SCORE} is also a PRO/PLATINUM type but additionally
-     * restricted to PLATINUM only — see {@link #PLATINUM_ONLY_TYPES}.
+     * The advanced "reading-the-whole-tournament" picks (semifinalists,
+     * first_eliminated, total_tournament_goals, match_mvp) AND final_score
+     * are PLATINUM-only — see {@link #PLATINUM_ONLY_TYPES}.
      */
     private static final Set<String> PRO_ONLY_TYPES = Set.of(
-        MVP, GOLDEN_GLOVE, REVELATION_TEAM, TOP_ASSISTER, MATCH_MVP, GROUP_THIRD,
-        SEMIFINALISTS, FIRST_ELIMINATED, TOTAL_TOURNAMENT_GOALS, FINAL_SCORE
+        MVP, GOLDEN_GLOVE, REVELATION_TEAM, TOP_ASSISTER, GROUP_THIRD,
+        // PLATINUM-only items are also "pro+" — included so a single isProOnly
+        // check still gates them in FREE leagues.
+        MATCH_MVP, SEMIFINALISTS, FIRST_ELIMINATED, TOTAL_TOURNAMENT_GOALS, FINAL_SCORE
     );
 
     /**
-     * Prediction types reserved for PLATINUM leagues only (subset of the
-     * PRO/PLATINUM set).
+     * Prediction types reserved for PLATINUM leagues only. PRO leagues see
+     * them locked with the PLATINUM upgrade upsell.
      */
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
-        FINAL_SCORE
+        MATCH_MVP, SEMIFINALISTS, FIRST_ELIMINATED, TOTAL_TOURNAMENT_GOALS, FINAL_SCORE
     );
 
     @Column(name = "type", length = 32, nullable = false)

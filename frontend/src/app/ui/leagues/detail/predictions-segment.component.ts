@@ -68,9 +68,9 @@ const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'golden_glove',           label: 'Mejor portero',        description: 'Yashin / Zamora',                icon: 'hand-right', emoji: '🧤', proOnly: true },
   { type: 'revelation_team',        label: 'Revelación',           description: 'Equipo revelación',              icon: 'rocket',     emoji: '🚀', proOnly: true },
   { type: 'top_assister',           label: 'Máximo asistente',     description: 'Líder en asistencias',           icon: 'flash',      emoji: '⚡', proOnly: true },
-  { type: 'semifinalists',          label: 'Semifinalistas',       description: 'Las 4 selecciones de semis',     icon: 'people',     emoji: '🏟️', proOnly: true },
-  { type: 'first_eliminated',       label: 'Primer eliminado',     description: 'El primer equipo en caer',       icon: 'remove-circle', emoji: '💀', proOnly: true },
-  { type: 'total_tournament_goals', label: 'Goles totales',        description: 'Total de goles del torneo',      icon: 'stats-chart', emoji: '📊', proOnly: true },
+  { type: 'semifinalists',          label: 'Semifinalistas',       description: 'Las 4 selecciones de semis',     icon: 'people',     emoji: '🏟️', proOnly: true, platinumOnly: true },
+  { type: 'first_eliminated',       label: 'Primer eliminado',     description: 'El primer equipo en caer',       icon: 'remove-circle', emoji: '💀', proOnly: true, platinumOnly: true },
+  { type: 'total_tournament_goals', label: 'Goles totales',        description: 'Total de goles del torneo',      icon: 'stats-chart', emoji: '📊', proOnly: true, platinumOnly: true },
   { type: 'final_score',            label: 'Resultado de la final', description: 'Marcador exacto de la final',   icon: 'ribbon',     emoji: '🏅', proOnly: true, platinumOnly: true },
 ];
 
