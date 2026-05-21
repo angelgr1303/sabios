@@ -8,10 +8,10 @@ import { AuthApi } from '@domain/service/api/auth.api';
 
 /**
  * Automatically attaches `Authorization: Bearer <token>` to every request,
- * except `/login` and `/auth/refresh`.
+ * except `/auth/login`, `/auth/register`, `/auth/refresh`, and `/public/*`.
  *
- * On 401/403 with `"Token expired"`, attempts a refresh and retries the
- * original request once.
+ * On 401/403 with body containing `TOKEN_EXPIRED` (or the legacy `"Token
+ * expired"`), attempts a refresh and retries the original request once.
  */
 @Injectable({ providedIn: 'root' })
 export class JwtInterceptor implements HttpInterceptor {
@@ -19,7 +19,7 @@ export class JwtInterceptor implements HttpInterceptor {
   private readonly authApi = inject(AuthApi);
 
   public intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    if (this.isAuthEndpoint(request.url)) return next.handle(request);
+    if (this.isPublicEndpoint(request.url)) return next.handle(request);
 
     const token = this.authStore.syncToken();
     const authRequest = token ? this.addToken(request, token) : request;
@@ -36,8 +36,14 @@ export class JwtInterceptor implements HttpInterceptor {
     );
   }
 
-  private isAuthEndpoint(url: string): boolean {
-    return url.includes('/login') || url.includes('/auth/refresh');
+  /** No bearer header on auth bootstrap calls or the unauthenticated public surface. */
+  private isPublicEndpoint(url: string): boolean {
+    return (
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/public/')
+    );
   }
 
   private addToken(request: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
@@ -47,6 +53,6 @@ export class JwtInterceptor implements HttpInterceptor {
   private isTokenExpired(error: HttpErrorResponse): boolean {
     if (error.status !== 401 && error.status !== 403) return false;
     const message = JSON.stringify(error.error ?? {});
-    return message.includes('Token expired');
+    return message.includes('TOKEN_EXPIRED') || message.includes('Token expired');
   }
 }

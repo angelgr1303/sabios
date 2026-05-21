@@ -1,53 +1,138 @@
 import { Injectable, inject } from '@angular/core';
+
 import { defer } from '@domain/function/promise.helper';
 import { Localstorage } from '@domain/service/storage/localstorage';
+import { StorageService } from '@domain/service/storage/storage.service';
+
 import { AuthStore } from '@domain/store/auth/auth.store';
+import { LeagueStore } from '@domain/store/league.store';
+import { MembershipStore } from '@domain/store/membership.store';
+import { TournamentStore } from '@domain/store/tournament.store';
+import { TeamStore } from '@domain/store/team.store';
+import { PlayerStore } from '@domain/store/player.store';
+import { MatchStore } from '@domain/store/match.store';
+import { PredictionStore } from '@domain/store/prediction.store';
+import { EntitlementStore } from '@domain/store/entitlement.store';
+import { LeaderboardStore } from '@domain/store/leaderboard.store';
+import { UserStore } from '@domain/store/user.store';
+
 import { AuthApi } from '@domain/service/api/auth.api';
+import { MeApi } from '@domain/service/api/me.api';
+import { TournamentApi } from '@domain/service/api/tournament.api';
 
 /**
- * App initialization service.
+ * App-init service. Called from `APP_INITIALIZER` in `app.config.ts`.
  *
- * 1. Initialize IndexedDB/localStorage.
- * 2. Auth state is already restored synchronously inside `AuthStore` constructor.
- * 3. If authenticated, fire off async loads (`fetchMe`, hydrate other stores)
- *    via `defer()` so they don't block the initial render.
- *
- * Called from `APP_INITIALIZER` in `app.config.ts`.
+ * Responsibilities:
+ *  1. Initialize the async storage engine (IndexedDB).
+ *  2. The auth store hydrates synchronously from `localStorage` in its
+ *     constructor — nothing else to do for tokens here.
+ *  3. If authenticated, fetch the current user; on failure, log out.
+ *  4. Fetch the public tournament read models (tournament + teams + players
+ *     + matches) in parallel. Failures are swallowed so the app boots even
+ *     when the backend is down.
+ *  5. Rehydrate the per-aggregate stores from IndexedDB in parallel.
  */
 @Injectable({ providedIn: 'root' })
-export class Bootstrap {
+export class SabiosBootstrap {
   private readonly storage = inject(Localstorage);
+  private readonly storageService = inject(StorageService);
   private readonly authStore = inject(AuthStore);
   private readonly authApi = inject(AuthApi);
+  private readonly meApi = inject(MeApi);
+  private readonly tournamentApi = inject(TournamentApi);
 
+  // Stores held only for reset() / restore() — wiring all of them here is
+  // the price of being the single bootstrap entry point.
+  private readonly userStore = inject(UserStore);
+  private readonly leagueStore = inject(LeagueStore);
+  private readonly membershipStore = inject(MembershipStore);
+  private readonly tournamentStore = inject(TournamentStore);
+  private readonly teamStore = inject(TeamStore);
+  private readonly playerStore = inject(PlayerStore);
+  private readonly matchStore = inject(MatchStore);
+  private readonly predictionStore = inject(PredictionStore);
+  private readonly entitlementStore = inject(EntitlementStore);
+  private readonly leaderboardStore = inject(LeaderboardStore);
+
+  /** Main entry point. */
   public async bootstrap(): Promise<void> {
-    // Init async storage.
     await this.storage.init();
+    await this.storageService.init();
 
-    // If user is authenticated, fetch current user and hydrate other stores.
+    // Restore cached state in parallel (non-blocking aside from awaits).
+    await Promise.all([
+      this.userStore.restore(),
+      this.leagueStore.restore(),
+      this.membershipStore.restore(),
+      this.tournamentStore.restore(),
+      this.teamStore.restore(),
+      this.playerStore.restore(),
+      this.matchStore.restore(),
+      this.predictionStore.restore(),
+      this.entitlementStore.restore(),
+      this.leaderboardStore.restore(),
+    ]);
+
+    // Token-bearing follow-ups are deferred so the initial paint isn't blocked.
     if (this.authStore.syncToken()) {
-      defer(async () => await this.loadPostMe());
+      defer(async () => await this.refreshSession());
     }
+
+    // Public, read-only data — fire and forget.
+    defer(async () => await this.refreshPublicReadModels());
   }
 
-  /** Fetches current user and hydrates any post-login stores. Override/extend as needed. */
-  private async loadPostMe(): Promise<void> {
+  /** Loads `me` and re-fetches anything that depends on the session. */
+  private async refreshSession(): Promise<void> {
     try {
-      await this.authApi.fetchMe();
-      // Hydrate additional stores here — e.g.:
-      // await this.companyApi.fetchMine();
-      // await this.catalogApi.fetchAll();
+      await this.meApi.fetchMe();
     } catch {
-      // Token likely invalid — reset to force re-login.
       this.authStore.reset();
       this.authStore.snapshot();
     }
   }
 
-  /** Resets all stores. Called from logout. Register new stores here. */
+  /** Pulls the tournament + teams + players + matches in parallel. */
+  private async refreshPublicReadModels(): Promise<void> {
+    await Promise.allSettled([
+      this.tournamentApi.fetchTournament(),
+      this.tournamentApi.fetchTeams(),
+      this.tournamentApi.fetchPlayers(),
+      this.tournamentApi.fetchMatches(),
+    ]);
+  }
+
+  /** Resets every per-user store. Called on logout. */
   public resetAllStores(): void {
     this.authStore.reset();
     this.authStore.snapshot();
-    // Register additional stores here.
+    this.userStore.reset();
+    this.leagueStore.reset();
+    this.membershipStore.reset();
+    this.predictionStore.reset();
+    this.entitlementStore.reset();
+    this.leaderboardStore.reset();
+    // Public stores (tournament/teams/players/matches) are intentionally kept.
+  }
+}
+
+/**
+ * Legacy alias used by the existing `app.config.ts` (which registers
+ * `Bootstrap` for `APP_INITIALIZER`). New code should import
+ * {@link SabiosBootstrap}.
+ *
+ * @deprecated Use `SabiosBootstrap`.
+ */
+@Injectable({ providedIn: 'root' })
+export class Bootstrap {
+  private readonly sabios = inject(SabiosBootstrap);
+
+  public bootstrap(): Promise<void> {
+    return this.sabios.bootstrap();
+  }
+
+  public resetAllStores(): void {
+    this.sabios.resetAllStores();
   }
 }

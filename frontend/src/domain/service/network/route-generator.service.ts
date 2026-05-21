@@ -1,34 +1,61 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { SessionUser } from '@domain/model/auth/session-user.model';
+import { AuthStore } from '@domain/store/auth/auth.store';
 
 /**
  * Builds versioned API URLs based on the current user's role.
  *
- * Pattern: `{host}/api/{version}/{role-prefix}/{route-name}?{params}`
+ * Pattern: `{apiBase}/api/{version}{role-prefix}/{route-name}?{params}`
  *
  * Role prefixes:
- *  - ROLE_USER  → `/user`
- *  - ROLE_ADMIN → `/admin`
- *  - no user + not `/auth/...` → `/public`
+ *  - paths starting with `/auth/`            → no prefix
+ *  - `ROLE_ADMIN`                            → `/admin`
+ *  - `ROLE_USER`                             → `/user`
+ *  - otherwise                               → `/public`
+ *
+ * Examples (assuming `ROLE_USER`):
+ *  - `'/leagues/all'`  → `{base}/api/v1/user/leagues/all`
+ *  - `'/auth/login'`   → `{base}/api/v1/auth/login`
+ *  - `'/tournament'`   (no user) → `{base}/api/v1/public/tournament`
  */
 @Injectable({ providedIn: 'root' })
 export class RouteGenerator {
+  private readonly authStore = inject(AuthStore);
+
   public static host(): string {
-    return environment.apiHost;
+    // `apiBase` is the spec key; `apiHost` is the legacy key. Prefer the spec.
+    const env = environment as Record<string, unknown>;
+    return (env['apiBase'] as string | undefined) ?? (env['apiHost'] as string);
   }
 
-  public generate(routeName: string, params?: Record<string, unknown>, version = 'v1', user?: SessionUser | null): string {
-    const prefix = this.userPrefix(routeName, user);
+  public generate(
+    routeName: string,
+    params?: Record<string, unknown>,
+    version = 'v1',
+    user?: SessionUser | null,
+  ): string {
+    const role = this.roleFor(user);
+    const prefix = this.userPrefix(routeName, role);
     const base = `${RouteGenerator.host()}/api/${version}${prefix}${this.normalize(routeName)}`;
     const query = this.toQuery(params);
     return query ? `${base}?${query}` : base;
   }
 
-  private userPrefix(routeName: string, user?: SessionUser | null): string {
-    if (user?.roles?.includes('ROLE_ADMIN')) return '/admin';
-    if (user?.roles?.includes('ROLE_USER')) return '/user';
-    if (routeName.startsWith('/auth')) return '';
+  private roleFor(user?: SessionUser | null): string | null {
+    if (user) {
+      if (user.roles?.includes('ROLE_ADMIN')) return 'ROLE_ADMIN';
+      if (user.roles?.includes('ROLE_USER')) return 'ROLE_USER';
+      return null;
+    }
+    // Fallback: derive from the auth store synchronously.
+    return this.authStore.getCurrentRole();
+  }
+
+  private userPrefix(routeName: string, role: string | null): string {
+    if (this.normalize(routeName).startsWith('/auth/')) return '';
+    if (role === 'ROLE_ADMIN') return '/admin';
+    if (role === 'ROLE_USER') return '/user';
     return '/public';
   }
 

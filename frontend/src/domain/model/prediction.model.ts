@@ -1,0 +1,194 @@
+import { uuid } from '@domain/function/uuid.helper';
+
+/**
+ * Tag identifying which kind of prediction is being made. Mirrors the
+ * `Prediction.type` value object on the backend.
+ *
+ * Free-tier types:
+ *  - `match_exact`           — exact score for a single fixture
+ *  - `group_winner`          — 1st & 2nd of a group
+ *  - `tournament_winner`     — overall champion
+ *  - `top_scorer`            — Pichichi
+ *
+ * PRO-tier extras:
+ *  - `mvp`                   — Balón de Oro
+ *  - `golden_glove`          — best goalkeeper
+ *  - `revelation_team`       — surprise team
+ *  - `top_assister`          — top assist provider
+ *  - `match_mvp`             — per-knockout-match MVP
+ */
+export type PredictionType =
+  | 'match_exact'
+  | 'group_winner'
+  | 'tournament_winner'
+  | 'top_scorer'
+  | 'mvp'
+  | 'golden_glove'
+  | 'revelation_team'
+  | 'top_assister'
+  | 'match_mvp';
+
+export const PREDICTION_TYPE = {
+  MATCH_EXACT: 'match_exact' as PredictionType,
+  GROUP_WINNER: 'group_winner' as PredictionType,
+  TOURNAMENT_WINNER: 'tournament_winner' as PredictionType,
+  TOP_SCORER: 'top_scorer' as PredictionType,
+  MVP: 'mvp' as PredictionType,
+  GOLDEN_GLOVE: 'golden_glove' as PredictionType,
+  REVELATION_TEAM: 'revelation_team' as PredictionType,
+  TOP_ASSISTER: 'top_assister' as PredictionType,
+  MATCH_MVP: 'match_mvp' as PredictionType,
+};
+
+/** Prediction types reserved for PRO leagues. */
+export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
+  'mvp',
+  'golden_glove',
+  'revelation_team',
+  'top_assister',
+  'match_mvp',
+];
+
+export function isProOnly(type: PredictionType): boolean {
+  return PRO_ONLY_PREDICTION_TYPES.includes(type);
+}
+
+// --- Payload shapes (one per prediction type) -------------------------------
+
+export interface MatchExactPayload {
+  matchId: string;
+  homeGoals: number;
+  awayGoals: number;
+}
+
+export interface GroupWinnerPayload {
+  groupKey: string;
+  firstTeamId: string;
+  secondTeamId: string;
+}
+
+export interface TournamentWinnerPayload {
+  teamId: string;
+}
+
+export interface TopScorerPayload {
+  playerId: string;
+}
+
+export interface MvpPayload {
+  playerId: string;
+}
+
+export interface GoldenGlovePayload {
+  playerId: string;
+}
+
+export interface RevelationTeamPayload {
+  teamId: string;
+}
+
+export interface TopAssisterPayload {
+  playerId: string;
+}
+
+export interface MatchMvpPayload {
+  matchId: string;
+  playerId: string;
+}
+
+/** Union of all concrete payload shapes (one per type). */
+export type PredictionPayload =
+  | MatchExactPayload
+  | GroupWinnerPayload
+  | TournamentWinnerPayload
+  | TopScorerPayload
+  | MvpPayload
+  | GoldenGlovePayload
+  | RevelationTeamPayload
+  | TopAssisterPayload
+  | MatchMvpPayload;
+
+// --- Aggregate --------------------------------------------------------------
+
+/**
+ * A single prediction made by a user for a specific league.
+ *
+ * `payloadJson` is the wire format (string). Use `parsePayload(p)` /
+ * `serializePayload(payload, type)` to convert to/from the typed payloads.
+ */
+export interface Prediction {
+  id: string;
+  userId: string;
+  leagueId: string;
+  type: PredictionType;
+  targetId?: string;
+  payloadJson: string;
+  placedAt: string;
+  updatedAt: string;
+  lockedAt?: string;
+  pointsAwarded: number;
+  scoredAt?: string;
+  isJoker: boolean;
+}
+
+export function emptyPrediction(): Prediction {
+  return {
+    id: uuid(),
+    userId: '',
+    leagueId: '',
+    type: 'match_exact',
+    payloadJson: '',
+    placedAt: '',
+    updatedAt: '',
+    pointsAwarded: 0,
+    isJoker: false,
+  };
+}
+
+export function isLocked(p: Prediction): boolean {
+  return !!p.lockedAt;
+}
+
+export function isScored(p: Prediction): boolean {
+  return !!p.scoredAt;
+}
+
+// --- Payload (de)serialization ---------------------------------------------
+
+/**
+ * Parses the wire `payloadJson` into a typed payload. Returns `null` if the
+ * JSON is empty or malformed — callers should treat that as "no payload yet".
+ */
+export function parsePayload(p: Prediction): PredictionPayload | null {
+  if (!p.payloadJson) return null;
+  try {
+    return JSON.parse(p.payloadJson) as PredictionPayload;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Serializes a typed payload into the wire string used by the backend.
+ *
+ * The `type` parameter is currently informational — payload shape is
+ * implicit in the union — but kept on the signature so consumers can be
+ * type-safe at the call site.
+ */
+export function serializePayload<P extends PredictionPayload>(
+  payload: P,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _type: PredictionType,
+): string {
+  return JSON.stringify(payload);
+}
+
+/** Convenience: build a payload-only `match_exact` typed object. */
+export function buildMatchExactPayload(matchId: string, homeGoals: number, awayGoals: number): MatchExactPayload {
+  return { matchId, homeGoals, awayGoals };
+}
+
+/** Convenience: build a payload-only `group_winner` typed object. */
+export function buildGroupWinnerPayload(groupKey: string, firstTeamId: string, secondTeamId: string): GroupWinnerPayload {
+  return { groupKey, firstTeamId, secondTeamId };
+}

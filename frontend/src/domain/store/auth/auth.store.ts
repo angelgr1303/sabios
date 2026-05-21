@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { ComponentStore } from '@ngrx/component-store';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { AuthState, emptyAuthState } from './auth.state';
 import { SessionUser } from '@domain/model/auth/session-user.model';
+import { User } from '@domain/model/user.model';
 
-const NAMESPACE = '__auth__';
+const NAMESPACE = '__sabios_auth__';
 
 /**
  * Auth state store.
@@ -13,9 +15,19 @@ const NAMESPACE = '__auth__';
  * Uses **synchronous localStorage** (not IndexedDB) because auth must be
  * instantly available on page reload, before the async IndexedDB is ready.
  *
- * Exposes `syncMe()` and `syncToken()` for synchronous reads — used by
- * `ApiClient`, `RouteGenerator`, and `JwtInterceptor` where observables
+ * Exposes `syncMe() / syncUser() / syncToken()` for synchronous reads — used
+ * by `ApiClient`, `RouteGenerator`, and `JwtInterceptor` where observables
  * are not practical.
+ *
+ * Public surface:
+ *  - `user$`, `accessToken$`, `refreshToken$`, `isAuthenticated$`, `ready$`
+ *  - `syncUser()`, `syncToken()`, `syncRefreshToken()`, `syncHasRole(role)`
+ *  - `saveTokens({accessToken, refreshToken})`, `saveUser(user)`, `reset()`
+ *  - `snapshot()` (write to localStorage), `restore()` (read from localStorage)
+ *
+ * Backward-compat aliases (from the original skeleton):
+ *  - `me$`, `token$`, `saveToken({token, refreshToken})`, `saveMe(me)`
+ *  - `syncMe()`, `isAuthenticated$`
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore extends ComponentStore<AuthState> {
@@ -24,14 +36,41 @@ export class AuthStore extends ComponentStore<AuthState> {
     this.restore();
   }
 
-  // --- Selectors -------------------------------------------------------------
+  // --- Canonical selectors --------------------------------------------------
 
+  public readonly user$: Observable<User | null> = this.select((state) =>
+    state.me as User | null,
+  );
+
+  public readonly accessToken$: Observable<string | null> = this.select(
+    (state) => state.token,
+  );
+
+  public readonly refreshToken$: Observable<string | null> = this.select(
+    (state) => state.refreshToken,
+  );
+
+  public readonly isAuthenticated$: Observable<boolean> = this.select(
+    (state) => !!state.token && !!state.me,
+  );
+
+  public readonly ready$: Observable<boolean> = this.select((state) => state.ready);
+
+  // --- Legacy aliases (kept for skeleton compatibility) ---------------------
+
+  /** @deprecated Use `user$`. */
   public readonly me$: Observable<SessionUser | null> = this.select((state) => state.me);
+
+  /** @deprecated Use `accessToken$`. */
   public readonly token$: Observable<string | null> = this.select((state) => state.token);
-  public readonly isAuthenticated$: Observable<boolean> = this.select((state) => !!state.token);
 
-  // --- Sync reads ------------------------------------------------------------
+  // --- Sync reads -----------------------------------------------------------
 
+  public syncUser(): User | null {
+    return this.get().me as User | null;
+  }
+
+  /** @deprecated Use `syncUser()`. */
   public syncMe(): SessionUser | null {
     return this.get().me;
   }
@@ -40,25 +79,64 @@ export class AuthStore extends ComponentStore<AuthState> {
     return this.get().token;
   }
 
+  /** Alias for spec alignment. */
+  public syncAccessToken(): string | null {
+    return this.get().token;
+  }
+
   public syncRefreshToken(): string | null {
     return this.get().refreshToken;
   }
 
   public syncHasRole(role: string): boolean {
-    return this.get().me?.roles?.includes(role as 'ROLE_ADMIN' | 'ROLE_USER') ?? false;
+    return this.get().me?.roles?.includes(role) ?? false;
   }
 
-  // --- Updaters --------------------------------------------------------------
+  public getCurrentRole(): string | null {
+    const roles = this.get().me?.roles ?? [];
+    if (roles.includes('ROLE_ADMIN')) return 'ROLE_ADMIN';
+    if (roles.includes('ROLE_USER')) return 'ROLE_USER';
+    return null;
+  }
 
+  /** Sync snapshot of the full state — used by the auth guards. */
+  public snapshotState(): AuthState {
+    return this.get();
+  }
+
+  /** Sync `byId$` analogue for a User: emits the current user filtered by id. */
+  public userById$(id: string): Observable<User | null> {
+    return this.user$.pipe(map((u) => (u && u.id === id ? u : null)));
+  }
+
+  // --- Updaters -------------------------------------------------------------
+
+  public readonly saveTokens = this.updater<{ accessToken: string; refreshToken: string }>(
+    (state, payload) => ({
+      ...state,
+      token: payload.accessToken,
+      refreshToken: payload.refreshToken,
+    }),
+  );
+
+  /** @deprecated Use `saveTokens({accessToken, refreshToken})`. */
   public readonly saveToken = this.updater<{ token: string; refreshToken: string }>(
     (state, payload) => ({ ...state, ...payload }),
   );
 
+  public readonly saveUser = this.updater<User>((state, user) => ({
+    ...state,
+    me: { ...user, name: user.displayName } as SessionUser,
+  }));
+
+  /** @deprecated Use `saveUser(user)`. */
   public readonly saveMe = this.updater<SessionUser>((state, me) => ({ ...state, me }));
 
-  public readonly reset = this.updater<void>(() => emptyAuthState());
+  public readonly markReady = this.updater<void>((state) => ({ ...state, ready: true }));
 
-  // --- Persistence -----------------------------------------------------------
+  public readonly reset = this.updater<void>(() => ({ ...emptyAuthState(), ready: true }));
+
+  // --- Persistence ----------------------------------------------------------
 
   public snapshot(): void {
     const state = this.get();
@@ -72,9 +150,14 @@ export class AuthStore extends ComponentStore<AuthState> {
   private restore(): void {
     try {
       const raw = localStorage.getItem(NAMESPACE);
-      if (raw) this.setState(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthState;
+        this.setState({ ...emptyAuthState(), ...parsed, ready: true });
+        return;
+      }
     } catch {
       // corrupt state — start clean.
     }
+    this.markReady();
   }
 }
