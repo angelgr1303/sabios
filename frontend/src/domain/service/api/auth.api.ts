@@ -3,6 +3,12 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { AuthStore } from '@domain/store/auth/auth.store';
+import { LeagueStore } from '@domain/store/league.store';
+import { MembershipStore } from '@domain/store/membership.store';
+import { PredictionStore } from '@domain/store/prediction.store';
+import { EntitlementStore } from '@domain/store/entitlement.store';
+import { LeaderboardStore } from '@domain/store/leaderboard.store';
+import { UserStore } from '@domain/store/user.store';
 import { User } from '@domain/model/user.model';
 import { LoginUser, RegisterUser } from '@domain/command/auth.command';
 
@@ -38,6 +44,12 @@ export interface AuthResponse {
 export class AuthApi {
   private readonly api = inject(ApiClient);
   private readonly store = inject(AuthStore);
+  private readonly userStore = inject(UserStore);
+  private readonly leagueStore = inject(LeagueStore);
+  private readonly membershipStore = inject(MembershipStore);
+  private readonly predictionStore = inject(PredictionStore);
+  private readonly entitlementStore = inject(EntitlementStore);
+  private readonly leaderboardStore = inject(LeaderboardStore);
 
   // --- Observable selectors -------------------------------------------------
 
@@ -97,11 +109,30 @@ export class AuthApi {
 
   private persist(response: AuthResponse): void {
     const accessToken = this.tokenOf(response);
+    const newUser = response.user ?? response.me;
+    const previousUser = this.store.syncUser();
+    // If the incoming user differs from the one previously cached, evict
+    // every per-user store so we never bleed leagues/predictions/etc. from
+    // a previously-logged-in account into the new session.
+    if (newUser && previousUser && newUser.id !== previousUser.id) {
+      this.resetPerUserStores();
+    }
     this.store.saveTokens({ accessToken, refreshToken: response.refreshToken });
-    const user = response.user ?? response.me;
-    if (user) this.store.saveUser(user);
+    if (newUser) this.store.saveUser(newUser);
     this.store.markReady();
     this.store.snapshot();
+  }
+
+  private resetPerUserStores(): void {
+    this.userStore.reset();
+    this.leagueStore.reset();
+    this.membershipStore.reset();
+    this.predictionStore.reset();
+    this.entitlementStore.reset();
+    this.leaderboardStore.reset();
+    this.leagueStore.snapshot();
+    this.predictionStore.snapshot();
+    this.entitlementStore.snapshot();
   }
 
   private tokenOf(response: AuthResponse): string {

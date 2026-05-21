@@ -66,6 +66,9 @@ export class LeagueApi {
 
   public async fetchAll(): Promise<void> {
     const items = await this.api.get<League[]>('/leagues');
+    // Authoritative "all my leagues" list — RESET first so leagues from a
+    // previously-logged-in user (still in IndexedDB snapshot) get evicted.
+    this.store.reset();
     this.store.saveAll(items);
     this.store.snapshot();
   }
