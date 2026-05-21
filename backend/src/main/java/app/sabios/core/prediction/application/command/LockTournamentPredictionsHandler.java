@@ -11,9 +11,17 @@ import java.time.Clock;
 import java.util.List;
 
 /**
- * Locks tournament-wide predictions ({@code group_winner},
- * {@code tournament_winner}, {@code top_scorer}) for every user across every
- * league. Idempotent.
+ * Locks tournament-wide predictions for every user across every league.
+ * Triggered at kickoff of the first match. Idempotent.
+ *
+ * <p>Covered types:
+ * <ul>
+ *   <li>{@code group_winner} / {@code group_third}</li>
+ *   <li>{@code tournament_winner} / {@code top_scorer} / {@code top_scorer_team}</li>
+ *   <li>{@code mvp} / {@code golden_glove} / {@code revelation_team} / {@code top_assister}</li>
+ *   <li>{@code final_matchup} / {@code semifinalists} / {@code first_eliminated}</li>
+ *   <li>{@code total_tournament_goals} / {@code final_score}</li>
+ * </ul>
  */
 @Component
 public class LockTournamentPredictionsHandler implements CommandHandler<LockTournamentPredictions> {
@@ -32,6 +40,12 @@ public class LockTournamentPredictionsHandler implements CommandHandler<LockTour
         locked += lockAllOfType(PredictionType.GROUP_WINNER);
         locked += lockAllOfType(PredictionType.TOURNAMENT_WINNER);
         locked += lockAllOfType(PredictionType.TOP_SCORER);
+        locked += lockAllOfType(PredictionType.FINAL_MATCHUP);
+        locked += lockAllOfType(PredictionType.TOP_SCORER_TEAM);
+        locked += lockAllOfType(PredictionType.SEMIFINALISTS);
+        locked += lockAllOfType(PredictionType.FIRST_ELIMINATED);
+        locked += lockAllOfType(PredictionType.TOTAL_TOURNAMENT_GOALS);
+        locked += lockAllOfType(PredictionType.FINAL_SCORE);
         return locked;
     }
 

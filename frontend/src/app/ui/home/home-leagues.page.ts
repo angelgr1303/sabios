@@ -48,6 +48,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
           <app-avatar
             [displayName]="me?.displayName || me?.email"
             [userId]="me?.id"
+            [avatarUrl]="me?.avatarUrl"
             [size]="48">
           </app-avatar>
           <div class="flex-1 min-w-0">
