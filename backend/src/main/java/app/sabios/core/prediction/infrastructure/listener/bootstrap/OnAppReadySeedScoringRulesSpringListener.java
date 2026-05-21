@@ -34,8 +34,9 @@ public class OnAppReadySeedScoringRulesSpringListener {
     @EventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void seedIfNeeded(ApplicationReadyEvent event) {
-        if (scoringRuleRepository.all().isEmpty()) {
-            bus.handle(new SeedScoringRules());
-        }
+        // Always dispatch — the handler is idempotent (only inserts missing
+        // rule keys). This way new rules added in a later release land on
+        // boot without needing to wipe the table.
+        bus.handle(new SeedScoringRules());
     }
 }

@@ -48,31 +48,40 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
      * Default rule values from SABIOS.md. Exposed for tests.
      */
     public static Map<String, Integer> defaults() {
+        // Balanced rubric — see CLAUDE.md / SABIOS.md scoring rationale.
+        // Globals weighted up so they're meaningful vs. 100+ per-match picks;
+        // match_exact stays modest so it doesn't dominate the leaderboard.
         Map<String, Integer> values = new LinkedHashMap<>();
+
+        // --- Per-match (FREE) ---
         values.put(ScoringService.K_MATCH_EXACT_SCORE,          5);
         values.put(ScoringService.K_MATCH_WINNER_ONLY,          2);
         values.put(ScoringService.K_MATCH_DRAW_ONLY,            2);
+        // --- Groups (FREE for 1º/2º, PRO for 3º) ---
         values.put(ScoringService.K_GROUP_WINNER_1ST_CORRECT,   4);
         values.put(ScoringService.K_GROUP_WINNER_2ND_CORRECT,   3);
         values.put(ScoringService.K_GROUP_WINNER_3RD_CORRECT,   2);
-        values.put(ScoringService.K_GROUP_WINNER_BOTH_CORRECT,  3);
-        values.put(ScoringService.K_TOURNAMENT_WINNER,         25);
-        values.put(ScoringService.K_TOP_SCORER,                15);
-        values.put(ScoringService.K_MVP,                       10);
-        values.put(ScoringService.K_GOLDEN_GLOVE,              10);
-        values.put(ScoringService.K_REVELATION_TEAM,            8);
-        values.put(ScoringService.K_TOP_ASSISTER,               8);
-        values.put(ScoringService.K_MATCH_MVP,                  5);
-        values.put(ScoringService.K_JOKER_MULTIPLIER,           2);
-        // Extended tournament-level rules.
-        values.put(ScoringService.K_FINAL_MATCHUP_MATCH,       12);
-        values.put(ScoringService.K_TOP_SCORER_TEAM_MATCH,      6);
-        values.put(ScoringService.K_SEMIFINALIST_CORRECT,       4);
-        values.put(ScoringService.K_FIRST_ELIMINATED_MATCH,     8);
-        values.put(ScoringService.K_TOTAL_GOALS_EXACT,         10);
-        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_5,       5);
-        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_10,      2);
-        values.put(ScoringService.K_FINAL_SCORE_EXACT,         30);
+        values.put(ScoringService.K_GROUP_WINNER_BOTH_CORRECT,  3); // bonus → 10 pts if 1º+2º
+        // --- Tournament globals (FREE) ---
+        values.put(ScoringService.K_TOURNAMENT_WINNER,         40); // flagship FREE pick
+        values.put(ScoringService.K_TOP_SCORER,                20);
+        values.put(ScoringService.K_TOP_SCORER_TEAM_MATCH,      5);
+        values.put(ScoringService.K_FINAL_MATCHUP_MATCH,       15);
+        // --- Tournament globals (PRO/PLATINUM) ---
+        values.put(ScoringService.K_MVP,                       15);
+        values.put(ScoringService.K_GOLDEN_GLOVE,              12);
+        values.put(ScoringService.K_REVELATION_TEAM,           10);
+        values.put(ScoringService.K_TOP_ASSISTER,              10);
+        values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match
+        values.put(ScoringService.K_SEMIFINALIST_CORRECT,       4); // × up to 4 = 16 max
+        values.put(ScoringService.K_FIRST_ELIMINATED_MATCH,    10);
+        values.put(ScoringService.K_TOTAL_GOALS_EXACT,         15);
+        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_5,       7);
+        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_10,      3);
+        // --- PLATINUM-only ---
+        values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
+        // --- Multipliers ---
+        values.put(ScoringService.K_JOKER_MULTIPLIER,           2); // ×2 on a single prediction per matchday (PRO)
         return values;
     }
 }
