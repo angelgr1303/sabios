@@ -64,6 +64,15 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_TOP_ASSISTER,               8);
         values.put(ScoringService.K_MATCH_MVP,                  5);
         values.put(ScoringService.K_JOKER_MULTIPLIER,           2);
+        // Extended tournament-level rules.
+        values.put(ScoringService.K_FINAL_MATCHUP_MATCH,       12);
+        values.put(ScoringService.K_TOP_SCORER_TEAM_MATCH,      6);
+        values.put(ScoringService.K_SEMIFINALIST_CORRECT,       4);
+        values.put(ScoringService.K_FIRST_ELIMINATED_MATCH,     8);
+        values.put(ScoringService.K_TOTAL_GOALS_EXACT,         10);
+        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_5,       5);
+        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_10,      2);
+        values.put(ScoringService.K_FINAL_SCORE_EXACT,         30);
         return values;
     }
 }

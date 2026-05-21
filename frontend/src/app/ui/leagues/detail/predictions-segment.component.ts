@@ -20,6 +20,8 @@ import {
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
   TournamentWinnerPayload, TopScorerPayload, MvpPayload, GoldenGlovePayload,
   RevelationTeamPayload, TopAssisterPayload,
+  FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
+  FirstEliminatedPayload, TotalTournamentGoalsPayload, FinalScorePayload,
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 
@@ -32,7 +34,13 @@ type PredictionType =
   | 'golden_glove'
   | 'revelation_team'
   | 'top_assister'
-  | 'match_mvp';
+  | 'match_mvp'
+  | 'final_matchup'
+  | 'top_scorer_team'
+  | 'semifinalists'
+  | 'first_eliminated'
+  | 'total_tournament_goals'
+  | 'final_score';
 
 interface PredictionSlot {
   type: PredictionType;
@@ -41,6 +49,8 @@ interface PredictionSlot {
   icon: string;
   emoji: string;
   proOnly?: boolean;
+  /** Stricter gate: only PLATINUM leagues unlock this slot. */
+  platinumOnly?: boolean;
   locked?: boolean;
   filled?: boolean;
   summary?: string;
@@ -50,12 +60,18 @@ interface PredictionSlot {
 }
 
 const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
-  { type: 'tournament_winner', label: 'Ganador del Mundial', description: 'Equipo campeón',          icon: 'trophy',     emoji: '🏆' },
-  { type: 'top_scorer',        label: 'Pichichi',            description: 'Máximo goleador',        icon: 'football',   emoji: '⚽' },
-  { type: 'mvp',               label: 'Balón de Oro',        description: 'MVP del torneo',         icon: 'star',       emoji: '🥇', proOnly: true },
-  { type: 'golden_glove',      label: 'Mejor portero',       description: 'Yashin / Zamora',        icon: 'hand-right', emoji: '🧤', proOnly: true },
-  { type: 'revelation_team',   label: 'Revelación',          description: 'Equipo revelación',      icon: 'rocket',     emoji: '🚀', proOnly: true },
-  { type: 'top_assister',      label: 'Máximo asistente',    description: 'Líder en asistencias',   icon: 'flash',      emoji: '⚡', proOnly: true },
+  { type: 'tournament_winner',      label: 'Ganador del Mundial',  description: 'Equipo campeón',                 icon: 'trophy',     emoji: '🏆' },
+  { type: 'top_scorer',             label: 'Pichichi',             description: 'Máximo goleador',                icon: 'football',   emoji: '⚽' },
+  { type: 'final_matchup',          label: 'Finalistas',           description: 'Las dos selecciones de la final',icon: 'medal',      emoji: '🥊' },
+  { type: 'top_scorer_team',        label: 'Selección del Pichichi', description: 'País del máximo goleador',     icon: 'flag',       emoji: '🎯' },
+  { type: 'mvp',                    label: 'Balón de Oro',         description: 'MVP del torneo',                 icon: 'star',       emoji: '🥇', proOnly: true },
+  { type: 'golden_glove',           label: 'Mejor portero',        description: 'Yashin / Zamora',                icon: 'hand-right', emoji: '🧤', proOnly: true },
+  { type: 'revelation_team',        label: 'Revelación',           description: 'Equipo revelación',              icon: 'rocket',     emoji: '🚀', proOnly: true },
+  { type: 'top_assister',           label: 'Máximo asistente',     description: 'Líder en asistencias',           icon: 'flash',      emoji: '⚡', proOnly: true },
+  { type: 'semifinalists',          label: 'Semifinalistas',       description: 'Las 4 selecciones de semis',     icon: 'people',     emoji: '🏟️', proOnly: true },
+  { type: 'first_eliminated',       label: 'Primer eliminado',     description: 'El primer equipo en caer',       icon: 'remove-circle', emoji: '💀', proOnly: true },
+  { type: 'total_tournament_goals', label: 'Goles totales',        description: 'Total de goles del torneo',      icon: 'stats-chart', emoji: '📊', proOnly: true },
+  { type: 'final_score',            label: 'Resultado de la final', description: 'Marcador exacto de la final',   icon: 'ribbon',     emoji: '🏅', proOnly: true, platinumOnly: true },
 ];
 
 /** Optional summary parts attached to a slot when the user has placed a pick. */
@@ -127,7 +143,11 @@ function matchdayLabel(md: string): string {
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2">
               <h3 class="font-bold text-sabios-primary truncate">{{ slot.label }}</h3>
-              @if (slot.proOnly) { <app-pro-badge></app-pro-badge> }
+              @if (slot.platinumOnly) {
+                <app-pro-badge tier="platinum"></app-pro-badge>
+              } @else if (slot.proOnly) {
+                <app-pro-badge></app-pro-badge>
+              }
             </div>
             @if (slot.pick) {
               <p class="text-xs text-sabios-primary font-semibold inline-flex items-center gap-1.5 truncate">
@@ -441,6 +461,51 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
           // sees them on the match detail page. Skip silently.
           break;
         }
+        case 'final_matchup': {
+          const fm = payload as FinalMatchupPayload;
+          const a = teamById.get(fm.teamAId);
+          const b = teamById.get(fm.teamBId);
+          if (a && b) {
+            this.setSlotPick('final_matchup', {
+              text: `${a.code} vs ${b.code}`,
+            });
+          }
+          break;
+        }
+        case 'top_scorer_team': {
+          const team = teamById.get((payload as TopScorerTeamPayload).teamId);
+          this.setSlotPick('top_scorer_team',
+            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+          break;
+        }
+        case 'semifinalists': {
+          const sf = payload as SemifinalistsPayload;
+          const codes = (sf.teamIds ?? [])
+            .map((id) => teamById.get(id)?.code)
+            .filter((c): c is string => !!c);
+          if (codes.length > 0) {
+            this.setSlotPick('semifinalists', { text: codes.join(' · ') });
+          }
+          break;
+        }
+        case 'first_eliminated': {
+          const team = teamById.get((payload as FirstEliminatedPayload).teamId);
+          this.setSlotPick('first_eliminated',
+            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+          break;
+        }
+        case 'total_tournament_goals': {
+          const t = (payload as TotalTournamentGoalsPayload).total;
+          if (typeof t === 'number') {
+            this.setSlotPick('total_tournament_goals', { text: `${t} goles` });
+          }
+          break;
+        }
+        case 'final_score': {
+          const fs = payload as FinalScorePayload;
+          this.setSlotPick('final_score', { text: `${fs.homeGoals}–${fs.awayGoals}` });
+          break;
+        }
       }
     }
     // Replace the slots array reference so OnPush change detection picks up.
@@ -481,6 +546,10 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   }
 
   protected isSlotLocked(slot: PredictionSlot): boolean {
+    if (slot.platinumOnly) {
+      // PLATINUM-only slots are locked unless league is PLATINUM.
+      return !isPlatinum(this.league);
+    }
     return !!slot.proOnly && isLeagueFree(this.league);
   }
 

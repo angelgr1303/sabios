@@ -12,5 +12,11 @@ public sealed interface PredictionPayload
             GroupWinnerPayload,
             GroupThirdPayload,
             TournamentWinnerPayload,
-            TopScorerPayload {
+            TopScorerPayload,
+            FinalMatchupPayload,
+            TopScorerTeamPayload,
+            SemifinalistsPayload,
+            FirstEliminatedPayload,
+            TotalTournamentGoalsPayload,
+            FinalScorePayload {
 }

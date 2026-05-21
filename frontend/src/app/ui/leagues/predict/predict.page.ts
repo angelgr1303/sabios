@@ -28,7 +28,9 @@ import {
   TournamentWinnerPayload, TopScorerPayload,
   MvpPayload, GoldenGlovePayload, RevelationTeamPayload,
   TopAssisterPayload, MatchMvpPayload,
-  isProOnly,
+  FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
+  FirstEliminatedPayload, TotalTournamentGoalsPayload, FinalScorePayload,
+  isProOnly, isPlatinumOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
 
@@ -583,14 +585,306 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- PRO-only types: locked notice when on a free league -->
-        @if (isProType() && league && league.tier === 'free') {
+        <!-- final_matchup (FREE) — two team pickers, order-independent -->
+        @if (type === 'final_matchup' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2 px-1">
+            <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-3 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Finalista A</p>
+              @if (finalMatchupTeamA(); as t) {
+                <div class="mt-1 flex flex-col items-center">
+                  <span class="text-4xl">{{ t.code | flag }}</span>
+                  <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
+                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
+                </div>
+              } @else {
+                <div class="mt-1 text-sabios-muted text-xs py-3">Sin elegir</div>
+              }
+            </div>
+            <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-3 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Finalista B</p>
+              @if (finalMatchupTeamB(); as t) {
+                <div class="mt-1 flex flex-col items-center">
+                  <span class="text-4xl">{{ t.code | flag }}</span>
+                  <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
+                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
+                </div>
+              } @else {
+                <div class="mt-1 text-sabios-muted text-xs py-3">Sin elegir</div>
+              }
+            </div>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-2">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="toggleFinalMatchup(t.id)"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="isFinalMatchupPicked(t.id)">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                </div>
+                @if (isFinalMatchupPicked(t.id)) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitFinalMatchup()"
+            [disabled]="!finalMatchupReady()"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar finalistas
+          </button>
+        }
+
+        <!-- top_scorer_team (FREE) — single team picker -->
+        @if (type === 'top_scorer_team' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="topScorerTeamPickId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="topScorerTeamPickId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                </div>
+                @if (topScorerTeamPickId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitTopScorerTeam()"
+            [disabled]="!topScorerTeamPickId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar selección del Pichichi
+          </button>
+        }
+
+        <!-- semifinalists (PRO/PLATINUM) — multi-select up to 4 -->
+        @if (type === 'semifinalists' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-4 py-3 mt-2
+                      flex items-center justify-between">
+            <span class="text-sm font-bold text-sabios-primary">Selecciona 4 equipos</span>
+            <span class="text-sm font-extrabold text-sabios-accent">{{ semiTeamIds.length }}/4</span>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-2">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="toggleSemifinalist(t.id)"
+                [disabled]="!isSemifinalistPicked(t.id) && semiTeamIds.length >= 4"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                [class.bg-sabios-bg]="isSemifinalistPicked(t.id)">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                </div>
+                @if (isSemifinalistPicked(t.id)) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitSemifinalists()"
+            [disabled]="semiTeamIds.length !== 4"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar semifinalistas
+          </button>
+        }
+
+        <!-- first_eliminated (PRO/PLATINUM) — single team picker -->
+        @if (type === 'first_eliminated' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="firstEliminatedTeamId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="firstEliminatedTeamId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                </div>
+                @if (firstEliminatedTeamId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitFirstEliminated()"
+            [disabled]="!firstEliminatedTeamId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar primer eliminado
+          </button>
+        }
+
+        <!-- total_tournament_goals (PRO/PLATINUM) — number stepper -->
+        @if (type === 'total_tournament_goals' && !isTypeLockedForTier()) {
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 px-6 py-8 mt-4 text-center">
+            <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Goles totales del torneo</p>
+            <div class="mt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                (click)="adjustTotalGoals(-1)"
+                class="w-12 h-12 rounded-full bg-sabios-bg text-2xl font-extrabold text-sabios-primary
+                       active:scale-95 transition-all">
+                −
+              </button>
+              <input
+                type="number" min="50" max="250" inputmode="numeric"
+                [(ngModel)]="totalGoals"
+                class="sabios-score-input sabios-score-input--lg" style="width: 110px;">
+              <button
+                type="button"
+                (click)="adjustTotalGoals(1)"
+                class="w-12 h-12 rounded-full bg-sabios-bg text-2xl font-extrabold text-sabios-primary
+                       active:scale-95 transition-all">
+                +
+              </button>
+            </div>
+            <p class="text-xs text-sabios-muted mt-3">Rango sugerido: 100–200 goles.</p>
+          </div>
+          <button
+            type="button"
+            (click)="submitTotalGoals()"
+            [disabled]="!isTotalGoalsValid()"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar goles totales
+          </button>
+        }
+
+        <!-- final_score (PLATINUM-only) — two number inputs -->
+        @if (type === 'final_score' && !isTypeLockedForTier()) {
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 px-6 py-8 mt-4">
+            <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold text-center">
+              Marcador exacto de la gran final
+            </p>
+            <div class="mt-5 flex items-center justify-center gap-3">
+              <div class="flex flex-col items-center">
+                <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Local</span>
+                <input
+                  type="number" min="0" max="20" inputmode="numeric"
+                  [(ngModel)]="finalHomeGoals"
+                  class="sabios-score-input sabios-score-input--lg mt-1">
+              </div>
+              <span class="text-sabios-muted font-bold text-2xl">–</span>
+              <div class="flex flex-col items-center">
+                <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Visitante</span>
+                <input
+                  type="number" min="0" max="20" inputmode="numeric"
+                  [(ngModel)]="finalAwayGoals"
+                  class="sabios-score-input sabios-score-input--lg mt-1">
+              </div>
+            </div>
+            <p class="text-xs text-sabios-muted mt-4 text-center">
+              El orden importa: local/visitante coincide con el equipo local de la final.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="submitFinalScore()"
+            [disabled]="!isFinalScoreReady()"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar marcador de la final
+          </button>
+        }
+
+        <!-- PRO/PLATINUM-only types: locked notice when the league tier is insufficient -->
+        @if (isTypeLockedForTier()) {
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 px-6 py-10 text-center">
             <div class="text-4xl mb-2">🔒</div>
-            <h2 class="font-display text-lg font-extrabold text-sabios-primary">Solo Liga PRO</h2>
-            <p class="text-sm text-sabios-muted mt-1">
-              Esta predicción está disponible en Liga PRO y PLATINUM.
-            </p>
+            @if (isPlatinumType()) {
+              <h2 class="font-display text-lg font-extrabold text-sabios-primary">Solo Liga PLATINUM</h2>
+              <p class="text-sm text-sabios-muted mt-1">
+                Esta predicción está disponible solo en Liga PLATINUM.
+              </p>
+            } @else {
+              <h2 class="font-display text-lg font-extrabold text-sabios-primary">Solo Liga PRO</h2>
+              <p class="text-sm text-sabios-muted mt-1">
+                Esta predicción está disponible en Liga PRO y PLATINUM.
+              </p>
+            }
             <button
               type="button"
               (click)="goUpgrade()"
@@ -598,7 +892,7 @@ function matchdayLabel(md: string): string {
                      bg-sabios-gold text-sabios-primary font-extrabold tracking-wide
                      shadow-sabios-glow hover:brightness-105 active:scale-[0.98] transition-all">
               <ion-icon name="sparkles"></ion-icon>
-              Activar PRO
+              {{ isPlatinumType() ? 'Activar PLATINUM' : 'Activar PRO' }}
             </button>
           </div>
         }
@@ -710,6 +1004,26 @@ export class PredictPage extends BasePage implements OnInit {
 
   // PRO team-picker types (revelation_team)
   public proTeamId: string | null = null;
+
+  // final_matchup (FREE) — order-independent pair of finalists
+  public finalMatchupAId: string | null = null;
+  public finalMatchupBId: string | null = null;
+
+  // top_scorer_team (FREE) — team of the Pichichi
+  public topScorerTeamPickId: string | null = null;
+
+  // semifinalists (PRO/PLATINUM) — up to 4 teams, order-independent
+  public semiTeamIds: string[] = [];
+
+  // first_eliminated (PRO/PLATINUM)
+  public firstEliminatedTeamId: string | null = null;
+
+  // total_tournament_goals (PRO/PLATINUM) — sensible default ~150
+  public totalGoals: number = 150;
+
+  // final_score (PLATINUM-only)
+  public finalHomeGoals: number | null = null;
+  public finalAwayGoals: number | null = null;
 
   // my predictions in this league
   public myPredictions: Prediction[] = [];
@@ -837,6 +1151,24 @@ export class PredictPage extends BasePage implements OnInit {
         }
       } else if (p.type === 'revelation_team' && this.type === 'revelation_team') {
         this.proTeamId = (payload as RevelationTeamPayload).teamId;
+      } else if (p.type === 'final_matchup' && this.type === 'final_matchup') {
+        const fm = payload as FinalMatchupPayload;
+        this.finalMatchupAId = fm.teamAId;
+        this.finalMatchupBId = fm.teamBId;
+      } else if (p.type === 'top_scorer_team' && this.type === 'top_scorer_team') {
+        this.topScorerTeamPickId = (payload as TopScorerTeamPayload).teamId;
+      } else if (p.type === 'semifinalists' && this.type === 'semifinalists') {
+        const sp = payload as SemifinalistsPayload;
+        this.semiTeamIds = Array.isArray(sp.teamIds) ? sp.teamIds.slice(0, 4) : [];
+      } else if (p.type === 'first_eliminated' && this.type === 'first_eliminated') {
+        this.firstEliminatedTeamId = (payload as FirstEliminatedPayload).teamId;
+      } else if (p.type === 'total_tournament_goals' && this.type === 'total_tournament_goals') {
+        const tg = payload as TotalTournamentGoalsPayload;
+        if (typeof tg.total === 'number') this.totalGoals = tg.total;
+      } else if (p.type === 'final_score' && this.type === 'final_score') {
+        const fs = payload as FinalScorePayload;
+        this.finalHomeGoals = fs.homeGoals;
+        this.finalAwayGoals = fs.awayGoals;
       }
     }
   }
@@ -863,54 +1195,88 @@ export class PredictPage extends BasePage implements OnInit {
 
   protected title(): string {
     switch (this.type) {
-      case 'match_exact':       return this.singleMatch ? 'Resultado del partido' : 'Resultados exactos';
-      case 'group_winner':      return 'Ganadores de grupo';
-      case 'group_third':       return 'Tercero del grupo';
-      case 'tournament_winner': return 'Ganador del Mundial';
-      case 'top_scorer':        return 'Pichichi';
-      case 'mvp':               return 'Balón de Oro';
-      case 'golden_glove':      return 'Mejor portero';
-      case 'revelation_team':   return 'Equipo revelación';
-      case 'top_assister':      return 'Máximo asistente';
-      case 'match_mvp':         return 'MVP del partido';
-      default:                  return 'Predicción';
+      case 'match_exact':            return this.singleMatch ? 'Resultado del partido' : 'Resultados exactos';
+      case 'group_winner':           return 'Ganadores de grupo';
+      case 'group_third':            return 'Tercero del grupo';
+      case 'tournament_winner':      return 'Ganador del Mundial';
+      case 'top_scorer':             return 'Pichichi';
+      case 'mvp':                    return 'Balón de Oro';
+      case 'golden_glove':           return 'Mejor portero';
+      case 'revelation_team':        return 'Equipo revelación';
+      case 'top_assister':           return 'Máximo asistente';
+      case 'match_mvp':              return 'MVP del partido';
+      case 'final_matchup':          return 'Finalistas del Mundial';
+      case 'top_scorer_team':        return 'Selección del Pichichi';
+      case 'semifinalists':          return 'Semifinalistas';
+      case 'first_eliminated':       return 'Primer eliminado';
+      case 'total_tournament_goals': return 'Goles totales del torneo';
+      case 'final_score':            return 'Resultado de la final';
+      default:                       return 'Predicción';
     }
   }
 
   protected subtitle(): string {
     switch (this.type) {
-      case 'match_exact':       return this.singleMatch ? 'Predice el marcador exacto.' : 'Predice los marcadores partido a partido.';
-      case 'group_winner':      return 'Acierta 1º y 2º de cada grupo.';
-      case 'group_third':       return 'Acierta el tercero del grupo.';
-      case 'tournament_winner': return 'El campeón del Mundial 2026.';
-      case 'top_scorer':        return 'El máximo goleador del torneo.';
-      case 'mvp':               return 'El mejor jugador del torneo.';
-      case 'golden_glove':      return 'El mejor portero del torneo.';
-      case 'revelation_team':   return 'El equipo sorpresa.';
-      case 'top_assister':      return 'Quien más asistencias dé.';
-      case 'match_mvp':         return 'Mejor jugador del partido.';
-      default:                  return '';
+      case 'match_exact':            return this.singleMatch ? 'Predice el marcador exacto.' : 'Predice los marcadores partido a partido.';
+      case 'group_winner':           return 'Acierta 1º y 2º de cada grupo.';
+      case 'group_third':            return 'Acierta el tercero del grupo.';
+      case 'tournament_winner':      return 'El campeón del Mundial 2026.';
+      case 'top_scorer':             return 'El máximo goleador del torneo.';
+      case 'mvp':                    return 'El mejor jugador del torneo.';
+      case 'golden_glove':           return 'El mejor portero del torneo.';
+      case 'revelation_team':        return 'El equipo sorpresa.';
+      case 'top_assister':           return 'Quien más asistencias dé.';
+      case 'match_mvp':              return 'Mejor jugador del partido.';
+      case 'final_matchup':          return 'Las dos selecciones que jugarán la final (sin orden).';
+      case 'top_scorer_team':        return 'La selección a la que pertenecerá el Pichichi.';
+      case 'semifinalists':          return 'Elige las 4 selecciones que llegarán a semifinales.';
+      case 'first_eliminated':       return 'El primer equipo en quedar eliminado matemáticamente.';
+      case 'total_tournament_goals': return 'Predice el total de goles del Mundial.';
+      case 'final_score':            return 'El marcador exacto de la gran final.';
+      default:                       return '';
     }
   }
 
   protected heroIcon(): string {
     switch (this.type) {
-      case 'match_exact':       return '🎯';
-      case 'group_winner':      return '🅰️';
-      case 'group_third':       return '🥉';
-      case 'tournament_winner': return '🏆';
-      case 'top_scorer':        return '⚽';
-      case 'mvp':               return '🥇';
-      case 'golden_glove':      return '🧤';
-      case 'revelation_team':   return '🚀';
-      case 'top_assister':      return '⚡';
-      case 'match_mvp':         return '🏅';
-      default:                  return '🎯';
+      case 'match_exact':            return '🎯';
+      case 'group_winner':           return '🅰️';
+      case 'group_third':            return '🥉';
+      case 'tournament_winner':      return '🏆';
+      case 'top_scorer':             return '⚽';
+      case 'mvp':                    return '🥇';
+      case 'golden_glove':           return '🧤';
+      case 'revelation_team':        return '🚀';
+      case 'top_assister':           return '⚡';
+      case 'match_mvp':              return '🏅';
+      case 'final_matchup':          return '🥊';
+      case 'top_scorer_team':        return '🎯';
+      case 'semifinalists':          return '🏟️';
+      case 'first_eliminated':       return '💀';
+      case 'total_tournament_goals': return '📊';
+      case 'final_score':            return '🏅';
+      default:                       return '🎯';
     }
   }
 
   protected isProType(): boolean {
     return isProOnly(this.type);
+  }
+
+  protected isPlatinumType(): boolean {
+    return isPlatinumOnly(this.type);
+  }
+
+  /**
+   * True when the current `type` is locked behind the league's tier:
+   *   - PLATINUM-only types are locked unless league is platinum.
+   *   - PRO/PLATINUM types are locked when league is free.
+   */
+  protected isTypeLockedForTier(): boolean {
+    if (!this.league) return false;
+    if (this.isPlatinumType()) return this.league.tier !== 'platinum';
+    if (this.isProType())      return this.league.tier === 'free';
+    return false;
   }
 
   protected isLockedView(m: MatchView): boolean {
@@ -1201,10 +1567,211 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
+  // --- final_matchup helpers + submit -----------------------------------------
+
+  protected finalMatchupTeamA(): Team | null {
+    return this.teams.find((t) => t.id === this.finalMatchupAId) ?? null;
+  }
+
+  protected finalMatchupTeamB(): Team | null {
+    return this.teams.find((t) => t.id === this.finalMatchupBId) ?? null;
+  }
+
+  protected isFinalMatchupPicked(teamId: string): boolean {
+    return this.finalMatchupAId === teamId || this.finalMatchupBId === teamId;
+  }
+
+  protected toggleFinalMatchup(teamId: string): void {
+    if (this.finalMatchupAId === teamId) {
+      this.finalMatchupAId = null;
+    } else if (this.finalMatchupBId === teamId) {
+      this.finalMatchupBId = null;
+    } else if (!this.finalMatchupAId) {
+      this.finalMatchupAId = teamId;
+    } else if (!this.finalMatchupBId) {
+      this.finalMatchupBId = teamId;
+    } else {
+      // Both slots full — replace slot B with the new pick.
+      this.finalMatchupBId = teamId;
+    }
+  }
+
+  protected finalMatchupReady(): boolean {
+    return !!this.finalMatchupAId && !!this.finalMatchupBId
+        && this.finalMatchupAId !== this.finalMatchupBId;
+  }
+
+  protected async submitFinalMatchup(): Promise<void> {
+    if (!this.leagueId || !this.finalMatchupReady()) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'final_matchup',
+        targetId: null,
+        payloadJson: serializePayload(
+          { teamAId: this.finalMatchupAId!, teamBId: this.finalMatchupBId! },
+          'final_matchup',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Finalistas guardados', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- top_scorer_team submit -------------------------------------------------
+
+  protected async submitTopScorerTeam(): Promise<void> {
+    if (!this.leagueId || !this.topScorerTeamPickId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'top_scorer_team',
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.topScorerTeamPickId }, 'top_scorer_team'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Selección del Pichichi guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- semifinalists helpers + submit -----------------------------------------
+
+  protected isSemifinalistPicked(teamId: string): boolean {
+    return this.semiTeamIds.includes(teamId);
+  }
+
+  protected toggleSemifinalist(teamId: string): void {
+    const idx = this.semiTeamIds.indexOf(teamId);
+    if (idx >= 0) {
+      this.semiTeamIds = this.semiTeamIds.filter((id) => id !== teamId);
+      return;
+    }
+    if (this.semiTeamIds.length >= 4) return;
+    this.semiTeamIds = [...this.semiTeamIds, teamId];
+  }
+
+  protected async submitSemifinalists(): Promise<void> {
+    if (!this.leagueId || this.semiTeamIds.length !== 4) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'semifinalists',
+        targetId: null,
+        payloadJson: serializePayload({ teamIds: this.semiTeamIds }, 'semifinalists'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Semifinalistas guardados', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- first_eliminated submit -----------------------------------------------
+
+  protected async submitFirstEliminated(): Promise<void> {
+    if (!this.leagueId || !this.firstEliminatedTeamId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'first_eliminated',
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.firstEliminatedTeamId }, 'first_eliminated'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Primer eliminado guardado', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- total_tournament_goals helpers + submit -------------------------------
+
+  protected adjustTotalGoals(delta: number): void {
+    const next = (this.totalGoals ?? 0) + delta;
+    if (next < 0) this.totalGoals = 0;
+    else if (next > 999) this.totalGoals = 999;
+    else this.totalGoals = next;
+  }
+
+  protected isTotalGoalsValid(): boolean {
+    return typeof this.totalGoals === 'number'
+        && Number.isFinite(this.totalGoals)
+        && this.totalGoals >= 0;
+  }
+
+  protected async submitTotalGoals(): Promise<void> {
+    if (!this.leagueId || !this.isTotalGoalsValid()) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'total_tournament_goals',
+        targetId: null,
+        payloadJson: serializePayload(
+          { total: Math.round(this.totalGoals) },
+          'total_tournament_goals',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Goles totales guardados', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- final_score helpers + submit ------------------------------------------
+
+  protected isFinalScoreReady(): boolean {
+    return this.finalHomeGoals !== null && this.finalAwayGoals !== null
+        && this.finalHomeGoals >= 0 && this.finalAwayGoals >= 0;
+  }
+
+  protected async submitFinalScore(): Promise<void> {
+    if (!this.leagueId || !this.isFinalScoreReady()) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'final_score',
+        targetId: null,
+        payloadJson: serializePayload(
+          { homeGoals: this.finalHomeGoals as number, awayGoals: this.finalAwayGoals as number },
+          'final_score',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Marcador de la final guardado', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
   private parseType(t: string): PredictionType {
     const allowed: PredictionType[] = [
       'match_exact','group_winner','group_third','tournament_winner','top_scorer',
       'mvp','golden_glove','revelation_team','top_assister','match_mvp',
+      'final_matchup','top_scorer_team','semifinalists','first_eliminated',
+      'total_tournament_goals','final_score',
     ];
     return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';
   }

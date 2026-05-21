@@ -44,6 +44,22 @@ public final class ScoringRuleCatalog {
             new String[] { "MVP del partido 👑", "PRO/PLATINUM — acertar el mejor jugador de cada eliminatoria." });
         CATALOG.put("joker_multiplier",
             new String[] { "Joker ×2 👑", "PRO/PLATINUM — un comodín por jornada duplica los puntos de una predicción." });
+        CATALOG.put("final_matchup_match",
+            new String[] { "Finalistas del Mundial", "Acertar las dos selecciones que disputarán la final (sin importar el orden)." });
+        CATALOG.put("top_scorer_team_match",
+            new String[] { "Selección del Pichichi", "Acertar la selección a la que pertenece el máximo goleador del torneo." });
+        CATALOG.put("semifinalist_correct",
+            new String[] { "Semifinalista (PRO)", "PRO/PLATINUM — puntos por cada acierto en las 4 semifinalistas (máx. 16)." });
+        CATALOG.put("first_eliminated_match",
+            new String[] { "Primer eliminado (PRO)", "PRO/PLATINUM — acertar la primera selección eliminada matemáticamente en la fase de grupos." });
+        CATALOG.put("total_goals_exact",
+            new String[] { "Total de goles exacto (PRO)", "PRO/PLATINUM — acertar el número exacto de goles del torneo." });
+        CATALOG.put("total_goals_within_5",
+            new String[] { "Total de goles ±5 (PRO)", "PRO/PLATINUM — fallar por 5 goles o menos el total del torneo." });
+        CATALOG.put("total_goals_within_10",
+            new String[] { "Total de goles ±10 (PRO)", "PRO/PLATINUM — fallar por 10 goles o menos el total del torneo." });
+        CATALOG.put("final_score_exact",
+            new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la gran final." });
     }
 
     private ScoringRuleCatalog() {}

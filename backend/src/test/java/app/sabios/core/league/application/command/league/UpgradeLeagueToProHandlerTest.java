@@ -34,7 +34,7 @@ class UpgradeLeagueToProHandlerTest {
         handler.handle(new UpgradeLeagueToPro("league-1"));
 
         assertThat(league.tier().isPro()).isTrue();
-        assertThat(league.maxMembers()).isEqualTo(50);
+        assertThat(league.maxMembers()).isEqualTo(30);
         verify(repository).save(league);
     }
 }

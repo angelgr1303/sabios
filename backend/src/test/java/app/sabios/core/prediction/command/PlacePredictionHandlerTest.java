@@ -162,5 +162,11 @@ class PlacePredictionHandlerTest {
         public java.util.List<app.sabios.core.prediction.application.query.LeaderboardEntry> leaderboard(String leagueId) {
             return java.util.List.of();
         }
+
+        @Override
+        public java.util.List<app.sabios.core.prediction.application.query.MatchPredictionView>
+            findMatchExactByLeagueAndMatch(String leagueId, String matchId) {
+            return java.util.List.of();
+        }
     }
 }

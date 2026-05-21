@@ -9,6 +9,8 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `group_winner`          — 1st & 2nd of a group
  *  - `tournament_winner`     — overall champion
  *  - `top_scorer`            — Pichichi
+ *  - `final_matchup`         — pair of finalists (order-independent)
+ *  - `top_scorer_team`       — team of the eventual Pichichi
  *
  * PRO-tier extras:
  *  - `group_third`           — 3rd place of a group (PRO/PLATINUM only)
@@ -17,6 +19,12 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `revelation_team`       — surprise team
  *  - `top_assister`          — top assist provider
  *  - `match_mvp`             — per-knockout-match MVP
+ *  - `semifinalists`         — four semi-finalist teams
+ *  - `first_eliminated`      — first team mathematically out of the group stage
+ *  - `total_tournament_goals`— total goals scored in the whole tournament
+ *
+ * PLATINUM-only:
+ *  - `final_score`           — exact score of the final (home/away)
  */
 export type PredictionType =
   | 'match_exact'
@@ -28,7 +36,13 @@ export type PredictionType =
   | 'golden_glove'
   | 'revelation_team'
   | 'top_assister'
-  | 'match_mvp';
+  | 'match_mvp'
+  | 'final_matchup'
+  | 'top_scorer_team'
+  | 'semifinalists'
+  | 'first_eliminated'
+  | 'total_tournament_goals'
+  | 'final_score';
 
 export const PREDICTION_TYPE = {
   MATCH_EXACT: 'match_exact' as PredictionType,
@@ -41,9 +55,15 @@ export const PREDICTION_TYPE = {
   REVELATION_TEAM: 'revelation_team' as PredictionType,
   TOP_ASSISTER: 'top_assister' as PredictionType,
   MATCH_MVP: 'match_mvp' as PredictionType,
+  FINAL_MATCHUP: 'final_matchup' as PredictionType,
+  TOP_SCORER_TEAM: 'top_scorer_team' as PredictionType,
+  SEMIFINALISTS: 'semifinalists' as PredictionType,
+  FIRST_ELIMINATED: 'first_eliminated' as PredictionType,
+  TOTAL_TOURNAMENT_GOALS: 'total_tournament_goals' as PredictionType,
+  FINAL_SCORE: 'final_score' as PredictionType,
 };
 
-/** Prediction types reserved for PRO leagues. */
+/** Prediction types reserved for PRO (or PLATINUM) leagues. */
 export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'group_third',
   'mvp',
@@ -51,10 +71,23 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'revelation_team',
   'top_assister',
   'match_mvp',
+  'semifinalists',
+  'first_eliminated',
+  'total_tournament_goals',
+  'final_score',
+];
+
+/** Prediction types reserved for PLATINUM leagues only. */
+export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
+  'final_score',
 ];
 
 export function isProOnly(type: PredictionType): boolean {
   return PRO_ONLY_PREDICTION_TYPES.includes(type);
+}
+
+export function isPlatinumOnly(type: PredictionType): boolean {
+  return PLATINUM_ONLY_PREDICTION_TYPES.includes(type);
 }
 
 // --- Payload shapes (one per prediction type) -------------------------------
@@ -109,6 +142,38 @@ export interface MatchMvpPayload {
   playerId: string;
 }
 
+/** FREE — pair of finalists, order-independent. */
+export interface FinalMatchupPayload {
+  teamAId: string;
+  teamBId: string;
+}
+
+/** FREE — team of the eventual Pichichi. */
+export interface TopScorerTeamPayload {
+  teamId: string;
+}
+
+/** PRO/PLATINUM — four semi-finalists, order-independent. */
+export interface SemifinalistsPayload {
+  teamIds: string[];
+}
+
+/** PRO/PLATINUM — first team mathematically eliminated. */
+export interface FirstEliminatedPayload {
+  teamId: string;
+}
+
+/** PRO/PLATINUM — total tournament goals (tiered scoring). */
+export interface TotalTournamentGoalsPayload {
+  total: number;
+}
+
+/** PLATINUM-only — exact final score, order matches actual final's home/away. */
+export interface FinalScorePayload {
+  homeGoals: number;
+  awayGoals: number;
+}
+
 /** Union of all concrete payload shapes (one per type). */
 export type PredictionPayload =
   | MatchExactPayload
@@ -120,7 +185,13 @@ export type PredictionPayload =
   | GoldenGlovePayload
   | RevelationTeamPayload
   | TopAssisterPayload
-  | MatchMvpPayload;
+  | MatchMvpPayload
+  | FinalMatchupPayload
+  | TopScorerTeamPayload
+  | SemifinalistsPayload
+  | FirstEliminatedPayload
+  | TotalTournamentGoalsPayload
+  | FinalScorePayload;
 
 // --- Aggregate --------------------------------------------------------------
 

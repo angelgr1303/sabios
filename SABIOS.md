@@ -118,12 +118,18 @@ Polymorphic by `type`:
 - `group_winner` — `groupKey` (`A`...`H`), `firstTeamId`, `secondTeamId`
 - `tournament_winner` — `teamId`
 - `top_scorer` — `playerId`
+- `final_matchup` — `teamAId`, `teamBId` (order-independent)
+- `top_scorer_team` — `teamId` (team of the Pichichi)
 - `mvp` — `playerId` (PRO only)
 - `golden_glove` — `playerId` (PRO only)
 - `revelation_team` — `teamId` (PRO only)
 - `top_assister` — `playerId` (PRO only)
 - `match_mvp` — `matchId`, `playerId` (PRO only, knockouts)
 - `group_third` — `groupKey` (`A`...`H`), `teamId` (PRO/PLATINUM only)
+- `semifinalists` — `teamIds[4]` (PRO/PLATINUM only, order-independent)
+- `first_eliminated` — `teamId` (PRO/PLATINUM only — first team mathematically out of group stage)
+- `total_tournament_goals` — `total` (PRO/PLATINUM only — tiered scoring)
+- `final_score` — `homeGoals`, `awayGoals` (PLATINUM only — order matches actual final)
 
 Each prediction belongs to **(userId, leagueId)** and is locked once its predict-by deadline has passed. Implementation: separate aggregate per type OR a single `Prediction` aggregate with a `type` VO + a JSON payload column. **Use the single-aggregate approach** with `@Type(JsonType.class)` for the payload — simpler. (Add `hypersistence-utils-hibernate-63` if needed, or store payload as raw JSON `String`.)
 
@@ -163,6 +169,14 @@ Stored in a DB table `scoring_rule(rule_key, points)` so they can be tuned witho
 | `top_assister` (PRO) | 8 |
 | `match_mvp` (PRO, knockouts) | 5 |
 | `joker_multiplier` (PRO) | ×2 on the chosen prediction |
+| `final_matchup_match` | 12 (both finalists correct, any order) |
+| `top_scorer_team_match` | 6 (team of the actual Pichichi) |
+| `semifinalist_correct` (PRO/PLATINUM) | 4 per correct semi-finalist (max 16) |
+| `first_eliminated_match` (PRO/PLATINUM) | 8 |
+| `total_goals_exact` (PRO/PLATINUM) | 10 |
+| `total_goals_within_5` (PRO/PLATINUM) | 5 (|diff| ≤ 5) |
+| `total_goals_within_10` (PRO/PLATINUM) | 2 (|diff| ≤ 10) |
+| `final_score_exact` (PLATINUM) | 30 |
 
 Scoring is computed by a `ScoringService` in `core/prediction/application/`. Triggered by:
 - `@TransactionalEventListener(AFTER_COMMIT)` on `MatchFinished` → score all `match_exact` predictions for that match.

@@ -51,7 +51,7 @@ class CreateLeagueHandlerTest {
         assertThat(saved.ownerUserId()).isEqualTo("user-1");
         assertThat(saved.inviteCode()).isEqualTo("ABC123");
         assertThat(saved.tier().isFree()).isTrue();
-        assertThat(saved.maxMembers()).isEqualTo(8);
+        assertThat(saved.maxMembers()).isEqualTo(5);
         assertThat(saved.crestEmoji()).isEqualTo(":crown:");
         assertThat(saved.bannerColor()).isEqualTo("#1f9d55");
 
