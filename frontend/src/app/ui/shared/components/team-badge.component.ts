@@ -26,9 +26,7 @@ interface TeamLike {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="inline-flex items-center gap-2 align-middle">
-      @if (team?.crestUrl) {
-        <img [src]="team!.crestUrl" alt="" class="w-7 h-7 rounded-sm object-contain" />
-      } @else if (team?.code) {
+      @if (team?.code) {
         <span class="text-2xl leading-none select-none" aria-hidden="true">
           {{ team!.code! | flag }}
         </span>

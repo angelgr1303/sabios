@@ -9,6 +9,7 @@ import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.compo
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
+import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { uuid } from '@domain/function/uuid.helper';
@@ -55,7 +56,7 @@ interface MatchLike {
   imports: [
     CommonModule, FormsModule, IonicModule,
     EmptyStateComponent,
-    AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent,
+    AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent, FlagPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -67,13 +68,7 @@ interface MatchLike {
 
           <div class="flex items-center justify-around mt-4 gap-3">
             <div class="flex-1 flex flex-col items-center gap-2">
-              @if (match.homeTeam?.crestUrl) {
-                <img [src]="match.homeTeam!.crestUrl" alt="" class="w-16 h-16 object-contain" />
-              } @else {
-                <div class="w-16 h-16 rounded-md bg-white/10 flex items-center justify-center text-xl font-bold">
-                  {{ (match.homeTeam?.code || '???').slice(0, 3) }}
-                </div>
-              }
+              <span class="text-6xl leading-none">{{ (match.homeTeam?.code || '') | flag }}</span>
               <div class="font-semibold">{{ match.homeTeam?.code }}</div>
             </div>
 
@@ -86,13 +81,7 @@ interface MatchLike {
             </div>
 
             <div class="flex-1 flex flex-col items-center gap-2">
-              @if (match.awayTeam?.crestUrl) {
-                <img [src]="match.awayTeam!.crestUrl" alt="" class="w-16 h-16 object-contain" />
-              } @else {
-                <div class="w-16 h-16 rounded-md bg-white/10 flex items-center justify-center text-xl font-bold">
-                  {{ (match.awayTeam?.code || '???').slice(0, 3) }}
-                </div>
-              }
+              <span class="text-6xl leading-none">{{ (match.awayTeam?.code || '') | flag }}</span>
               <div class="font-semibold">{{ match.awayTeam?.code }}</div>
             </div>
           </div>

@@ -1240,11 +1240,11 @@ export class PredictPage extends BasePage implements OnInit {
   protected heroIcon(): string {
     switch (this.type) {
       case 'match_exact':            return '🎯';
-      case 'group_winner':           return '🅰️';
+      case 'group_winner':           return '🥇';
       case 'group_third':            return '🥉';
       case 'tournament_winner':      return '🏆';
       case 'top_scorer':             return '⚽';
-      case 'mvp':                    return '🥇';
+      case 'mvp':                    return '⭐';
       case 'golden_glove':           return '🧤';
       case 'revelation_team':        return '🚀';
       case 'top_assister':           return '⚡';
