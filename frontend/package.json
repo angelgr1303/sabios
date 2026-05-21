@@ -5,7 +5,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --configuration=local",
+    "prebuild": "node scripts/write-version.js",
     "build": "ng build --configuration=production",
+    "prebuild:dev": "node scripts/write-version.js",
     "build:dev": "ng build --configuration=development",
     "watch": "ng build --watch --configuration=development",
     "test": "ng test",

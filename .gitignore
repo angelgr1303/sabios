@@ -18,6 +18,9 @@ pnpm-debug.log*
 # Angular / Ionic / Capacitor
 www/
 .angular/
+
+# Auto-generated build metadata (rewritten by scripts/write-version.js)
+frontend/src/version.ts
 .ionic/
 ios/
 android/

@@ -35,8 +35,8 @@ import { defaultError } from '@domain/function/bus.helper';
         <!-- decorative spotlights -->
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[55px] pointer-events-none"></div>
-        <div class="absolute top-40 left-10 text-2xl opacity-20 animate-float" aria-hidden="true">⚽</div>
-        <div class="absolute bottom-40 right-10 text-2xl opacity-20 animate-float-slow" aria-hidden="true">🏆</div>
+        <div class="absolute top-40 left-10 text-2xl opacity-20" aria-hidden="true">⚽</div>
+        <div class="absolute bottom-40 right-10 text-2xl opacity-20" aria-hidden="true">🏆</div>
 
         <app-sabios-header title="" backHref="/landing" [transparent]="true"></app-sabios-header>
 

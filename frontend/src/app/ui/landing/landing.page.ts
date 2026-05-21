@@ -4,6 +4,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
+import { VERSION, BUILT_AT } from '../../../version';
 
 /** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
 interface BeforeInstallPromptEvent extends Event {
@@ -26,6 +27,17 @@ interface BeforeInstallPromptEvent extends Event {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="ion-no-padding" [scrollY]="true">
+      <!-- TEMP version label (top-left, click-through). Helps confirm a
+           new deploy actually reached the device. Remove when scroll +
+           form bugs are fully closed. -->
+      <div class="fixed top-2 left-2 z-50 px-2 py-0.5 rounded-md bg-black/55
+                  text-white text-[10px] font-mono leading-tight tracking-tight
+                  pointer-events-none select-none">
+        v{{ version }}
+        <span class="opacity-60">·</span>
+        {{ builtAt }}
+      </div>
+
       <!-- No height constraints on the wrapper — let it grow with content
            so ion-content can measure the full scroll height. Both axes
            overflow handling: only x clamped (decorative emojis), y
@@ -58,11 +70,14 @@ interface BeforeInstallPromptEvent extends Event {
           <rect x="620" y="120" width="6" height="30" fill="white"/>
         </svg>
 
-        <!-- Floating decorative emojis -->
-        <div class="absolute top-20 left-8 text-3xl opacity-20 animate-float" aria-hidden="true">⚽</div>
-        <div class="absolute top-40 right-10 text-2xl opacity-25 animate-float-slow" aria-hidden="true">🏆</div>
-        <div class="absolute bottom-56 left-12 text-2xl opacity-20 animate-float-slow" aria-hidden="true">🥅</div>
-        <div class="absolute top-72 right-6 text-xl opacity-20 animate-float" aria-hidden="true">⭐</div>
+        <!-- Static decorative emojis. We dropped the float animations
+             because they kept the GPU compositor busy across the entire
+             landing (phone heating reported by user). Same vibe, zero
+             cost per frame after first paint. -->
+        <div class="absolute top-20 left-8 text-3xl opacity-20" aria-hidden="true">⚽</div>
+        <div class="absolute top-40 right-10 text-2xl opacity-25" aria-hidden="true">🏆</div>
+        <div class="absolute bottom-56 left-12 text-2xl opacity-20" aria-hidden="true">🥅</div>
+        <div class="absolute top-72 right-6 text-xl opacity-20" aria-hidden="true">⭐</div>
 
         <!-- Floating Mundial 2026 sticker -->
         <div class="absolute top-8 right-6 z-10">
@@ -335,6 +350,11 @@ interface BeforeInstallPromptEvent extends Event {
   `],
 })
 export class LandingPage extends BasePage implements OnInit, OnDestroy {
+  /** Build version label (visible top-left). TEMP — remove after we
+   *  close the iOS scroll/keyboard bugs and confirm propagation works. */
+  public readonly version = VERSION;
+  public readonly builtAt = BUILT_AT;
+
   /** True once Safari has launched us from the home-screen icon. The
    *  "Cómo instalar" block self-hides in that case. */
   public readonly isStandalone =
