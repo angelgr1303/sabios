@@ -212,8 +212,17 @@ function matchdayTitle(md: string): string {
       box-shadow: 0 4px 10px rgba(244, 201, 93, 0.45);
     }
     :host-context(.dark) .sabios-filter-chip {
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.08);
       color: #f5f7fb;
+      box-shadow: none;
+    }
+    /* Active state must beat the dark-mode unselected rule above —
+       both have specificity (0,1,1) but order matters, so re-assert
+       the gold gradient here. */
+    :host-context(.dark) .sabios-filter-chip-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      box-shadow: 0 4px 14px rgba(244, 201, 93, 0.55);
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { scrollbar-width: none; }

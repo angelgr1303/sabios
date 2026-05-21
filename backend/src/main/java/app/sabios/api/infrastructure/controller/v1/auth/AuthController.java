@@ -1,26 +1,36 @@
 package app.sabios.api.infrastructure.controller.v1.auth;
 
 import app.sabios.core.infrastructure.security.Oauth0JwtClient;
+import app.sabios.core.infrastructure.security.session.Session;
+import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.user.application.query.UserView;
+import app.sabios.core.user.domain.command.ConsumeEmailVerificationToken;
+import app.sabios.core.user.domain.command.IssueEmailVerificationToken;
 import app.sabios.core.user.domain.command.LoginUser;
 import app.sabios.core.user.domain.command.RegisterUser;
+import app.sabios.core.user.domain.command.RequestPasswordReset;
+import app.sabios.core.user.domain.command.ResetPassword;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.CommandBus;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -38,11 +48,13 @@ public class AuthController {
     private final CommandBus bus;
     private final UserRepository userRepository;
     private final Oauth0JwtClient jwtClient;
+    private final Session session;
 
-    public AuthController(CommandBus bus, UserRepository userRepository, Oauth0JwtClient jwtClient) {
+    public AuthController(CommandBus bus, UserRepository userRepository, Oauth0JwtClient jwtClient, Session session) {
         this.bus = bus;
         this.userRepository = userRepository;
         this.jwtClient = jwtClient;
+        this.session = session;
     }
 
     @PostMapping("/register")
@@ -81,6 +93,53 @@ public class AuthController {
         // Stateless JWT — nothing to invalidate server-side. Clients should drop their tokens.
     }
 
+    /**
+     * Initiates the password-reset flow. Always returns 200 with a generic
+     * message so attackers can't enumerate which addresses are registered.
+     */
+    @PostMapping("/forgot-password")
+    public Map<String, Object> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        bus.handle(new RequestPasswordReset(request.email()));
+        return Map.of(
+            "success", true,
+            "message", "Si tu email está registrado, recibirás un enlace en breve."
+        );
+    }
+
+    /**
+     * Consumes a password-reset token and sets a new password. Returns the
+     * user id on success; the FE then redirects to /auth/login.
+     */
+    @PostMapping("/reset-password")
+    public Map<String, Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        bus.handle(new ResetPassword(request.token(), request.newPassword()));
+        return Map.of("success", true);
+    }
+
+    /**
+     * Consumes an email-verification token. Public — the caller is the magic
+     * link in the email so there's no JWT.
+     */
+    @GetMapping("/verify-email")
+    public Map<String, Object> verifyEmail(@RequestParam("token") String token) {
+        bus.handle(new ConsumeEmailVerificationToken(token));
+        return Map.of("success", true);
+    }
+
+    /**
+     * Issues a fresh verification token + sends the email. Auth-only so we
+     * don't allow open-relay-style spam through this endpoint.
+     */
+    @PostMapping("/resend-verification")
+    public Map<String, Object> resendVerification(HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        if (me == null) {
+            throw new InvalidRefreshTokenException();
+        }
+        bus.handle(new IssueEmailVerificationToken(me.id()));
+        return Map.of("success", true);
+    }
+
     private AuthResponse issueTokens(User user) {
         String accessToken = jwtClient.issueAccessToken(user.id(), user.email(), user.roles());
         String refreshToken = jwtClient.issueRefreshToken(user.id());
@@ -109,6 +168,15 @@ public class AuthController {
     }
 
     public record RefreshRequest(@NotBlank String refreshToken) {
+    }
+
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 255) String email) {
+    }
+
+    public record ResetPasswordRequest(
+        @NotBlank String token,
+        @NotBlank @Size(min = 8, max = 100) String newPassword
+    ) {
     }
 
     // --- Response DTOs ---------------------------------------------------------

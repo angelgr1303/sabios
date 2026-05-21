@@ -15,7 +15,10 @@ public record UserView(
     String email,
     String displayName,
     String avatarUrl,
-    List<String> roles
+    List<String> roles,
+    boolean emailVerified,
+    boolean emailNotificationsEnabled,
+    boolean pushNotificationsEnabled
 ) {
 
     public static UserView of(User user) {
@@ -24,7 +27,10 @@ public record UserView(
             user.email(),
             user.displayName(),
             user.avatarUrl(),
-            user.roles()
+            user.roles(),
+            user.emailVerified(),
+            user.emailNotificationsEnabled(),
+            user.pushNotificationsEnabled()
         );
     }
 }

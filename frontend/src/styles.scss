@@ -254,6 +254,32 @@ h1, h2, h3, h4 {
   color: #dc2626 !important;
 }
 
+/* Ionic action sheet (the bottom popup with "Crear / Unirse / Cancelar")
+   reads white-on-white in dark mode because Ionic's tokens cascade off
+   the page's globals. Force a navy panel with light text. */
+.dark ion-action-sheet,
+.dark ion-action-sheet::part(content) {
+  --background: #0e1e34;
+  --color: #f5f7fb;
+  --button-background: transparent;
+  --button-background-selected: rgba(244, 201, 93, 0.15);
+  --button-color: #f5f7fb;
+  --button-color-selected: #f4c95d;
+  --button-color-focused: #f4c95d;
+}
+.dark ion-action-sheet .action-sheet-button {
+  color: #f5f7fb !important;
+}
+.dark ion-action-sheet .action-sheet-button.action-sheet-destructive {
+  color: #ff6b6b !important;
+}
+.dark ion-action-sheet .action-sheet-cancel {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.dark ion-action-sheet .action-sheet-title {
+  color: rgba(245, 247, 251, 0.6) !important;
+}
+
 .sabios-pro-pill {
   background: var(--sabios-accent);
   color: var(--sabios-primary);
