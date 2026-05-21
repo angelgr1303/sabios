@@ -62,11 +62,21 @@ import { Router } from '@domain/ionic/router';
   `,
   styles: [`
     .sabios-header { z-index: 30; }
+    /* The floating variant sits ABOVE ion-content (over the hero banner).
+       It must reserve the iOS notch / status-bar area via safe-area-inset-top,
+       otherwise the back button and title get hidden under the notch. */
     .sabios-header--floating {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
+      padding-top: env(safe-area-inset-top);
+    }
+    /* Solid variant: Ionic adds safe-area itself when the header is the
+       child of ion-header, but enforce it explicitly so it works whether
+       the header is hosted via ion-header or just inserted in the page. */
+    .sabios-header:not(.sabios-header--floating) {
+      padding-top: env(safe-area-inset-top);
     }
     ion-toolbar {
       --min-height: 56px;

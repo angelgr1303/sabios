@@ -168,5 +168,10 @@ class PlacePredictionHandlerTest {
             findMatchExactByLeagueAndMatch(String leagueId, String matchId) {
             return java.util.List.of();
         }
+
+        @Override public long count() { return predictions.size(); }
+        @Override public long countByUser(String userId) {
+            return predictions.stream().filter(p -> p.userId().equals(userId)).count();
+        }
     }
 }

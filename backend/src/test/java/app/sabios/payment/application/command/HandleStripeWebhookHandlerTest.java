@@ -133,6 +133,11 @@ class HandleStripeWebhookHandlerTest {
             @Override public Optional<CheckoutSession> findBy(String id) { return repo.findBy(id); }
             @Override public Optional<CheckoutSession> findByStripeSessionId(String sid) { return repo.findByStripeSessionId(sid); }
             @Override public List<CheckoutSession> findByLeague(String leagueId) { return repo.findByLeague(leagueId); }
+            @Override public long count() { return repo.count(); }
+            @Override public long countByStatus(String status) { return repo.countByStatus(status); }
+            @Override public long countCompletedSince(java.time.LocalDateTime since) { return repo.countCompletedSince(since); }
+            @Override public List<CheckoutSession> findPage(String status, int page, int size) { return repo.findPage(status, page, size); }
+            @Override public long countPage(String status) { return repo.countPage(status); }
         };
 
         StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
@@ -229,5 +234,10 @@ class HandleStripeWebhookHandlerTest {
         @Override public List<CheckoutSession> findByLeague(String leagueId) {
             return byId.values().stream().filter(s -> leagueId.equals(s.leagueId())).toList();
         }
+        @Override public long count() { return byId.size(); }
+        @Override public long countByStatus(String status) { return 0L; }
+        @Override public long countCompletedSince(java.time.LocalDateTime since) { return 0L; }
+        @Override public List<CheckoutSession> findPage(String status, int page, int size) { return List.of(); }
+        @Override public long countPage(String status) { return 0L; }
     }
 }

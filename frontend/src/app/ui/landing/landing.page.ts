@@ -130,6 +130,125 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
               Pago único por liga PRO · Sin apuestas con dinero real
             </p>
           </div>
+
+          <!-- "Instálala como app" — solo cuando estamos en navegador (no
+               cuando ya estamos en modo standalone tras "Añadir a inicio"). -->
+          @if (!isStandalone) {
+            <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
+                <h3 class="font-display text-base font-extrabold tracking-tight">Instala Sabios como app</h3>
+              </div>
+
+              @if (isIos) {
+                <ol class="space-y-2 text-sm text-white/85">
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">1.</span>
+                    <span>Pulsa el botón <strong>Compartir</strong>
+                      <ion-icon name="share-outline" class="align-middle text-base mx-0.5"></ion-icon>
+                      en la barra de Safari (abajo).</span>
+                  </li>
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">2.</span>
+                    <span>Selecciona <strong>"Añadir a pantalla de inicio"</strong>.</span>
+                  </li>
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">3.</span>
+                    <span>Ábrela desde el icono dorado en tu home — listo, funciona como app real.</span>
+                  </li>
+                </ol>
+                <p class="mt-3 text-[11px] text-white/45 leading-snug">
+                  Tip: en iOS solo funciona desde Safari, no desde Chrome.
+                </p>
+              } @else if (isAndroid) {
+                <ol class="space-y-2 text-sm text-white/85">
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">1.</span>
+                    <span>Pulsa los tres puntos
+                      <ion-icon name="ellipsis-vertical" class="align-middle text-base mx-0.5"></ion-icon>
+                      arriba a la derecha en Chrome.</span>
+                  </li>
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">2.</span>
+                    <span>Toca <strong>"Añadir a pantalla principal"</strong>
+                      o <strong>"Instalar aplicación"</strong>.</span>
+                  </li>
+                  <li class="flex gap-2">
+                    <span class="text-sabios-accent font-bold">3.</span>
+                    <span>Ábrela desde el icono — se abre en pantalla completa.</span>
+                  </li>
+                </ol>
+              } @else {
+                <p class="text-sm text-white/80">
+                  Abre esta página desde tu móvil para instalar Sabios como app — solo lleva 3 toques.
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Cómo funciona (estilo "value props") -->
+          <div class="mt-6 grid gap-3">
+            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+              <div class="text-2xl">🥇</div>
+              <div>
+                <h4 class="font-bold text-white">Crea tu peña</h4>
+                <p class="text-xs text-white/65 leading-snug mt-0.5">
+                  Una porra privada con tu peña. Comparte el código y se suman al instante.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+              <div class="text-2xl">🎯</div>
+              <div>
+                <h4 class="font-bold text-white">16 tipos de predicciones</h4>
+                <p class="text-xs text-white/65 leading-snug mt-0.5">
+                  Marcadores, ganadores de grupo, Pichichi, Balón de Oro, marcador exacto de la final…
+                </p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+              <div class="text-2xl">🏆</div>
+              <div>
+                <h4 class="font-bold text-white">Ranking en vivo</h4>
+                <p class="text-xs text-white/65 leading-snug mt-0.5">
+                  Cada gol cuenta. Sigue tu posición y el resto de sabios en tu liga.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+              <div class="text-2xl">🚫💰</div>
+              <div>
+                <h4 class="font-bold text-white">Sin dinero real en apuestas</h4>
+                <p class="text-xs text-white/65 leading-snug mt-0.5">
+                  Pagas una vez por la liga PRO (funciones extra). El premio lo decide tu peña.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pricing teaser -->
+          <div class="mt-6 mb-2 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-5">
+            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-2">
+              Tiers
+            </p>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div class="text-lg font-extrabold text-white">FREE</div>
+                <div class="text-[10px] text-white/60 mt-0.5">5 miembros · 2 ligas</div>
+                <div class="text-sm font-bold text-white mt-1">0€</div>
+              </div>
+              <div>
+                <div class="text-lg font-extrabold text-sabios-accent">PRO</div>
+                <div class="text-[10px] text-white/60 mt-0.5">10 miembros · sin ads</div>
+                <div class="text-sm font-bold text-sabios-accent mt-1">10€</div>
+              </div>
+              <div>
+                <div class="text-lg font-extrabold text-white">PLATINUM</div>
+                <div class="text-[10px] text-white/60 mt-0.5">Ilimitado · reglas custom</div>
+                <div class="text-sm font-bold text-white mt-1">15€</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </ion-content>
@@ -140,6 +259,21 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
   `],
 })
 export class LandingPage extends BasePage {
+  /** True once Safari has launched us from the home-screen icon. The
+   *  "Cómo instalar" block self-hides in that case. */
+  public readonly isStandalone =
+    (typeof window !== 'undefined' &&
+      ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        // iOS Safari uses a non-standard navigator.standalone flag.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (navigator as any).standalone === true)) || false;
+
+  /** UA sniff so we can tailor the install instructions per platform. */
+  public readonly isIos =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  public readonly isAndroid =
+    typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
   protected async goLogin(): Promise<void> {
     await this.router.navigate(['/auth/login']);
   }

@@ -122,9 +122,15 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   }
 
   private matchesUpgradeRoute(url: string): boolean {
-    // /leagues/{id}, /leagues/{id}/upgrade, /leagues/{id}/predict/...
-    // — all show their own gold CTA.
-    return /^\/leagues\/[\w-]+/.test(url);
+    // Routes that already show their own upgrade CTA OR that should never
+    // show the ad (auth flows, public landing, premium-success/cancel).
+    if (/^\/leagues\/[\w-]+/.test(url)) return true;       // league detail + predict + upgrade
+    if (url.startsWith('/auth/')) return true;             // login / register / forgot / reset / verify
+    if (url.startsWith('/landing')) return true;           // public landing
+    if (url.startsWith('/premium/')) return true;          // Stripe success / cancel
+    if (url.startsWith('/admin')) return true;             // admin panel
+    if (url === '/' || url === '') return true;
+    return false;
   }
 
   protected async goUpgrade(): Promise<void> {

@@ -124,7 +124,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         long retryAfterSeconds = Math.max(1, probe.getNanosToWaitForRefill() / 1_000_000_000L);
         log.info("[rate-limit] policy={} key={} blocked path={}", policy.name(), key, path);
 
-        response.setStatus(HttpServletResponse.SC_TOO_MANY_REQUESTS);
+        response.setStatus(429); // HTTP 429 Too Many Requests — not exposed as a constant in jakarta.servlet
         response.setContentType("application/json;charset=UTF-8");
         response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
         response.setHeader("X-RateLimit-Limit", String.valueOf(policy.capacity()));

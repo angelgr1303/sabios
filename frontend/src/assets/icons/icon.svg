@@ -4,41 +4,48 @@
       <stop offset="0%" stop-color="#0b1d3a"/>
       <stop offset="100%" stop-color="#1a3258"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#f5d57a"/>
+      <stop offset="50%" stop-color="#f4c95d"/>
       <stop offset="100%" stop-color="#d6a52e"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="40%" r="60%">
-      <stop offset="0%" stop-color="rgba(244, 201, 93, 0.45)"/>
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="rgba(244, 201, 93, 0.35)"/>
       <stop offset="100%" stop-color="rgba(244, 201, 93, 0)"/>
     </radialGradient>
   </defs>
 
-  <!-- Fondo navy con curva -->
+  <!-- Fondo navy con bordes redondeados -->
   <rect width="512" height="512" rx="112" ry="112" fill="url(#bg)"/>
-  <circle cx="256" cy="220" r="200" fill="url(#glow)"/>
 
-  <!-- Trofeo dorado -->
-  <g transform="translate(256 280)">
-    <!-- Asas del trofeo -->
-    <path d="M -110 -70 Q -150 -70 -150 -30 Q -150 10 -110 30 L -110 -10 Q -130 -10 -130 -30 Q -130 -50 -110 -50 Z"
-          fill="url(#gold)"/>
-    <path d="M 110 -70 Q 150 -70 150 -30 Q 150 10 110 30 L 110 -10 Q 130 -10 130 -30 Q 130 -50 110 -50 Z"
-          fill="url(#gold)"/>
-    <!-- Copa -->
-    <path d="M -110 -100 L 110 -100 L 100 40 Q 100 70 70 70 L -70 70 Q -100 70 -100 40 Z"
-          fill="url(#gold)"/>
-    <!-- Brillo de la copa -->
-    <path d="M -90 -85 L -85 -85 L -75 35 Q -75 50 -65 50 L -75 50 Q -90 50 -90 30 Z"
-          fill="#ffffff" opacity="0.35"/>
-    <!-- Pie + base -->
-    <rect x="-25" y="70" width="50" height="30" fill="url(#gold)"/>
-    <rect x="-70" y="100" width="140" height="22" rx="6" fill="url(#gold)"/>
+  <!-- Glow dorado -->
+  <circle cx="256" cy="230" r="200" fill="url(#glow)"/>
 
-    <!-- "S" en el centro de la copa -->
-    <text x="0" y="-2" text-anchor="middle"
-          font-family="Inter, system-ui, sans-serif"
-          font-size="120" font-weight="900"
-          fill="#0b1d3a">S</text>
+  <!-- Disco dorado central -->
+  <circle cx="256" cy="256" r="170" fill="url(#gold)"/>
+
+  <!-- Borde interior sutil -->
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#0b1d3a" stroke-width="6" opacity="0.15"/>
+
+  <!-- Pelota de fútbol estilizada al fondo del disco (muy sutil) -->
+  <g opacity="0.10" transform="translate(256 256)">
+    <polygon points="0,-30 28,-9 17,24 -17,24 -28,-9" fill="#0b1d3a"/>
+    <line x1="0" y1="-30" x2="0" y2="-80" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="28" y1="-9" x2="68" y2="-22" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="17" y1="24" x2="42" y2="59" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="-17" y1="24" x2="-42" y2="59" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="-28" y1="-9" x2="-68" y2="-22" stroke="#0b1d3a" stroke-width="3"/>
+  </g>
+
+  <!-- "S" central, blanco navy bold -->
+  <text x="256" y="260" text-anchor="middle" dominant-baseline="central"
+        font-family="Inter, system-ui, -apple-system, sans-serif"
+        font-size="220" font-weight="900" letter-spacing="-8"
+        fill="#0b1d3a">S</text>
+
+  <!-- Detalle: pequeño laurel a izquierda y derecha de la S -->
+  <g fill="#0b1d3a" opacity="0.55">
+    <path d="M 120 240 Q 100 256 120 272 Q 130 268 132 256 Q 130 244 120 240 Z"/>
+    <path d="M 392 240 Q 412 256 392 272 Q 382 268 380 256 Q 382 244 392 240 Z"/>
   </g>
 </svg>
