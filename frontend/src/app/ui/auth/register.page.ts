@@ -64,8 +64,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-content [fullscreen]="true" class="ion-no-padding">
-      <div class="relative min-h-full w-full overflow-hidden bg-sabios-hero text-white">
+    <ion-content class="ion-no-padding" [scrollY]="true">
+      <div class="relative w-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[110px] pointer-events-none"></div>
         <div class="absolute top-32 right-8 text-2xl opacity-20 animate-float" aria-hidden="true">⭐</div>
@@ -73,7 +73,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
         <app-sabios-header title="" backHref="/landing" [transparent]="true"></app-sabios-header>
 
-        <div class="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 py-12">
+        <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom)); min-height: calc(100vh - 80px);">
           <div class="w-full max-w-md flex flex-col items-center gap-3 mb-6 text-center">
             <app-sabios-logo [size]="84"></app-sabios-logo>
             <h1 class="font-display text-3xl font-extrabold tracking-tight">Únete a Sabios</h1>

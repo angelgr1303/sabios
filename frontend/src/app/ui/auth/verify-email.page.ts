@@ -24,14 +24,14 @@ type VerifyState = 'pending' | 'success' | 'error';
   imports: [CommonModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-content [fullscreen]="true" class="ion-no-padding">
-      <div class="relative min-h-full w-full overflow-hidden bg-sabios-hero text-white">
+    <ion-content class="ion-no-padding" [scrollY]="true">
+      <div class="relative w-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[100px] pointer-events-none"></div>
 
         <app-sabios-header title="" backHref="/auth/login" [transparent]="true"></app-sabios-header>
 
-        <div class="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 py-12">
+        <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom)); min-height: calc(100vh - 80px);">
           <app-sabios-logo [size]="92"></app-sabios-logo>
 
           <div class="mt-6 w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6 text-center">

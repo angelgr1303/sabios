@@ -25,11 +25,12 @@ interface BeforeInstallPromptEvent extends Event {
   imports: [CommonModule, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-content [fullscreen]="true" class="ion-no-padding" [scrollY]="true">
-      <!-- overflow-x-hidden only — overflow-hidden (both axes) blocks
-           ion-content's scrolling on iOS. min-h-full lets the wrapper
-           extend below the fold so the gradient covers the full scroll. -->
-      <div class="relative min-h-full w-full overflow-x-hidden text-white bg-sabios-hero">
+    <ion-content class="ion-no-padding" [scrollY]="true">
+      <!-- No height constraints on the wrapper — let it grow with content
+           so ion-content can measure the full scroll height. Both axes
+           overflow handling: only x clamped (decorative emojis), y
+           free so ion-content owns the scroll. -->
+      <div class="relative w-full overflow-x-hidden text-white bg-sabios-hero">
 
         <!-- Layered background: subtle grid + spotlight -->
         <div class="absolute inset-0 pointer-events-none opacity-[0.07]"
@@ -74,10 +75,10 @@ interface BeforeInstallPromptEvent extends Event {
           </div>
         </div>
 
-        <!-- Hero content. Avoid min-h-screen here — on iOS Safari 100vh
-             includes the address bar so the content gets pushed below the
-             fold and ion-content can't recover the scroll position. -->
-        <div class="relative z-10 flex flex-col px-7 pt-20 pb-10">
+        <!-- Hero content. No min-h or fixed h here — content height drives
+             the scrollable area inside ion-content. -->
+        <div class="relative z-10 flex flex-col px-7 pt-20"
+             style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
             <app-sabios-logo [size]="140"></app-sabios-logo>
 
