@@ -1,13 +1,15 @@
-import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, isDevMode } from '@angular/core';
+import { provideRouter, withComponentInputBinding, withPreloading, PreloadAllModules } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { IonicStorageModule } from '@ionic/storage-angular';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { Drivers } from '@ionic/storage';
+import { provideTransloco } from '@ngneat/transloco';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
+import { TranslocoHttpLoader } from './core/transloco.loader';
 import { appRoutes } from './app.routes';
 
 export function bootstrapFactory(bootstrap: Bootstrap): () => Promise<void> {
@@ -16,16 +18,31 @@ export function bootstrapFactory(bootstrap: Bootstrap): () => Promise<void> {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(appRoutes, withComponentInputBinding()),
+    provideRouter(
+      appRoutes,
+      withComponentInputBinding(),
+      withPreloading(PreloadAllModules),
+    ),
     provideHttpClient(withInterceptorsFromDi()),
     provideAnimations(),
-    provideIonicAngular({ mode: 'md' }),
+    // iOS mode keeps the look consistent across iOS + Android.
+    provideIonicAngular({ mode: 'ios' }),
     importProvidersFrom(
       IonicStorageModule.forRoot({
-        name: '__app__',
+        name: '__sabios__',
         driverOrder: [Drivers.IndexedDB, Drivers.LocalStorage],
       }),
     ),
+    provideTransloco({
+      config: {
+        availableLangs: ['es', 'en'],
+        defaultLang: 'es',
+        fallbackLang: 'es',
+        reRenderOnLangChange: true,
+        prodMode: !isDevMode(),
+      },
+      loader: TranslocoHttpLoader,
+    }),
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
     {
       provide: APP_INITIALIZER,

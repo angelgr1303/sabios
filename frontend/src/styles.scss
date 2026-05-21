@@ -1,3 +1,6 @@
+/* Inter (Google Fonts) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 /* Ionic core */
 @import '@ionic/angular/css/core.css';
 @import '@ionic/angular/css/normalize.css';
@@ -20,8 +23,8 @@
 
 @include mat.core();
 
-$app-primary: mat.define-palette(mat.$orange-palette, 500);
-$app-accent:  mat.define-palette(mat.$blue-grey-palette, 500);
+$app-primary: mat.define-palette(mat.$indigo-palette, 900);
+$app-accent:  mat.define-palette(mat.$amber-palette, 400);
 $app-warn:    mat.define-palette(mat.$red-palette);
 
 $app-theme: mat.define-light-theme((
@@ -30,21 +33,104 @@ $app-theme: mat.define-light-theme((
     accent:  $app-accent,
     warn:    $app-warn,
   ),
-  typography: mat.define-typography-config(),
+  typography: mat.define-typography-config((
+    font-family: 'Inter, -apple-system, "Segoe UI", Roboto, sans-serif',
+  )),
   density: 0,
 ));
 
 @include mat.all-component-themes($app-theme);
 
+/* ---------------------------------------------------------------------------
+ * Ionic palette overrides — map Ionic's named colors to the Sabios brand.
+ * ------------------------------------------------------------------------- */
+:root {
+  /* Brand palette */
+  --sabios-primary: #0b1d3a;
+  --sabios-accent:  #f4c95d;
+  --sabios-success: #1f9d55;
+  --sabios-danger:  #dc2626;
+  --sabios-muted:   #94a3b8;
+  --sabios-card:    #ffffff;
+  --sabios-bg:      #f5f7fb;
+
+  /* Ionic primary -> Sabios primary (deep navy) */
+  --ion-color-primary: #0b1d3a;
+  --ion-color-primary-rgb: 11, 29, 58;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #091732;
+  --ion-color-primary-tint: #23324d;
+
+  /* Ionic secondary -> Sabios accent gold */
+  --ion-color-secondary: #f4c95d;
+  --ion-color-secondary-rgb: 244, 201, 93;
+  --ion-color-secondary-contrast: #0b1d3a;
+  --ion-color-secondary-contrast-rgb: 11, 29, 58;
+  --ion-color-secondary-shade: #d6b152;
+  --ion-color-secondary-tint: #f5ce6d;
+
+  /* Ionic tertiary -> Sabios accent again (so ion-button color="tertiary" stays gold) */
+  --ion-color-tertiary: #f4c95d;
+  --ion-color-tertiary-rgb: 244, 201, 93;
+  --ion-color-tertiary-contrast: #0b1d3a;
+  --ion-color-tertiary-contrast-rgb: 11, 29, 58;
+  --ion-color-tertiary-shade: #d6b152;
+  --ion-color-tertiary-tint: #f5ce6d;
+
+  /* Success/Danger/Warning */
+  --ion-color-success: #1f9d55;
+  --ion-color-success-rgb: 31, 157, 85;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1b8a4b;
+  --ion-color-success-tint: #35a766;
+
+  --ion-color-danger: #dc2626;
+  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #c22121;
+  --ion-color-danger-tint: #e03c3c;
+
+  --ion-color-medium: #94a3b8;
+  --ion-color-medium-rgb: 148, 163, 184;
+
+  /* Page background */
+  --ion-background-color: #f5f7fb;
+  --ion-background-color-rgb: 245, 247, 251;
+
+  /* Text */
+  --ion-text-color: #0b1d3a;
+  --ion-text-color-rgb: 11, 29, 58;
+
+  /* Item/card */
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+}
+
 /* Global */
 html, body { height: 100%; }
-body { margin: 0; font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+body {
+  margin: 0;
+  font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--sabios-bg);
+  color: var(--sabios-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Headings: tighter and bolder */
+h1, h2, h3, h4 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
 
 /* Custom loading class (used by LoadingIonic wrapper) */
 .custom-loading {
-  --background: rgba(0, 0, 0, 0.75);
-  --spinner-color: #fff;
-  color: #fff;
+  --background: rgba(11, 29, 58, 0.85);
+  --spinner-color: #f4c95d;
+  color: #ffffff;
 }
 
 /* Alert modals */
@@ -53,4 +139,45 @@ body { margin: 0; font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-se
 }
 .alert-modal-mobile {
   --max-width: 92%;
+}
+
+/* Sabios-specific helpers */
+.sabios-card {
+  background: var(--sabios-card);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(11, 29, 58, 0.08);
+}
+
+.sabios-banner {
+  background: linear-gradient(135deg, var(--sabios-primary), #1a3258);
+  color: #ffffff;
+}
+
+.sabios-pro-pill {
+  background: var(--sabios-accent);
+  color: var(--sabios-primary);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  text-transform: uppercase;
+}
+
+.sabios-locked-pill {
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--sabios-muted);
+  font-weight: 600;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.sabios-points-pill {
+  background: var(--sabios-accent);
+  color: var(--sabios-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 2px 10px;
+  border-radius: 9999px;
 }
