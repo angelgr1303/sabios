@@ -189,9 +189,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* GPU-friendly defaults: respect the OS "Reduce Motion" preference. When
- * the user has it on (Settings → Accessibility → Motion), we kill all
- * decorative animations + heavy blurs to save battery + avoid sickness. */
+/* GPU-friendly defaults: respect the OS "Reduce Motion" preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -200,8 +198,59 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  [class*="blur-[1"] {
-    filter: blur(20px) !important;
+}
+
+/* === Mobile GPU optimization layer ============================================
+ *
+ * Heavy CSS effects (backdrop-filter, filter, large radial gradients) get
+ * RE-COMPOSITED every frame on scroll. On iOS Safari especially, each
+ * `backdrop-filter: blur(40px)` over a non-trivial area can drop scroll FPS
+ * from 60→30. These rules limit the blast radius without taking down the
+ * "premium" look.
+ *
+ * Strategy:
+ *   1. Promote scrolling containers to their own GPU layer (translateZ:0)
+ *      so scroll happens on the compositor thread, not via paint.
+ *   2. Apply CSS containment on repeated cards so a re-paint inside a card
+ *      doesn't invalidate the rest of the document.
+ *   3. content-visibility: auto on accordion content + grouped lists lets
+ *      the browser SKIP painting off-screen blocks entirely.
+ *   4. Cap any single backdrop-filter to <=20px on mobile-width viewports;
+ *      visually nearly identical, half the cost.
+ */
+ion-content::part(scroll) {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  will-change: scroll-position;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Containment on the league/match/prediction cards. The browser knows
+ * they're independent so it doesn't re-layout the whole page when one
+ * changes (e.g. when the user picks a team). */
+.shadow-sabios-card {
+  contain: layout paint style;
+}
+
+/* Off-screen panes inside long lists can be skipped entirely. The
+ * intrinsic-size hint keeps the scrollbar accurate. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 200px;
+}
+
+/* Mobile cap: any element with a Tailwind big-blur class lands here. */
+@media (max-width: 768px) {
+  [class*="blur-[6"], [class*="blur-[5"], [class*="blur-[4"] {
+    filter: blur(28px) !important;
+  }
+  [class*="backdrop-blur-xl"],
+  [class*="backdrop-blur-2xl"],
+  [class*="backdrop-blur-3xl"] {
+    /* Backdrop-filter scales QUADRATICALLY with radius — cap at 12px
+     * on mobile (still visually frosted, half the cost vs xl=24px). */
+    -webkit-backdrop-filter: blur(12px) !important;
+    backdrop-filter: blur(12px) !important;
   }
 }
 

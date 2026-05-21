@@ -3,22 +3,48 @@
   "index": "/index.html",
   "assetGroups": [
     {
-      "name": "app",
+      "name": "critical",
       "installMode": "prefetch",
       "resources": {
         "files": [
           "/favicon.ico",
           "/index.html",
           "/manifest.webmanifest",
+          "/styles*.css",
+          "/main*.js",
+          "/runtime*.js",
+          "/polyfills*.js"
+        ]
+      }
+    },
+    {
+      "name": "lazy-chunks",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "/chunk-*.js"
+        ]
+      }
+    },
+    {
+      "name": "icons",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/assets/icons/icon-192x192.png",
+          "/assets/icons/icon-512x512.png",
+          "/assets/icons/favicon.png"
         ]
       }
     },
     {
       "name": "assets",
       "installMode": "lazy",
-      "updateMode": "prefetch",
+      "updateMode": "lazy",
       "resources": {
         "files": [
           "/assets/**",
