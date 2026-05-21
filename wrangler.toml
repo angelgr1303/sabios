@@ -1,17 +1,20 @@
-# Cloudflare Workers static-assets deploy for the Sabios PWA.
+# Cloudflare Workers Static Assets deploy for the Sabios PWA.
 # https://developers.cloudflare.com/workers/static-assets/
 #
-# In the unified Workers + Pages flow we deploy the Angular bundle as a
-# pure static site with SPA fallback (any unknown route is rewritten to
-# index.html so the Angular router handles it).
+# The unified Workers + Pages flow now uses this format. There's no
+# `main` key because Sabios is a pure static SPA — no server-side
+# Worker logic. The [build] step is what Cloudflare runs before
+# `wrangler deploy` picks up the produced files from [assets].directory.
 #
-# The CI build is "cd frontend && npm install && npm run build" which
-# emits frontend/www/browser/ — that's what we publish.
+# `not_found_handling = "single-page-application"` rewrites any unknown
+# path to /index.html so the Angular router can take over client-side.
 
 name = "sabios"
 compatibility_date = "2025-01-15"
-pages_build_output_dir = "frontend/www/browser"
+
+[build]
+command = "cd frontend && npm install && npm run build"
 
 [assets]
-directory = "frontend/www/browser"
+directory = "./frontend/www/browser"
 not_found_handling = "single-page-application"
