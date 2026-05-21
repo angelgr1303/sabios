@@ -11,7 +11,7 @@ interface LeagueLike {
   name?: string;
   crestEmoji?: string;
   bannerColor?: string;
-  tier?: 'free' | 'pro';
+  tier?: 'free' | 'pro' | 'platinum';
   memberCount?: number;
   inviteCode?: string;
 }
@@ -60,7 +60,9 @@ interface LeagueSummary {
             <h3 class="font-display font-extrabold text-xl truncate tracking-tight">
               {{ league?.name || 'Liga' }}
             </h3>
-            @if (league?.tier === 'pro') { <app-pro-badge></app-pro-badge> }
+            @if (league?.tier === 'pro' || league?.tier === 'platinum') {
+              <app-pro-badge [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
+            }
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full

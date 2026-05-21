@@ -10,7 +10,6 @@ import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -31,21 +30,18 @@ public class SyncScorersHandler implements CommandHandler<SyncScorers> {
     private final FootballDataProvider provider;
     private final PlayerRepository players;
     private final TeamRepository teams;
-    private final String competitionCode;
 
     public SyncScorersHandler(FootballDataProvider provider,
                               PlayerRepository players,
-                              TeamRepository teams,
-                              @Value("${app.football.competition-code:WC}") String competitionCode) {
+                              TeamRepository teams) {
         this.provider = provider;
         this.players = players;
         this.teams = teams;
-        this.competitionCode = competitionCode;
     }
 
     @Override
     public Object handle(SyncScorers command) {
-        List<FootballDataScorer> upstream = provider.fetchScorers(competitionCode);
+        List<FootballDataScorer> upstream = provider.fetchScorers(command.competitionCode());
         for (FootballDataScorer s : upstream) {
             Optional<Team> team = teams.findByExternalId(s.teamExternalId());
             if (team.isEmpty()) {

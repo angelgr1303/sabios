@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
@@ -12,39 +12,67 @@ import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 
-// TODO(merge):
-// import { PredictionApi } from '@domain/service/api/prediction.api';
-// import { TournamentApi } from '@domain/service/api/tournament.api';
-// import { Match, Team, Player } from '@domain/model/tournament/*';
+import { TournamentApi } from '@domain/service/api/tournament.api';
+import { PredictionApi } from '@domain/service/api/prediction.api';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
+import { Team } from '@domain/model/team.model';
+import { Player } from '@domain/model/player.model';
+import {
+  League, isFree as isLeagueFree,
+} from '@domain/model/league.model';
+import {
+  Prediction, PredictionType, parsePayload, serializePayload,
+  MatchExactPayload, GroupWinnerPayload, TournamentWinnerPayload, TopScorerPayload,
+  isProOnly,
+} from '@domain/model/prediction.model';
+import { PlacePrediction } from '@domain/command/prediction.command';
 
-type PredictionType =
-  | 'match_exact'
-  | 'group_winner'
-  | 'tournament_winner'
-  | 'top_scorer';
-
-interface MatchLike {
+interface MatchView {
   id: string;
-  homeTeam?: { id?: string; code?: string; name?: string };
-  awayTeam?: { id?: string; code?: string; name?: string };
-  kickoffAt?: string;
-  status?: 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
-  homeGoals?: number | null;
-  awayGoals?: number | null;
+  matchday: string;
+  homeTeam: { id: string; code: string; name: string };
+  awayTeam: { id: string; code: string; name: string };
+  kickoffAt: string;
+  status: Match['status'];
+  homeGoals?: number;
+  awayGoals?: number;
 }
 
-interface TeamLike { id: string; code: string; name: string; group?: string }
-interface PlayerLike { id: string; name: string; teamCode?: string }
-
 const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+function matchdayOrder(md: string): number {
+  if (!md) return 9999;
+  const up = md.toUpperCase();
+  const m = up.match(/^MD(\d+)$/);
+  if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R16')) return 100;
+  if (up.startsWith('QF'))  return 200;
+  if (up.startsWith('SF'))  return 300;
+  if (up === 'FINAL') return 400;
+  return 500;
+}
+
+function matchdayLabel(md: string): string {
+  if (!md) return 'Sin jornada';
+  const up = md.toUpperCase();
+  const m = up.match(/^MD(\d+)$/);
+  if (m) return `Jornada ${m[1]}`;
+  if (up.startsWith('R16')) return 'Octavos';
+  if (up.startsWith('QF'))  return 'Cuartos';
+  if (up.startsWith('SF'))  return 'Semifinales';
+  if (up === 'FINAL') return 'Final';
+  return md;
+}
 
 /**
  * Multi-variant prediction page. The route `:type` decides which form to render:
  *
- *   match_exact       → list of matches with home/away score inputs.
- *   group_winner      → 8 group tabs; per group picks 1st and 2nd team.
- *   tournament_winner → searchable picker over the 32 teams.
- *   top_scorer        → searchable picker over all players.
+ *   match_exact (with ?matchId=)  → single fixture, two number inputs.
+ *   match_exact (no matchId)      → all upcoming matches grouped by matchday.
+ *   group_winner                  → 8 group tabs; per group picks 1st and 2nd team.
+ *   tournament_winner             → searchable picker over the 32 teams.
+ *   top_scorer                    → searchable picker over all players.
  *
  * Each variant gets its own visual hero so the user always knows which
  * prediction surface they're on.
@@ -89,56 +117,118 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
       <div class="px-3 pb-8 -mt-3 relative z-10">
 
-        <!-- match_exact: tactical-board feel -->
-        @if (type === 'match_exact') {
+        <!-- match_exact (single match via ?matchId=) -->
+        @if (type === 'match_exact' && singleMatch) {
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-4">
+            <div class="px-4 py-2 text-[11px] uppercase tracking-[0.15em]
+                        font-semibold text-sabios-muted bg-sabios-bg border-b border-slate-100">
+              {{ kickoffLabel(singleMatch) }}
+            </div>
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-6">
+              <!-- Home -->
+              <div class="flex flex-col items-center text-center gap-1">
+                <span class="text-5xl leading-none">{{ singleMatch.homeTeam.code | flag }}</span>
+                <span class="mt-1 text-sm font-extrabold tracking-wider text-sabios-primary">
+                  {{ singleMatch.homeTeam.code }}
+                </span>
+                <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
+                  {{ singleMatch.homeTeam.name }}
+                </span>
+              </div>
+
+              <!-- Centre -->
+              <div class="flex items-center gap-2 min-w-[140px] justify-center">
+                @if (isLockedView(singleMatch)) {
+                  <app-locked-tag></app-locked-tag>
+                } @else {
+                  <input
+                    type="number" min="0" max="9" inputmode="numeric"
+                    [ngModel]="entryFor(singleMatch.id).home"
+                    (ngModelChange)="setHome(singleMatch.id, $event)"
+                    class="sabios-score-input sabios-score-input--lg">
+                  <span class="text-sabios-muted font-bold text-xl">–</span>
+                  <input
+                    type="number" min="0" max="9" inputmode="numeric"
+                    [ngModel]="entryFor(singleMatch.id).away"
+                    (ngModelChange)="setAway(singleMatch.id, $event)"
+                    class="sabios-score-input sabios-score-input--lg">
+                }
+              </div>
+
+              <!-- Away -->
+              <div class="flex flex-col items-center text-center gap-1">
+                <span class="text-5xl leading-none">{{ singleMatch.awayTeam.code | flag }}</span>
+                <span class="mt-1 text-sm font-extrabold tracking-wider text-sabios-primary">
+                  {{ singleMatch.awayTeam.code }}
+                </span>
+                <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
+                  {{ singleMatch.awayTeam.name }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          @if (!isLockedView(singleMatch)) {
+            <button
+              type="button"
+              (click)="submitSingleMatch(singleMatch)"
+              [disabled]="!isSingleMatchReady()"
+              class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+              Guardar predicción
+            </button>
+          }
+        }
+
+        <!-- match_exact (all matches list) -->
+        @if (type === 'match_exact' && !singleMatch) {
           @if (matches.length === 0) {
             <div class="rounded-3xl bg-white shadow-sabios-card mt-4">
               <app-empty-state icon="football-outline" title="Sin partidos para predecir"></app-empty-state>
             </div>
           } @else {
-            <div class="flex flex-col gap-3">
-              @for (m of matches; track m.id) {
+            <div class="flex flex-col gap-3 mt-3">
+              @for (md of orderedMatchdays(); track md) {
                 <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
                   <div class="px-4 py-2 text-[11px] uppercase tracking-[0.15em]
-                              font-semibold text-sabios-muted bg-sabios-bg border-b border-slate-100">
-                    {{ kickoffLabel(m) }}
+                              font-semibold text-sabios-primary bg-sabios-bg border-b border-slate-100">
+                    {{ matchdayTitle(md) }}
                   </div>
-                  <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-4">
-                    <!-- Home block -->
-                    <div class="flex flex-col items-center text-center">
-                      <span class="text-3xl">{{ (m.homeTeam?.code || '') | flag }}</span>
-                      <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
-                        {{ m.homeTeam?.code || '---' }}
-                      </span>
+                  @for (m of matchesByMatchday[md]; track m.id) {
+                    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 border-t border-slate-100">
+                      <div class="flex flex-col items-center text-center">
+                        <span class="text-3xl">{{ m.homeTeam.code | flag }}</span>
+                        <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
+                          {{ m.homeTeam.code }}
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-2 min-w-[110px] justify-center">
+                        @if (isLockedView(m)) {
+                          <app-locked-tag></app-locked-tag>
+                        } @else {
+                          <input
+                            type="number" min="0" max="9" inputmode="numeric"
+                            [ngModel]="entryFor(m.id).home"
+                            (ngModelChange)="setHome(m.id, $event)"
+                            class="sabios-score-input">
+                          <span class="text-sabios-muted font-bold">–</span>
+                          <input
+                            type="number" min="0" max="9" inputmode="numeric"
+                            [ngModel]="entryFor(m.id).away"
+                            (ngModelChange)="setAway(m.id, $event)"
+                            class="sabios-score-input">
+                        }
+                      </div>
+                      <div class="flex flex-col items-center text-center">
+                        <span class="text-3xl">{{ m.awayTeam.code | flag }}</span>
+                        <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
+                          {{ m.awayTeam.code }}
+                        </span>
+                      </div>
                     </div>
-
-                    <!-- Centre: number pad -->
-                    <div class="flex items-center gap-2 min-w-[110px] justify-center">
-                      @if (isLocked(m)) {
-                        <app-locked-tag></app-locked-tag>
-                      } @else {
-                        <input
-                          type="number" min="0" max="9" inputmode="numeric"
-                          [ngModel]="entryFor(m.id).home"
-                          (ngModelChange)="setHome(m.id, $event)"
-                          class="sabios-score-input">
-                        <span class="text-sabios-muted font-bold">–</span>
-                        <input
-                          type="number" min="0" max="9" inputmode="numeric"
-                          [ngModel]="entryFor(m.id).away"
-                          (ngModelChange)="setAway(m.id, $event)"
-                          class="sabios-score-input">
-                      }
-                    </div>
-
-                    <!-- Away block -->
-                    <div class="flex flex-col items-center text-center">
-                      <span class="text-3xl">{{ (m.awayTeam?.code || '') | flag }}</span>
-                      <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
-                        {{ m.awayTeam?.code || '---' }}
-                      </span>
-                    </div>
-                  </div>
+                  }
                 </div>
               }
             </div>
@@ -155,7 +245,6 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
         <!-- group_winner -->
         @if (type === 'group_winner') {
-          <!-- Group chips -->
           <div class="flex gap-1.5 p-1.5 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-x-auto">
             @for (g of groups; track g) {
               <button
@@ -168,7 +257,6 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
             }
           </div>
 
-          <!-- Group letter hero -->
           <div class="mt-5 rounded-3xl bg-sabios-hero text-white p-6 shadow-sabios-card overflow-hidden relative">
             <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-sabios-accent/20 blur-2xl pointer-events-none"></div>
             <div class="relative flex items-center gap-4">
@@ -181,7 +269,6 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
               </div>
             </div>
 
-            <!-- 4 teams of this group -->
             <div class="grid grid-cols-2 gap-2 mt-5">
               @for (t of groupTeams(selectedGroup); track t.id) {
                 <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/8 ring-1 ring-white/10">
@@ -198,7 +285,6 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
             </div>
           </div>
 
-          <!-- Pick 1st and 2nd -->
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 overflow-hidden ring-1 ring-black/5">
             <ion-item lines="full">
               <ion-label position="stacked" class="text-sabios-accent font-bold uppercase text-[11px] tracking-wider">
@@ -256,7 +342,7 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
                 <span class="text-3xl">{{ t.code | flag }}</span>
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.name }}@if (t.group) { · Grupo {{ t.group }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (winnerTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -303,10 +389,10 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
                 </div>
                 <div class="flex-1 text-left">
                   <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
-                  @if (p.teamCode) {
+                  @if (teamCodeFor(p.teamId)) {
                     <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                      <span>{{ p.teamCode | flag }}</span>
-                      {{ p.teamCode }}
+                      <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                      {{ teamCodeFor(p.teamId) }}
                     </div>
                   }
                 </div>
@@ -330,6 +416,26 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
           </button>
         }
 
+        <!-- PRO-only types: locked notice when on a free league -->
+        @if (isProType() && league && league.tier === 'free') {
+          <div class="rounded-3xl bg-white shadow-sabios-card mt-4 px-6 py-10 text-center">
+            <div class="text-4xl mb-2">🔒</div>
+            <h2 class="font-display text-lg font-extrabold text-sabios-primary">Solo Liga PRO</h2>
+            <p class="text-sm text-sabios-muted mt-1">
+              Esta predicción está disponible en Liga PRO y PLATINUM.
+            </p>
+            <button
+              type="button"
+              (click)="goUpgrade()"
+              class="mt-5 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl
+                     bg-sabios-gold text-sabios-primary font-extrabold tracking-wide
+                     shadow-sabios-glow hover:brightness-105 active:scale-[0.98] transition-all">
+              <ion-icon name="sparkles"></ion-icon>
+              Activar PRO
+            </button>
+          </div>
+        }
+
       </div>
     </ion-content>
   `,
@@ -348,6 +454,11 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
       outline: none;
       transition: border-color 200ms, background 200ms;
       -moz-appearance: textfield;
+    }
+    .sabios-score-input--lg {
+      width: 64px;
+      height: 64px;
+      font-size: 32px;
     }
     .sabios-score-input:focus { border-color: #f4c95d; background: #fff; }
     .sabios-score-input::-webkit-outer-spin-button,
@@ -378,16 +489,26 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   `],
 })
 export class PredictPage extends BasePage implements OnInit {
+  private readonly tournamentApi = inject(TournamentApi);
+  private readonly predictionApi = inject(PredictionApi);
+  private readonly leagueApi = inject(LeagueApi);
+
   public leagueId: string | null = null;
   public type: PredictionType = 'match_exact';
 
+  // league context (for PRO gating)
+  public league: League | null = null;
+
   // match_exact
-  public matches: MatchLike[] = [];
+  public matches: MatchView[] = [];
+  public matchesByMatchday: Record<string, MatchView[]> = {};
+  public singleMatchId: string | null = null;
+  public singleMatch: MatchView | null = null;
   public matchPredictions: Record<string, { home: number | null; away: number | null }> = {};
 
   // group_winner
   public readonly groups = GROUP_KEYS;
-  public teams: TeamLike[] = [];
+  public teams: Team[] = [];
   public selectedGroup: string = 'A';
   public groupFirstTeamId: string | null = null;
   public groupSecondTeamId: string | null = null;
@@ -397,9 +518,12 @@ export class PredictPage extends BasePage implements OnInit {
   public winnerTeamId: string | null = null;
 
   // top_scorer
-  public players: PlayerLike[] = [];
+  public players: Player[] = [];
   public playerQuery = '';
   public topScorerPlayerId: string | null = null;
+
+  // my predictions in this league
+  public myPredictions: Prediction[] = [];
 
   public ngOnInit(): void {
     this.leagueId = this.paramOrNull('id');
@@ -409,17 +533,115 @@ export class PredictPage extends BasePage implements OnInit {
     const queryGroup = this.route.snapshot.queryParamMap.get('group');
     if (queryGroup && this.groups.includes(queryGroup)) this.selectedGroup = queryGroup;
 
+    this.singleMatchId = this.route.snapshot.queryParamMap.get('matchId');
+
+    if (this.leagueId) {
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
+        this.myPredictions = preds;
+        this.hydrateFromPredictions();
+      });
+    }
+
+    this.subscribe(this.tournamentApi.teams$(), (teams) => {
+      this.teams = teams;
+      this.rebuildMatchViews();
+    });
+    this.subscribe(this.tournamentApi.matches$(), () => this.rebuildMatchViews());
+    this.subscribe(this.tournamentApi.players$(), (p) => (this.players = p));
+
     defer(async () => {
-      // TODO(merge): load matches/teams/players from respective APIs and
-      // hydrate `matchPredictions` from `predictionApi.fetchForLeague(...)`.
-      this.ensureMatchPredictionShape();
+      try {
+        const tasks: Array<Promise<unknown>> = [
+          this.tournamentApi.fetchTeams(),
+          this.tournamentApi.fetchMatches(),
+          this.tournamentApi.fetchPlayers(),
+        ];
+        if (this.leagueId) {
+          tasks.push(this.predictionApi.fetchForLeague(this.leagueId));
+        }
+        await Promise.all(tasks);
+      } catch {
+        // Network errors get surfaced by ApiClient; ignore here.
+      }
     });
   }
 
-  /** Initialises one entry per match so the inputs can two-way-bind safely. */
-  private ensureMatchPredictionShape(): void {
+  private rebuildMatchViews(): void {
+    const teams = this.teams;
+    if (teams.length === 0) {
+      this.matches = [];
+      this.matchesByMatchday = {};
+      this.singleMatch = null;
+      return;
+    }
+    const byId = new Map(teams.map((t) => [t.id, t]));
+    const matchStore = this.tournamentApi['matchStore'] as { syncAll?: () => Match[] };
+    // Use observable snapshot: rely on previously subscribed matches$ via api.
+    const matches = (this.tournamentApi as unknown as { matches$: () => { source?: unknown } })
+      .matches$ ? (this.tournamentApi.matches$ as () => unknown)() : null;
+    void matchStore; void matches;
+
+    // Pull current matches from the store synchronously.
+    const allMatches = this.readMatches();
+    const views: MatchView[] = allMatches.map((m) => ({
+      id: m.id,
+      matchday: m.matchday,
+      kickoffAt: m.kickoffAt,
+      status: m.status,
+      homeGoals: m.homeGoals,
+      awayGoals: m.awayGoals,
+      homeTeam: { id: m.homeTeamId, code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '' },
+      awayTeam: { id: m.awayTeamId, code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '' },
+    }));
+    views.sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
+    this.matches = views;
+
+    const grouped: Record<string, MatchView[]> = {};
+    for (const v of views) {
+      const k = v.matchday || 'OTHER';
+      (grouped[k] ??= []).push(v);
+    }
+    this.matchesByMatchday = grouped;
+
+    this.singleMatch = this.singleMatchId
+      ? views.find((v) => v.id === this.singleMatchId) ?? null
+      : null;
+
     for (const m of this.matches) {
       this.matchPredictions[m.id] ??= { home: null, away: null };
+    }
+    this.hydrateFromPredictions();
+  }
+
+  /** Read the raw matches array from the tournament store via the api selector. */
+  private readMatches(): Match[] {
+    // Tap into the observable; on subscribe we receive sync emission.
+    let out: Match[] = [];
+    const sub = this.tournamentApi.matches$().subscribe((m) => (out = m));
+    sub.unsubscribe();
+    return out;
+  }
+
+  /** Pre-fill local form state from existing user predictions. */
+  private hydrateFromPredictions(): void {
+    for (const p of this.myPredictions) {
+      const payload = parsePayload(p);
+      if (!payload) continue;
+      if (p.type === 'match_exact') {
+        const mp = payload as MatchExactPayload;
+        this.matchPredictions[mp.matchId] = { home: mp.homeGoals, away: mp.awayGoals };
+      } else if (p.type === 'group_winner') {
+        const gp = payload as GroupWinnerPayload;
+        if (gp.groupKey === this.selectedGroup) {
+          this.groupFirstTeamId = gp.firstTeamId;
+          this.groupSecondTeamId = gp.secondTeamId;
+        }
+      } else if (p.type === 'tournament_winner') {
+        this.winnerTeamId = (payload as TournamentWinnerPayload).teamId;
+      } else if (p.type === 'top_scorer') {
+        this.topScorerPlayerId = (payload as TopScorerPayload).playerId;
+      }
     }
   }
 
@@ -445,19 +667,29 @@ export class PredictPage extends BasePage implements OnInit {
 
   protected title(): string {
     switch (this.type) {
-      case 'match_exact':       return 'Resultados exactos';
+      case 'match_exact':       return this.singleMatch ? 'Resultado del partido' : 'Resultados exactos';
       case 'group_winner':      return 'Ganadores de grupo';
       case 'tournament_winner': return 'Ganador del Mundial';
       case 'top_scorer':        return 'Pichichi';
+      case 'mvp':               return 'Balón de Oro';
+      case 'golden_glove':      return 'Mejor portero';
+      case 'revelation_team':   return 'Equipo revelación';
+      case 'top_assister':      return 'Máximo asistente';
+      case 'match_mvp':         return 'MVP del partido';
     }
   }
 
   protected subtitle(): string {
     switch (this.type) {
-      case 'match_exact':       return 'Predice los marcadores partido a partido.';
+      case 'match_exact':       return this.singleMatch ? 'Predice el marcador exacto.' : 'Predice los marcadores partido a partido.';
       case 'group_winner':      return 'Acierta 1º y 2º de cada grupo.';
       case 'tournament_winner': return 'El campeón del Mundial 2026.';
       case 'top_scorer':        return 'El máximo goleador del torneo.';
+      case 'mvp':               return 'El mejor jugador del torneo.';
+      case 'golden_glove':      return 'El mejor portero del torneo.';
+      case 'revelation_team':   return 'El equipo sorpresa.';
+      case 'top_assister':      return 'Quien más asistencias dé.';
+      case 'match_mvp':         return 'Mejor jugador del partido.';
     }
   }
 
@@ -467,27 +699,44 @@ export class PredictPage extends BasePage implements OnInit {
       case 'group_winner':      return '🅰️';
       case 'tournament_winner': return '🏆';
       case 'top_scorer':        return '⚽';
+      case 'mvp':               return '🥇';
+      case 'golden_glove':      return '🧤';
+      case 'revelation_team':   return '🚀';
+      case 'top_assister':      return '⚡';
+      case 'match_mvp':         return '🏅';
     }
   }
 
-  protected isLocked(m: MatchLike): boolean {
-    if (m.status && m.status !== 'scheduled') return true;
+  protected isProType(): boolean {
+    return isProOnly(this.type);
+  }
+
+  protected isLockedView(m: MatchView): boolean {
+    if (m.status !== 'scheduled') return true;
     if (!m.kickoffAt) return false;
     return new Date(m.kickoffAt).getTime() <= Date.now();
   }
 
-  protected kickoffLabel(m: MatchLike): string {
+  protected kickoffLabel(m: MatchView): string {
     if (!m.kickoffAt) return '';
     return new Date(m.kickoffAt).toLocaleString('es-ES', {
       weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
     });
   }
 
-  protected groupTeams(group: string): TeamLike[] {
-    return this.teams.filter((t) => t.group === group);
+  protected matchdayTitle(md: string): string {
+    return matchdayLabel(md);
   }
 
-  protected filteredTeams(): TeamLike[] {
+  protected orderedMatchdays(): string[] {
+    return Object.keys(this.matchesByMatchday).sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
+  }
+
+  protected groupTeams(group: string): Team[] {
+    return this.teams.filter((t) => t.groupKey === group);
+  }
+
+  protected filteredTeams(): Team[] {
     const q = this.teamQuery.trim().toLowerCase();
     if (!q) return this.teams;
     return this.teams.filter((t) =>
@@ -495,33 +744,70 @@ export class PredictPage extends BasePage implements OnInit {
     );
   }
 
-  protected filteredPlayers(): PlayerLike[] {
+  protected filteredPlayers(): Player[] {
     const q = this.playerQuery.trim().toLowerCase();
     if (!q) return this.players;
     return this.players.filter((p) => p.name.toLowerCase().includes(q));
   }
 
+  protected teamCodeFor(teamId: string | undefined): string {
+    if (!teamId) return '';
+    return this.teams.find((t) => t.id === teamId)?.code ?? '';
+  }
+
+  protected isSingleMatchReady(): boolean {
+    if (!this.singleMatch) return false;
+    const e = this.matchPredictions[this.singleMatch.id];
+    return !!e && e.home !== null && e.away !== null;
+  }
+
   // ---------------------------------------------------------------------------
+
+  protected async submitSingleMatch(m: MatchView): Promise<void> {
+    if (!this.leagueId) return;
+    const entry = this.matchPredictions[m.id];
+    if (!entry || entry.home === null || entry.away === null) {
+      await this.toast.show('Introduce el marcador', 'info');
+      return;
+    }
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'match_exact',
+        payload: serializePayload(
+          { matchId: m.id, homeGoals: entry.home, awayGoals: entry.away },
+          'match_exact',
+        ),
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
 
   protected async submitMatchExact(): Promise<void> {
     if (!this.leagueId) return;
     const entries = Object.entries(this.matchPredictions)
-      .filter(([_, v]) => v.home !== null && v.away !== null);
+      .filter(([, v]) => v.home !== null && v.away !== null);
     if (entries.length === 0) {
       await this.toast.show('Nada que guardar', 'info');
       return;
     }
     try {
       for (const [matchId, score] of entries) {
-        const _command = {
+        const command: PlacePrediction = {
           id: uuid(),
           leagueId: this.leagueId,
           type: 'match_exact',
-          targetId: matchId,
-          payloadJson: JSON.stringify({ homeGoals: score.home, awayGoals: score.away }),
-          isJoker: false,
+          payload: serializePayload(
+            { matchId, homeGoals: score.home as number, awayGoals: score.away as number },
+            'match_exact',
+          ),
         };
-        // TODO(merge): await this.predictionApi.place(_command);
+        await this.predictionApi.place(command);
       }
       await this.toast.show('Predicciones guardadas', 'success');
     } catch (err) {
@@ -532,19 +818,17 @@ export class PredictPage extends BasePage implements OnInit {
   protected async submitGroupWinner(): Promise<void> {
     if (!this.leagueId || !this.groupFirstTeamId || !this.groupSecondTeamId) return;
     try {
-      const _command = {
+      const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'group_winner',
-        targetId: this.selectedGroup,
-        payloadJson: JSON.stringify({
+        payload: serializePayload({
           groupKey: this.selectedGroup,
           firstTeamId: this.groupFirstTeamId,
           secondTeamId: this.groupSecondTeamId,
-        }),
-        isJoker: false,
+        }, 'group_winner'),
       };
-      // TODO(merge): await this.predictionApi.place(_command);
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show(`Grupo ${this.selectedGroup} guardado`, 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
@@ -554,15 +838,13 @@ export class PredictPage extends BasePage implements OnInit {
   protected async submitTournamentWinner(): Promise<void> {
     if (!this.leagueId || !this.winnerTeamId) return;
     try {
-      const _command = {
+      const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'tournament_winner',
-        targetId: this.winnerTeamId,
-        payloadJson: JSON.stringify({ teamId: this.winnerTeamId }),
-        isJoker: false,
+        payload: serializePayload({ teamId: this.winnerTeamId }, 'tournament_winner'),
       };
-      // TODO(merge): await this.predictionApi.place(_command);
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Ganador guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -573,15 +855,13 @@ export class PredictPage extends BasePage implements OnInit {
   protected async submitTopScorer(): Promise<void> {
     if (!this.leagueId || !this.topScorerPlayerId) return;
     try {
-      const _command = {
+      const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'top_scorer',
-        targetId: this.topScorerPlayerId,
-        payloadJson: JSON.stringify({ playerId: this.topScorerPlayerId }),
-        isJoker: false,
+        payload: serializePayload({ playerId: this.topScorerPlayerId }, 'top_scorer'),
       };
-      // TODO(merge): await this.predictionApi.place(_command);
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Pichichi guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -589,8 +869,20 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
+  protected async goUpgrade(): Promise<void> {
+    if (!this.leagueId) return;
+    await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+  }
+
   private parseType(t: string): PredictionType {
-    if (t === 'group_winner' || t === 'tournament_winner' || t === 'top_scorer') return t;
-    return 'match_exact';
+    const allowed: PredictionType[] = [
+      'match_exact','group_winner','tournament_winner','top_scorer',
+      'mvp','golden_glove','revelation_team','top_assister','match_mvp',
+    ];
+    return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';
   }
 }
+
+// `isLockedView` provides a guard against past kickoffs without touching the
+// shared `isMatchLocked` helper (which expects a full `Match`).
+void isMatchLocked; void isLeagueFree;

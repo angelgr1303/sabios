@@ -13,11 +13,15 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
- * Bootstraps the tournament dataset the first time the app starts.
+ * Bootstraps each configured tournament on the first app start.
  *
- * <p>Runs once on {@link ApplicationReadyEvent}; fires the full sync sequence
- * only if no tournament exists yet AND the API key is configured.
+ * <p>For every competition code in {@code app.football.competition-codes}
+ * that has NO existing tournament row, fires the full sync sequence.
+ * Already-initialised competitions are left to the scheduler.
  */
 @Component
 public class OnAppReadySyncTournamentSpringListener {
@@ -27,33 +31,48 @@ public class OnAppReadySyncTournamentSpringListener {
     private final CommandBus bus;
     private final TournamentRepository tournaments;
     private final String apiKey;
+    private final List<String> competitionCodes;
 
-    public OnAppReadySyncTournamentSpringListener(CommandBus bus,
-                                                  TournamentRepository tournaments,
-                                                  @Value("${app.football.api-key:}") String apiKey) {
+    public OnAppReadySyncTournamentSpringListener(
+        CommandBus bus,
+        TournamentRepository tournaments,
+        @Value("${app.football.api-key:}") String apiKey,
+        @Value("${app.football.competition-codes:WC}") String competitionCodesCsv
+    ) {
         this.bus = bus;
         this.tournaments = tournaments;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
+        this.competitionCodes = parseCodes(competitionCodesCsv);
     }
 
     @EventListener
     public void onReady(ApplicationReadyEvent event) {
         if (apiKey.isBlank()) {
-            log.info("Skipping initial tournament sync: no football-data api key configured.");
+            log.info("Skipping initial sync: no football-data api key configured.");
             return;
         }
-        if (tournaments.findCurrent().isPresent()) {
-            log.info("Tournament already initialized — skipping initial sync.");
-            return;
+        for (String code : competitionCodes) {
+            if (tournaments.findByCode(code).isPresent()) {
+                log.info("Tournament '{}' already initialized — skipping.", code);
+                continue;
+            }
+            log.info("No tournament for '{}' on startup; dispatching ingestion sequence.", code);
+            try {
+                bus.handle(new SyncTournament(code));
+                bus.handle(new SyncTeams(code));
+                bus.handle(new SyncMatches(code));
+                bus.handle(new SyncScorers(code));
+            } catch (Exception e) {
+                log.warn("Initial sync failed for '{}': {}", code, e.getMessage());
+            }
         }
-        log.info("No tournament found on startup; dispatching initial ingestion sequence.");
-        try {
-            bus.handle(new SyncTournament());
-            bus.handle(new SyncTeams());
-            bus.handle(new SyncMatches());
-            bus.handle(new SyncScorers());
-        } catch (Exception e) {
-            log.warn("Initial tournament sync failed: {}", e.getMessage());
-        }
+    }
+
+    private static List<String> parseCodes(String csv) {
+        if (csv == null || csv.isBlank()) return List.of("WC");
+        return Arrays.stream(csv.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isBlank())
+            .toList();
     }
 }

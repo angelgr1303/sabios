@@ -32,8 +32,24 @@ public class TournamentHibernateRepository extends HibernateRepository<Tournamen
     }
 
     @Override
+    public Optional<Tournament> findByCode(String competitionCode) {
+        return em.createQuery(
+                "SELECT t FROM Tournament t WHERE t.competitionCode = :code",
+                Tournament.class)
+            .setParameter("code", competitionCode)
+            .setMaxResults(1)
+            .getResultList()
+            .stream()
+            .findFirst();
+    }
+
+    @Override
     public Optional<Tournament> findCurrent() {
-        // Singleton: pick the earliest created tournament.
+        // Prefer the WC tournament when present; otherwise fall back to the
+        // earliest-created tournament (keeps back-compat with single-tournament
+        // setups while letting multi-competition deployments coexist).
+        Optional<Tournament> wc = findByCode("WC");
+        if (wc.isPresent()) return wc;
         return em.createQuery(
                 "SELECT t FROM Tournament t ORDER BY t.createdAt ASC",
                 Tournament.class)

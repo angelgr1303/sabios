@@ -8,7 +8,16 @@ import { Entitlement } from '@domain/model/entitlement.model';
 /** Server response to `POST /user/premium/checkout/{leagueId}`. */
 export interface CheckoutSession {
   checkoutUrl: string;
+  /**
+   * Optional dev-mode flag: when `true` (e.g. Stripe not configured in dev),
+   * the upgrade was applied locally and the client should refresh league
+   * state instead of opening a Stripe-hosted page.
+   */
+  devUnlock?: boolean;
 }
+
+/** Tier to upgrade to. */
+export type UpgradeTier = 'pro' | 'platinum';
 
 /**
  * `/user/premium/*` API service.
@@ -30,8 +39,11 @@ export class PremiumApi {
     return this.store.syncByLeague(leagueId);
   }
 
-  public async createCheckoutSession(leagueId: string): Promise<CheckoutSession> {
-    return await this.api.post<CheckoutSession>(`/premium/checkout/${leagueId}`, {});
+  public async createCheckoutSession(
+    leagueId: string,
+    tier: UpgradeTier = 'pro',
+  ): Promise<CheckoutSession> {
+    return await this.api.post<CheckoutSession>(`/premium/checkout/${leagueId}`, { tier });
   }
 
   public async fetchEntitlement(leagueId: string): Promise<void> {

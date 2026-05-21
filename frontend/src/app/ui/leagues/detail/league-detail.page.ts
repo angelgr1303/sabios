@@ -8,12 +8,11 @@ import { LeaderboardSegmentComponent } from './leaderboard-segment.component';
 import { PredictionsSegmentComponent } from './predictions-segment.component';
 import { MatchesSegmentComponent } from './matches-segment.component';
 import { MembersSegmentComponent } from './members-segment.component';
+import { ScoringSegmentComponent } from './scoring-segment.component';
 import { AuthStore } from '@domain/store/auth/auth.store';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { League } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
-
-// TODO(merge):
-// import { LeagueApi } from '@domain/service/api/league.api';
-// import { League } from '@domain/model/league/league.model';
 
 interface LeagueLike {
   id: string;
@@ -21,12 +20,12 @@ interface LeagueLike {
   ownerUserId?: string;
   crestEmoji?: string;
   bannerColor?: string;
-  tier?: 'free' | 'pro';
+  tier?: 'free' | 'pro' | 'platinum';
   motto?: string;
   inviteCode?: string;
 }
 
-type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members';
+type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members' | 'scoring';
 
 interface SegmentTab { key: SegmentKey; label: string; icon: string }
 
@@ -45,6 +44,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
     PredictionsSegmentComponent,
     MatchesSegmentComponent,
     MembersSegmentComponent,
+    ScoringSegmentComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -84,7 +84,9 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
             <h1 class="font-display text-3xl font-extrabold tracking-tight">
               {{ league?.name || 'Liga' }}
             </h1>
-            @if (league?.tier === 'pro') { <app-pro-badge></app-pro-badge> }
+            @if (league?.tier === 'pro' || league?.tier === 'platinum') {
+              <app-pro-badge [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
+            }
           </div>
           @if (league?.motto) {
             <p class="text-sm italic text-white/80 max-w-xs">"{{ league!.motto }}"</p>
@@ -139,6 +141,9 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
               [currentUserId]="currentUserId()">
             </app-members-segment>
           }
+          @case ('scoring') {
+            <app-scoring-segment [leagueId]="leagueId"></app-scoring-segment>
+          }
         }
       </div>
 
@@ -154,7 +159,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
                        hover:brightness-105 active:scale-[0.98] transition-all
                        inline-flex items-center justify-center gap-2">
                 <span class="text-xl">👑</span>
-                Activar Liga PRO
+                {{ upgradeCtaLabel() }}
                 <ion-icon name="sparkles" class="text-lg"></ion-icon>
               </button>
             </div>
@@ -189,10 +194,10 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
 })
 export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
-  // TODO(merge): private readonly leagueApi = inject(LeagueApi);
+  private readonly leagueApi = inject(LeagueApi);
 
   public leagueId: string | null = null;
-  public league: LeagueLike | null = null;
+  public league: League | null = null;
   public segment: SegmentKey = 'leaderboard';
 
   public readonly tabs: SegmentTab[] = [
@@ -200,15 +205,21 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     { key: 'predictions', label: 'Predicciones', icon: 'sparkles' },
     { key: 'matches',     label: 'Partidos',     icon: 'football' },
     { key: 'members',     label: 'Miembros',     icon: 'people' },
+    { key: 'scoring',     label: 'Reglas',       icon: 'calculator' },
   ];
 
   public ngOnInit(): void {
     this.leagueId = this.paramOrNull('id');
-    // TODO(merge):
-    // this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
-    defer(async () => {
-      // TODO(merge): await this.leagueApi.fetchOne(this.leagueId);
-    });
+    if (this.leagueId) {
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      defer(async () => {
+        try {
+          await this.leagueApi.fetchById(this.leagueId!);
+        } catch {
+          // fall back to whatever's in the store
+        }
+      });
+    }
   }
 
   protected setSegment(value: SegmentKey | null): void {
@@ -224,7 +235,12 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   }
 
   protected showUpgradeCta(): boolean {
-    return this.league?.tier === 'free' && this.isOwner();
+    return (this.league?.tier === 'free' || this.league?.tier === 'pro') && this.isOwner();
+  }
+
+  protected upgradeCtaLabel(): string {
+    if (this.league?.tier === 'pro') return 'Pasar a PLATINUM';
+    return 'Activar Liga PRO';
   }
 
   protected async goUpgrade(): Promise<void> {

@@ -16,7 +16,6 @@ import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -45,21 +44,18 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
     private final FootballDataProvider provider;
     private final MatchRepository matches;
     private final TeamRepository teams;
-    private final String competitionCode;
 
     public SyncMatchesHandler(FootballDataProvider provider,
                               MatchRepository matches,
-                              TeamRepository teams,
-                              @Value("${app.football.competition-code:WC}") String competitionCode) {
+                              TeamRepository teams) {
         this.provider = provider;
         this.matches = matches;
         this.teams = teams;
-        this.competitionCode = competitionCode;
     }
 
     @Override
     public Object handle(SyncMatches command) {
-        List<FootballDataMatch> upstream = provider.fetchMatches(competitionCode);
+        List<FootballDataMatch> upstream = provider.fetchMatches(command.competitionCode());
         for (FootballDataMatch m : upstream) {
             applyOne(m);
         }

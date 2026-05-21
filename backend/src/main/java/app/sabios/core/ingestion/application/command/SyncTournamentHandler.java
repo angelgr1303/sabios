@@ -9,19 +9,14 @@ import app.sabios.core.tournament.domain.model.tournament.TournamentRepository;
 import app.sabios.shared.ddd.CommandHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
 /**
- * Synchronizes the singleton {@code Tournament} aggregate with the upstream
- * provider.
- *
- * <p>Initializes the aggregate on first run (when {@code findCurrent()} is
- * empty), otherwise refreshes the mutable metadata fields. We never call
- * {@code bus.handle()} from inside this handler — the load → mutate → save
- * pattern operates directly on the repository.
+ * Synchronizes a {@code Tournament} aggregate (per competition code) with
+ * the upstream provider. Idempotent: refreshes metadata when present,
+ * initializes the aggregate when absent.
  */
 @Component
 public class SyncTournamentHandler implements CommandHandler<SyncTournament> {
@@ -30,37 +25,35 @@ public class SyncTournamentHandler implements CommandHandler<SyncTournament> {
 
     private final FootballDataProvider provider;
     private final TournamentRepository tournaments;
-    private final String competitionCode;
 
-    public SyncTournamentHandler(FootballDataProvider provider,
-                                 TournamentRepository tournaments,
-                                 @Value("${app.football.competition-code:WC}") String competitionCode) {
+    public SyncTournamentHandler(FootballDataProvider provider, TournamentRepository tournaments) {
         this.provider = provider;
         this.tournaments = tournaments;
-        this.competitionCode = competitionCode;
     }
 
     @Override
     public Object handle(SyncTournament command) {
-        FootballDataTournament upstream = provider.fetchTournament(competitionCode);
+        String code = command.competitionCode();
+        FootballDataTournament upstream = provider.fetchTournament(code);
         if (upstream == null) {
-            log.warn("No tournament returned for competition code '{}'", competitionCode);
+            log.warn("No tournament returned for competition code '{}'", code);
             return null;
         }
 
-        tournaments.findCurrent().ifPresentOrElse(
+        tournaments.findByCode(code).ifPresentOrElse(
             existing -> existing.updateMetadata(upstream.name(), upstream.startDate(), upstream.endDate()),
             () -> {
                 String id = UUID.randomUUID().toString();
                 Tournament tournament = new Tournament(new InitializeTournament(
                     id,
                     upstream.externalId(),
+                    code,
                     upstream.name(),
                     upstream.startDate(),
                     upstream.endDate()
                 ));
                 tournaments.save(tournament);
-                log.info("Initialized tournament '{}' (externalId={})", upstream.name(), upstream.externalId());
+                log.info("Initialized tournament '{}' (code={}, externalId={})", upstream.name(), code, upstream.externalId());
             }
         );
         return null;

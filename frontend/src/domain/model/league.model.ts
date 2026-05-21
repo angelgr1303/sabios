@@ -1,15 +1,17 @@
 import { uuid } from '@domain/function/uuid.helper';
 
-/** Pricing tier of a league. Free = 8 members; PRO = 50 members + extra predictions. */
-export type LeagueTier = 'free' | 'pro';
+/** Pricing tier of a league. Free = 5 members; PRO = 30 members; PLATINUM = unlimited. */
+export type LeagueTier = 'free' | 'pro' | 'platinum';
 
 export const LEAGUE_TIER = {
   FREE: 'free' as LeagueTier,
   PRO: 'pro' as LeagueTier,
+  PLATINUM: 'platinum' as LeagueTier,
 };
 
-export const FREE_TIER_MAX_MEMBERS = 8;
-export const PRO_TIER_MAX_MEMBERS = 50;
+export const FREE_TIER_MAX_MEMBERS = 5;
+export const PRO_TIER_MAX_MEMBERS = 30;
+export const PLATINUM_TIER_MAX_MEMBERS = 99999;
 
 /**
  * A private "peña" — a group of friends sharing predictions for the tournament.
@@ -40,14 +42,20 @@ export function emptyLeague(): League {
 }
 
 export function isPro(league: League | null | undefined): boolean {
-  return !!league && league.tier === 'pro';
+  return !!league && (league.tier === 'pro' || league.tier === 'platinum');
+}
+
+export function isPlatinum(league: League | null | undefined): boolean {
+  return !!league && league.tier === 'platinum';
 }
 
 export function isFree(league: League | null | undefined): boolean {
   return !!league && league.tier === 'free';
 }
 
-/** Returns the configured cap for a tier (free=8, pro=50). */
+/** Returns the configured cap for a tier (free=5, pro=30, platinum=unlimited). */
 export function maxMembersForTier(tier: LeagueTier): number {
-  return tier === 'pro' ? PRO_TIER_MAX_MEMBERS : FREE_TIER_MAX_MEMBERS;
+  if (tier === 'platinum') return PLATINUM_TIER_MAX_MEMBERS;
+  if (tier === 'pro') return PRO_TIER_MAX_MEMBERS;
+  return FREE_TIER_MAX_MEMBERS;
 }

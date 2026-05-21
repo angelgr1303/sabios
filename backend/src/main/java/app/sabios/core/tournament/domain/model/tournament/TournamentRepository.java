@@ -3,9 +3,6 @@ package app.sabios.core.tournament.domain.model.tournament;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Domain repository for the singleton {@link Tournament} aggregate.
- */
 public interface TournamentRepository {
 
     Tournament save(Tournament tournament);
@@ -16,12 +13,12 @@ public interface TournamentRepository {
 
     Optional<Tournament> findByExternalId(Integer externalId);
 
+    Optional<Tournament> findByCode(String competitionCode);
+
     /**
-     * Returns the current tournament if one has been initialized.
-     *
-     * <p>The application only supports a single tournament at a time; this is
-     * the canonical lookup used by the public read endpoints and the
-     * ingestion bootstrap listener.
+     * Default lookup for the headline tournament (WC by convention).
+     * Equivalent to {@code findByCode("WC")} for back-compat with older
+     * callers that don't yet care about multi-competition.
      */
     Optional<Tournament> findCurrent();
 

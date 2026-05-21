@@ -1,13 +1,18 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
+import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { Router } from '@domain/ionic/router';
-
-// TODO(merge): wire to real `predictionApi.fetchForLeague(id)` and use the
-// `Prediction` model's `type` string-union from the sibling agent.
+import { BaseComponent } from '@app/ui/shared/base/base.component';
+import { TournamentApi } from '@domain/service/api/tournament.api';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
+import { Team } from '@domain/model/team.model';
+import { League, isFree as isLeagueFree, isPlatinum } from '@domain/model/league.model';
+import { defer } from '@domain/function/promise.helper';
 
 type PredictionType =
   | 'match_exact'
@@ -44,10 +49,43 @@ const GLOBAL_SLOTS: PredictionSlot[] = [
 
 const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
+/** Custom sort: group matchdays first (MD1..MDn numerically), then knockouts. */
+function matchdayOrder(md: string): number {
+  if (!md) return 9999;
+  const up = md.toUpperCase();
+  const m = up.match(/^MD(\d+)$/);
+  if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R16')) return 100;
+  if (up.startsWith('QF'))  return 200 + parseInt(up.replace(/\D/g, '') || '0', 10);
+  if (up.startsWith('SF'))  return 300 + parseInt(up.replace(/\D/g, '') || '0', 10);
+  if (up === 'FINAL' || up === 'F') return 400;
+  if (up.startsWith('3RD') || up === 'THIRD') return 350;
+  return 500;
+}
+
+function matchdayLabel(md: string): string {
+  if (!md) return 'Sin jornada';
+  const up = md.toUpperCase();
+  const m = up.match(/^MD(\d+)$/);
+  if (m) return `Jornada ${m[1]}`;
+  if (up === 'R16') return 'Octavos';
+  if (up.startsWith('R16')) return `Octavos ${up.replace('R16', '').trim() || ''}`.trim();
+  if (up.startsWith('QF')) return `Cuartos ${up.replace('QF', '').trim() || ''}`.trim();
+  if (up.startsWith('SF')) return `Semifinal ${up.replace('SF', '').trim() || ''}`.trim();
+  if (up === 'FINAL') return 'Final';
+  if (up.startsWith('3RD')) return '3er puesto';
+  return md;
+}
+
+/**
+ * Detail-page segment that lists all the global prediction slots, per-group
+ * winners and the per-match accordion. PRO-only slots are dimmed and route
+ * to the upgrade page when the user is on a free league.
+ */
 @Component({
   selector: 'app-predictions-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, LockedTagComponent, ProBadgeComponent],
+  imports: [CommonModule, IonicModule, LockedTagComponent, ProBadgeComponent, FlagPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Global predictions -->
@@ -62,6 +100,8 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
         <button
           type="button"
           (click)="openSlot(slot)"
+          [class.opacity-60]="isSlotLocked(slot)"
+          [class.cursor-not-allowed]="isSlotLocked(slot)"
           class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                  hover:bg-sabios-bg transition-colors text-left">
           <div class="w-11 h-11 rounded-xl bg-sabios-bg flex items-center justify-center text-2xl">
@@ -74,7 +114,9 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
             </div>
             <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
           </div>
-          @if (slot.locked) {
+          @if (isSlotLocked(slot)) {
+            <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
+          } @else if (slot.locked) {
             <app-locked-tag></app-locked-tag>
           } @else {
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
@@ -118,15 +160,47 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
         <p class="text-xs text-sabios-muted mt-1">Las predicciones por partido aparecerán cuando estén disponibles.</p>
       </div>
     } @else {
-      <ion-accordion-group class="mx-2">
+      <ion-accordion-group class="mx-2 block" [multiple]="true">
         @for (md of matchdays; track md) {
           <ion-accordion [value]="md">
             <ion-item slot="header" color="light">
-              <ion-label class="font-bold">Jornada {{ md }}</ion-label>
+              <ion-label class="font-bold">
+                {{ matchdayLabel(md) }}
+                <span class="text-xs text-sabios-muted font-normal">
+                  · {{ matchesByMatchday[md].length }} partidos
+                </span>
+              </ion-label>
             </ion-item>
-            <div slot="content" class="px-3 py-2 text-sabios-muted text-sm">
-              <!-- TODO(merge): render MatchCardComponent rows here with myPrediction. -->
-              Aún sin partidos cargados.
+            <div slot="content" class="bg-white">
+              @for (m of matchesByMatchday[md]; track m.id) {
+                <button
+                  type="button"
+                  (click)="openMatchExact(m)"
+                  class="w-full flex items-center gap-3 px-3 py-2.5 border-t border-slate-100
+                         hover:bg-sabios-bg transition-colors text-left">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
+                    <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
+                      {{ teamCode(m.homeTeamId) }}
+                    </span>
+                    <span class="text-sabios-muted text-xs mx-1">vs</span>
+                    <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
+                    <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
+                      {{ teamCode(m.awayTeamId) }}
+                    </span>
+                  </div>
+                  <div class="flex flex-col items-end shrink-0">
+                    <span class="text-[10px] text-sabios-muted uppercase tracking-wider">
+                      {{ kickoffLabel(m) }}
+                    </span>
+                    @if (isMatchLocked(m)) {
+                      <app-locked-tag></app-locked-tag>
+                    } @else {
+                      <ion-icon name="chevron-forward" class="text-sabios-muted text-sm"></ion-icon>
+                    }
+                  </div>
+                </button>
+              }
             </div>
           </ion-accordion>
         }
@@ -134,17 +208,88 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
     }
   `,
 })
-export class PredictionsSegmentComponent {
+export class PredictionsSegmentComponent extends BaseComponent implements OnInit {
   @Input() public leagueId: string | null = null;
 
   private readonly router = inject(Router);
+  private readonly tournamentApi = inject(TournamentApi);
+  private readonly leagueApi = inject(LeagueApi);
 
   public readonly globalSlots = GLOBAL_SLOTS;
   public readonly groups = GROUP_KEYS;
-  public readonly matchdays: string[] = []; // TODO(merge): populated from MatchApi.
+  public matchdays: string[] = [];
+  public matchesByMatchday: Record<string, Match[]> = {};
+  public teams: Team[] = [];
+  public league: League | null = null;
+
+  public ngOnInit(): void {
+    if (this.leagueId) {
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+    }
+    this.subscribe(this.tournamentApi.teams$(), (t) => (this.teams = t));
+    this.subscribe(this.tournamentApi.matches$(), (matches) => {
+      this.rebuildMatchdays(matches);
+    });
+    defer(async () => {
+      try {
+        await Promise.all([
+          this.tournamentApi.fetchMatches(),
+          this.tournamentApi.fetchTeams(),
+        ]);
+      } catch {
+        // Silent: store-subscriptions will hydrate when data lands.
+      }
+    });
+  }
+
+  protected matchdayLabel(md: string): string {
+    return matchdayLabel(md);
+  }
+
+  protected teamCode(teamId: string | undefined): string {
+    if (!teamId) return '';
+    return this.teams.find((t) => t.id === teamId)?.code ?? '';
+  }
+
+  protected kickoffLabel(m: Match): string {
+    if (!m.kickoffAt) return '';
+    return new Date(m.kickoffAt).toLocaleString('es-ES', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  protected isMatchLocked(m: Match): boolean {
+    return isMatchLocked(m);
+  }
+
+  protected isSlotLocked(slot: PredictionSlot): boolean {
+    return !!slot.proOnly && isLeagueFree(this.league);
+  }
+
+  /** Returns true if the current league is platinum (unused, but kept for future). */
+  protected isPlatinum(): boolean {
+    return isPlatinum(this.league);
+  }
+
+  private rebuildMatchdays(matches: Match[]): void {
+    const grouped: Record<string, Match[]> = {};
+    for (const m of matches) {
+      const key = m.matchday || 'OTHER';
+      (grouped[key] ??= []).push(m);
+    }
+    for (const key of Object.keys(grouped)) {
+      grouped[key].sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
+    }
+    this.matchesByMatchday = grouped;
+    this.matchdays = Object.keys(grouped).sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
+  }
 
   protected async openSlot(slot: PredictionSlot): Promise<void> {
     if (!this.leagueId) return;
+    if (this.isSlotLocked(slot)) {
+      await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+      return;
+    }
     await this.router.navigate(['/leagues', this.leagueId, 'predict', slot.type]);
   }
 
@@ -152,6 +297,14 @@ export class PredictionsSegmentComponent {
     if (!this.leagueId) return;
     await this.router.navigate(['/leagues', this.leagueId, 'predict', 'group_winner'], {
       queryParams: { group },
+    });
+  }
+
+  protected async openMatchExact(m: Match): Promise<void> {
+    if (!this.leagueId) return;
+    if (this.isMatchLocked(m)) return;
+    await this.router.navigate(['/leagues', this.leagueId, 'predict', 'match_exact'], {
+      queryParams: { matchId: m.id },
     });
   }
 }

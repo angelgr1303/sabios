@@ -12,24 +12,33 @@ import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
 /**
- * Singleton aggregate representing the active competition (e.g. WC 2026).
- *
- * <p>Only one row is expected per app instance; the bootstrap listener relies
- * on {@code TournamentRepository.findCurrent()} returning empty before
- * initializing the aggregate.
+ * A competition the app tracks (e.g. WC 2026, LaLiga). Multiple Tournament
+ * rows can coexist — {@code competitionCode} identifies the upstream
+ * football-data competition. The default app config focuses on the World
+ * Cup; other competitions (e.g. {@code PD}) are enabled via the
+ * {@code app.football.competition-codes} CSV.
  */
 @Entity
-@Table(name = "tournament")
+@Table(
+    name = "tournament",
+    indexes = @Index(name = "ix_tournament_code", columnList = "competition_code")
+)
 @Access(AccessType.FIELD)
 public class Tournament extends AggregateRoot {
 
-    @Column(name = "external_id", nullable = false, unique = true)
+    @Column(name = "external_id", nullable = false)
     private Integer externalId;
+
+    /** Stable upstream code (e.g. WC, PD, PL, BL1). Nullable for back-compat
+     *  with rows created before multi-competition support; new rows always set it. */
+    @Column(name = "competition_code", length = 16)
+    private String competitionCode;
 
     @Column(nullable = false, length = 120)
     private String name;
@@ -50,6 +59,7 @@ public class Tournament extends AggregateRoot {
     public Tournament(InitializeTournament command) {
         super(command.id());
         this.externalId = command.externalId();
+        this.competitionCode = command.competitionCode();
         this.name = command.name();
         this.startDate = command.startDate();
         this.endDate = command.endDate();
@@ -90,9 +100,10 @@ public class Tournament extends AggregateRoot {
 
     // --- Accessors -------------------------------------------------------------
 
-    public Integer externalId()        { return externalId; }
-    public String name()               { return name; }
-    public LocalDate startDate()       { return startDate; }
-    public LocalDate endDate()         { return endDate; }
+    public Integer externalId()         { return externalId; }
+    public String competitionCode()     { return competitionCode; }
+    public String name()                { return name; }
+    public LocalDate startDate()        { return startDate; }
+    public LocalDate endDate()          { return endDate; }
     public TournamentStage currentStage() { return currentStage; }
 }
