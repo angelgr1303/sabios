@@ -59,8 +59,9 @@ public class MembershipHibernateRepository
     }
 
     /**
-     * Projection used by the league-detail endpoint, joining the User aggregate
-     * (FQN, no FK in the schema) to surface the predictor's displayName.
+     * Projection used by the league-detail endpoint. Joins User for the
+     * displayName and filters out kicked / left memberships so the FE never
+     * sees ghost rows after a kick action.
      */
     public List<MemberView> findMembersForLeague(String leagueId) {
         return em.createQuery(
@@ -69,10 +70,12 @@ public class MembershipHibernateRepository
                 ") " +
                 "FROM Membership m, app.sabios.core.user.domain.model.User u " +
                 "WHERE m.leagueId = :leagueId " +
+                "  AND m.status.value = :active " +
                 "  AND u.id = m.userId " +
                 "ORDER BY m.joinedAt ASC",
                 MemberView.class)
             .setParameter("leagueId", leagueId)
+            .setParameter("active", MembershipStatus.ACTIVE)
             .getResultList();
     }
 }
