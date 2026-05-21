@@ -1,0 +1,166 @@
+package app.sabios.core.ingestion.application.command;
+
+import app.sabios.core.ingestion.domain.FootballDataProvider;
+import app.sabios.core.ingestion.domain.command.SyncMatches;
+import app.sabios.core.ingestion.domain.dto.FootballDataMatch;
+import app.sabios.core.tournament.domain.command.match.FinishMatch;
+import app.sabios.core.tournament.domain.command.match.PostponeMatch;
+import app.sabios.core.tournament.domain.command.match.ScheduleMatch;
+import app.sabios.core.tournament.domain.command.match.UpdateMatchScore;
+import app.sabios.core.tournament.domain.model.match.Match;
+import app.sabios.core.tournament.domain.model.match.MatchRepository;
+import app.sabios.core.tournament.domain.model.match.MatchStage;
+import app.sabios.core.tournament.domain.model.match.MatchStatus;
+import app.sabios.core.tournament.domain.model.team.Team;
+import app.sabios.core.tournament.domain.model.team.TeamRepository;
+import app.sabios.shared.ddd.CommandHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Synchronizes match state with the upstream provider.
+ *
+ * <p>State transitions are dispatched as calls on the aggregate so each
+ * mutation also emits its domain event:
+ *
+ * <ul>
+ *   <li>Absent locally → {@link Match#Match(ScheduleMatch)} ({@code MatchScheduled})</li>
+ *   <li>{@code scheduled → live} → {@link Match#kickOff} ({@code MatchKickedOff})</li>
+ *   <li>{@code * → finished} → {@link Match#finish} ({@code MatchFinished})</li>
+ *   <li>{@code * → postponed} → {@link Match#postpone} ({@code MatchPostponed})</li>
+ *   <li>Other live updates → {@link Match#updateScore} ({@code MatchScoreUpdated})</li>
+ * </ul>
+ */
+@Component
+public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
+
+    private static final Logger log = LoggerFactory.getLogger(SyncMatchesHandler.class);
+
+    private final FootballDataProvider provider;
+    private final MatchRepository matches;
+    private final TeamRepository teams;
+    private final String competitionCode;
+
+    public SyncMatchesHandler(FootballDataProvider provider,
+                              MatchRepository matches,
+                              TeamRepository teams,
+                              @Value("${app.football.competition-code:WC}") String competitionCode) {
+        this.provider = provider;
+        this.matches = matches;
+        this.teams = teams;
+        this.competitionCode = competitionCode;
+    }
+
+    @Override
+    public Object handle(SyncMatches command) {
+        List<FootballDataMatch> upstream = provider.fetchMatches(competitionCode);
+        for (FootballDataMatch m : upstream) {
+            applyOne(m);
+        }
+        return null;
+    }
+
+    private void applyOne(FootballDataMatch upstream) {
+        Optional<Team> home = teams.findByExternalId(upstream.homeTeamExternalId());
+        Optional<Team> away = teams.findByExternalId(upstream.awayTeamExternalId());
+        if (home.isEmpty() || away.isEmpty()) {
+            log.warn("Skipping match {}: missing team mapping (home={}, away={})",
+                upstream.externalId(), upstream.homeTeamExternalId(), upstream.awayTeamExternalId());
+            return;
+        }
+
+        Optional<Match> existing = matches.findByExternalId(upstream.externalId());
+        if (existing.isEmpty()) {
+            String stage = upstream.stage() != null ? upstream.stage() : MatchStage.GROUP;
+            Match scheduled = new Match(new ScheduleMatch(
+                UUID.randomUUID().toString(),
+                upstream.externalId(),
+                upstream.matchday(),
+                stage,
+                home.get().id(),
+                away.get().id(),
+                upstream.kickoffAt()
+            ));
+            matches.save(scheduled);
+            applyStatusTransition(scheduled, upstream);
+            return;
+        }
+
+        Match match = existing.get();
+        // Keep kickoff in sync for not-yet-finished matches (no event).
+        if (!match.status().isFinished() && upstream.kickoffAt() != null) {
+            match.rescheduleKickoff(upstream.kickoffAt());
+        }
+        applyStatusTransition(match, upstream);
+    }
+
+    private void applyStatusTransition(Match match, FootballDataMatch upstream) {
+        String targetStatus = upstream.status() != null ? upstream.status() : MatchStatus.SCHEDULED;
+        MatchStatus current = match.status();
+
+        if (MatchStatus.FINISHED.equals(targetStatus) && !current.isFinished()) {
+            String winner = resolveWinner(match, upstream);
+            if (match.stage().isKnockout() && winner == null) {
+                log.warn("Skipping finish for knockout match {}: tied score and no winner provided by upstream.",
+                    match.externalId());
+                return;
+            }
+            match.finish(new FinishMatch(match.id(), upstream.homeGoals(), upstream.awayGoals(), winner));
+            matches.save(match);
+            return;
+        }
+
+        if (MatchStatus.POSTPONED.equals(targetStatus) && !current.isPostponed() && !current.isFinished()) {
+            match.postpone(new PostponeMatch(match.id(), upstream.kickoffAt()));
+            matches.save(match);
+            return;
+        }
+
+        if (MatchStatus.LIVE.equals(targetStatus) && current.isScheduled()) {
+            match.kickOff(new UpdateMatchScore(match.id(), upstream.homeGoals(), upstream.awayGoals(), MatchStatus.LIVE));
+            matches.save(match);
+            return;
+        }
+
+        if (MatchStatus.LIVE.equals(targetStatus) && current.isLive()) {
+            // Score update inside a live match.
+            if (scoreChanged(match, upstream)) {
+                match.updateScore(new UpdateMatchScore(match.id(), upstream.homeGoals(), upstream.awayGoals(), MatchStatus.LIVE));
+                matches.save(match);
+            }
+        }
+    }
+
+    private boolean scoreChanged(Match match, FootballDataMatch upstream) {
+        return !equalsNullable(match.homeGoals(), upstream.homeGoals())
+            || !equalsNullable(match.awayGoals(), upstream.awayGoals());
+    }
+
+    private boolean equalsNullable(Integer a, Integer b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        return a.equals(b);
+    }
+
+    /**
+     * For knockout matches we need a winner team id. Football-data.org does not
+     * always populate it explicitly, so derive it from the final score; if the
+     * scores are tied the caller (provider) must surface the winner via a
+     * future enhancement (penalties / extra-time payload).
+     */
+    private String resolveWinner(Match match, FootballDataMatch upstream) {
+        if (!match.stage().isKnockout()) return null;
+        Integer home = upstream.homeGoals();
+        Integer away = upstream.awayGoals();
+        if (home == null || away == null) return null;
+        if (home > away) return match.homeTeamId();
+        if (away > home) return match.awayTeamId();
+        return null; // tied — caller must finalize on penalties separately
+    }
+}

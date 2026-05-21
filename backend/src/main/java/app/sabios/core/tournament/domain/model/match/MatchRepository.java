@@ -1,0 +1,38 @@
+package app.sabios.core.tournament.domain.model.match;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Domain repository for {@link Match}.
+ */
+public interface MatchRepository {
+
+    Match save(Match match);
+
+    Match find(String id);
+
+    Optional<Match> findBy(String id);
+
+    Optional<Match> findByExternalId(Integer externalId);
+
+    List<Match> findByStatus(MatchStatus status);
+
+    List<Match> findByMatchday(String matchday);
+
+    /**
+     * Returns matches ordered by upcoming kickoff (earliest first), excluding
+     * finished and cancelled fixtures, capped at {@code limit}.
+     */
+    List<Match> upcoming(int limit);
+
+    /**
+     * Returns matches that are currently live OR scheduled to kick off within
+     * the supplied window, so the ingestion scheduler can prioritize them
+     * during polling.
+     */
+    List<Match> liveOrScheduledTilNowPlus(Duration window);
+
+    List<Match> all();
+}
