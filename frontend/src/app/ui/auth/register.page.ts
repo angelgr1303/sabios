@@ -83,7 +83,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
           <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl
                       ring-1 ring-white/15 shadow-sabios-card p-6">
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-3.5">
-              <label class="block">
+              <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Nombre visible
                 </span>
@@ -96,9 +96,9 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                     class="sabios-glass-input">
                   </ion-input>
                 </div>
-              </label>
+              </div>
 
-              <label class="block">
+              <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Correo electrónico
                 </span>
@@ -112,9 +112,9 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                     class="sabios-glass-input">
                   </ion-input>
                 </div>
-              </label>
+              </div>
 
-              <label class="block">
+              <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Contraseña
                 </span>
@@ -129,9 +129,9 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 @if (form.get('password')?.touched && form.get('password')?.errors?.['passwordComplexity']) {
                   <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
                 }
-              </label>
+              </div>
 
-              <label class="block">
+              <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Confirmar contraseña
                 </span>
@@ -140,7 +140,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                   autocomplete="new-password"
                   placeholder="••••••••">
                 </app-password-input>
-              </label>
+              </div>
 
               <p class="text-[11px] text-white/50 px-1">No uses tu nombre o correo.</p>
 

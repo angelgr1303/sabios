@@ -39,7 +39,7 @@ import { defaultError } from '@domain/function/bus.helper';
           <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6">
             @if (!sent) {
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-                <label class="block">
+                <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                     Correo electrónico
                   </span>
@@ -53,7 +53,7 @@ import { defaultError } from '@domain/function/bus.helper';
                       class="sabios-glass-input">
                     </ion-input>
                   </div>
-                </label>
+                </div>
                 <button
                   type="submit"
                   [disabled]="form.invalid"

@@ -72,7 +72,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
               </button>
             } @else {
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-3.5">
-                <label class="block">
+                <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                     Nueva contraseña
                   </span>
@@ -87,8 +87,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                   @if (form.get('newPassword')?.touched && form.get('newPassword')?.errors?.['passwordComplexity']) {
                     <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
                   }
-                </label>
-                <label class="block">
+                </div>
+                <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                     Confirmar contraseña
                   </span>
@@ -97,7 +97,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                     autocomplete="new-password"
                     placeholder="••••••••">
                   </app-password-input>
-                </label>
+                </div>
                 @if (form.errors?.['passwordsDontMatch'] && form.get('confirmPassword')?.touched) {
                   <p class="text-xs text-red-300 px-1">Las contraseñas no coinciden.</p>
                 }
