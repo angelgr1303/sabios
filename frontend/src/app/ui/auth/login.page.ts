@@ -4,69 +4,116 @@ import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { Login, emptyLogin } from '@domain/command/auth/login.command';
 import { defaultError } from '@domain/function/bus.helper';
 
 /**
- * Email + password login. On success, lands the user on `/home`. On failure,
- * shows an Ionic alert with the backend's message (fallback: generic).
+ * Email + password login. Glassmorphic card layered over the Sabios hero
+ * gradient. On success, lands the user on `/home`. On failure, shows an
+ * Ionic alert with the backend's message (fallback: generic).
  */
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/landing"></ion-back-button>
+    <ion-content [fullscreen]="true" class="ion-no-padding">
+      <div class="relative min-h-full w-full overflow-hidden bg-sabios-hero text-white">
+        <!-- decorative spotlights -->
+        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[110px] pointer-events-none"></div>
+        <div class="absolute top-40 left-10 text-2xl opacity-20 animate-float" aria-hidden="true">⚽</div>
+        <div class="absolute bottom-40 right-10 text-2xl opacity-20 animate-float-slow" aria-hidden="true">🏆</div>
+
+        <!-- Back button overlay -->
+        <ion-buttons class="absolute top-3 left-2 z-20">
+          <ion-back-button defaultHref="/landing" color="light"></ion-back-button>
         </ion-buttons>
-        <ion-title>Iniciar sesión</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="ion-padding">
-      <div class="max-w-md mx-auto flex flex-col gap-6 pt-6">
-        <div class="text-center">
-          <div class="text-5xl mb-3">🧠⚽</div>
-          <h1 class="text-3xl font-bold text-sabios-primary">Bienvenido de nuevo</h1>
-          <p class="text-sabios-muted">Entra para ver tus ligas y predicciones.</p>
-        </div>
 
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-3">
-          <ion-item lines="full">
-            <ion-label position="stacked">Correo electrónico</ion-label>
-            <ion-input
-              type="email"
-              autocomplete="email"
-              inputmode="email"
-              formControlName="email"
-              placeholder="tu@correo.com">
-            </ion-input>
-          </ion-item>
-          <ion-item lines="full">
-            <ion-label position="stacked">Contraseña</ion-label>
-            <ion-input
-              type="password"
-              autocomplete="current-password"
-              formControlName="password">
-            </ion-input>
-          </ion-item>
+        <div class="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 py-12">
+          <div class="w-full max-w-md flex flex-col items-center gap-4 mb-6 text-center">
+            <app-sabios-logo [size]="92"></app-sabios-logo>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">Bienvenido de nuevo</h1>
+            <p class="text-sm text-white/70">Entra para ver tus ligas y predicciones.</p>
+          </div>
 
-          <ion-button expand="block" color="primary" size="large" type="submit" [disabled]="form.invalid">
-            Entrar
-          </ion-button>
-        </form>
+          <!-- Glass card -->
+          <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl
+                      ring-1 ring-white/15 shadow-sabios-card p-6">
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+              <label class="block">
+                <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
+                  Correo electrónico
+                </span>
+                <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent
+                            transition-all px-4">
+                  <ion-input
+                    type="email"
+                    autocomplete="email"
+                    inputmode="email"
+                    formControlName="email"
+                    placeholder="tu@correo.com"
+                    class="sabios-glass-input">
+                  </ion-input>
+                </div>
+              </label>
 
-        <div class="text-center text-sm text-sabios-muted">
-          ¿No tienes cuenta?
-          <a class="text-sabios-primary font-semibold" (click)="goRegister()">Crea una</a>
+              <label class="block">
+                <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
+                  Contraseña
+                </span>
+                <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent
+                            transition-all px-4">
+                  <ion-input
+                    type="password"
+                    autocomplete="current-password"
+                    formControlName="password"
+                    placeholder="••••••••"
+                    class="sabios-glass-input">
+                  </ion-input>
+                </div>
+              </label>
+
+              <button
+                type="submit"
+                [disabled]="form.invalid"
+                class="mt-2 w-full py-3.5 rounded-xl bg-sabios-gold text-sabios-primary
+                       font-bold tracking-wide shadow-sabios-glow
+                       hover:brightness-105 active:scale-[0.98] transition-all
+                       disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                Entrar
+              </button>
+            </form>
+          </div>
+
+          <div class="mt-5 text-center text-sm text-white/70">
+            ¿No tienes cuenta?
+            <a class="text-sabios-accent font-semibold cursor-pointer hover:underline" (click)="goRegister()">
+              Crea una
+            </a>
+          </div>
         </div>
       </div>
     </ion-content>
   `,
+  styles: [`
+    :host { --ion-background-color: #04102a; }
+    ion-content { --background: #04102a; }
+    .sabios-glass-input {
+      --color: #ffffff;
+      --placeholder-color: rgba(255, 255, 255, 0.4);
+      --placeholder-opacity: 1;
+      --padding-start: 0;
+      --padding-end: 0;
+      --background: transparent;
+      font-size: 16px;
+      font-weight: 500;
+    }
+  `],
 })
 export class LoginPage extends BasePage implements OnInit {
   private readonly authApi = inject(AuthApi);

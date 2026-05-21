@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
-import { TeamBadgeComponent } from './team-badge.component';
 import { LockedTagComponent } from './locked-tag.component';
+import { LiveDotComponent } from './live-dot.component';
+import { FlagPipe } from './flag.pipe';
 
 // TODO(merge): Real models from sibling agent at `@domain/model/tournament/*`.
 interface TeamLike { id?: string; code?: string; name?: string; crestUrl?: string }
@@ -21,48 +22,104 @@ interface MatchLike {
 interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: number }
 
 /**
- * Compact card for a single fixture. Shows the two teams, current score (or
- * kickoff time if scheduled) and a status pill. Optionally renders the user's
- * own prediction in a small footer strip.
+ * Bold fixture card. Two team blocks flank a big central scoreline (or
+ * kickoff time if scheduled). Live status pulses red; the user's prediction,
+ * when provided, appears as a strip at the bottom.
  */
 @Component({
   selector: 'app-match-card',
   standalone: true,
-  imports: [CommonModule, IonicModule, TeamBadgeComponent, LockedTagComponent],
+  imports: [CommonModule, IonicModule, LockedTagComponent, LiveDotComponent, FlagPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-card class="m-0 sabios-card" button="true">
-      <div class="px-4 py-3 flex items-center gap-3">
-        <div class="flex-1 flex flex-col gap-1">
-          <app-team-badge [team]="match?.homeTeam ?? null" [showName]="true"></app-team-badge>
-          <app-team-badge [team]="match?.awayTeam ?? null" [showName]="true"></app-team-badge>
-        </div>
-        <div class="flex flex-col items-end gap-1">
-          @if (isFinishedOrLive()) {
-            <div class="text-2xl font-bold text-sabios-primary leading-none">
-              {{ match?.homeGoals ?? 0 }} - {{ match?.awayGoals ?? 0 }}
-            </div>
-            @if (match?.status === 'live') {
-              <span class="text-xs font-semibold text-sabios-danger uppercase tracking-wider">En vivo</span>
-            } @else {
-              <span class="text-xs text-sabios-muted">Final</span>
-            }
+    <div
+      class="relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/5
+             shadow-sabios-card hover:shadow-sabios-lift hover:-translate-y-0.5
+             active:scale-[0.99] transition-all duration-200 cursor-pointer">
+
+      <!-- Status strip -->
+      <div class="flex items-center justify-between px-4 py-2
+                  text-[11px] uppercase tracking-[0.15em] font-semibold border-b border-slate-100">
+        <span class="text-sabios-muted">
+          {{ match?.stage || 'Fase de grupos' }}
+          @if (match?.matchday) { · J{{ match?.matchday }} }
+        </span>
+        @if (match?.status === 'live') {
+          <span class="inline-flex items-center gap-1.5 text-sabios-danger">
+            <app-live-dot [size]="8"></app-live-dot>
+            En vivo
+          </span>
+        } @else if (match?.status === 'finished') {
+          <span class="text-sabios-success">Final</span>
+        } @else if (match?.status === 'postponed') {
+          <span class="text-sabios-muted">Aplazado</span>
+        } @else if (match?.status === 'cancelled') {
+          <span class="text-sabios-danger">Cancelado</span>
+        } @else {
+          <span class="text-sabios-primary/70">Próximo</span>
+        }
+      </div>
+
+      <!-- Teams + score -->
+      <div class="px-4 py-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <!-- Home -->
+        <div class="flex flex-col items-center gap-1.5 text-center">
+          @if (match?.homeTeam?.crestUrl) {
+            <img [src]="match!.homeTeam!.crestUrl" alt="" class="w-12 h-12 object-contain" />
           } @else {
-            <div class="text-sm font-semibold text-sabios-primary">{{ kickoffLabel() }}</div>
-            <span class="text-xs text-sabios-muted">{{ match?.stage || 'Fase de grupos' }}</span>
+            <span class="text-4xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+          }
+          <span class="text-xs font-extrabold tracking-wider text-sabios-primary">
+            {{ match?.homeTeam?.code || '---' }}
+          </span>
+          <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
+            {{ match?.homeTeam?.name }}
+          </span>
+        </div>
+
+        <!-- Centre: score or time -->
+        <div class="flex flex-col items-center min-w-[80px] gap-1">
+          @if (isFinishedOrLive()) {
+            <div class="text-4xl font-display font-extrabold leading-none tracking-tighter text-sabios-primary">
+              {{ match?.homeGoals ?? 0 }}<span class="text-sabios-muted mx-1">-</span>{{ match?.awayGoals ?? 0 }}
+            </div>
+          } @else {
+            <div class="text-xs text-sabios-muted">{{ kickoffDayLabel() }}</div>
+            <div class="text-xl font-display font-bold text-sabios-primary leading-none">
+              {{ kickoffTimeLabel() }}
+            </div>
           }
         </div>
-      </div>
-      @if (myPrediction) {
-        <div class="px-4 py-2 bg-sabios-bg flex items-center justify-between text-sm">
-          <span class="text-sabios-muted">Tu predicción</span>
-          <span class="font-semibold text-sabios-primary">
-            {{ myPrediction.homeGoals ?? 0 }} - {{ myPrediction.awayGoals ?? 0 }}
+
+        <!-- Away -->
+        <div class="flex flex-col items-center gap-1.5 text-center">
+          @if (match?.awayTeam?.crestUrl) {
+            <img [src]="match!.awayTeam!.crestUrl" alt="" class="w-12 h-12 object-contain" />
+          } @else {
+            <span class="text-4xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+          }
+          <span class="text-xs font-extrabold tracking-wider text-sabios-primary">
+            {{ match?.awayTeam?.code || '---' }}
           </span>
-          @if (locked()) { <app-locked-tag></app-locked-tag> }
+          <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
+            {{ match?.awayTeam?.name }}
+          </span>
+        </div>
+      </div>
+
+      @if (myPrediction) {
+        <div class="px-4 py-2.5 bg-gradient-to-r from-sabios-bg to-white
+                    flex items-center justify-between text-sm border-t border-slate-100">
+          <span class="text-sabios-muted text-xs uppercase tracking-wider">Tu predicción</span>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-sabios-primary">
+              {{ myPrediction.homeGoals ?? 0 }} - {{ myPrediction.awayGoals ?? 0 }}
+            </span>
+            @if (locked()) { <app-locked-tag></app-locked-tag> }
+          </div>
         </div>
       }
-    </ion-card>
+    </div>
   `,
 })
 export class MatchCardComponent {
@@ -79,11 +136,15 @@ export class MatchCardComponent {
     return new Date(this.match.kickoffAt).getTime() <= Date.now();
   }
 
-  protected kickoffLabel(): string {
+  protected kickoffDayLabel(): string {
     if (!this.match?.kickoffAt) return '';
     const d = new Date(this.match.kickoffAt);
-    return d.toLocaleString('es-ES', {
-      weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
-    });
+    return d.toLocaleString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
+  }
+
+  protected kickoffTimeLabel(): string {
+    if (!this.match?.kickoffAt) return '';
+    const d = new Date(this.match.kickoffAt);
+    return d.toLocaleString('es-ES', { hour: '2-digit', minute: '2-digit' });
   }
 }

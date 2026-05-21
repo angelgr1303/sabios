@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { FlagPipe } from './flag.pipe';
+
 // TODO(merge): `Team` model will come from the sibling agent at
 // `@domain/model/tournament/team.model`. We keep a structural shape here so
 // this component compiles standalone.
@@ -12,28 +14,35 @@ interface TeamLike {
 }
 
 /**
- * Team identifier strip: crest image (or initials fallback) + 3-letter code +
- * optional full name. Used inside match cards, prediction rows, group lists.
+ * Team identifier strip: flag emoji (from FIFA code), code pill, optional name.
+ * Falls back to the team crest URL when available, then to a coloured initial
+ * tile. Used inside match cards, prediction rows, group lists.
  */
 @Component({
   selector: 'app-team-badge',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FlagPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="inline-flex items-center gap-2 align-middle">
       @if (team?.crestUrl) {
-        <img [src]="team!.crestUrl" alt="" class="w-6 h-6 rounded-sm object-contain" />
+        <img [src]="team!.crestUrl" alt="" class="w-7 h-7 rounded-sm object-contain" />
+      } @else if (team?.code) {
+        <span class="text-2xl leading-none select-none" aria-hidden="true">
+          {{ team!.code! | flag }}
+        </span>
       } @else {
         <span
-          class="w-6 h-6 rounded-sm bg-sabios-primary text-white text-[10px] font-bold flex items-center justify-center"
-        >
-          {{ (team?.code || '??').slice(0, 3) }}
+          class="w-7 h-7 rounded-md bg-sabios-primary text-white text-[10px] font-bold flex items-center justify-center">
+          ??
         </span>
       }
-      <span class="font-semibold text-sabios-primary">{{ team?.code || '???' }}</span>
+      <span class="px-1.5 py-0.5 rounded-md bg-sabios-primary/10
+                   text-sabios-primary text-[11px] font-extrabold tracking-wider">
+        {{ team?.code || '???' }}
+      </span>
       @if (showName && team?.name) {
-        <span class="text-sm text-sabios-muted">{{ team!.name }}</span>
+        <span class="text-sm font-semibold text-sabios-primary truncate">{{ team!.name }}</span>
       }
     </span>
   `,

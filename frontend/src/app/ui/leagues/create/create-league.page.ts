@@ -7,35 +7,32 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { uuid } from '@domain/function/uuid.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { LeagueApi } from '@domain/service/api/league.api';
 
-// TODO(merge): swap to the real `LeagueApi` + `CreateLeague` command.
-// import { LeagueApi } from '@domain/service/api/league.api';
-// import { CreateLeague } from '@domain/command/league/create-league.command';
-interface CreateLeague {
+interface CreateLeagueForm {
   id: string;
   name: string;
   crestEmoji: string;
-  bannerColor: 'primary' | 'accent' | 'success' | 'danger';
+  bannerColorKey: 'primary' | 'accent' | 'success' | 'danger';
 }
 
-function emptyCreateLeague(): CreateLeague {
-  return { id: uuid(), name: '', crestEmoji: '⚽', bannerColor: 'primary' };
+function emptyCreateLeague(): CreateLeagueForm {
+  return { id: uuid(), name: '', crestEmoji: '⚽', bannerColorKey: 'primary' };
 }
 
-const BANNER_PRESETS: { key: CreateLeague['bannerColor']; label: string; color: string }[] = [
+const BANNER_PRESETS: { key: CreateLeagueForm['bannerColorKey']; label: string; color: string }[] = [
   { key: 'primary', label: 'Navy',    color: '#0b1d3a' },
   { key: 'accent',  label: 'Oro',     color: '#f4c95d' },
   { key: 'success', label: 'Verde',   color: '#1f9d55' },
   { key: 'danger',  label: 'Rojo',    color: '#dc2626' },
 ];
 
+const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅', '🐺', '⭐', '👑'];
+
 /**
  * Two-step wizard:
  *   1. Pick name + emoji crest + banner color.
  *   2. Review and confirm.
- *
- * On success: navigate to the new league's detail page and toast the invite
- * code so the owner can share it instantly.
  */
 @Component({
   selector: 'app-create-league-page',
@@ -53,60 +50,160 @@ const BANNER_PRESETS: { key: CreateLeague['bannerColor']; label: string; color: 
     </ion-header>
     <ion-content class="ion-padding">
       <div class="max-w-md mx-auto flex flex-col gap-5">
-        @if (step === 1) {
-          <h2 class="text-lg font-semibold text-sabios-primary">Paso 1 — Detalles</h2>
+        <!-- Step indicator -->
+        <div class="flex items-center gap-2 mt-1">
+          <div class="flex-1 h-1.5 rounded-full"
+               [class.bg-sabios-gold]="step >= 1"
+               [class.bg-slate-200]="step < 1"></div>
+          <div class="flex-1 h-1.5 rounded-full"
+               [class.bg-sabios-gold]="step >= 2"
+               [class.bg-slate-200]="step < 2"></div>
+        </div>
 
-          <form [formGroup]="form" class="flex flex-col gap-3">
-            <ion-item lines="full">
-              <ion-label position="stacked">Nombre</ion-label>
-              <ion-input formControlName="name" placeholder="Mi peña del Mundial"></ion-input>
-            </ion-item>
-            <ion-item lines="full">
-              <ion-label position="stacked">Emoji (1–4 caracteres)</ion-label>
-              <ion-input formControlName="crestEmoji" maxlength="4" class="text-2xl"></ion-input>
-            </ion-item>
-            <div class="px-1">
-              <div class="text-sm text-sabios-muted mb-2">Color del banner</div>
+        @if (step === 1) {
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">Paso 1 / 2</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">Detalles</h2>
+            <p class="text-sm text-sabios-muted mt-1">Ponle nombre, emoji y color a tu liga.</p>
+          </div>
+
+          <!-- Live preview card -->
+          <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5"
+               [style.background]="livePreviewBanner()">
+            <div class="px-5 py-5 text-white flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
+                          flex items-center justify-center text-4xl shadow-sabios-card">
+                {{ form.value.crestEmoji || '⚽' }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">Tu liga</p>
+                <h3 class="font-display text-xl font-extrabold truncate">
+                  {{ form.value.name || 'Sin nombre' }}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <form [formGroup]="form" class="flex flex-col gap-4">
+            <!-- Name -->
+            <label class="block">
+              <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
+                Nombre
+              </span>
+              <input
+                formControlName="name"
+                placeholder="Mi peña del Mundial"
+                class="w-full px-4 py-3 rounded-xl bg-white ring-1 ring-slate-200
+                       focus:ring-2 focus:ring-sabios-accent outline-none
+                       font-semibold text-sabios-primary transition-all" />
+            </label>
+
+            <!-- Emoji -->
+            <div>
+              <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
+                Escudo (emoji)
+              </span>
+              <div class="flex items-center gap-3">
+                <input
+                  formControlName="crestEmoji"
+                  maxlength="4"
+                  class="w-20 h-16 text-3xl text-center rounded-xl bg-white ring-1 ring-slate-200
+                         focus:ring-2 focus:ring-sabios-accent outline-none" />
+                <div class="flex flex-wrap gap-1.5 flex-1">
+                  @for (e of emojis; track e) {
+                    <button
+                      type="button"
+                      (click)="form.patchValue({ crestEmoji: e })"
+                      class="w-10 h-10 rounded-lg text-2xl bg-white ring-1 ring-slate-200
+                             hover:bg-sabios-bg hover:scale-110 active:scale-95 transition-all">
+                      {{ e }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Banner colour -->
+            <div>
+              <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
+                Color del banner
+              </span>
               <div class="grid grid-cols-4 gap-3">
                 @for (preset of presets; track preset.key) {
                   <button
                     type="button"
-                    class="aspect-square rounded-2xl border-4 transition-all"
-                    [class.border-sabios-primary]="form.value.bannerColor === preset.key"
-                    [class.border-transparent]="form.value.bannerColor !== preset.key"
-                    [style.background]="preset.color"
                     (click)="setBanner(preset.key)"
+                    [class.ring-sabios-primary]="form.value.bannerColorKey === preset.key"
+                    [class.ring-transparent]="form.value.bannerColorKey !== preset.key"
+                    [style.background]="'linear-gradient(135deg, ' + preset.color + ', ' + darken(preset.color, 0.35) + ')'"
+                    class="aspect-square rounded-2xl ring-4 hover:scale-105 active:scale-95
+                           transition-transform shadow-sabios-card relative overflow-hidden"
                     [attr.aria-label]="preset.label">
+                    @if (form.value.bannerColorKey === preset.key) {
+                      <span class="absolute inset-0 flex items-center justify-center text-white text-2xl">
+                        ✓
+                      </span>
+                    }
                   </button>
                 }
               </div>
             </div>
           </form>
 
-          <ion-button expand="block" color="primary" (click)="next()" [disabled]="form.invalid">
+          <button
+            type="button"
+            (click)="next()"
+            [disabled]="form.invalid"
+            class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
+                   inline-flex items-center justify-center gap-2">
             Siguiente
-          </ion-button>
+            <ion-icon name="arrow-forward"></ion-icon>
+          </button>
         }
 
         @if (step === 2) {
-          <h2 class="text-lg font-semibold text-sabios-primary">Paso 2 — Confirmar</h2>
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">Paso 2 / 2</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">Confirma</h2>
+            <p class="text-sm text-sabios-muted mt-1">Repasa y crea tu liga.</p>
+          </div>
 
-          <div class="sabios-card overflow-hidden">
-            <div class="px-4 py-6 text-white flex items-center gap-4" [style.background]="reviewBanner()">
-              <div class="text-5xl">{{ form.value.crestEmoji }}</div>
-              <div>
-                <div class="text-xs uppercase tracking-wider opacity-80">Tu liga</div>
-                <div class="text-2xl font-bold">{{ form.value.name }}</div>
+          <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5">
+            <div class="relative px-5 py-8 text-white" [style.background]="reviewBanner()">
+              <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+              <div class="relative flex flex-col items-center text-center gap-3">
+                <div class="text-6xl">{{ form.value.crestEmoji }}</div>
+                <div>
+                  <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">Tu liga</p>
+                  <h3 class="font-display text-2xl font-extrabold">{{ form.value.name }}</h3>
+                </div>
               </div>
             </div>
-            <div class="px-4 py-3 text-sm text-sabios-muted">
-              Como propietario, podrás compartir el código de invitación tras la creación.
+            <div class="px-5 py-4 bg-white text-sm text-sabios-muted">
+              Como propietario, podrás compartir el código de invitación tras la creación
+              e invitar a tu peña.
             </div>
           </div>
 
           <div class="flex gap-3">
-            <ion-button expand="block" fill="outline" color="medium" (click)="back()">Atrás</ion-button>
-            <ion-button expand="block" color="primary" (click)="submit()">Crear liga</ion-button>
+            <button
+              type="button"
+              (click)="back()"
+              class="flex-1 py-3.5 rounded-2xl bg-white ring-1 ring-slate-200 text-sabios-primary
+                     font-bold hover:bg-sabios-bg active:scale-[0.98] transition-all">
+              Atrás
+            </button>
+            <button
+              type="button"
+              (click)="submit()"
+              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all">
+              Crear liga
+            </button>
           </div>
         }
       </div>
@@ -115,23 +212,24 @@ const BANNER_PRESETS: { key: CreateLeague['bannerColor']; label: string; color: 
 })
 export class CreateLeaguePage extends BasePage implements OnInit {
   private readonly formBuilder = inject(FormBuilderService);
-  // TODO(merge): private readonly leagueApi = inject(LeagueApi);
+  private readonly leagueApi = inject(LeagueApi);
 
   public readonly presets = BANNER_PRESETS;
+  public readonly emojis = EMOJI_SUGGESTIONS;
   public form!: FormGroup;
   public step: 1 | 2 = 1;
-  private command: CreateLeague = emptyCreateLeague();
+  private command: CreateLeagueForm = emptyCreateLeague();
 
   public ngOnInit(): void {
     this.form = this.formBuilder.build(this.command as unknown as Record<string, unknown>, [
       { key: 'name', validators: [Validators.required, Validators.minLength(3), Validators.maxLength(60)] },
       { key: 'crestEmoji', validators: [Validators.required, Validators.maxLength(4)] },
-      { key: 'bannerColor', validators: [Validators.required] },
+      { key: 'bannerColorKey', validators: [Validators.required] },
     ]);
   }
 
-  protected setBanner(key: CreateLeague['bannerColor']): void {
-    this.form.patchValue({ bannerColor: key });
+  protected setBanner(key: CreateLeagueForm['bannerColorKey']): void {
+    this.form.patchValue({ bannerColorKey: key });
   }
 
   protected next(): void {
@@ -143,20 +241,43 @@ export class CreateLeaguePage extends BasePage implements OnInit {
     this.step = 1;
   }
 
+  protected livePreviewBanner(): string {
+    return this.reviewBanner();
+  }
+
   protected reviewBanner(): string {
-    const preset = this.presets.find((p) => p.key === this.form.value.bannerColor);
+    const preset = this.presets.find((p) => p.key === this.form.value.bannerColorKey);
     const c = preset?.color ?? '#0b1d3a';
-    return `linear-gradient(135deg, ${c}, #1a3258)`;
+    return `linear-gradient(135deg, ${c}, ${this.darken(c, 0.35)})`;
+  }
+
+  protected darken(hex: string, factor: number): string {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean.length === 3
+      ? clean.split('').map((c) => c + c).join('')
+      : clean, 16);
+    const r = Math.max(0, Math.round(((num >> 16) & 0xff) * (1 - factor)));
+    const g = Math.max(0, Math.round(((num >> 8) & 0xff) * (1 - factor)));
+    const b = Math.max(0, Math.round((num & 0xff) * (1 - factor)));
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   }
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) return;
-    const value = this.form.getRawValue() as CreateLeague;
+    const value = this.form.getRawValue() as CreateLeagueForm;
+    const preset = this.presets.find((p) => p.key === value.bannerColorKey);
+    const bannerHex = preset?.color ?? '#0b1d3a';
     try {
-      // TODO(merge): const created = await this.leagueApi.create(value);
-      await this.loading.wrap(Promise.resolve(), 'Creando liga...');
-      const inviteCode = 'XXXXXX'; // TODO(merge): real invite code from response.
-      await this.toast.show(`Liga creada. Código: ${inviteCode}`, 'success', 5000);
+      await this.loading.wrap(
+        this.leagueApi.create({
+          id: value.id,
+          name: value.name,
+          crestEmoji: value.crestEmoji,
+          bannerColor: bannerHex,
+        }),
+        'Creando liga...',
+      );
+      await this.toast.show('Liga creada. ¡A predecir!', 'success', 4000);
       await this.router.navigate(['/leagues', value.id]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });

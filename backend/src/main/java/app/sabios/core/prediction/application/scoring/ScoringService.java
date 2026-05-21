@@ -2,6 +2,8 @@ package app.sabios.core.prediction.application.scoring;
 
 import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.domain.event.ScoringRulesSeeded;
+import app.sabios.core.prediction.domain.model.LeagueScoringRule;
+import app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
@@ -48,12 +50,18 @@ public class ScoringService {
     public static final String K_JOKER_MULTIPLIER           = "joker_multiplier";
 
     private final ScoringRuleRepository scoringRuleRepository;
+    private final LeagueScoringRuleRepository leagueRuleRepository;
     private final PredictionPayloads payloads;
     private final ConcurrentHashMap<String, Integer> cache = new ConcurrentHashMap<>();
     private volatile boolean loaded = false;
 
-    public ScoringService(ScoringRuleRepository scoringRuleRepository, PredictionPayloads payloads) {
+    public ScoringService(
+        ScoringRuleRepository scoringRuleRepository,
+        LeagueScoringRuleRepository leagueRuleRepository,
+        PredictionPayloads payloads
+    ) {
         this.scoringRuleRepository = scoringRuleRepository;
+        this.leagueRuleRepository = leagueRuleRepository;
         this.payloads = payloads;
     }
 
@@ -89,12 +97,23 @@ public class ScoringService {
         return cache.getOrDefault(key, 0);
     }
 
+    /**
+     * Returns the points for a rule, honoring any per-league override.
+     * Platinum-tier leagues can override individual weights; this method
+     * returns the override if present, otherwise the global default.
+     */
+    private int rule(String key, String leagueId) {
+        return leagueRuleRepository.findByLeagueAndKey(leagueId, key)
+            .map(LeagueScoringRule::points)
+            .orElseGet(() -> rule(key));
+    }
+
     private int applyJoker(Prediction prediction, int rawPoints) {
         if (rawPoints == 0 || !prediction.isJoker()) {
             return rawPoints;
         }
-        int multiplier = cache.getOrDefault(K_JOKER_MULTIPLIER, 2);
-        return rawPoints * multiplier;
+        int multiplier = rule(K_JOKER_MULTIPLIER, prediction.leagueId());
+        return rawPoints * (multiplier > 0 ? multiplier : 2);
     }
 
     // --- match_exact ---------------------------------------------------------
@@ -110,12 +129,12 @@ public class ScoringService {
 
         int raw;
         if (predHome == actualHome && predAway == actualAway) {
-            raw = rule(K_MATCH_EXACT_SCORE);
+            raw = rule(K_MATCH_EXACT_SCORE, prediction.leagueId());
         } else if (actualHome == actualAway && predHome == predAway) {
             // Both predicted and actual are draws (different scoreline).
-            raw = rule(K_MATCH_DRAW_ONLY);
+            raw = rule(K_MATCH_DRAW_ONLY, prediction.leagueId());
         } else if (actualHome != actualAway && winner(predHome, predAway) == winner(actualHome, actualAway)) {
-            raw = rule(K_MATCH_WINNER_ONLY);
+            raw = rule(K_MATCH_WINNER_ONLY, prediction.leagueId());
         } else {
             raw = 0;
         }
@@ -135,9 +154,9 @@ public class ScoringService {
         int total = 0;
         boolean firstCorrect = Objects.equals(payload.firstTeamId(), actualFirstTeamId);
         boolean secondCorrect = Objects.equals(payload.secondTeamId(), actualSecondTeamId);
-        if (firstCorrect)  total += rule(K_GROUP_WINNER_1ST_CORRECT);
-        if (secondCorrect) total += rule(K_GROUP_WINNER_2ND_CORRECT);
-        if (firstCorrect && secondCorrect) total += rule(K_GROUP_WINNER_BOTH_CORRECT);
+        if (firstCorrect)  total += rule(K_GROUP_WINNER_1ST_CORRECT, prediction.leagueId());
+        if (secondCorrect) total += rule(K_GROUP_WINNER_2ND_CORRECT, prediction.leagueId());
+        if (firstCorrect && secondCorrect) total += rule(K_GROUP_WINNER_BOTH_CORRECT, prediction.leagueId());
         return applyJoker(prediction, total);
     }
 
@@ -147,7 +166,7 @@ public class ScoringService {
         TournamentWinnerPayload payload = (TournamentWinnerPayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int raw = Objects.equals(payload.teamId(), winnerTeamId) ? rule(K_TOURNAMENT_WINNER) : 0;
+        int raw = Objects.equals(payload.teamId(), winnerTeamId) ? rule(K_TOURNAMENT_WINNER, prediction.leagueId()) : 0;
         return applyJoker(prediction, raw);
     }
 
@@ -157,7 +176,7 @@ public class ScoringService {
         TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int raw = Objects.equals(payload.playerId(), topScorerPlayerId) ? rule(K_TOP_SCORER) : 0;
+        int raw = Objects.equals(payload.playerId(), topScorerPlayerId) ? rule(K_TOP_SCORER, prediction.leagueId()) : 0;
         return applyJoker(prediction, raw);
     }
 }

@@ -24,6 +24,8 @@ interface PredictionSlot {
   type: PredictionType;
   label: string;
   description: string;
+  icon: string;
+  emoji: string;
   proOnly?: boolean;
   locked?: boolean;
   filled?: boolean;
@@ -32,12 +34,12 @@ interface PredictionSlot {
 }
 
 const GLOBAL_SLOTS: PredictionSlot[] = [
-  { type: 'tournament_winner', label: 'Ganador del Mundial', description: 'Equipo campeón' },
-  { type: 'top_scorer',        label: 'Pichichi',            description: 'Máximo goleador' },
-  { type: 'mvp',               label: 'Balón de Oro',        description: 'MVP del torneo',          proOnly: true },
-  { type: 'golden_glove',      label: 'Mejor portero',       description: 'Yashin / Zamora',         proOnly: true },
-  { type: 'revelation_team',   label: 'Revelación',          description: 'Equipo revelación',       proOnly: true },
-  { type: 'top_assister',      label: 'Máximo asistente',    description: 'Líder en asistencias',    proOnly: true },
+  { type: 'tournament_winner', label: 'Ganador del Mundial', description: 'Equipo campeón',          icon: 'trophy',     emoji: '🏆' },
+  { type: 'top_scorer',        label: 'Pichichi',            description: 'Máximo goleador',        icon: 'football',   emoji: '⚽' },
+  { type: 'mvp',               label: 'Balón de Oro',        description: 'MVP del torneo',         icon: 'star',       emoji: '🥇', proOnly: true },
+  { type: 'golden_glove',      label: 'Mejor portero',       description: 'Yashin / Zamora',        icon: 'hand-right', emoji: '🧤', proOnly: true },
+  { type: 'revelation_team',   label: 'Revelación',          description: 'Equipo revelación',      icon: 'rocket',     emoji: '🚀', proOnly: true },
+  { type: 'top_assister',      label: 'Máximo asistente',    description: 'Líder en asistencias',   icon: 'flash',      emoji: '⚡', proOnly: true },
 ];
 
 const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -49,56 +51,87 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Global predictions -->
-    <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mt-4 mb-2 px-2">
-      Apuestas globales
-    </h2>
-    <ion-list inset="true" class="sabios-card">
+    <div class="flex items-center gap-3 mt-3 mb-2 px-2">
+      <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
+        Apuestas globales
+      </h2>
+      <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
+    </div>
+    <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
       @for (slot of globalSlots; track slot.type) {
-        <ion-item button="true" (click)="openSlot(slot)">
-          <ion-label>
-            <h3 class="font-semibold flex items-center gap-2">
-              {{ slot.label }}
+        <button
+          type="button"
+          (click)="openSlot(slot)"
+          class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                 hover:bg-sabios-bg transition-colors text-left">
+          <div class="w-11 h-11 rounded-xl bg-sabios-bg flex items-center justify-center text-2xl">
+            {{ slot.emoji }}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-sabios-primary truncate">{{ slot.label }}</h3>
               @if (slot.proOnly) { <app-pro-badge></app-pro-badge> }
-            </h3>
-            <p class="text-sm text-sabios-muted">{{ slot.summary || slot.description }}</p>
-          </ion-label>
-          @if (slot.locked) { <app-locked-tag slot="end"></app-locked-tag> }
-        </ion-item>
+            </div>
+            <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
+          </div>
+          @if (slot.locked) {
+            <app-locked-tag></app-locked-tag>
+          } @else {
+            <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+          }
+        </button>
       }
-    </ion-list>
+    </div>
 
     <!-- Group winners -->
-    <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mt-4 mb-2 px-2">
-      Por grupos
-    </h2>
-    <ion-list inset="true" class="sabios-card">
+    <div class="flex items-center gap-3 mt-6 mb-2 px-2">
+      <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
+        Por grupos
+      </h2>
+      <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
+    </div>
+    <div class="mx-2 grid grid-cols-4 gap-2">
       @for (g of groups; track g) {
-        <ion-item button="true" (click)="openGroupSlot(g)">
-          <ion-label>
-            <h3 class="font-semibold">Grupo {{ g }}</h3>
-            <p class="text-sm text-sabios-muted">Predice 1º y 2º</p>
-          </ion-label>
-        </ion-item>
+        <button
+          type="button"
+          (click)="openGroupSlot(g)"
+          class="aspect-square rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
+                 flex flex-col items-center justify-center gap-1
+                 hover:-translate-y-1 hover:shadow-sabios-lift active:scale-95 transition-all">
+          <span class="font-display text-3xl font-extrabold
+                       bg-sabios-gold bg-clip-text text-transparent leading-none">{{ g }}</span>
+          <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Grupo</span>
+        </button>
       }
-    </ion-list>
+    </div>
 
     <!-- Per-match predictions -->
-    <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mt-4 mb-2 px-2">
-      Por partido
-    </h2>
-    <ion-accordion-group>
-      @for (md of matchdays; track md) {
-        <ion-accordion [value]="md">
-          <ion-item slot="header" color="light">
-            <ion-label class="font-semibold">Jornada {{ md }}</ion-label>
-          </ion-item>
-          <div slot="content" class="px-3 py-2 text-sabios-muted text-sm">
-            <!-- TODO(merge): render MatchCardComponent rows here with myPrediction. -->
-            Aún sin partidos cargados.
-          </div>
-        </ion-accordion>
-      }
-    </ion-accordion-group>
+    <div class="flex items-center gap-3 mt-6 mb-2 px-2">
+      <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
+        Por partido
+      </h2>
+      <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
+    </div>
+    @if (matchdays.length === 0) {
+      <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-6 py-8 text-center">
+        <p class="text-sm text-sabios-muted">Aún sin partidos cargados.</p>
+        <p class="text-xs text-sabios-muted mt-1">Las predicciones por partido aparecerán cuando estén disponibles.</p>
+      </div>
+    } @else {
+      <ion-accordion-group class="mx-2">
+        @for (md of matchdays; track md) {
+          <ion-accordion [value]="md">
+            <ion-item slot="header" color="light">
+              <ion-label class="font-bold">Jornada {{ md }}</ion-label>
+            </ion-item>
+            <div slot="content" class="px-3 py-2 text-sabios-muted text-sm">
+              <!-- TODO(merge): render MatchCardComponent rows here with myPrediction. -->
+              Aún sin partidos cargados.
+            </div>
+          </ion-accordion>
+        }
+      </ion-accordion-group>
+    }
   `,
 })
 export class PredictionsSegmentComponent {

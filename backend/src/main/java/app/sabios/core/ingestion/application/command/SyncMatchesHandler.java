@@ -74,6 +74,13 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
                 upstream.externalId(), upstream.homeTeamExternalId(), upstream.awayTeamExternalId());
             return;
         }
+        // Enrich each team's groupKey from the match payload (football-data does
+        // not expose group membership on /teams, only on /matches).
+        String groupKey = upstream.groupKey();
+        if (groupKey != null) {
+            enrichTeamGroup(home.get(), groupKey);
+            enrichTeamGroup(away.get(), groupKey);
+        }
 
         Optional<Match> existing = matches.findByExternalId(upstream.externalId());
         if (existing.isEmpty()) {
@@ -140,6 +147,12 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
     private boolean scoreChanged(Match match, FootballDataMatch upstream) {
         return !equalsNullable(match.homeGoals(), upstream.homeGoals())
             || !equalsNullable(match.awayGoals(), upstream.awayGoals());
+    }
+
+    private void enrichTeamGroup(Team team, String groupKey) {
+        if (groupKey == null || groupKey.equals(team.groupKey())) return;
+        team.updateProfile(team.code(), team.name(), team.crestUrl(), groupKey);
+        teams.save(team);
     }
 
     private boolean equalsNullable(Integer a, Integer b) {

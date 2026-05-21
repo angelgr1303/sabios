@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
-import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
+import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 
 // TODO(merge): real models from sibling agent.
 interface MemberLike {
@@ -17,7 +17,7 @@ interface MemberLike {
 @Component({
   selector: 'app-members-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, EmptyStateComponent, ProBadgeComponent],
+  imports: [CommonModule, IonicModule, EmptyStateComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members.length === 0) {
@@ -27,30 +27,47 @@ interface MemberLike {
         subtitle="Comparte el código de invitación para llenar tu liga.">
       </app-empty-state>
     } @else {
-      <ion-list inset="true" class="sabios-card">
+      <div class="mx-2 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+        <h3 class="px-4 pt-4 pb-2 text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-muted">
+          {{ members.length }} {{ members.length === 1 ? 'sabio' : 'sabios' }} en la liga
+        </h3>
         @for (m of members; track m.userId) {
-          <ion-item lines="full">
-            <div slot="start"
-                 class="w-10 h-10 rounded-full bg-sabios-primary text-white font-bold flex items-center justify-center">
-              {{ (m.displayName || '?').charAt(0).toUpperCase() }}
-            </div>
-            <ion-label>
-              <h3 class="font-semibold flex items-center gap-2">
-                {{ m.displayName }}
+          <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100">
+            <app-avatar
+              [displayName]="m.displayName"
+              [userId]="m.userId"
+              [size]="42">
+            </app-avatar>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sabios-primary truncate">{{ m.displayName }}</span>
                 @if (m.role === 'owner') {
-                  <span class="text-xs uppercase tracking-wider font-bold text-sabios-accent">Owner</span>
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full
+                               bg-sabios-gold text-sabios-primary text-[10px] font-extrabold tracking-wider">
+                    <span>👑</span> OWNER
+                  </span>
                 }
-              </h3>
-              <p class="text-sm text-sabios-muted">{{ m.points ?? 0 }} pts</p>
-            </ion-label>
+                @if (m.userId === currentUserId) {
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-full
+                               bg-sabios-primary/10 text-sabios-primary text-[10px] font-bold tracking-wider">
+                    TÚ
+                  </span>
+                }
+              </div>
+              <span class="text-xs text-sabios-muted">{{ m.points ?? 0 }} pts</span>
+            </div>
             @if (canKick(m)) {
-              <ion-button slot="end" color="danger" fill="clear" (click)="kick(m)">
-                <ion-icon name="remove-circle-outline"></ion-icon>
-              </ion-button>
+              <button
+                type="button"
+                (click)="kick(m)"
+                class="w-9 h-9 rounded-full flex items-center justify-center
+                       text-sabios-danger hover:bg-red-50 transition-colors">
+                <ion-icon name="remove-circle-outline" class="text-xl"></ion-icon>
+              </button>
             }
-          </ion-item>
+          </div>
         }
-      </ion-list>
+      </div>
     }
   `,
 })

@@ -28,6 +28,8 @@ interface LeagueLike {
 
 type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members';
 
+interface SegmentTab { key: SegmentKey; label: string; icon: string }
+
 /**
  * Detail page for a single league. Holds the banner header, a 4-way segment,
  * and renders the matching segment component below.
@@ -47,44 +49,78 @@ type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
+      <ion-toolbar style="--background: transparent; --color: #ffffff; --border-width: 0;" class="sabios-floating-toolbar">
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home/leagues"></ion-back-button>
+          <ion-back-button defaultHref="/home/leagues" color="light"></ion-back-button>
         </ion-buttons>
-        <ion-title>{{ league?.name || 'Liga' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="shareInvite()">
+          <ion-button (click)="shareInvite()" color="light">
             <ion-icon name="share-social-outline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content>
-      <div class="px-4 py-6 text-white flex items-center gap-4" [style.background]="bannerStyle()">
-        <div class="text-5xl leading-none">{{ league?.crestEmoji || '⚽' }}</div>
-        <div class="flex-1 min-w-0">
+
+    <ion-content [fullscreen]="true" class="ion-no-padding">
+      <!-- Hero banner -->
+      <div class="relative overflow-hidden text-white px-6 pt-20 pb-16" [style.background]="bannerStyle()">
+        <!-- soft layered glows -->
+        <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-black/30 blur-3xl pointer-events-none"></div>
+        <!-- subtle grid overlay -->
+        <div class="absolute inset-0 pointer-events-none opacity-[0.08]"
+             style="background-image:
+               linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+               linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
+               background-size: 28px 28px;">
+        </div>
+
+        <div class="relative flex flex-col items-center text-center gap-3">
+          <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
+                      flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
+            {{ league?.crestEmoji || '⚽' }}
+          </div>
           <div class="flex items-center gap-2">
-            <h1 class="text-2xl font-bold truncate">{{ league?.name }}</h1>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">
+              {{ league?.name || 'Liga' }}
+            </h1>
             @if (league?.tier === 'pro') { <app-pro-badge></app-pro-badge> }
           </div>
           @if (league?.motto) {
-            <p class="text-sm opacity-80 italic">"{{ league!.motto }}"</p>
+            <p class="text-sm italic text-white/80 max-w-xs">"{{ league!.motto }}"</p>
           }
           @if (league?.inviteCode) {
-            <div class="text-xs opacity-80 mt-1">Código: <span class="font-mono tracking-wider">{{ league!.inviteCode }}</span></div>
+            <button
+              type="button"
+              (click)="shareInvite()"
+              class="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full
+                     bg-sabios-glass backdrop-blur-md ring-1 ring-white/20
+                     text-xs font-semibold hover:bg-white/15 active:scale-95 transition-all">
+              <ion-icon name="key-outline" class="text-sabios-accent"></ion-icon>
+              <span class="font-mono tracking-[0.3em]">{{ league!.inviteCode }}</span>
+              <ion-icon name="copy-outline" class="opacity-70"></ion-icon>
+            </button>
           }
         </div>
       </div>
 
-      <ion-toolbar>
-        <ion-segment [value]="segment" (ionChange)="setSegment($any($event.detail.value))" color="primary">
-          <ion-segment-button value="leaderboard"><ion-label>Clasificación</ion-label></ion-segment-button>
-          <ion-segment-button value="predictions"><ion-label>Predicciones</ion-label></ion-segment-button>
-          <ion-segment-button value="matches"><ion-label>Partidos</ion-label></ion-segment-button>
-          <ion-segment-button value="members"><ion-label>Miembros</ion-label></ion-segment-button>
-        </ion-segment>
-      </ion-toolbar>
+      <!-- Stylised segment chips -->
+      <div class="-mt-8 px-3 mb-3 relative z-10">
+        <div class="flex gap-1.5 p-1.5 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-x-auto">
+          @for (t of tabs; track t.key) {
+            <button
+              type="button"
+              (click)="setSegment(t.key)"
+              [class.sabios-chip-active]="segment === t.key"
+              class="sabios-chip">
+              <ion-icon [name]="t.icon" class="text-base"></ion-icon>
+              <span class="text-[12px] font-semibold whitespace-nowrap">{{ t.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
 
+      <!-- Segment body -->
       <div class="px-2 pb-24">
         @switch (segment) {
           @case ('leaderboard') {
@@ -108,15 +144,48 @@ type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members';
 
       @if (showUpgradeCta()) {
         <ion-footer class="ion-no-border">
-          <ion-toolbar>
-            <ion-button expand="block" color="secondary" size="large" (click)="goUpgrade()">
-              ⭐ Activar Liga PRO
-            </ion-button>
+          <ion-toolbar style="--background: transparent;">
+            <div class="px-3 pb-3">
+              <button
+                type="button"
+                (click)="goUpgrade()"
+                class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                       font-extrabold tracking-wide shadow-sabios-glow
+                       hover:brightness-105 active:scale-[0.98] transition-all
+                       inline-flex items-center justify-center gap-2">
+                <span class="text-xl">👑</span>
+                Activar Liga PRO
+                <ion-icon name="sparkles" class="text-lg"></ion-icon>
+              </button>
+            </div>
           </ion-toolbar>
         </ion-footer>
       }
     </ion-content>
   `,
+  styles: [`
+    .sabios-floating-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; }
+    .sabios-chip {
+      flex: 1 1 0;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: #94a3b8;
+      background: transparent;
+      transition: all 200ms ease-out;
+    }
+    .sabios-chip:active { transform: scale(0.97); }
+    .sabios-chip-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      font-weight: 700;
+    }
+  `],
 })
 export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
@@ -125,6 +194,13 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   public leagueId: string | null = null;
   public league: LeagueLike | null = null;
   public segment: SegmentKey = 'leaderboard';
+
+  public readonly tabs: SegmentTab[] = [
+    { key: 'leaderboard', label: 'Tabla',        icon: 'trophy' },
+    { key: 'predictions', label: 'Predicciones', icon: 'sparkles' },
+    { key: 'matches',     label: 'Partidos',     icon: 'football' },
+    { key: 'members',     label: 'Miembros',     icon: 'people' },
+  ];
 
   public ngOnInit(): void {
     this.leagueId = this.paramOrNull('id');
@@ -168,11 +244,24 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected bannerStyle(): string {
     const color = this.league?.bannerColor;
-    if (color && color.startsWith('#')) return `linear-gradient(135deg, ${color}, #1a3258)`;
+    if (color && color.startsWith('#')) {
+      return `linear-gradient(160deg, ${color} 0%, ${this.darken(color, 0.4)} 100%)`;
+    }
     const preset: Record<string, string> = {
       primary: '#0b1d3a', accent: '#f4c95d', success: '#1f9d55', danger: '#dc2626',
     };
     const c = preset[color ?? 'primary'] ?? '#0b1d3a';
-    return `linear-gradient(135deg, ${c}, #1a3258)`;
+    return `linear-gradient(160deg, ${c} 0%, ${this.darken(c, 0.4)} 100%)`;
+  }
+
+  private darken(hex: string, factor: number): string {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean.length === 3
+      ? clean.split('').map((c) => c + c).join('')
+      : clean, 16);
+    const r = Math.max(0, Math.round(((num >> 16) & 0xff) * (1 - factor)));
+    const g = Math.max(0, Math.round(((num >> 8) & 0xff) * (1 - factor)));
+    const b = Math.max(0, Math.round((num & 0xff) * (1 - factor)));
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   }
 }

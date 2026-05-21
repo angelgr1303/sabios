@@ -18,6 +18,7 @@ public record FootballDataMatch(
     Integer homeTeamExternalId,
     Integer awayTeamExternalId,
     Integer homeGoals,
-    Integer awayGoals
+    Integer awayGoals,
+    String groupKey
 ) {
 }

@@ -19,10 +19,11 @@ import java.util.Objects;
 @Access(AccessType.FIELD)
 public class LeagueTier {
 
-    public static final String FREE = "free";
-    public static final String PRO  = "pro";
+    public static final String FREE     = "free";
+    public static final String PRO      = "pro";
+    public static final String PLATINUM = "platinum";
 
-    private static final List<String> VALUES = List.of(FREE, PRO);
+    private static final List<String> VALUES = List.of(FREE, PRO, PLATINUM);
 
     @Column(name = "tier", length = 16, nullable = false)
     private String value;
@@ -38,13 +39,17 @@ public class LeagueTier {
         this.value = value;
     }
 
-    public static LeagueTier free() { return new LeagueTier(FREE); }
-    public static LeagueTier pro()  { return new LeagueTier(PRO); }
+    public static LeagueTier free()     { return new LeagueTier(FREE); }
+    public static LeagueTier pro()      { return new LeagueTier(PRO); }
+    public static LeagueTier platinum() { return new LeagueTier(PLATINUM); }
 
     public static LeagueTier of(String value) { return new LeagueTier(value); }
 
-    public boolean isFree() { return FREE.equals(value); }
-    public boolean isPro()  { return PRO.equals(value); }
+    public boolean isFree()     { return FREE.equals(value); }
+    public boolean isPro()      { return PRO.equals(value); }
+    public boolean isPlatinum() { return PLATINUM.equals(value); }
+    /** True for any paid tier (pro OR platinum). */
+    public boolean isPaid()     { return isPro() || isPlatinum(); }
 
     public String value() { return value; }
 

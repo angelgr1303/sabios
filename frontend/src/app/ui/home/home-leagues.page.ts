@@ -5,20 +5,13 @@ import { IonicModule, ActionSheetController } from '@ionic/angular';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { LeagueCardComponent } from '@app/ui/shared/components/league-card.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
+import { CountdownChipComponent } from '@app/ui/shared/components/countdown-chip.component';
+import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
+import { AuthApi } from '@domain/service/api/auth.api';
+import { SessionUser } from '@domain/model/auth/session-user.model';
 import { defer } from '@domain/function/promise.helper';
-
-// TODO(merge): pulled from sibling agent at merge.
-// import { LeagueApi } from '@domain/service/api/league.api';
-// import { League } from '@domain/model/league/league.model';
-
-interface LeagueLike {
-  id: string;
-  name?: string;
-  crestEmoji?: string;
-  bannerColor?: string;
-  tier?: 'free' | 'pro';
-  memberCount?: number;
-}
+import { LeagueApi } from '@domain/service/api/league.api';
+import { League } from '@domain/model/league.model';
 
 interface SummaryLike { points?: number; position?: number; totalMembers?: number }
 
@@ -29,57 +22,125 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
 @Component({
   selector: 'app-home-leagues-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, LeagueCardComponent, EmptyStateComponent],
+  imports: [
+    CommonModule, IonicModule,
+    LeagueCardComponent, EmptyStateComponent,
+    CountdownChipComponent, AvatarComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-title>Mis ligas</ion-title>
+      <ion-toolbar style="--background: transparent; --border-width: 0;">
+        <ion-title style="--color: transparent;">Mis ligas</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      @if (leagues.length === 0) {
-        <app-empty-state
-          icon="people-outline"
-          title="Aún no estás en ninguna liga"
-          subtitle="Crea tu propia liga o únete con un código de invitación."
-          ctaLabel="Crear o unirse"
-          (cta)="openActions()">
-        </app-empty-state>
-      } @else {
-        <div class="flex flex-col gap-3">
-          @for (league of leagues; track league.id) {
-            <app-league-card
-              [league]="league"
-              [mySummary]="summaryFor(league.id)"
-              (click)="openLeague(league.id)">
-            </app-league-card>
-          }
-        </div>
-      }
 
-      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button color="secondary" (click)="openActions()">
-          <ion-icon name="add"></ion-icon>
+    <ion-content [fullscreen]="true" class="ion-no-padding">
+      <!-- Hero band: gradient + greeting + countdown -->
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-5 pt-6 pb-10">
+        <!-- decorative glows -->
+        <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-10 w-56 h-56 rounded-full bg-blue-500/20 blur-[100px] pointer-events-none"></div>
+
+        <div class="relative flex items-center gap-3">
+          <app-avatar
+            [displayName]="me?.displayName || me?.email"
+            [userId]="me?.id"
+            [size]="48">
+          </app-avatar>
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-semibold">
+              ¡Bienvenido!
+            </p>
+            <h1 class="text-2xl font-display font-extrabold tracking-tight truncate">
+              Hola, {{ greetingName() }} <span class="inline-block animate-float">👋</span>
+            </h1>
+          </div>
+        </div>
+
+        <div class="relative mt-4 flex flex-wrap items-center gap-2">
+          <app-countdown-chip
+            targetDate="2026-06-11"
+            label="Mundial 11 jun – 19 jul ·">
+          </app-countdown-chip>
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5
+                       bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
+                       text-xs font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-pulse"></span>
+            {{ leagues.length }} {{ leagues.length === 1 ? 'liga' : 'ligas' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Leagues list (lifted up onto the hero) -->
+      <div class="-mt-4 px-4 pb-28 relative z-10">
+        @if (leagues.length === 0) {
+          <div class="rounded-3xl bg-white shadow-sabios-card">
+            <app-empty-state
+              icon="people-outline"
+              title="Aún no estás en ninguna liga"
+              subtitle="Crea tu propia liga o únete con un código de invitación."
+              ctaLabel="Crear o unirse"
+              (cta)="openActions()">
+            </app-empty-state>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-4">
+            @for (league of leagues; track league.id) {
+              <app-league-card
+                [league]="league"
+                [mySummary]="summaryFor(league.id)"
+                (click)="openLeague(league.id)">
+              </app-league-card>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Premium gold FAB -->
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end" class="mb-3 mr-2">
+        <ion-fab-button
+          (click)="openActions()"
+          class="sabios-fab"
+          style="--background: transparent; --box-shadow: none;">
+          <span class="absolute inset-0 rounded-full bg-sabios-gold animate-glow"></span>
+          <ion-icon name="add" class="relative text-3xl text-sabios-primary"></ion-icon>
         </ion-fab-button>
       </ion-fab>
     </ion-content>
   `,
+  styles: [`
+    ion-content { --background: var(--sabios-bg); }
+    .sabios-fab { width: 60px; height: 60px; }
+  `],
 })
 export class HomeLeaguesPage extends BasePage implements OnInit {
   private readonly actionSheet = inject(ActionSheetController);
-  // TODO(merge): inject real `LeagueApi` and subscribe to `leagueApi.mine$()`.
-  // private readonly leagueApi = inject(LeagueApi);
+  private readonly leagueApi = inject(LeagueApi);
+  private readonly authApi = inject(AuthApi);
 
-  public leagues: LeagueLike[] = [];
+  public leagues: League[] = [];
   public summaries: Record<string, SummaryLike | undefined> = {};
+  public me: SessionUser | null = null;
 
   public ngOnInit(): void {
-    // TODO(merge):
-    // this.subscribe(this.leagueApi.mine$(), (l) => (this.leagues = l));
+    this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
+    this.subscribe(this.authApi.me$(), (m) => (this.me = m));
     defer(async () => {
-      // TODO(merge): await this.leagueApi.fetchMine();
+      await this.leagueApi.fetchAll();
     });
+  }
+
+  public ionViewWillEnter(): void {
+    defer(async () => {
+      await this.leagueApi.fetchAll();
+    });
+  }
+
+  /** First name (or email local-part as fallback) for the greeting. */
+  protected greetingName(): string {
+    const raw = this.me?.displayName?.trim() || this.me?.email?.split('@')[0] || 'sabio';
+    return raw.split(' ')[0];
   }
 
   protected summaryFor(leagueId: string): SummaryLike | null {

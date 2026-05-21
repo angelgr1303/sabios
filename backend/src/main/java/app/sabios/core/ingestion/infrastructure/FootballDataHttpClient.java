@@ -110,7 +110,8 @@ public class FootballDataHttpClient implements FootballDataProvider {
                 home.path("id").isInt() ? home.path("id").asInt() : null,
                 away.path("id").isInt() ? away.path("id").asInt() : null,
                 fullTime.path("home").isInt() ? fullTime.path("home").asInt() : null,
-                fullTime.path("away").isInt() ? fullTime.path("away").asInt() : null
+                fullTime.path("away").isInt() ? fullTime.path("away").asInt() : null,
+                extractGroupLetter(m.path("group").asText(null))
             ));
         }
         return out;
@@ -197,5 +198,15 @@ public class FootballDataHttpClient implements FootballDataProvider {
     private static LocalDateTime parseInstant(String value) {
         if (value == null || value.isBlank()) return null;
         return LocalDateTime.ofInstant(java.time.Instant.parse(value), ZoneOffset.UTC);
+    }
+
+    /** Maps football-data's "GROUP_A".."GROUP_L" payload to a single-letter key. */
+    private static String extractGroupLetter(String upstream) {
+        if (upstream == null || upstream.isBlank()) return null;
+        if (upstream.startsWith("GROUP_")) {
+            String tail = upstream.substring("GROUP_".length());
+            return tail.isBlank() ? null : tail.substring(0, 1).toUpperCase();
+        }
+        return upstream.length() == 1 ? upstream.toUpperCase() : null;
     }
 }
