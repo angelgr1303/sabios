@@ -25,7 +25,7 @@ type VerifyState = 'pending' | 'success' | 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="ion-no-padding" [scrollY]="true">
-      <div class="relative w-full overflow-x-hidden bg-sabios-hero text-white">
+      <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
