@@ -1,0 +1,17 @@
+# Keep the build context small and reproducible.
+frontend/node_modules
+**/.git
+**/.gradle
+**/build/
+**/www/
+**/.angular/
+ios/
+android/
+*.log
+.worktrees/
+
+# Never leak local env / secrets into the image.
+.env
+.env.*
+**/.env
+**/.env.*
