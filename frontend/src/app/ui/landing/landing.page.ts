@@ -1,9 +1,15 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
+
+/** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 /**
  * Anonymous splash. Two CTAs route to login / register; everything else lives
@@ -19,8 +25,11 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
   imports: [CommonModule, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-content [fullscreen]="true" class="ion-no-padding">
-      <div class="relative min-h-full w-full overflow-hidden text-white bg-sabios-hero">
+    <ion-content [fullscreen]="true" class="ion-no-padding" [scrollY]="true">
+      <!-- overflow-x-hidden only — overflow-hidden (both axes) blocks
+           ion-content's scrolling on iOS. min-h-full lets the wrapper
+           extend below the fold so the gradient covers the full scroll. -->
+      <div class="relative min-h-full w-full overflow-x-hidden text-white bg-sabios-hero">
 
         <!-- Layered background: subtle grid + spotlight -->
         <div class="absolute inset-0 pointer-events-none opacity-[0.07]"
@@ -65,8 +74,10 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
           </div>
         </div>
 
-        <!-- Hero content -->
-        <div class="relative z-10 flex flex-col min-h-screen px-7 pt-20 pb-10">
+        <!-- Hero content. Avoid min-h-screen here — on iOS Safari 100vh
+             includes the address bar so the content gets pushed below the
+             fold and ion-content can't recover the scroll position. -->
+        <div class="relative z-10 flex flex-col px-7 pt-20 pb-10">
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
             <app-sabios-logo [size]="140"></app-sabios-logo>
 
@@ -131,59 +142,123 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
             </p>
           </div>
 
-          <!-- "Instálala como app" — solo cuando estamos en navegador (no
-               cuando ya estamos en modo standalone tras "Añadir a inicio"). -->
+          <!-- "Instálala como app" — solo cuando NO estamos ya en modo
+               standalone (tras "Añadir a inicio"). Distinto layout por
+               plataforma + navegador detectado. -->
           @if (!isStandalone) {
-            <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
-              <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
-                <h3 class="font-display text-base font-extrabold tracking-tight">Instala Sabios como app</h3>
+            <!-- iOS Chrome / Firefox / otros: hay que migrar a Safari -->
+            @if (isIos && !isIosSafari) {
+              <div class="mt-8 rounded-3xl bg-amber-500/15 ring-1 ring-amber-400/30 p-5">
+                <div class="flex items-center gap-3 mb-2">
+                  <div class="w-10 h-10 rounded-xl bg-amber-400/25 flex items-center justify-center text-xl">⚠️</div>
+                  <h3 class="font-display text-base font-extrabold tracking-tight text-amber-200">
+                    Abre Sabios en Safari
+                  </h3>
+                </div>
+                <p class="text-sm text-amber-100/85">
+                  En iPhone solo puedes instalar la app desde <strong>Safari</strong>.
+                  Copia la URL y pégala en Safari para continuar.
+                </p>
+                <button type="button" (click)="copyUrl()"
+                  class="mt-3 w-full py-2.5 rounded-xl bg-white/15 ring-1 ring-white/25
+                         text-white text-sm font-semibold hover:bg-white/25 active:scale-95 transition-all">
+                  {{ urlCopied ? '✓ URL copiada' : 'Copiar URL para Safari' }}
+                </button>
               </div>
+            }
 
-              @if (isIos) {
-                <ol class="space-y-2 text-sm text-white/85">
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">1.</span>
+            <!-- iOS Safari: pasos manuales (no hay API de install prompt en iOS) -->
+            @else if (isIosSafari) {
+              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
+                  <div>
+                    <h3 class="font-display text-base font-extrabold tracking-tight">Instala Sabios como app</h3>
+                    <p class="text-[11px] text-white/55 mt-0.5">Detectamos iPhone con Safari · 3 toques</p>
+                  </div>
+                </div>
+                <ol class="space-y-2.5 text-sm text-white/85">
+                  <li class="flex gap-3">
+                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">1</span>
                     <span>Pulsa el botón <strong>Compartir</strong>
                       <ion-icon name="share-outline" class="align-middle text-base mx-0.5"></ion-icon>
-                      en la barra de Safari (abajo).</span>
+                      en la barra de Safari (abajo en iOS).</span>
                   </li>
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">2.</span>
+                  <li class="flex gap-3">
+                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">2</span>
                     <span>Selecciona <strong>"Añadir a pantalla de inicio"</strong>.</span>
                   </li>
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">3.</span>
-                    <span>Ábrela desde el icono dorado en tu home — listo, funciona como app real.</span>
+                  <li class="flex gap-3">
+                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">3</span>
+                    <span>Ábrela desde el icono dorado en tu home — funciona como app real.</span>
                   </li>
                 </ol>
-                <p class="mt-3 text-[11px] text-white/45 leading-snug">
-                  Tip: en iOS solo funciona desde Safari, no desde Chrome.
-                </p>
-              } @else if (isAndroid) {
-                <ol class="space-y-2 text-sm text-white/85">
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">1.</span>
-                    <span>Pulsa los tres puntos
-                      <ion-icon name="ellipsis-vertical" class="align-middle text-base mx-0.5"></ion-icon>
-                      arriba a la derecha en Chrome.</span>
-                  </li>
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">2.</span>
-                    <span>Toca <strong>"Añadir a pantalla principal"</strong>
-                      o <strong>"Instalar aplicación"</strong>.</span>
-                  </li>
-                  <li class="flex gap-2">
-                    <span class="text-sabios-accent font-bold">3.</span>
-                    <span>Ábrela desde el icono — se abre en pantalla completa.</span>
-                  </li>
-                </ol>
-              } @else {
+              </div>
+            }
+
+            <!-- Android: el evento beforeinstallprompt nos da botón de un solo tap -->
+            @else if (isAndroid) {
+              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
+                  <div>
+                    <h3 class="font-display text-base font-extrabold tracking-tight">Instala Sabios como app</h3>
+                    <p class="text-[11px] text-white/55 mt-0.5">Detectamos Android</p>
+                  </div>
+                </div>
+
+                @if (installPromptAvailable) {
+                  <button type="button" (click)="installApp()"
+                    class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                           font-extrabold tracking-wide shadow-sabios-glow
+                           hover:brightness-105 active:scale-[0.98] transition-all
+                           inline-flex items-center justify-center gap-2">
+                    <ion-icon name="download-outline" class="text-lg"></ion-icon>
+                    Instalar app
+                  </button>
+                  <p class="mt-2 text-center text-[11px] text-white/55">
+                    Un solo tap. Aparecerá en tu pantalla de inicio.
+                  </p>
+                } @else {
+                  <ol class="space-y-2.5 text-sm text-white/85">
+                    <li class="flex gap-3">
+                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">1</span>
+                      <span>Pulsa los tres puntos
+                        <ion-icon name="ellipsis-vertical" class="align-middle text-base mx-0.5"></ion-icon>
+                        arriba a la derecha en Chrome.</span>
+                    </li>
+                    <li class="flex gap-3">
+                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">2</span>
+                      <span>Toca <strong>"Añadir a pantalla principal"</strong>
+                        o <strong>"Instalar aplicación"</strong>.</span>
+                    </li>
+                    <li class="flex gap-3">
+                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">3</span>
+                      <span>Ábrela desde el icono — se abre en pantalla completa.</span>
+                    </li>
+                  </ol>
+                }
+              </div>
+            }
+
+            <!-- Desktop / unknown: invitación a abrir en móvil -->
+            @else {
+              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
+                <div class="flex items-center gap-3 mb-2">
+                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📱</div>
+                  <h3 class="font-display text-base font-extrabold tracking-tight">Para instalar como app</h3>
+                </div>
                 <p class="text-sm text-white/80">
-                  Abre esta página desde tu móvil para instalar Sabios como app — solo lleva 3 toques.
+                  Abre esta URL en tu móvil (iPhone con Safari o Android con Chrome) y podrás
+                  añadir Sabios a tu pantalla de inicio en 3 toques.
                 </p>
-              }
-            </div>
+                <button type="button" (click)="copyUrl()"
+                  class="mt-3 w-full py-2.5 rounded-xl bg-white/15 ring-1 ring-white/25
+                         text-white text-sm font-semibold hover:bg-white/25 active:scale-95 transition-all">
+                  {{ urlCopied ? '✓ URL copiada' : 'Copiar URL' }}
+                </button>
+              </div>
+            }
           }
 
           <!-- Cómo funciona (estilo "value props") -->
@@ -258,7 +333,7 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
     ion-content { --background: #04102a; }
   `],
 })
-export class LandingPage extends BasePage {
+export class LandingPage extends BasePage implements OnInit, OnDestroy {
   /** True once Safari has launched us from the home-screen icon. The
    *  "Cómo instalar" block self-hides in that case. */
   public readonly isStandalone =
@@ -268,11 +343,78 @@ export class LandingPage extends BasePage {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (navigator as any).standalone === true)) || false;
 
-  /** UA sniff so we can tailor the install instructions per platform. */
+  /** OS detection via UA. */
   public readonly isIos =
     typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
   public readonly isAndroid =
     typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+  /** Safari on iOS specifically. The PWA install flow only works in Safari
+   *  on iPhone — Chrome/Firefox/etc. on iOS share the WebKit engine but
+   *  don't expose "Add to Home Screen". We sniff via UA: iOS Safari has
+   *  "Version/..." and "Safari" but NO "CriOS" / "FxiOS" / "EdgiOS". */
+  public readonly isIosSafari =
+    this.isIos &&
+    typeof navigator !== 'undefined' &&
+    /Safari/i.test(navigator.userAgent) &&
+    !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
+
+  /** Set to true when Chromium (Android Chrome / Edge / Samsung Internet)
+   *  fires `beforeinstallprompt`, which means we can offer a one-tap install. */
+  public installPromptAvailable = false;
+
+  /** URL-copy affordance: small "URL copiada" feedback flag. */
+  public urlCopied = false;
+
+  /** Captured install prompt — fired once, retained until consumed. */
+  private deferredPrompt: BeforeInstallPromptEvent | null = null;
+  private beforeInstallHandler = (e: Event) => {
+    // Prevent Chrome's automatic mini-infobar so we can render our own UI.
+    e.preventDefault();
+    this.deferredPrompt = e as BeforeInstallPromptEvent;
+    this.installPromptAvailable = true;
+    this.cdr.markForCheck();
+  };
+
+  public ngOnInit(): void {
+    window.addEventListener('beforeinstallprompt', this.beforeInstallHandler);
+    // If the user installs from somewhere else, clear our state.
+    window.addEventListener('appinstalled', () => {
+      this.deferredPrompt = null;
+      this.installPromptAvailable = false;
+      this.cdr.markForCheck();
+    });
+  }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    window.removeEventListener('beforeinstallprompt', this.beforeInstallHandler);
+  }
+
+  protected async installApp(): Promise<void> {
+    if (!this.deferredPrompt) return;
+    await this.deferredPrompt.prompt();
+    const choice = await this.deferredPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      this.installPromptAvailable = false;
+      this.deferredPrompt = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  protected async copyUrl(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(window.location.origin || window.location.href);
+      this.urlCopied = true;
+      this.cdr.markForCheck();
+      setTimeout(() => {
+        this.urlCopied = false;
+        this.cdr.markForCheck();
+      }, 2000);
+    } catch {
+      /* clipboard blocked — silently ignore */
+    }
+  }
 
   protected async goLogin(): Promise<void> {
     await this.router.navigate(['/auth/login']);
