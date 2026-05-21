@@ -1,0 +1,38 @@
+package app.sabios.core.prediction.infrastructure;
+
+import app.sabios.core.prediction.application.scoring.MatchSnapshot;
+import app.sabios.core.prediction.application.scoring.MatchSnapshotProvider;
+import app.sabios.core.tournament.domain.model.match.Match;
+import app.sabios.core.tournament.domain.model.match.MatchRepository;
+import org.springframework.stereotype.Component;
+
+/**
+ * Adapter that backs the prediction-owned {@link MatchSnapshotProvider} port
+ * with the canonical {@link Match} aggregate from the tournament context.
+ *
+ * <p>Lives in the prediction context (not tournament) to keep the dependency
+ * direction strict: tournament never imports prediction, but prediction may
+ * read tournament read-models since it logically depends on them.
+ */
+@Component
+public class MatchSnapshotProviderAdapter implements MatchSnapshotProvider {
+
+    private final MatchRepository matches;
+
+    public MatchSnapshotProviderAdapter(MatchRepository matches) {
+        this.matches = matches;
+    }
+
+    @Override
+    public MatchSnapshot find(String matchId) {
+        Match m = matches.find(matchId);
+        Integer home = m.homeGoals();
+        Integer away = m.awayGoals();
+        if (home == null || away == null) {
+            throw new IllegalStateException(
+                "Match " + matchId + " has no final score yet; cannot build snapshot."
+            );
+        }
+        return new MatchSnapshot(matchId, home, away);
+    }
+}
