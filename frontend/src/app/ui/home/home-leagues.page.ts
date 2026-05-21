@@ -7,7 +7,6 @@ import { LeagueCardComponent } from '@app/ui/shared/components/league-card.compo
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { CountdownChipComponent } from '@app/ui/shared/components/countdown-chip.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
-import { AdBannerComponent } from '@app/ui/shared/components/ad-banner.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { SessionUser } from '@domain/model/auth/session-user.model';
 import { defer } from '@domain/function/promise.helper';
@@ -27,7 +26,6 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
     CommonModule, IonicModule,
     LeagueCardComponent, EmptyStateComponent,
     CountdownChipComponent, AvatarComponent,
-    AdBannerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -100,7 +98,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
         }
       </div>
 
-      <app-ad-banner></app-ad-banner>
+      <!-- AdBanner is mounted globally in AppComponent — no per-page duplicate. -->
 
       <!-- Premium gold FAB -->
       <ion-fab slot="fixed" vertical="bottom" horizontal="end" class="mb-20 mr-2">
