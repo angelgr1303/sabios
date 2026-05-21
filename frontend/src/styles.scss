@@ -114,6 +114,16 @@ body.dark { background: #06121e; color: #f5f7fb; }
   color: #f5f7fb;
 }
 .dark .bg-sabios-bg { background-color: #06121e !important; }
+
+/* Tailwind hover variants (.hover\:bg-X) generate their own selector, which
+ * the base .dark .bg-X overrides don't touch. Patch hover surfaces directly
+ * so a tap on a row in dark mode doesn't flash a near-white background
+ * (which makes the light text inside disappear: white-on-white). */
+.dark .hover\:bg-white:hover,
+.dark .hover\:bg-sabios-bg:hover {
+  background-color: #15233d !important;
+  color: #f5f7fb;
+}
 .dark .text-sabios-primary { color: #f5f7fb !important; }
 .dark .text-sabios-muted { color: #7a8aa3 !important; }
 .dark .border-slate-100 { border-color: rgba(255, 255, 255, 0.06) !important; }
