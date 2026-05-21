@@ -140,6 +140,12 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
   }
 
   protected async open(id: string): Promise<void> {
-    await this.router.navigate(['/matches', id]);
+    // Forward the current league as a query param so the match detail
+    // page lands with that league pre-selected on its scope chip strip.
+    if (this.leagueId) {
+      await this.router.navigate(['/matches', id], { queryParams: { leagueId: this.leagueId } });
+    } else {
+      await this.router.navigate(['/matches', id]);
+    }
   }
 }

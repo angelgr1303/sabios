@@ -31,8 +31,21 @@ export class MeApi {
 
   public async fetchMe(): Promise<void> {
     const me = await this.api.get<User>('/me');
-    this.store.saveUser(me);
+    // Backend stores avatarUrl as a relative "/uploads/..." path; absolutize
+    // it so <img> resolves against the API host on reload (otherwise the
+    // browser would request localhost:4200/uploads/... and 404).
+    const normalized: User = {
+      ...me,
+      avatarUrl: this.absolutize(me.avatarUrl),
+    };
+    this.store.saveUser(normalized);
     this.store.snapshot();
+  }
+
+  private absolutize(url?: string | null): string | undefined {
+    if (!url) return undefined;
+    if (url.startsWith('http')) return url;
+    return `${environment.apiBase}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 
   public async updateDisplayName(command: UpdateDisplayName): Promise<void> {

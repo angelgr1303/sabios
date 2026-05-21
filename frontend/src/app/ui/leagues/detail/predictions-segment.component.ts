@@ -18,7 +18,7 @@ import {
   Prediction, parsePayload,
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
   TournamentWinnerPayload, TopScorerPayload, MvpPayload, GoldenGlovePayload,
-  RevelationTeamPayload, TopAssisterPayload, MatchMvpPayload,
+  RevelationTeamPayload, TopAssisterPayload,
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 
