@@ -9,6 +9,7 @@ import { AuthApi } from '@domain/service/api/auth.api';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
 import { SessionUser } from '@domain/model/auth/session-user.model';
 import { defaultError } from '@domain/function/bus.helper';
+import { ThemeService, ThemePreference } from '@domain/service/theme/theme.service';
 
 // TODO(merge): sibling agent will add `UserApi`/`MeApi` for display-name edits.
 // import { MeApi } from '@domain/service/api/me.api';
@@ -102,6 +103,31 @@ import { defaultError } from '@domain/function/bus.helper';
           }
         </div>
 
+        <!-- Theme picker -->
+        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="contrast" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sabios-primary">Apariencia</div>
+              <div class="text-xs text-sabios-muted">Cambia entre claro y oscuro.</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            @for (opt of themeOptions; track opt.value) {
+              <button
+                type="button"
+                (click)="setTheme(opt.value)"
+                [class.sabios-theme-btn-active]="theme === opt.value"
+                class="sabios-theme-btn">
+                <ion-icon [name]="opt.icon" class="text-base"></ion-icon>
+                <span class="text-xs font-semibold mt-1">{{ opt.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
         <!-- Settings list -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
           <button
@@ -144,21 +170,51 @@ import { defaultError } from '@domain/function/bus.helper';
   `,
   styles: [`
     ion-content { --background: var(--sabios-bg); }
+    .sabios-theme-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: #f5f7fb;
+      color: #94a3b8;
+      transition: all 200ms;
+    }
+    :host-context(.dark) .sabios-theme-btn { background: rgba(255, 255, 255, 0.05); }
+    .sabios-theme-btn-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+    }
   `],
 })
 export class HomeMePage extends BasePage implements OnInit {
   private readonly authApi = inject(AuthApi);
   private readonly bootstrap = inject(Bootstrap);
+  private readonly themeService = inject(ThemeService);
 
   public me: SessionUser | null = null;
   public editingName = false;
+  public theme: ThemePreference = 'system';
+  public readonly themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
+    { value: 'light',  label: 'Claro',  icon: 'sunny' },
+    { value: 'dark',   label: 'Oscuro', icon: 'moon' },
+    { value: 'system', label: 'Auto',   icon: 'phone-portrait' },
+  ];
   public readonly nameControl = new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] });
 
   public ngOnInit(): void {
+    this.theme = this.themeService.getPreference();
     this.subscribe(this.authApi.me$(), (me) => {
       this.me = me;
       if (!this.editingName) this.nameControl.setValue(me?.displayName ?? me?.email ?? '', { emitEvent: false });
     });
+  }
+
+  public setTheme(value: ThemePreference): void {
+    this.theme = value;
+    this.themeService.setPreference(value);
   }
 
   protected startEditingName(): void {

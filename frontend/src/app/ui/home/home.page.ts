@@ -38,14 +38,23 @@ import { BasePage } from '@app/ui/shared/base/base.page';
   `,
   styles: [`
     .sabios-tab-bar {
-      --background: #ffffff;
+      --background: rgba(255, 255, 255, 0.82);
       --color: #94a3b8;
-      --color-selected: #f4c95d;
+      --color-selected: #0b1d3a;
       --border: 0;
-      box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.08);
-      height: 68px;
-      padding-top: 6px;
-      padding-bottom: 6px;
+      box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-top: 1px solid rgba(11, 29, 58, 0.06);
+      height: 72px;
+      padding-top: 8px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    :host-context(.dark) .sabios-tab-bar {
+      --background: rgba(14, 30, 52, 0.85);
+      --color: #7a8aa3;
+      --color-selected: #f5f7fb;
+      border-top-color: rgba(255, 255, 255, 0.06);
     }
     .sabios-tab-bar ion-tab-button {
       --color: #94a3b8;
@@ -56,7 +65,7 @@ import { BasePage } from '@app/ui/shared/base/base.page';
       position: relative;
     }
     .sabios-tab-bar ion-tab-button ion-icon {
-      font-size: 26px;
+      font-size: 28px;
       transition: transform 200ms ease-out, color 200ms ease-out;
     }
     .sabios-tab-bar ion-tab-button ion-label {
@@ -66,11 +75,9 @@ import { BasePage } from '@app/ui/shared/base/base.page';
       margin-top: 2px;
     }
     .sabios-tab-bar ion-tab-button.tab-selected ion-icon {
-      transform: translateY(-3px) scale(1.08);
-      color: #0b1d3a;
+      transform: translateY(-3px) scale(1.1);
     }
     .sabios-tab-bar ion-tab-button.tab-selected ion-label {
-      color: #0b1d3a;
       font-weight: 700;
     }
     /* Gold dot under the active tab */
@@ -79,12 +86,12 @@ import { BasePage } from '@app/ui/shared/base/base.page';
       position: absolute;
       bottom: 4px;
       left: 50%;
-      width: 22px;
+      width: 24px;
       height: 3px;
       background: linear-gradient(135deg, #f4c95d, #d6a52e);
       border-radius: 9999px;
       transform: translateX(-50%);
-      box-shadow: 0 0 12px rgba(244, 201, 93, 0.7);
+      box-shadow: 0 0 14px rgba(244, 201, 93, 0.85);
     }
   `],
 })

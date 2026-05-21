@@ -17,16 +17,9 @@ import org.springframework.stereotype.Component;
 /**
  * Thin wrapper around the Stripe Java SDK.
  *
- * <p>Wraps the two SDK calls we depend on:
- * <ul>
- *   <li>{@link #createCheckoutSession(String, String)} — creates a one-time
- *       Checkout session for the Liga PRO price.</li>
- *   <li>{@link #verifyWebhook(String, String)} — verifies + parses a Stripe
- *       webhook event using the configured signing secret.</li>
- * </ul>
- *
- * <p>Designed to be subclassed in unit tests so handlers can be exercised
- * without hitting Stripe. See {@code CreateCheckoutSessionHandlerTest}.
+ * <p>Knows about two distinct one-time prices ({@code price-id-pro} 10€ and
+ * {@code price-id-platinum} 15€) and picks the right one based on the
+ * requested tier when creating a Checkout session.
  */
 @Component
 public class StripeClient {
@@ -35,6 +28,7 @@ public class StripeClient {
 
     private final String apiKey;
     private final String priceIdPro;
+    private final String priceIdPlatinum;
     private final String successUrl;
     private final String cancelUrl;
     private final String webhookSecret;
@@ -42,12 +36,14 @@ public class StripeClient {
     public StripeClient(
         @Value("${app.stripe.api-key}") String apiKey,
         @Value("${app.stripe.price-id-pro}") String priceIdPro,
+        @Value("${app.stripe.price-id-platinum:}") String priceIdPlatinum,
         @Value("${app.stripe.success-url}") String successUrl,
         @Value("${app.stripe.cancel-url}") String cancelUrl,
         @Value("${app.stripe.webhook-secret}") String webhookSecret
     ) {
         this.apiKey = apiKey;
         this.priceIdPro = priceIdPro;
+        this.priceIdPlatinum = priceIdPlatinum;
         this.successUrl = successUrl;
         this.cancelUrl = cancelUrl;
         this.webhookSecret = webhookSecret;
@@ -62,46 +58,51 @@ public class StripeClient {
         Stripe.apiKey = apiKey;
     }
 
-    /**
-     * Create a one-time Checkout session for the Liga PRO upgrade for the given league.
-     *
-     * @return a {@link StripeSessionResponse} carrying the Stripe session id + hosted URL
-     * @throws StripeNotConfiguredException if {@code app.stripe.api-key} is blank
-     */
     public StripeSessionResponse createCheckoutSession(String leagueId, String userId) {
+        return createCheckoutSession(leagueId, userId, "pro");
+    }
+
+    public StripeSessionResponse createCheckoutSession(String leagueId, String userId, String tier) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new StripeNotConfiguredException();
         }
+
+        String priceId = priceFor(tier);
 
         SessionCreateParams params = SessionCreateParams.builder()
             .setMode(SessionCreateParams.Mode.PAYMENT)
             .addLineItem(
                 SessionCreateParams.LineItem.builder()
-                    .setPrice(priceIdPro)
+                    .setPrice(priceId)
                     .setQuantity(1L)
                     .build()
             )
-            .setSuccessUrl(successUrl + "?leagueId=" + leagueId)
+            .setSuccessUrl(successUrl + "?leagueId=" + leagueId + "&tier=" + tier)
             .setCancelUrl(cancelUrl + "?leagueId=" + leagueId)
             .setClientReferenceId(leagueId)
             .putMetadata("leagueId", leagueId)
             .putMetadata("userId", userId)
+            .putMetadata("tier", tier)
             .build();
 
         try {
             Session session = Session.create(params);
             return new StripeSessionResponse(session.getId(), session.getUrl());
         } catch (StripeException e) {
-            // Surface as runtime — the global exception handler will translate it.
             throw new IllegalStateException("Stripe checkout session creation failed: " + e.getMessage(), e);
         }
     }
 
-    /**
-     * Verify a Stripe webhook signature and return the parsed {@link Event}.
-     *
-     * @throws SignatureVerificationException if the signature does not match
-     */
+    private String priceFor(String tier) {
+        if ("platinum".equalsIgnoreCase(tier)) {
+            if (priceIdPlatinum == null || priceIdPlatinum.isBlank()) {
+                throw new IllegalStateException("Stripe price for PLATINUM is not configured (app.stripe.price-id-platinum).");
+            }
+            return priceIdPlatinum;
+        }
+        return priceIdPro;
+    }
+
     public Event verifyWebhook(String payload, String signature) throws SignatureVerificationException {
         return Webhook.constructEvent(payload, signature, webhookSecret);
     }

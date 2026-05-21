@@ -54,7 +54,7 @@ class SyncMatchesHandlerTest {
         provider = new FakeProvider();
         matches = new InMemoryMatchRepository();
         teams = new InMemoryTeamRepository();
-        handler = new SyncMatchesHandler(provider, matches, teams, "WC");
+        handler = new SyncMatchesHandler(provider, matches, teams);
 
         home = new Team(UUID.randomUUID().toString(), 101, "ESP", "Spain", null, "A", "T1");
         away = new Team(UUID.randomUUID().toString(), 102, "BRA", "Brazil", null, "A", "T1");
@@ -70,7 +70,7 @@ class SyncMatchesHandlerTest {
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.SCHEDULED, MatchStage.GROUP,
             "MD1", 101, 102, null, null, "A"));
-        handler.handle(new SyncMatches());
+        handler.handle(new SyncMatches("WC"));
 
         assertThat(matches.byExternalId).hasSize(1);
         Match saved = matches.byExternalId.get(5001);
@@ -81,7 +81,7 @@ class SyncMatchesHandlerTest {
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.LIVE, MatchStage.GROUP,
             "MD1", 101, 102, 1, 0, "A"));
-        handler.handle(new SyncMatches());
+        handler.handle(new SyncMatches("WC"));
 
         Match live = matches.byExternalId.get(5001);
         assertThat(live.status().isLive()).isTrue();
@@ -93,7 +93,7 @@ class SyncMatchesHandlerTest {
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.FINISHED, MatchStage.GROUP,
             "MD1", 101, 102, 2, 1, "A"));
-        handler.handle(new SyncMatches());
+        handler.handle(new SyncMatches("WC"));
 
         Match finished = matches.byExternalId.get(5001);
         assertThat(finished.status().isFinished()).isTrue();

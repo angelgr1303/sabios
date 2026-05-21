@@ -41,7 +41,8 @@ class CreateCheckoutSessionHandlerTest {
         var command = new CreateCheckoutSession(
             "550e8400-e29b-41d4-a716-446655440000",
             "league-1",
-            "user-1"
+            "user-1",
+            "pro"
         );
 
         Object result = handler.handle(command);
@@ -60,9 +61,9 @@ class CreateCheckoutSessionHandlerTest {
     }
 
     private static StripeClient stubClient(String stripeId, String url) {
-        return new StripeClient("", "", "", "", "") {
+        return new StripeClient("", "", "", "", "", "") {
             @Override
-            public StripeSessionResponse createCheckoutSession(String leagueId, String userId) {
+            public StripeSessionResponse createCheckoutSession(String leagueId, String userId, String tier) {
                 return new StripeSessionResponse(stripeId, url);
             }
         };

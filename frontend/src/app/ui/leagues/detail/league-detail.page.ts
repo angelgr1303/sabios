@@ -9,21 +9,11 @@ import { PredictionsSegmentComponent } from './predictions-segment.component';
 import { MatchesSegmentComponent } from './matches-segment.component';
 import { MembersSegmentComponent } from './members-segment.component';
 import { ScoringSegmentComponent } from './scoring-segment.component';
+import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
-
-interface LeagueLike {
-  id: string;
-  name?: string;
-  ownerUserId?: string;
-  crestEmoji?: string;
-  bannerColor?: string;
-  tier?: 'free' | 'pro' | 'platinum';
-  motto?: string;
-  inviteCode?: string;
-}
 
 type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members' | 'scoring';
 
@@ -45,6 +35,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
     MatchesSegmentComponent,
     MembersSegmentComponent,
     ScoringSegmentComponent,
+    AppFooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -123,7 +114,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       </div>
 
       <!-- Segment body -->
-      <div class="px-2 pb-24">
+      <div class="px-2 pb-32">
         @switch (segment) {
           @case ('leaderboard') {
             <app-leaderboard-segment [leagueId]="leagueId"></app-leaderboard-segment>
@@ -148,25 +139,23 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       </div>
 
       @if (showUpgradeCta()) {
-        <ion-footer class="ion-no-border">
-          <ion-toolbar style="--background: transparent;">
-            <div class="px-3 pb-3">
-              <button
-                type="button"
-                (click)="goUpgrade()"
-                class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                       font-extrabold tracking-wide shadow-sabios-glow
-                       hover:brightness-105 active:scale-[0.98] transition-all
-                       inline-flex items-center justify-center gap-2">
-                <span class="text-xl">👑</span>
-                {{ upgradeCtaLabel() }}
-                <ion-icon name="sparkles" class="text-lg"></ion-icon>
-              </button>
-            </div>
-          </ion-toolbar>
-        </ion-footer>
+        <div class="fixed left-0 right-0 px-3 pb-2 pointer-events-none z-30"
+             style="bottom: calc(72px + env(safe-area-inset-bottom));">
+          <button
+            type="button"
+            (click)="goUpgrade()"
+            class="pointer-events-auto w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   inline-flex items-center justify-center gap-2">
+            <span class="text-xl">👑</span>
+            {{ upgradeCtaLabel() }}
+            <ion-icon name="sparkles" class="text-lg"></ion-icon>
+          </button>
+        </div>
       }
     </ion-content>
+    <app-footer active="leagues"></app-footer>
   `,
   styles: [`
     .sabios-floating-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; }

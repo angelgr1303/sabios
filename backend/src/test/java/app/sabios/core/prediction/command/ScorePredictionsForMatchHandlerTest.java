@@ -72,7 +72,7 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_MATCH_DRAW_ONLY, 2);
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
-        ScoringService scoringService = new ScoringService(rules, payloads);
+        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads);
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
 
         // Two users predict match m1 — one exact, one wrong outcome.
@@ -117,7 +117,7 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_MATCH_EXACT_SCORE, 5);
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
-        ScoringService scoringService = new ScoringService(rules, payloads);
+        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads);
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
         Prediction pick = new Prediction(matchExactCmd("p1", "u1", "L1", "m1", 2, 1, false));
         repo.predictions.add(pick);
@@ -180,5 +180,21 @@ class ScorePredictionsForMatchHandlerTest {
             return rules.stream().filter(r -> r.ruleKey().equals(key)).findFirst();
         }
         @Override public List<ScoringRule> all() { return new ArrayList<>(rules); }
+    }
+
+    static final class NoOpLeagueRules
+        implements app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository {
+
+        @Override
+        public app.sabios.core.prediction.domain.model.LeagueScoringRule save(
+            app.sabios.core.prediction.domain.model.LeagueScoringRule rule) { return rule; }
+
+        @Override
+        public Optional<app.sabios.core.prediction.domain.model.LeagueScoringRule>
+            findByLeagueAndKey(String leagueId, String ruleKey) { return Optional.empty(); }
+
+        @Override
+        public List<app.sabios.core.prediction.domain.model.LeagueScoringRule>
+            findByLeague(String leagueId) { return List.of(); }
     }
 }

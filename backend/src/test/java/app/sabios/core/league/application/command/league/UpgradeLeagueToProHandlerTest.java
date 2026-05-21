@@ -21,7 +21,7 @@ class UpgradeLeagueToProHandlerTest {
 
     @Test
     void upgrades_tier_and_increases_member_cap() {
-        var tierConfig = new TierConfig(8, 50);
+        var tierConfig = new TierConfig(5, 2, 30, 5, 10, -1, -1, 15);
         var handler = new UpgradeLeagueToProHandler(repository, tierConfig);
 
         var league = new League(

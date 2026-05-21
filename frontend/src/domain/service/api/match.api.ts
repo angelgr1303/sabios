@@ -14,6 +14,9 @@ import { Match, MatchStage } from '@domain/model/match.model';
  * Routes:
  *  - `GET /public/matches`         → fetchAll
  *  - `GET /public/matches/{id}`    → fetchById
+ *
+ * Public routes are forced even for authenticated users — see the
+ * `/public/` prefix handling in `RouteGenerator.generate`.
  */
 @Injectable({ providedIn: 'root' })
 export class MatchApi {
@@ -37,13 +40,13 @@ export class MatchApi {
   }
 
   public async fetchAll(): Promise<void> {
-    const matches = await this.api.get<Match[]>('/matches');
+    const matches = await this.api.get<Match[]>('/public/matches');
     this.store.saveAll(matches);
     this.store.snapshot();
   }
 
   public async fetchById(id: string): Promise<void> {
-    const match = await this.api.get<Match>(`/matches/${id}`);
+    const match = await this.api.get<Match>(`/public/matches/${id}`);
     this.store.save(match);
     this.store.snapshot();
   }

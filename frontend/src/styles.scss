@@ -86,6 +86,45 @@
   --ion-card-background: #ffffff;
 }
 
+/* ---------------------------------------------------------------------------
+ * Dark mode — activated by adding `.dark` class to <html> or <body>.
+ * Toggle is persisted in localStorage by the HomeMePage settings.
+ * ------------------------------------------------------------------------- */
+:root.dark,
+body.dark {
+  --sabios-bg:      #06121e;
+  --sabios-card:    #0e1e34;
+  --sabios-primary: #f5f7fb;
+  --sabios-muted:   #7a8aa3;
+
+  --ion-background-color: #06121e;
+  --ion-background-color-rgb: 6, 18, 30;
+  --ion-text-color: #f5f7fb;
+  --ion-text-color-rgb: 245, 247, 251;
+  --ion-item-background: #0e1e34;
+  --ion-card-background: #0e1e34;
+  --ion-color-medium: #7a8aa3;
+}
+body.dark { background: #06121e; color: #f5f7fb; }
+
+/* Override Tailwind "bg-white" / "bg-sabios-bg" surfaces so existing cards
+ * automatically look correct in dark mode without touching templates. */
+.dark .bg-white {
+  background-color: #0e1e34 !important;
+  color: #f5f7fb;
+}
+.dark .bg-sabios-bg { background-color: #06121e !important; }
+.dark .text-sabios-primary { color: #f5f7fb !important; }
+.dark .text-sabios-muted { color: #7a8aa3 !important; }
+.dark .border-slate-100 { border-color: rgba(255, 255, 255, 0.06) !important; }
+/* The Tailwind `ring-black/5` utility uses a forward slash escape that's
+ * hard to override here; instead, override the resulting `--tw-ring-color`
+ * variable for elements in dark mode. */
+.dark [class*="ring-black"] {
+  --tw-ring-color: rgba(255, 255, 255, 0.06);
+}
+.dark .shadow-sabios-card { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important; }
+
 /* Global */
 html, body { height: 100%; }
 body {

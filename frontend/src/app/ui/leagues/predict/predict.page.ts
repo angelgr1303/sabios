@@ -8,6 +8,7 @@ import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.compone
 import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
+import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -15,12 +16,10 @@ import { defaultError } from '@domain/function/bus.helper';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
 import { LeagueApi } from '@domain/service/api/league.api';
-import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
+import { Match } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
-import {
-  League, isFree as isLeagueFree,
-} from '@domain/model/league.model';
+import { League } from '@domain/model/league.model';
 import {
   Prediction, PredictionType, parsePayload, serializePayload,
   MatchExactPayload, GroupWinnerPayload, TournamentWinnerPayload, TopScorerPayload,
@@ -83,6 +82,7 @@ function matchdayLabel(md: string): string {
   imports: [
     CommonModule, FormsModule, IonicModule,
     LockedTagComponent, TeamBadgeComponent, EmptyStateComponent, FlagPipe,
+    AppFooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -116,6 +116,13 @@ function matchdayLabel(md: string): string {
       </div>
 
       <div class="px-3 pb-8 -mt-3 relative z-10">
+
+        <!-- match_exact loading shimmer -->
+        @if (type === 'match_exact' && singleMatchId && !singleMatch) {
+          <div class="rounded-2xl bg-white shadow-sabios-card mt-4 px-4 py-10 text-center text-sabios-muted">
+            Cargando partido...
+          </div>
+        }
 
         <!-- match_exact (single match via ?matchId=) -->
         @if (type === 'match_exact' && singleMatch) {
@@ -182,8 +189,8 @@ function matchdayLabel(md: string): string {
           }
         }
 
-        <!-- match_exact (all matches list) -->
-        @if (type === 'match_exact' && !singleMatch) {
+        <!-- match_exact (all matches list, only when no specific match was requested) -->
+        @if (type === 'match_exact' && !singleMatchId) {
           @if (matches.length === 0) {
             <div class="rounded-3xl bg-white shadow-sabios-card mt-4">
               <app-empty-state icon="football-outline" title="Sin partidos para predecir"></app-empty-state>
@@ -437,7 +444,9 @@ function matchdayLabel(md: string): string {
         }
 
       </div>
+      <div class="h-24"></div>
     </ion-content>
+    <app-footer active="leagues"></app-footer>
   `,
   styles: [`
     .sabios-floating-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; }
@@ -500,6 +509,7 @@ export class PredictPage extends BasePage implements OnInit {
   public league: League | null = null;
 
   // match_exact
+  private allMatches: Match[] = [];
   public matches: MatchView[] = [];
   public matchesByMatchday: Record<string, MatchView[]> = {};
   public singleMatchId: string | null = null;
@@ -547,7 +557,10 @@ export class PredictPage extends BasePage implements OnInit {
       this.teams = teams;
       this.rebuildMatchViews();
     });
-    this.subscribe(this.tournamentApi.matches$(), () => this.rebuildMatchViews());
+    this.subscribe(this.tournamentApi.matches$(), (matches) => {
+      this.allMatches = matches;
+      this.rebuildMatchViews();
+    });
     this.subscribe(this.tournamentApi.players$(), (p) => (this.players = p));
 
     defer(async () => {
@@ -569,22 +582,14 @@ export class PredictPage extends BasePage implements OnInit {
 
   private rebuildMatchViews(): void {
     const teams = this.teams;
-    if (teams.length === 0) {
+    if (teams.length === 0 || this.allMatches.length === 0) {
       this.matches = [];
       this.matchesByMatchday = {};
       this.singleMatch = null;
       return;
     }
     const byId = new Map(teams.map((t) => [t.id, t]));
-    const matchStore = this.tournamentApi['matchStore'] as { syncAll?: () => Match[] };
-    // Use observable snapshot: rely on previously subscribed matches$ via api.
-    const matches = (this.tournamentApi as unknown as { matches$: () => { source?: unknown } })
-      .matches$ ? (this.tournamentApi.matches$ as () => unknown)() : null;
-    void matchStore; void matches;
-
-    // Pull current matches from the store synchronously.
-    const allMatches = this.readMatches();
-    const views: MatchView[] = allMatches.map((m) => ({
+    const views: MatchView[] = this.allMatches.map((m) => ({
       id: m.id,
       matchday: m.matchday,
       kickoffAt: m.kickoffAt,
@@ -612,15 +617,6 @@ export class PredictPage extends BasePage implements OnInit {
       this.matchPredictions[m.id] ??= { home: null, away: null };
     }
     this.hydrateFromPredictions();
-  }
-
-  /** Read the raw matches array from the tournament store via the api selector. */
-  private readMatches(): Match[] {
-    // Tap into the observable; on subscribe we receive sync emission.
-    let out: Match[] = [];
-    const sub = this.tournamentApi.matches$().subscribe((m) => (out = m));
-    sub.unsubscribe();
-    return out;
   }
 
   /** Pre-fill local form state from existing user predictions. */
@@ -883,6 +879,3 @@ export class PredictPage extends BasePage implements OnInit {
   }
 }
 
-// `isLockedView` provides a guard against past kickoffs without touching the
-// shared `isMatchLocked` helper (which expects a full `Match`).
-void isMatchLocked; void isLeagueFree;

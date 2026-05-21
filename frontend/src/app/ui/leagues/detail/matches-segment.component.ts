@@ -1,27 +1,32 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { MatchCardComponent } from '@app/ui/shared/components/match-card.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { Router } from '@domain/ionic/router';
+import { BaseComponent } from '@app/ui/shared/base/base.component';
+import { TournamentApi } from '@domain/service/api/tournament.api';
+import { PredictionApi } from '@domain/service/api/prediction.api';
+import { Match } from '@domain/model/match.model';
+import { Team } from '@domain/model/team.model';
+import {
+  Prediction, parsePayload, MatchExactPayload,
+} from '@domain/model/prediction.model';
+import { defer } from '@domain/function/promise.helper';
 
-// TODO(merge): pulled from sibling agent.
-// import { MatchApi } from '@domain/service/api/match.api';
-// import { PredictionApi } from '@domain/service/api/prediction.api';
-
-interface MatchLike {
+interface MatchVm {
   id: string;
-  matchday?: string | number;
-  homeTeam?: { code?: string; name?: string; crestUrl?: string };
-  awayTeam?: { code?: string; name?: string; crestUrl?: string };
-  homeGoals?: number | null;
-  awayGoals?: number | null;
-  kickoffAt?: string;
-  status?: 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
+  matchday: string;
+  homeTeam: { code: string; name: string };
+  awayTeam: { code: string; name: string };
+  homeGoals?: number;
+  awayGoals?: number;
+  kickoffAt: string;
+  status: Match['status'];
 }
 
-interface PredictionLike { matchId: string; homeGoals?: number; awayGoals?: number; points?: number }
+interface PredictionLike { matchId: string; homeGoals?: number; awayGoals?: number }
 
 /**
  * Matches view within a league context: shows each fixture with the user's
@@ -52,13 +57,83 @@ interface PredictionLike { matchId: string; homeGoals?: number; awayGoals?: numb
     }
   `,
 })
-export class MatchesSegmentComponent {
+export class MatchesSegmentComponent extends BaseComponent implements OnInit {
   @Input() public leagueId: string | null = null;
 
   private readonly router = inject(Router);
+  private readonly tournamentApi = inject(TournamentApi);
+  private readonly predictionApi = inject(PredictionApi);
 
-  public matches: MatchLike[] = []; // TODO(merge): bind to matchApi.all$().
+  public matches: MatchVm[] = [];
   public predictionsByMatch: Record<string, PredictionLike> = {};
+
+  private rawMatches: Match[] = [];
+  private teams: Team[] = [];
+
+  public ngOnInit(): void {
+    this.subscribe(this.tournamentApi.teams$(), (t) => {
+      this.teams = t;
+      this.rebuild();
+    });
+    this.subscribe(this.tournamentApi.matches$(), (m) => {
+      this.rawMatches = m;
+      this.rebuild();
+    });
+    if (this.leagueId) {
+      this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
+        this.rebuildPredictions(preds);
+      });
+    }
+    defer(async () => {
+      try {
+        const tasks: Array<Promise<unknown>> = [
+          this.tournamentApi.fetchTeams(),
+          this.tournamentApi.fetchMatches(),
+        ];
+        if (this.leagueId) {
+          tasks.push(this.predictionApi.fetchForLeague(this.leagueId));
+        }
+        await Promise.all(tasks);
+      } catch {
+        // store-subs hydrate when data lands
+      }
+    });
+  }
+
+  private rebuild(): void {
+    if (this.teams.length === 0 || this.rawMatches.length === 0) {
+      this.matches = [];
+      return;
+    }
+    const byId = new Map(this.teams.map((t) => [t.id, t]));
+    const list: MatchVm[] = this.rawMatches.map((m) => ({
+      id: m.id,
+      matchday: m.matchday,
+      kickoffAt: m.kickoffAt,
+      status: m.status,
+      homeGoals: m.homeGoals,
+      awayGoals: m.awayGoals,
+      homeTeam: { code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '' },
+      awayTeam: { code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '' },
+    }));
+    list.sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
+    this.matches = list;
+  }
+
+  private rebuildPredictions(preds: Prediction[]): void {
+    const out: Record<string, PredictionLike> = {};
+    for (const p of preds) {
+      if (p.type !== 'match_exact') continue;
+      const payload = parsePayload(p) as MatchExactPayload | null;
+      if (!payload) continue;
+      out[payload.matchId] = {
+        matchId: payload.matchId,
+        homeGoals: payload.homeGoals,
+        awayGoals: payload.awayGoals,
+      };
+    }
+    this.predictionsByMatch = out;
+  }
 
   protected predictionFor(matchId: string): PredictionLike | null {
     return this.predictionsByMatch[matchId] ?? null;

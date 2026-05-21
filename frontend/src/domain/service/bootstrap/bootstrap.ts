@@ -19,6 +19,7 @@ import { UserStore } from '@domain/store/user.store';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { MeApi } from '@domain/service/api/me.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
+import { ThemeService } from '@domain/service/theme/theme.service';
 
 /**
  * App-init service. Called from `APP_INITIALIZER` in `app.config.ts`.
@@ -41,6 +42,7 @@ export class SabiosBootstrap {
   private readonly authApi = inject(AuthApi);
   private readonly meApi = inject(MeApi);
   private readonly tournamentApi = inject(TournamentApi);
+  private readonly themeService = inject(ThemeService);
 
   // Stores held only for reset() / restore() — wiring all of them here is
   // the price of being the single bootstrap entry point.
@@ -57,6 +59,11 @@ export class SabiosBootstrap {
 
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
+    // Apply persisted theme as early as possible (no-op if already applied
+    // by the constructor — calling getPreference() is enough to ensure the
+    // service has been instantiated).
+    this.themeService.getPreference();
+
     await this.storage.init();
     await this.storageService.init();
 

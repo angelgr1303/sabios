@@ -41,7 +41,7 @@ class ScoringServiceTest {
     @BeforeEach
     void setUp() {
         payloads = new PredictionPayloads(new ObjectMapper());
-        scoringService = new ScoringService(new InMemoryRules(defaultRules()), payloads);
+        scoringService = new ScoringService(new InMemoryRules(defaultRules()), new NoOpLeagueRules(), payloads);
         // force-load rules
         scoringService.refresh();
     }
@@ -271,5 +271,32 @@ class ScoringServiceTest {
 
         @Override
         public List<ScoringRule> all() { return new ArrayList<>(rules); }
+    }
+
+    /**
+     * No-op {@link app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository}
+     * — tests don't exercise per-league overrides, so every lookup returns empty
+     * and the service falls back to the global defaults.
+     */
+    static final class NoOpLeagueRules
+        implements app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository {
+
+        @Override
+        public app.sabios.core.prediction.domain.model.LeagueScoringRule save(
+            app.sabios.core.prediction.domain.model.LeagueScoringRule rule) {
+            return rule;
+        }
+
+        @Override
+        public Optional<app.sabios.core.prediction.domain.model.LeagueScoringRule>
+            findByLeagueAndKey(String leagueId, String ruleKey) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<app.sabios.core.prediction.domain.model.LeagueScoringRule>
+            findByLeague(String leagueId) {
+            return List.of();
+        }
     }
 }

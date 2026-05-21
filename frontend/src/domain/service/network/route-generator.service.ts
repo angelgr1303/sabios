@@ -35,9 +35,14 @@ export class RouteGenerator {
     version = 'v1',
     user?: SessionUser | null,
   ): string {
-    const role = this.roleFor(user);
-    const prefix = this.userPrefix(routeName, role);
-    const base = `${RouteGenerator.host()}/api/${version}${prefix}${this.normalize(routeName)}`;
+    // Routes prefixed with `/public/` are forced into the public role even
+    // when the caller is authenticated. The prefix is stripped before the
+    // URL is composed because `userPrefix` adds it back.
+    const isExplicitPublic = this.normalize(routeName).startsWith('/public/');
+    const cleaned = isExplicitPublic ? routeName.replace(/^\/?public\//, '/') : routeName;
+    const role = isExplicitPublic ? null : this.roleFor(user);
+    const prefix = this.userPrefix(cleaned, role);
+    const base = `${RouteGenerator.host()}/api/${version}${prefix}${this.normalize(cleaned)}`;
     const query = this.toQuery(params);
     return query ? `${base}?${query}` : base;
   }

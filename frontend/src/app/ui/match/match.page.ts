@@ -6,6 +6,7 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
+import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { defer } from '@domain/function/promise.helper';
 
 // TODO(merge): from sibling agent.
@@ -47,6 +48,7 @@ interface OtherUserPrediction {
   imports: [
     CommonModule, IonicModule,
     TeamBadgeComponent, LockedTagComponent, EmptyStateComponent,
+    AppFooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -156,13 +158,14 @@ interface OtherUserPrediction {
           }
         </div>
 
-        <div class="h-10"></div>
+        <div class="h-24"></div>
       } @else {
         <div class="px-4 pt-8">
           <ion-skeleton-text animated="true" style="width: 100%; height: 220px; border-radius: 16px;"></ion-skeleton-text>
         </div>
       }
     </ion-content>
+    <app-footer active="matches"></app-footer>
   `,
 })
 export class MatchDetailPage extends BasePage implements OnInit {

@@ -76,7 +76,7 @@ class HandleStripeWebhookHandlerTest {
         CheckoutSessionRepository repo = new InMemoryRepo();
 
         // Seed a pending aggregate that matches the Stripe session id.
-        var createCmd = new CreateCheckoutSession("agg-1", "league-1", "user-1");
+        var createCmd = new CreateCheckoutSession("agg-1", "league-1", "user-1", "pro");
         var aggregate = new CheckoutSession(createCmd, "cs_test_42", "https://stripe.test/cs_test_42");
         repo.save(aggregate);
         collected.clear(); // discard creation event
@@ -84,7 +84,7 @@ class HandleStripeWebhookHandlerTest {
         Session stripeSession = stripeSessionWith("cs_test_42", "league-1", "user-1");
         Event event = eventWith("checkout.session.completed", stripeSession);
 
-        StripeClient client = new StripeClient("k", "p", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) {
                 return event;
@@ -115,7 +115,7 @@ class HandleStripeWebhookHandlerTest {
         InMemoryRepo repo = new InMemoryRepo();
 
         // Seed already-completed aggregate.
-        var createCmd = new CreateCheckoutSession("agg-2", "league-2", "user-2");
+        var createCmd = new CreateCheckoutSession("agg-2", "league-2", "user-2", "pro");
         var aggregate = new CheckoutSession(createCmd, "cs_already_done", "u");
         aggregate.markCompleted(LocalDateTime.now().minusMinutes(5));
         repo.save(aggregate);
@@ -135,7 +135,7 @@ class HandleStripeWebhookHandlerTest {
             @Override public List<CheckoutSession> findByLeague(String leagueId) { return repo.findByLeague(leagueId); }
         };
 
-        StripeClient client = new StripeClient("k", "p", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) {
                 return event;
@@ -154,7 +154,7 @@ class HandleStripeWebhookHandlerTest {
 
     @Test
     void invalid_signature_throws() {
-        StripeClient client = new StripeClient("k", "p", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) throws SignatureVerificationException {
                 throw new SignatureVerificationException("bad signature", "sig");

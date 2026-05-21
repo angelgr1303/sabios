@@ -22,5 +22,9 @@ export function emptyEntitlement(): Entitlement {
 }
 
 export function isProEntitlement(e: Entitlement | null | undefined): boolean {
-  return !!e && e.tier === 'pro';
+  return !!e && (e.tier === 'pro' || e.tier === 'platinum');
+}
+
+export function isPlatinumEntitlement(e: Entitlement | null | undefined): boolean {
+  return !!e && e.tier === 'platinum';
 }

@@ -26,7 +26,7 @@ class CreateLeagueHandlerTest {
 
     @Test
     void creates_league_with_free_tier_and_owner_seat() {
-        var tierConfig = new TierConfig(8, 50);
+        var tierConfig = new TierConfig(5, 2, 30, 5, 10, -1, -1, 15);
         var handler = new CreateLeagueHandler(
             leagueRepository, membershipRepository, inviteCodeGenerator, tierConfig
         );
