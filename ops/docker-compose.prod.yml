@@ -1,0 +1,103 @@
+# Sabios production stack — Hetzner CX22.
+#
+# Run from the repository root:
+#   docker compose -f ops/docker-compose.prod.yml --env-file .env.prod up -d
+#
+# All variables are bare ${VAR} (no defaults) so missing values fail fast.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: sabios-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    # Bind only on localhost so MySQL is never exposed to the public network.
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - sabios-net
+
+  backend:
+    # Build from repo root so the Dockerfile can see `backend/`.
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: sabios-backend:latest
+    container_name: sabios-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      HIBERNATE_HBM2DDL: ${HIBERNATE_HBM2DDL}
+      JWT_SECRET: ${JWT_SECRET}
+      FOOTBALL_API_KEY: ${FOOTBALL_API_KEY}
+      FOOTBALL_COMPETITION_CODE: ${FOOTBALL_COMPETITION_CODE}
+      FOOTBALL_POLL_INTERVAL_MS: ${FOOTBALL_POLL_INTERVAL_MS}
+      STRIPE_API_KEY: ${STRIPE_API_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO}
+      STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL}
+      STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL}
+    # No external port — nginx fronts the backend over the docker network.
+    expose:
+      - "8085"
+    networks:
+      - sabios-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: sabios-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/sabios.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - letsencrypt-certs:/etc/letsencrypt
+      - letsencrypt-www:/var/www/certbot
+    # Substitute ${DOMAIN} into the template at start-up, then run nginx in the foreground.
+    command: /bin/sh -c "envsubst '$$DOMAIN' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"
+    networks:
+      - sabios-net
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: sabios-certbot
+    restart: unless-stopped
+    volumes:
+      - letsencrypt-certs:/etc/letsencrypt
+      - letsencrypt-www:/var/www/certbot
+    # Renew every 12h; certbot is idempotent and no-ops when the cert is fresh.
+    entrypoint: /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;"
+    networks:
+      - sabios-net
+
+networks:
+  sabios-net:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  letsencrypt-certs:
+  letsencrypt-www:

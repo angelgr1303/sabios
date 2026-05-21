@@ -1,0 +1,98 @@
+# Sabios reverse proxy — fronts the Spring Boot backend over TLS.
+#
+# This is a template: ${DOMAIN} is expanded by `envsubst` in the nginx
+# container's entrypoint (see ops/docker-compose.prod.yml).
+#
+# NOTE: until you have obtained the Let's Encrypt cert via ops/deploy/init-cert.sh,
+# the 443 server block will fail because the cert files do not exist yet. In that
+# case, run the cert bootstrap first (it uses the HTTP-only server below), or
+# temporarily comment out the 443 block.
+
+# ---------------------------------------------------------------------------
+# HTTP — serves ACME challenges and redirects everything else to HTTPS.
+# ---------------------------------------------------------------------------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    # ACME http-01 challenge (Let's Encrypt webroot).
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Once the cert is in place, force HTTPS for all real traffic.
+    # Before the first cert is obtained, you can temporarily replace the
+    # redirect with `proxy_pass http://backend:8085/api/;` on /api/ to test the
+    # backend over plain HTTP.
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ---------------------------------------------------------------------------
+# HTTPS — terminates TLS, proxies /api/ and the health probe to the backend.
+# ---------------------------------------------------------------------------
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+
+    # Modern TLS — TLS 1.2 + 1.3 only.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_session_cache shared:SabiosSSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Security headers.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    client_max_body_size 10M;
+
+    # Gzip.
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_types
+        application/json
+        application/javascript
+        application/xml
+        text/css
+        text/plain
+        text/xml;
+
+    # Proxy defaults shared by all upstream locations.
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+
+    # Sabios REST API.
+    location /api/ {
+        proxy_pass http://backend:8085/api/;
+    }
+
+    # Spring Boot actuator health probe (used by uptime monitors).
+    location = /actuator/health {
+        proxy_pass http://backend:8085/actuator/health;
+    }
+
+    # Everything else is not served by this host.
+    location / {
+        return 404;
+    }
+}
