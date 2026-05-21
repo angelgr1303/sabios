@@ -4,7 +4,7 @@ import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@a
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IonicStorageModule } from '@ionic/storage-angular';
-import { provideIonicAngular } from '@ionic/angular/standalone';
+import { IonicModule } from '@ionic/angular';
 import { Drivers } from '@ionic/storage';
 import { provideTransloco } from '@ngneat/transloco';
 
@@ -26,9 +26,13 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptorsFromDi()),
     provideAnimations(),
-    // iOS mode keeps the look consistent across iOS + Android.
-    provideIonicAngular({ mode: 'ios' }),
+    // iOS mode keeps the look consistent across iOS + Android. IonicModule.forRoot()
+    // is what actually registers every ion-* custom element with the browser —
+    // the standalone provideIonicAngular() path doesn't auto-register them, so
+    // ion-input was rendering as an empty element with no native <input> inside
+    // (no keyboard, no scroll). forRoot fixes that AND keeps mode=ios.
     importProvidersFrom(
+      IonicModule.forRoot({ mode: 'ios' }),
       IonicStorageModule.forRoot({
         name: '__sabios__',
         driverOrder: [Drivers.IndexedDB, Drivers.LocalStorage],

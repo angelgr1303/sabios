@@ -1,47 +1,108 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Fondo gold sólido con esquinas redondeadas iOS-style -->
-  <rect width="512" height="512" rx="112" ry="112" fill="#f4c95d"/>
+  <defs>
+    <!-- Fondo navy profundo con leve degradado vertical para dar volumen -->
+    <linearGradient id="navy-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"  stop-color="#13294f"/>
+      <stop offset="55%" stop-color="#0b1d3a"/>
+      <stop offset="100%" stop-color="#06121e"/>
+    </linearGradient>
 
-  <!-- Banda superior más clara para efecto de brillo -->
-  <rect width="512" height="220" rx="112" ry="112" fill="#f7d987"/>
+    <!-- Dorado con highlight superior para que la S tenga "metal" -->
+    <linearGradient id="gold-s" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="#fce7a4"/>
+      <stop offset="25%"  stop-color="#f4c95d"/>
+      <stop offset="75%"  stop-color="#d6a52e"/>
+      <stop offset="100%" stop-color="#a47a17"/>
+    </linearGradient>
 
-  <!-- Anillo decorativo navy -->
-  <circle cx="256" cy="256" r="190" fill="none" stroke="#0b1d3a" stroke-width="4" opacity="0.10"/>
+    <!-- Dorado uniforme para banda superior + estrellas -->
+    <linearGradient id="gold-flat" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"  stop-color="#f7d987"/>
+      <stop offset="100%" stop-color="#d6a52e"/>
+    </linearGradient>
 
-  <!-- Letra "S" diseñada como path para máxima legibilidad
-       Estilo bold geométrico, navy sólido -->
-  <path d="
-    M 360 162
-    C 360 130, 320 110, 256 110
-    C 188 110, 148 138, 148 180
-    C 148 220, 178 240, 220 250
-    L 296 268
-    C 320 274, 332 282, 332 296
-    C 332 312, 312 322, 270 322
-    C 224 322, 188 308, 162 286
-    L 152 350
-    C 184 376, 222 392, 270 392
-    C 340 392, 376 364, 376 320
-    C 376 280, 348 260, 308 250
-    L 224 232
-    C 200 226, 192 218, 192 206
-    C 192 192, 212 182, 256 182
-    C 296 182, 326 192, 348 210
-    Z
-  " fill="#0b1d3a"/>
+    <!-- Suave glow detrás de la S -->
+    <radialGradient id="glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%"   stop-color="rgba(244, 201, 93, 0.30)"/>
+      <stop offset="60%"  stop-color="rgba(244, 201, 93, 0.10)"/>
+      <stop offset="100%" stop-color="rgba(244, 201, 93, 0)"/>
+    </radialGradient>
 
-  <!-- Pelota de fútbol pequeña abajo derecha como acento -->
-  <g transform="translate(395 395)">
-    <circle cx="0" cy="0" r="46" fill="#ffffff" stroke="#0b1d3a" stroke-width="4"/>
-    <polygon points="0,-22 21,-7 13,18 -13,18 -21,-7" fill="#0b1d3a"/>
-    <line x1="0" y1="-22" x2="0" y2="-46" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="21" y1="-7" x2="44" y2="-16" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="13" y1="18" x2="33" y2="42" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="-13" y1="18" x2="-33" y2="42" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="-21" y1="-7" x2="-44" y2="-16" stroke="#0b1d3a" stroke-width="3"/>
+    <!-- Sombra suave bajo la S para dar profundidad -->
+    <filter id="s-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="0" dy="4" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.35"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 1) FONDO: rounded square iOS-style en navy -->
+  <rect width="512" height="512" rx="112" ry="112" fill="url(#navy-bg)"/>
+
+  <!-- 2) Borde interior fino dorado (estilo crest) -->
+  <rect x="22" y="22" width="468" height="468" rx="96" ry="96"
+        fill="none" stroke="url(#gold-flat)" stroke-width="2.5" opacity="0.45"/>
+
+  <!-- 3) Banda superior dorada (lugar de las "estrellas de campeón") -->
+  <g>
+    <rect x="92" y="78" width="328" height="56" rx="12" ry="12" fill="url(#gold-flat)"/>
+    <!-- Tres estrellas estilo "campeón del mundo" en navy sobre la banda -->
+    <g fill="#0b1d3a">
+      <!-- Estrella 1 -->
+      <path d="M 188 106
+               l 6.5 13.5 l 14.8 1.6 l -10.9 10.2 l 2.9 14.7 l -13.3 -7.3 l -13.3 7.3 l 2.9 -14.7 l -10.9 -10.2 l 14.8 -1.6 Z"
+            transform="translate(-12 -8) scale(0.85) translate(20 12)"/>
+      <!-- Estrella 2 (centro, ligeramente mayor) -->
+      <path d="M 256 100
+               l 7 14.5 l 16 1.7 l -11.5 11 l 3 15.8 l -14.5 -7.8 l -14.5 7.8 l 3 -15.8 l -11.5 -11 l 16 -1.7 Z"/>
+      <!-- Estrella 3 -->
+      <path d="M 324 106
+               l 6.5 13.5 l 14.8 1.6 l -10.9 10.2 l 2.9 14.7 l -13.3 -7.3 l -13.3 7.3 l 2.9 -14.7 l -10.9 -10.2 l 14.8 -1.6 Z"
+            transform="translate(-12 -8) scale(0.85) translate(48 12)"/>
+    </g>
   </g>
 
-  <!-- Bordecito interior sutil -->
-  <rect x="3" y="3" width="506" height="506" rx="110" ry="110"
-        fill="none" stroke="#0b1d3a" stroke-width="2" opacity="0.12"/>
+  <!-- 4) Glow detrás de la S para dar centro de atención -->
+  <circle cx="256" cy="290" r="170" fill="url(#glow)"/>
+
+  <!-- 5) S monumental, path refinado con curvas suaves estilo serifa moderna -->
+  <path d="M 350 234
+           C 350 198, 312 174, 256 174
+           C 200 174, 168 198, 168 232
+           C 168 264, 196 280, 234 290
+           L 296 304
+           C 326 311, 344 325, 344 350
+           C 344 380, 314 398, 264 398
+           C 218 398, 184 386, 158 366
+           L 158 414
+           C 188 432, 222 444, 268 444
+           C 338 444, 374 418, 374 366
+           C 374 326, 348 304, 308 294
+           L 240 280
+           C 214 274, 204 264, 204 250
+           C 204 232, 226 220, 264 220
+           C 304 220, 332 232, 354 250
+           Z"
+        fill="url(#gold-s)"
+        filter="url(#s-shadow)"/>
+
+  <!-- 6) Año "26" debajo de la S — sutil pero presente, identifica el Mundial -->
+  <g>
+    <rect x="216" y="458" width="80" height="22" rx="11" ry="11"
+          fill="none" stroke="url(#gold-flat)" stroke-width="1.5" opacity="0.7"/>
+    <text x="256" y="472" text-anchor="middle"
+          font-family="Helvetica-Bold, Helvetica, Arial, sans-serif"
+          font-size="14" font-weight="900" letter-spacing="3"
+          fill="url(#gold-flat)">26</text>
+  </g>
+
+  <!-- 7) Highlight superior sutil para acabado premium -->
+  <path d="M 0 0 H 512 V 60 Q 512 70 502 70 H 10 Q 0 70 0 60 Z"
+        fill="url(#gold-s)" opacity="0.05"/>
 </svg>
