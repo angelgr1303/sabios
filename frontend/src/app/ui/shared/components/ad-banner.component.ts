@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { Router as AngularRouter, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { LeagueApi } from '@domain/service/api/league.api';
@@ -91,14 +93,38 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 export class AdBannerComponent extends BaseComponent implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly router = inject(Router);
+  private readonly angularRouter = inject(AngularRouter);
 
   public visible = false;
+  private hasFreeOnly = false;
+  private onUpgradeContext = false;
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (leagues: League[]) => {
-      // Show the banner only when the user has NO paid leagues.
-      this.visible = leagues.length > 0 && leagues.every((l) => !leagueIsPro(l));
+      this.hasFreeOnly = leagues.length > 0 && leagues.every((l) => !leagueIsPro(l));
+      this.recompute();
     });
+    // Hide the banner on pages that already render their own upgrade CTA
+    // (league detail, predict, upgrade page) — stacking ad + CTA was
+    // tapping over the gold "Pasar a PRO" button.
+    this.onUpgradeContext = this.matchesUpgradeRoute(this.angularRouter.url);
+    this.subscribe(
+      this.angularRouter.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
+      (e: NavigationEnd) => {
+        this.onUpgradeContext = this.matchesUpgradeRoute(e.urlAfterRedirects || e.url);
+        this.recompute();
+      },
+    );
+  }
+
+  private recompute(): void {
+    this.visible = this.hasFreeOnly && !this.onUpgradeContext;
+  }
+
+  private matchesUpgradeRoute(url: string): boolean {
+    // /leagues/{id}, /leagues/{id}/upgrade, /leagues/{id}/predict/...
+    // — all show their own gold CTA.
+    return /^\/leagues\/[\w-]+/.test(url);
   }
 
   protected async goUpgrade(): Promise<void> {
