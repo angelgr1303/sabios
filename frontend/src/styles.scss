@@ -248,6 +248,15 @@ ion-content::part(scroll) {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Promote sticky page wrappers to their own GPU layer too — otherwise iOS
+ * Safari recomposites the gradient every scroll frame. */
+.bg-sabios-hero {
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
 /* Containment on the league/match/prediction cards. The browser knows
  * they're independent so it doesn't re-layout the whole page when one
  * changes (e.g. when the user picks a team). */

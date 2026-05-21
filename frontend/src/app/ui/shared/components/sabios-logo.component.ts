@@ -2,8 +2,13 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
- * Animated Sabios mark — brain + football combo with a subtle gold glow ring.
- * Used on the landing hero and at the top of auth pages / headers.
+ * In-app brand mark. Renders the same crest used as the PWA app icon
+ * (gold base + navy banner with 3 stars + bold S) so the in-app logo
+ * and the home-screen icon are visually identical.
+ *
+ * Previously used Unicode emojis (🧠⚽) which iOS rendered as empty
+ * space on some devices — only the glow ring around them was visible
+ * ("círculo con blur en el centro" bug).
  */
 @Component({
   selector: 'app-sabios-logo',
@@ -16,20 +21,13 @@ import { CommonModule } from '@angular/common';
       [style.width.px]="size"
       [style.height.px]="size"
       aria-hidden="true">
-      <!-- Outer glow ring -->
-      <span
-        class="absolute inset-0 rounded-full bg-sabios-gold opacity-60 blur-2xl animate-glow">
-      </span>
-      <!-- Inner shimmer disc -->
-      <span
-        class="absolute inset-2 rounded-full ring-1 ring-white/20 bg-sabios-glass backdrop-blur-md">
-      </span>
-      <!-- Emoji mark -->
-      <span
-        class="relative leading-none"
-        [style.fontSize.px]="size * 0.55">
-        🧠⚽
-      </span>
+      <img
+        src="assets/icons/icon-192x192.png"
+        alt=""
+        loading="lazy"
+        [style.width.px]="size"
+        [style.height.px]="size"
+        class="rounded-2xl shadow-sabios-glow ring-1 ring-white/15" />
     </span>
   `,
 })
