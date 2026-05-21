@@ -4,8 +4,10 @@ import app.sabios.core.user.domain.command.IssueEmailVerificationToken;
 import app.sabios.core.user.domain.event.UserRegistered;
 import app.sabios.shared.ddd.CommandBus;
 import app.sabios.shared.ddd.SpringEvent;
+import app.sabios.shared.infrastructure.async.AsyncConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ public class OnUserRegisteredSendVerificationEmailSpringListener {
         this.bus = bus;
     }
 
+    @Async(AsyncConfig.NOTIFICATION_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void on(SpringEvent<UserRegistered> event) {

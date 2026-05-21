@@ -20,4 +20,25 @@ public interface CheckoutSessionRepository {
     Optional<CheckoutSession> findByStripeSessionId(String stripeSessionId);
 
     List<CheckoutSession> findByLeague(String leagueId);
+
+    /** Total checkout count (admin stats). */
+    long count();
+
+    /** Count by status ({@code pending}, {@code completed}, {@code expired}, {@code failed}). */
+    long countByStatus(String status);
+
+    /**
+     * Count of completed checkouts created since {@code since} — feeds the
+     * "last 7 days paid conversions" KPI.
+     */
+    long countCompletedSince(java.time.LocalDateTime since);
+
+    /**
+     * Paginated admin list of checkout sessions, optionally filtered by
+     * status. Returns the raw entities; the controller projects them.
+     */
+    List<CheckoutSession> findPage(String status, int page, int size);
+
+    /** Counterpart to {@link #findPage(String, int, int)} for pagination. */
+    long countPage(String status);
 }

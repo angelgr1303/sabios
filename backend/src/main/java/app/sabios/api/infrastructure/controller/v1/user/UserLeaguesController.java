@@ -1,5 +1,7 @@
 package app.sabios.api.infrastructure.controller.v1.user;
 
+import app.sabios.core.audit.application.AuditAction;
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.league.application.query.LeagueSummaryView;
 import app.sabios.core.league.application.query.MemberView;
 import app.sabios.core.league.domain.command.CreateLeague;
@@ -13,6 +15,7 @@ import app.sabios.core.league.infrastructure.domain.model.LeagueHibernateReposit
 import app.sabios.core.league.infrastructure.domain.model.MembershipHibernateRepository;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.shared.ddd.CommandBus;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +38,10 @@ import java.util.UUID;
  *
  * <p>All mutations go through {@link CommandBus#handle(app.sabios.shared.ddd.Command)}.
  * Reads use the {@code Hibernate} repos directly (CQRS read seam).</p>
+ *
+ * <p>Endpoints that create or join state require a verified email
+ * ({@link EmailVerificationGuard}) so we don't accept bookings from
+ * unconfirmed accounts.</p>
  */
 @RestController
 @RequestMapping("/api/v1/user/leagues")
@@ -44,17 +51,23 @@ public class UserLeaguesController {
     private final Session session;
     private final LeagueHibernateRepository leagueRepository;
     private final MembershipHibernateRepository membershipRepository;
+    private final EmailVerificationGuard emailVerification;
+    private final AuditLog auditLog;
 
     public UserLeaguesController(
         CommandBus bus,
         Session session,
         LeagueHibernateRepository leagueRepository,
-        MembershipHibernateRepository membershipRepository
+        MembershipHibernateRepository membershipRepository,
+        EmailVerificationGuard emailVerification,
+        AuditLog auditLog
     ) {
         this.bus = bus;
         this.session = session;
         this.leagueRepository = leagueRepository;
         this.membershipRepository = membershipRepository;
+        this.emailVerification = emailVerification;
+        this.auditLog = auditLog;
     }
 
     @GetMapping
@@ -66,6 +79,7 @@ public class UserLeaguesController {
     @PostMapping("/create")
     public Object create(@Valid @RequestBody CreateLeagueRequest body, HttpServletRequest request) {
         SessionUser me = session.me(request);
+        emailVerification.requireVerified(me.id());
         return bus.handle(new CreateLeague(
             body.id(), body.name(), me.id(), body.crestEmoji(), body.bannerColor()
         ));
@@ -74,6 +88,7 @@ public class UserLeaguesController {
     @PostMapping("/join")
     public Object join(@Valid @RequestBody JoinLeagueRequest body, HttpServletRequest request) {
         SessionUser me = session.me(request);
+        emailVerification.requireVerified(me.id());
         return bus.handle(new JoinLeague(
             UUID.randomUUID().toString(), body.inviteCode(), me.id()
         ));
@@ -111,6 +126,7 @@ public class UserLeaguesController {
     public Object delete(@PathVariable String id, HttpServletRequest request) {
         SessionUser me = session.me(request);
         bus.handle(new DeleteLeague(id, me.id()));
+        auditLog.record(AuditAction.LEAGUE_DELETED, "league:" + id, null, request);
         return java.util.Map.of("success", true);
     }
 

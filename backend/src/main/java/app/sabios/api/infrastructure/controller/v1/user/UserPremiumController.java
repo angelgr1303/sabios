@@ -1,7 +1,10 @@
 package app.sabios.api.infrastructure.controller.v1.user;
 
+import app.sabios.core.audit.application.AuditAction;
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.payment.domain.command.CompleteCheckoutFromClient;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
 import app.sabios.shared.ddd.CommandBus;
@@ -25,6 +28,9 @@ import java.util.UUID;
  * <p>{@code POST /checkout/{leagueId}} accepts the upgrade tier either in the
  * JSON body ({@code {"tier":"platinum"}}) or as a query param
  * ({@code ?tier=platinum}) for back-compat. Defaults to {@code pro}.
+ *
+ * <p>Checkout requires a verified email — we don't want to take money from a
+ * user whose email we couldn't validate.</p>
  */
 @RestController
 @RequestMapping("/api/v1/user/premium")
@@ -32,10 +38,19 @@ public class UserPremiumController {
 
     private final CommandBus bus;
     private final Session session;
+    private final EmailVerificationGuard emailVerification;
+    private final AuditLog auditLog;
 
-    public UserPremiumController(CommandBus bus, Session session) {
+    public UserPremiumController(
+        CommandBus bus,
+        Session session,
+        EmailVerificationGuard emailVerification,
+        AuditLog auditLog
+    ) {
         this.bus = bus;
         this.session = session;
+        this.emailVerification = emailVerification;
+        this.auditLog = auditLog;
     }
 
     @PostMapping("/checkout/{leagueId}")
@@ -44,6 +59,7 @@ public class UserPremiumController {
                                         @RequestBody(required = false) CheckoutRequest body,
                                         HttpServletRequest request) {
         SessionUser me = session.me(request);
+        emailVerification.requireVerified(me.id());
         String tier = resolveTier(tierQuery, body);
         String url = (String) bus.handle(new CreateCheckoutSession(
             UUID.randomUUID().toString(), leagueId, me.id(), tier
@@ -67,11 +83,13 @@ public class UserPremiumController {
      * can't reach the backend (local dev / no Stripe CLI).
      */
     @PostMapping("/complete")
-    public Map<String, Object> complete(@RequestBody CompleteRequest body) {
+    public Map<String, Object> complete(@RequestBody CompleteRequest body, HttpServletRequest request) {
         if (body == null || body.sessionId() == null || body.sessionId().isBlank()) {
             return Map.of("success", false, "error", "MISSING_SESSION_ID");
         }
         bus.handle(new CompleteCheckoutFromClient(body.sessionId()));
+        auditLog.record(AuditAction.STRIPE_CHECKOUT_COMPLETED,
+            "stripeSession:" + body.sessionId(), null, request);
         return Map.of("success", true);
     }
 

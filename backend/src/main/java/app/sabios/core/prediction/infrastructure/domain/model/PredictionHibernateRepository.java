@@ -168,17 +168,76 @@ public class PredictionHibernateRepository
     }
 
     @Override
+    public long count() {
+        Long n = em.createQuery("SELECT COUNT(p) FROM Prediction p", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countByUser(String userId) {
+        Long n = em.createQuery("SELECT COUNT(p) FROM Prediction p WHERE p.userId = :userId", Long.class)
+            .setParameter("userId", userId)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
     public List<LeaderboardEntry> leaderboard(String leagueId) {
+        // Single-shot leaderboard projection: joins prediction → user so the
+        // displayName comes in the same round-trip, eliminating the per-row
+        // user lookup that would otherwise N+1 in the controller.
         return em.createQuery(
                 "SELECT new app.sabios.core.prediction.application.query.LeaderboardEntry(" +
-                "  p.leagueId, p.userId, '', COALESCE(SUM(p.pointsAwarded), 0), 0) " +
-                "FROM Prediction p " +
+                "  p.leagueId, p.userId, u.displayName, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
+                "FROM Prediction p, app.sabios.core.user.domain.model.User u " +
                 "WHERE p.leagueId = :leagueId " +
-                "GROUP BY p.leagueId, p.userId " +
+                "  AND u.id = p.userId " +
+                "GROUP BY p.leagueId, p.userId, u.displayName " +
                 "ORDER BY 4 DESC",
                 LeaderboardEntry.class
             )
             .setParameter("leagueId", leagueId)
             .getResultList();
+    }
+
+    /**
+     * Paginated variant — keeps payloads predictable when a league has hundreds
+     * of members. Returns the slice {@code [page*size, page*size + size)}
+     * ordered by accumulated points desc.
+     */
+    public List<LeaderboardEntry> leaderboardPage(String leagueId, int page, int size) {
+        int safeSize = Math.max(1, size);
+        int safePage = Math.max(0, page);
+        return em.createQuery(
+                "SELECT new app.sabios.core.prediction.application.query.LeaderboardEntry(" +
+                "  p.leagueId, p.userId, u.displayName, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
+                "FROM Prediction p, app.sabios.core.user.domain.model.User u " +
+                "WHERE p.leagueId = :leagueId " +
+                "  AND u.id = p.userId " +
+                "GROUP BY p.leagueId, p.userId, u.displayName " +
+                "ORDER BY 4 DESC",
+                LeaderboardEntry.class
+            )
+            .setParameter("leagueId", leagueId)
+            .setFirstResult(safePage * safeSize)
+            .setMaxResults(safeSize)
+            .getResultList();
+    }
+
+    /**
+     * Total number of distinct entrants on the leaderboard for {@code leagueId} —
+     * paired with {@link #leaderboardPage(String, int, int)} to drive the FE's
+     * {@code {rows, total, page, size}} envelope.
+     */
+    public long leaderboardCount(String leagueId) {
+        Long count = em.createQuery(
+                "SELECT COUNT(DISTINCT p.userId) " +
+                "FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId",
+                Long.class
+            )
+            .setParameter("leagueId", leagueId)
+            .getSingleResult();
+        return count == null ? 0L : count;
     }
 }

@@ -14,6 +14,7 @@ import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -34,7 +35,16 @@ import java.time.LocalDateTime;
     uniqueConstraints = @UniqueConstraint(
         name = "uk_membership_league_user",
         columnNames = {"league_id", "user_id"}
-    )
+    ),
+    indexes = {
+        // ix_membership_league_status — drives `findActiveByLeague(leagueId)`
+        // (members tab) and the (leagueId, status='active') count used by the
+        // league summary projection.
+        @Index(name = "ix_membership_league_status", columnList = "league_id,status"),
+        // ix_membership_user_status — drives the home-leagues query
+        // ("which leagues am I in?") plus the user-leagues count for quota checks.
+        @Index(name = "ix_membership_user_status", columnList = "user_id,status")
+    }
 )
 @Access(AccessType.FIELD)
 public class Membership extends AggregateRoot {

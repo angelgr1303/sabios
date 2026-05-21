@@ -11,6 +11,7 @@ import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -28,7 +29,17 @@ import java.time.LocalDateTime;
  * {@code pending → expired/failed} reserved for future flows.
  */
 @Entity
-@Table(name = "checkout_session")
+@Table(
+    name = "checkout_session",
+    indexes = {
+        // ix_checkout_user_status — user's "my purchases" view + pending-cleanup
+        // job filter `WHERE user_id = ? AND status = 'pending'`.
+        @Index(name = "ix_checkout_user_status", columnList = "user_id,status"),
+        // ix_checkout_league_status — Stripe success page resolves the latest
+        // completed session for a league to display the upgrade confirmation.
+        @Index(name = "ix_checkout_league_status", columnList = "league_id,status")
+    }
+)
 @Access(AccessType.FIELD)
 public class CheckoutSession extends AggregateRoot {
 

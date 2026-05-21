@@ -4,6 +4,7 @@ import { Routes } from '@angular/router';
 // `unauthGuard` from `domain/security/`. The current skeleton ships with class
 // guards `UserGuard` / `AdminGuard`. We use those here; the sibling agent will
 // add `authGuard` / `unauthGuard` functional guards and we'll swap at merge.
+import { AdminGuard } from '@domain/security/admin.guard';
 import { UserGuard } from '@domain/security/user.guard';
 import { redirectByAuthGuard } from './guards/redirect-by-auth.guard';
 import { unauthOnlyGuard } from './guards/unauth-only.guard';
@@ -139,6 +140,54 @@ export const appRoutes: Routes = [
     canActivate: [UserGuard],
     loadComponent: () =>
       import('@app/ui/match/match.page').then((m) => m.MatchDetailPage),
+  },
+
+  // -------------------------------------------------------------------------
+  // Admin panel — gated by AdminGuard (ROLE_ADMIN required).
+  // -------------------------------------------------------------------------
+  {
+    path: 'admin',
+    canActivate: [AdminGuard],
+    loadComponent: () =>
+      import('@app/ui/admin/shared/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('@app/ui/admin/dashboard/admin-dashboard.page').then((m) => m.AdminDashboardPage),
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('@app/ui/admin/users/admin-users.page').then((m) => m.AdminUsersPage),
+      },
+      {
+        path: 'leagues',
+        loadComponent: () =>
+          import('@app/ui/admin/leagues/admin-leagues.page').then((m) => m.AdminLeaguesPage),
+      },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('@app/ui/admin/payments/admin-payments.page').then((m) => m.AdminPaymentsPage),
+      },
+      {
+        path: 'sync',
+        loadComponent: () =>
+          import('@app/ui/admin/sync/admin-sync.page').then((m) => m.AdminSyncPage),
+      },
+      {
+        path: 'scoring',
+        loadComponent: () =>
+          import('@app/ui/admin/scoring/admin-scoring.page').then((m) => m.AdminScoringPage),
+      },
+      {
+        path: 'audit',
+        loadComponent: () =>
+          import('@app/ui/admin/audit/admin-audit.page').then((m) => m.AdminAuditPage),
+      },
+    ],
   },
 
   // Fallback

@@ -1,5 +1,7 @@
 package app.sabios.api.infrastructure.controller.v1.user;
 
+import app.sabios.core.audit.application.AuditAction;
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.league.domain.model.LeagueRepository;
@@ -19,9 +21,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,19 +35,34 @@ import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Profile endpoints for the authenticated user.
  *
  * <p>{@code GET /} returns the {@link UserView} of the caller; {@code POST /display-name}
  * dispatches an {@link UpdateDisplayName} command via the bus.
+ *
+ * <p>Avatar upload pipeline (hardened):
+ * <ol>
+ *   <li>Whitelist content type (<em>jpeg/png/webp only</em> — SVG rejected
+ *       since SVG can carry script tags / XSS payloads).</li>
+ *   <li>Inspect the actual bytes' magic number — don't trust the
+ *       browser-supplied {@code Content-Type}.</li>
+ *   <li>Re-encode through {@link ImageIO} to strip EXIF and any embedded
+ *       metadata.</li>
+ *   <li>Save with a server-generated UUID filename — never a user-controlled
+ *       path component.</li>
+ *   <li>Max size 5 MB enforced by Spring's multipart limit; the global handler
+ *       returns HTTP 413 if exceeded.</li>
+ * </ol>
  */
 @RestController
 @RequestMapping("/api/v1/user/me")
@@ -57,6 +71,7 @@ public class MeController {
     private static final Set<String> ALLOWED_AVATAR_TYPES =
         Set.of("image/jpeg", "image/jpg", "image/png", "image/webp");
     private static final int AVATAR_MAX_DIMENSION = 256;
+    private static final long AVATAR_MAX_BYTES = 5L * 1024 * 1024;
 
     private final CommandBus bus;
     private final UserRepository userRepository;
@@ -64,6 +79,7 @@ public class MeController {
     private final LeagueRepository leagueRepository;
     private final MembershipRepository membershipRepository;
     private final PredictionRepository predictionRepository;
+    private final AuditLog auditLog;
     private final String uploadPath;
 
     public MeController(
@@ -73,6 +89,7 @@ public class MeController {
         LeagueRepository leagueRepository,
         MembershipRepository membershipRepository,
         PredictionRepository predictionRepository,
+        AuditLog auditLog,
         @Value("${app.upload.path:./uploads}") String uploadPath
     ) {
         this.bus = bus;
@@ -81,6 +98,7 @@ public class MeController {
         this.leagueRepository = leagueRepository;
         this.membershipRepository = membershipRepository;
         this.predictionRepository = predictionRepository;
+        this.auditLog = auditLog;
         this.uploadPath = uploadPath;
     }
 
@@ -100,14 +118,7 @@ public class MeController {
     }
 
     /**
-     * Avatar upload. Multipart endpoint that:
-     * <ol>
-     *   <li>Validates the file size + MIME type.</li>
-     *   <li>Resizes/recompresses to a max {@value #AVATAR_MAX_DIMENSION}px square JPEG (best-effort).</li>
-     *   <li>Writes to {@code ${app.upload.path}/avatars/{userId}.jpg}.</li>
-     *   <li>Dispatches {@link UpdateAvatar} via the bus — handler enforces the
-     *       PRO/PLATINUM tier gate by inspecting the user's owned leagues.</li>
-     * </ol>
+     * Avatar upload. See class-level docs for the security pipeline.
      */
     @PostMapping("/avatar")
     public Object updateAvatar(
@@ -118,6 +129,11 @@ public class MeController {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Avatar file is required.");
         }
+        if (file.getSize() > AVATAR_MAX_BYTES) {
+            throw new IllegalArgumentException("Avatar exceeds the 5MB limit.");
+        }
+
+        // (1) Content-type whitelist — explicitly reject SVG.
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_AVATAR_TYPES.contains(contentType.toLowerCase())) {
             throw new IllegalArgumentException(
@@ -125,52 +141,87 @@ public class MeController {
             );
         }
 
-        Path avatarsDir = Paths.get(uploadPath, "avatars").toAbsolutePath().normalize();
-        Files.createDirectories(avatarsDir);
-        Path target = avatarsDir.resolve(me.id() + ".jpg");
+        byte[] bytes = file.getBytes();
 
-        // Try to resize to a square thumbnail. If anything goes wrong (e.g.
-        // browser-supplied webp that ImageIO can't decode), fall back to
-        // writing the raw bytes — the FE will still render it.
-        boolean resized = tryResizeAndWriteJpeg(file, target);
-        if (!resized) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
+        // (2) Magic-number validation — don't trust the browser-supplied content type.
+        if (!looksLikeImage(bytes)) {
+            throw new IllegalArgumentException("File contents do not match a supported image format.");
         }
 
-        String avatarUrl = "/uploads/avatars/" + me.id() + ".jpg";
+        // (3) Re-encode through ImageIO to strip EXIF / colour-profile metadata
+        // and ensure the output is a clean JPEG. Reject anything ImageIO can't decode.
+        BufferedImage src;
+        try (ByteArrayInputStream in = new ByteArrayInputStream(bytes)) {
+            src = ImageIO.read(in);
+        }
+        if (src == null) {
+            throw new IllegalArgumentException("Image could not be decoded.");
+        }
+        BufferedImage scaled = scaleToSquareFit(src);
+
+        // (4) Random UUID filename — never use the user-supplied name.
+        Path avatarsDir = Paths.get(uploadPath, "avatars").toAbsolutePath().normalize();
+        Files.createDirectories(avatarsDir);
+        String filename = me.id() + "-" + UUID.randomUUID() + ".jpg";
+        Path target = avatarsDir.resolve(filename);
+
+        // Defence in depth: the resolved path must remain inside the avatars dir.
+        if (!target.startsWith(avatarsDir)) {
+            throw new IllegalArgumentException("Invalid avatar destination path.");
+        }
+
+        boolean written = ImageIO.write(scaled, "jpg", target.toFile());
+        if (!written) {
+            throw new IllegalStateException("Failed to write avatar JPEG.");
+        }
+
+        String avatarUrl = "/uploads/avatars/" + filename;
         bus.handle(new UpdateAvatar(me.id(), avatarUrl));
+        auditLog.record(AuditAction.AVATAR_UPDATED, "user:" + me.id(), "url=" + avatarUrl, request);
         return Map.of("success", true, "avatarUrl", avatarUrl);
     }
 
-    private boolean tryResizeAndWriteJpeg(MultipartFile file, Path target) {
-        try (InputStream in = file.getInputStream()) {
-            BufferedImage src = ImageIO.read(in);
-            if (src == null) return false;
+    /**
+     * Inspect the magic number of the uploaded bytes.
+     *
+     * <ul>
+     *   <li>JPEG: starts with {@code FF D8 FF}.</li>
+     *   <li>PNG:  starts with {@code 89 50 4E 47 0D 0A 1A 0A}.</li>
+     *   <li>WebP: starts with {@code RIFF....WEBP}.</li>
+     * </ul>
+     */
+    private static boolean looksLikeImage(byte[] b) {
+        if (b == null || b.length < 12) return false;
+        // JPEG
+        if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return true;
+        // PNG
+        if ((b[0] & 0xFF) == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+            && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) return true;
+        // WebP — 'RIFF' + 4 size bytes + 'WEBP'
+        if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+            && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return true;
+        return false;
+    }
 
-            int w = src.getWidth();
-            int h = src.getHeight();
-            double scale = Math.min(1.0, (double) AVATAR_MAX_DIMENSION / Math.max(w, h));
-            int newW = Math.max(1, (int) Math.round(w * scale));
-            int newH = Math.max(1, (int) Math.round(h * scale));
+    private static BufferedImage scaleToSquareFit(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        double scale = Math.min(1.0, (double) AVATAR_MAX_DIMENSION / Math.max(w, h));
+        int newW = Math.max(1, (int) Math.round(w * scale));
+        int newH = Math.max(1, (int) Math.round(h * scale));
 
-            BufferedImage scaled = new BufferedImage(newW, newH, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = scaled.createGraphics();
-            try {
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                g.setRenderingHint(RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_QUALITY);
-                g.drawImage(src, 0, 0, newW, newH, null);
-            } finally {
-                g.dispose();
-            }
-
-            return ImageIO.write(scaled, "jpg", target.toFile());
-        } catch (IOException ex) {
-            return false;
+        BufferedImage scaled = new BufferedImage(newW, newH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = scaled.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING,
+                RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(src, 0, 0, newW, newH, null);
+        } finally {
+            g.dispose();
         }
+        return scaled;
     }
 
     /**
@@ -221,6 +272,7 @@ public class MeController {
     public Object deleteMe(HttpServletRequest request) {
         SessionUser me = session.me(request);
         bus.handle(new DeleteMe(me.id()));
+        auditLog.recordAs(me.id(), AuditAction.USER_ANONYMIZED, "user:" + me.id(), null, request);
         return Map.of("success", true);
     }
 

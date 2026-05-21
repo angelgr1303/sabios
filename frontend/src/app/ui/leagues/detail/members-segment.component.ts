@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
@@ -14,7 +15,7 @@ import { Toast } from '@domain/ionic/toast.ionic';
 @Component({
   selector: 'app-members-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, AvatarComponent],
+  imports: [CommonModule, IonicModule, ScrollingModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members.length === 0) {

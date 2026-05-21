@@ -5,7 +5,9 @@ import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.core.tournament.domain.model.match.MatchStatus;
 import app.sabios.shared.ddd.HibernateRepository;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import jakarta.persistence.NoResultException;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -77,10 +79,15 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
             .getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_MATCHES, key = "'all'")
     public List<MatchView> allAsView() {
         return hql(matchViewSelect() + " ORDER BY m.kickoffAt ASC", MatchView.class);
     }
 
+    @Cacheable(
+        cacheNames = CacheConfig.PUBLIC_MATCHES,
+        key = "'f:' + (#matchday ?: '') + ':' + (#status ?: '') + ':' + (#teamId ?: '')"
+    )
     public List<MatchView> findFilteredAsView(String matchday, String status, String teamId) {
         StringBuilder hql = new StringBuilder(matchViewSelect()).append(" WHERE 1=1");
         if (matchday != null && !matchday.isBlank()) hql.append(" AND m.matchday = :matchday");
@@ -95,6 +102,7 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
         return query.getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_MATCHES, key = "'id:' + #id")
     public MatchView findAsView(String id) {
         return new MatchView(find(id));
     }

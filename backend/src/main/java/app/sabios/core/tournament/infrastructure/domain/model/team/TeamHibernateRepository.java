@@ -4,7 +4,9 @@ import app.sabios.core.tournament.application.query.TeamView;
 import app.sabios.core.tournament.domain.model.team.Team;
 import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.HibernateRepository;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import jakarta.persistence.NoResultException;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -56,6 +58,7 @@ public class TeamHibernateRepository extends HibernateRepository<Team> implement
             .getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_TEAMS, key = "'all'")
     public List<TeamView> allAsView() {
         return hql(
             "SELECT new app.sabios.core.tournament.application.query.TeamView(" +
@@ -65,6 +68,7 @@ public class TeamHibernateRepository extends HibernateRepository<Team> implement
         );
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_TEAMS, key = "'group:' + #groupKey")
     public List<TeamView> findByGroupAsView(String groupKey) {
         return em.createQuery(
                 "SELECT new app.sabios.core.tournament.application.query.TeamView(" +
@@ -75,6 +79,7 @@ public class TeamHibernateRepository extends HibernateRepository<Team> implement
             .getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_TEAMS, key = "'id:' + #id")
     public TeamView findAsView(String id) {
         return new TeamView(find(id));
     }

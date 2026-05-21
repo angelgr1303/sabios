@@ -2,6 +2,7 @@ package app.sabios.core.user.application.command.user;
 
 import app.sabios.core.user.domain.command.ResetPassword;
 import app.sabios.core.user.domain.exception.InvalidResetTokenException;
+import app.sabios.core.user.domain.model.PasswordPolicy;
 import app.sabios.core.user.domain.model.PasswordResetToken;
 import app.sabios.core.user.domain.model.PasswordResetTokenRepository;
 import app.sabios.core.user.domain.model.User;
@@ -15,7 +16,8 @@ import java.time.LocalDateTime;
 /**
  * Handles {@link ResetPassword}.
  *
- * <p>Verifies the token is unused + unexpired, then re-hashes the new password
+ * <p>Verifies the token is unused + unexpired, validates the new password
+ * against {@link PasswordPolicy} (8+ chars, letter + digit), then re-hashes
  * onto the user aggregate and marks the token consumed.</p>
  */
 @Component
@@ -48,9 +50,9 @@ public class ResetPasswordHandler implements CommandHandler<ResetPassword> {
         User user = userRepository.findBy(token.userId())
             .orElseThrow(InvalidResetTokenException::new);
 
-        if (command.newPassword() == null || command.newPassword().length() < 8) {
-            throw new InvalidResetTokenException();
-        }
+        // Enforce the same complexity policy as registration so an attacker who
+        // gets hold of a reset link can't downgrade the user's security posture.
+        PasswordPolicy.requireStrong(command.newPassword());
 
         token.consume(now);
         tokenRepository.save(token);

@@ -26,4 +26,24 @@ public interface LeagueRepository {
     List<League> findAllForUser(String userId);
 
     List<League> all();
+
+    // --- Admin-side count / search --------------------------------------------
+
+    /** Total league count (admin stats). */
+    long count();
+
+    /** Count by tier ({@code free} / {@code pro} / {@code platinum}). */
+    long countByTier(String tier);
+
+    /**
+     * Number of distinct users who own at least one league of a paid tier
+     * (pro or platinum). Used as the "paying users" KPI.
+     */
+    long countDistinctOwnersWithPaidLeague();
+
+    /** Number of leagues owned by a given user (admin Usuarios table). */
+    long countByOwner(String ownerUserId);
+
+    /** Number of active memberships for a given user (admin Usuarios table). */
+    long countMembershipsForUser(String userId);
 }

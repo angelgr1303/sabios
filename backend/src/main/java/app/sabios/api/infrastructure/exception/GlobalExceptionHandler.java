@@ -1,8 +1,11 @@
 package app.sabios.api.infrastructure.exception;
 
+import app.sabios.core.user.domain.exception.AccountTemporarilyLockedException;
 import app.sabios.core.user.domain.exception.AvatarRequiresPaidTierException;
+import app.sabios.core.user.domain.exception.EmailNotVerifiedException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
+import app.sabios.core.user.domain.exception.WeakPasswordException;
 import app.sabios.payment.domain.InvalidStripeSignatureException;
 import app.sabios.shared.ddd.DomainException;
 import app.sabios.shared.ddd.HibernateRepository;
@@ -11,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
     }
 
+    @ExceptionHandler(AccountTemporarilyLockedException.class)
+    public ResponseEntity<Map<String, Object>> handleLocked(AccountTemporarilyLockedException ex) {
+        return ResponseEntity.status(HttpStatus.LOCKED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<Map<String, Object>> handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(WeakPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleWeakPassword(WeakPasswordException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(ex.code(), ex.getMessage()));
+    }
+
     @ExceptionHandler(InvalidStripeSignatureException.class)
     public ResponseEntity<Map<String, Object>> handleStripeSignature(InvalidStripeSignatureException ex) {
         return ResponseEntity.badRequest().body(error(ex.code(), ex.getMessage()));
@@ -42,6 +61,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AvatarRequiresPaidTierException.class)
     public ResponseEntity<Map<String, Object>> handlePaymentRequired(AvatarRequiresPaidTierException ex) {
         return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            .body(error("FILE_TOO_LARGE", "El archivo supera el tamaño máximo permitido."));
     }
 
     @ExceptionHandler(DomainException.class)

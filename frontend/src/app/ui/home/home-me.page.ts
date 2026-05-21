@@ -205,6 +205,27 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             </div>
           </div>
 
+          <!-- Admin panel link (only visible to ROLE_ADMIN). Discreet — gold
+               accent on the icon so admins recognise it without making
+               regular users jealous. -->
+          @if (isAdmin) {
+            <button
+              type="button"
+              (click)="openAdmin()"
+              class="w-full flex items-center gap-4 px-4 py-4 hover:bg-sabios-bg transition-colors">
+              <div class="w-10 h-10 rounded-xl bg-sabios-accent/15 flex items-center justify-center">
+                <ion-icon name="shield-checkmark" class="text-xl text-sabios-accent"></ion-icon>
+              </div>
+              <div class="flex-1 text-left">
+                <div class="font-bold text-sabios-primary">Panel admin</div>
+                <div class="text-xs text-sabios-muted">Solo para administradores.</div>
+              </div>
+              <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+            </button>
+
+            <div class="h-px bg-slate-100"></div>
+          }
+
           <button
             type="button"
             (click)="openAbout()"
@@ -292,6 +313,7 @@ export class HomeMePage extends BasePage implements OnInit {
   public me: SessionUser | null = null;
   public editingName = false;
   public hasProLeague = false;
+  public isAdmin = false;
   public emailNotifications = true;
   public pushNotifications = true;
   public theme: ThemePreference = 'system';
@@ -311,6 +333,7 @@ export class HomeMePage extends BasePage implements OnInit {
       // older sessions (pre-notification-stack) defaulting to on.
       this.emailNotifications = me?.emailNotificationsEnabled ?? true;
       this.pushNotifications = me?.pushNotificationsEnabled ?? true;
+      this.isAdmin = me?.roles?.includes('ROLE_ADMIN') ?? false;
     });
     // Determine whether the user owns at least one PRO/PLATINUM league —
     // that gates the avatar upload button. The leagues list is already
@@ -424,6 +447,10 @@ export class HomeMePage extends BasePage implements OnInit {
         buttons: ['OK'],
       });
     }
+  }
+
+  protected async openAdmin(): Promise<void> {
+    await this.router.navigate(['/admin/dashboard']);
   }
 
   protected async openAbout(): Promise<void> {

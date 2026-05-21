@@ -1,5 +1,6 @@
 package app.sabios.core.league.application.command.league;
 
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.league.domain.command.CreateLeague;
 import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
 import app.sabios.core.league.domain.model.League;
@@ -18,11 +19,12 @@ import static org.mockito.Mockito.when;
 class UpgradeLeagueToProHandlerTest {
 
     @Mock LeagueRepository repository;
+    @Mock AuditLog auditLog;
 
     @Test
     void upgrades_tier_and_increases_member_cap() {
         var tierConfig = new TierConfig(5, 2, 10, 5, 10, -1, -1, 15);
-        var handler = new UpgradeLeagueToProHandler(repository, tierConfig);
+        var handler = new UpgradeLeagueToProHandler(repository, tierConfig, auditLog);
 
         var league = new League(
             new CreateLeague("league-1", "Los Sabios", "user-owner", null, null),

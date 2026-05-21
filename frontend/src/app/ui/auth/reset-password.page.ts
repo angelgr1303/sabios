@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractContro
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
@@ -15,6 +16,18 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
   return pw && confirm && pw !== confirm ? { passwordsDontMatch: true } : null;
 }
 
+/** Mirrors the backend `PasswordPolicy` — 8+ chars, letter + digit. */
+function passwordComplexityValidator(control: AbstractControl): ValidationErrors | null {
+  const value: string = control.value ?? '';
+  if (!value) return null;
+  const hasLetter = /[A-Za-z]/.test(value);
+  const hasDigit = /\d/.test(value);
+  if (!hasLetter || !hasDigit) {
+    return { passwordComplexity: true };
+  }
+  return null;
+}
+
 /**
  * Public page reached via the magic-link email. Takes the {@code ?token=}
  * query param and exchanges it (together with a new password) for an
@@ -23,7 +36,14 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-reset-password-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    SabiosLogoComponent,
+    SabiosHeaderComponent,
+    PasswordInputComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content [fullscreen]="true" class="ion-no-padding">
@@ -56,29 +76,27 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                     Nueva contraseña
                   </span>
-                  <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
-                    <ion-input
-                      type="password"
-                      autocomplete="new-password"
-                      formControlName="newPassword"
-                      placeholder="Mínimo 8 caracteres"
-                      class="sabios-glass-input">
-                    </ion-input>
-                  </div>
+                  <app-password-input
+                    controlName="newPassword"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 8 caracteres">
+                  </app-password-input>
+                  @if (form.get('newPassword')?.touched && form.get('newPassword')?.errors?.['minlength']) {
+                    <p class="text-xs text-red-300 px-1 mt-1">La contraseña debe tener al menos 8 caracteres.</p>
+                  }
+                  @if (form.get('newPassword')?.touched && form.get('newPassword')?.errors?.['passwordComplexity']) {
+                    <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
+                  }
                 </label>
                 <label class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                     Confirmar contraseña
                   </span>
-                  <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
-                    <ion-input
-                      type="password"
-                      autocomplete="new-password"
-                      formControlName="confirmPassword"
-                      placeholder="••••••••"
-                      class="sabios-glass-input">
-                    </ion-input>
-                  </div>
+                  <app-password-input
+                    controlName="confirmPassword"
+                    autocomplete="new-password"
+                    placeholder="••••••••">
+                  </app-password-input>
                 </label>
                 @if (form.errors?.['passwordsDontMatch'] && form.get('confirmPassword')?.touched) {
                   <p class="text-xs text-red-300 px-1">Las contraseñas no coinciden.</p>
@@ -125,7 +143,7 @@ export class ResetPasswordPage extends BasePage implements OnInit {
     this.token = this.route.snapshot.queryParamMap.get('token');
     this.form = this.fb.group(
       {
-        newPassword: ['', [Validators.required, Validators.minLength(8)]],
+        newPassword: ['', [Validators.required, Validators.minLength(8), passwordComplexityValidator]],
         confirmPassword: ['', [Validators.required, Validators.minLength(8)]],
       },
       { validators: [passwordsMatchValidator] },

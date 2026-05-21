@@ -6,10 +6,12 @@ import app.sabios.core.league.domain.model.LeagueRepository;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.SpringEvent;
+import app.sabios.shared.infrastructure.async.AsyncConfig;
 import app.sabios.shared.infrastructure.email.EmailService;
 import app.sabios.shared.infrastructure.push.PushService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,7 @@ public class OnMemberJoinedNotifyOwnerSpringListener {
         this.pushService = pushService;
     }
 
+    @Async(AsyncConfig.NOTIFICATION_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void on(SpringEvent<MemberJoinedLeague> event) {

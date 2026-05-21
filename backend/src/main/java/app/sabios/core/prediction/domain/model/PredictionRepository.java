@@ -40,4 +40,10 @@ public interface PredictionRepository {
      * from the payload, ready for the "Quién acertó" view.
      */
     List<MatchPredictionView> findMatchExactByLeagueAndMatch(String leagueId, String matchId);
+
+    /** Total prediction count (admin stats). */
+    long count();
+
+    /** Count by user (used to enrich the admin Usuarios table). */
+    long countByUser(String userId);
 }

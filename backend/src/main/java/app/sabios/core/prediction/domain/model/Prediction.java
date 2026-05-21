@@ -42,9 +42,25 @@ import java.time.LocalDateTime;
         columnNames = {"user_id", "league_id", "type", "target_id"}
     ),
     indexes = {
+        // ix_prediction_league_type — drives `findByLeagueAndType(leagueId,type)`
+        // (global predictions tab listing) without scanning the user dimension.
         @Index(name = "ix_prediction_league_type", columnList = "league_id,type"),
+        // ix_prediction_match_target — covers `findByMatchIdAcrossLeagues(matchId)`
+        // which fans out match-finished notifications to every league.
         @Index(name = "ix_prediction_match_target", columnList = "target_id"),
-        @Index(name = "ix_prediction_user_league", columnList = "user_id,league_id")
+        // ix_prediction_user_league — `findByUserAndLeague(userId,leagueId)`
+        // hits this when rendering "my predictions" in the league detail page.
+        @Index(name = "ix_prediction_user_league", columnList = "user_id,league_id"),
+        // ix_prediction_league_user_type — composite for the predict.page query
+        // that filters by league + user + type when toggling segments.
+        @Index(name = "ix_prediction_league_user_type", columnList = "league_id,user_id,type"),
+        // ix_prediction_target_type — narrower variant of the match lookup that
+        // disambiguates match_exact / match_mvp on a hot target_id range.
+        @Index(name = "ix_prediction_target_type", columnList = "target_id,type"),
+        // ix_prediction_league_scored — leaderboard / scoring sweep filters
+        // `WHERE league_id = ? AND scored_at IS [NOT] NULL` — scored_at acts as
+        // the "isScored" predicate (null = unscored).
+        @Index(name = "ix_prediction_league_scored", columnList = "league_id,scored_at")
     }
 )
 @Access(AccessType.FIELD)

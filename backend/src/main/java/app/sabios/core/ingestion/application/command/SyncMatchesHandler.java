@@ -14,8 +14,12 @@ import app.sabios.core.tournament.domain.model.match.MatchStatus;
 import app.sabios.core.tournament.domain.model.team.Team;
 import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.CommandHandler;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -41,9 +45,14 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
 
     private static final Logger log = LoggerFactory.getLogger(SyncMatchesHandler.class);
 
+    private static final int BATCH_FLUSH_SIZE = 50;
+
     private final FootballDataProvider provider;
     private final MatchRepository matches;
     private final TeamRepository teams;
+
+    @PersistenceContext
+    private EntityManager em;
 
     public SyncMatchesHandler(FootballDataProvider provider,
                               MatchRepository matches,
@@ -53,11 +62,26 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
         this.teams = teams;
     }
 
+    // Public match cache is invalidated wholesale after every sync — match
+    // status updates frequently (live → finished) and the cache key space is
+    // small (filtered combinations).
     @Override
+    @CacheEvict(cacheNames = CacheConfig.PUBLIC_MATCHES, allEntries = true)
     public Object handle(SyncMatches command) {
         List<FootballDataMatch> upstream = provider.fetchMatches(command.competitionCode());
+        int processed = 0;
         for (FootballDataMatch m : upstream) {
             applyOne(m);
+            // PERF: periodically flush + clear the persistence context so the
+            // 1st-level cache doesn't grow unbounded over a 60+ match WC sync.
+            // batch_size=50 also kicks in on flush thanks to hibernate.jdbc.batch_size.
+            // `em` is null only in unit tests that instantiate the handler
+            // outside Spring — in that case we skip the optimization and rely
+            // on the small fixture sizes the tests use.
+            if (++processed % BATCH_FLUSH_SIZE == 0 && em != null) {
+                em.flush();
+                em.clear();
+            }
         }
         return null;
     }

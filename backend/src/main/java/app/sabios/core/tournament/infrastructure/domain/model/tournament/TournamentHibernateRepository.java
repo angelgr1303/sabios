@@ -4,7 +4,9 @@ import app.sabios.core.tournament.application.query.TournamentView;
 import app.sabios.core.tournament.domain.model.tournament.Tournament;
 import app.sabios.core.tournament.domain.model.tournament.TournamentRepository;
 import app.sabios.shared.ddd.HibernateRepository;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import jakarta.persistence.NoResultException;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -59,6 +61,7 @@ public class TournamentHibernateRepository extends HibernateRepository<Tournamen
             .findFirst();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_TOURNAMENT, key = "'current'")
     public Optional<TournamentView> currentAsView() {
         return findCurrent().map(TournamentView::new);
     }

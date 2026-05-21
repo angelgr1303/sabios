@@ -5,6 +5,8 @@ import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -43,5 +45,57 @@ public class UserHibernateRepository extends HibernateRepository<User> implement
             .setParameter("email", normalized)
             .getSingleResult();
         return count != null && count > 0;
+    }
+
+    @Override
+    public long count() {
+        Long n = em.createQuery("SELECT COUNT(u) FROM User u", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countVerified() {
+        Long n = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.emailVerified = true", Long.class)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countCreatedSince(LocalDateTime since) {
+        Long n = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.createdAt >= :since", Long.class)
+            .setParameter("since", since)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public List<User> search(String q, int page, int size) {
+        String hql = "SELECT u FROM User u "
+            + (isBlankQ(q) ? "" : "WHERE LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q ")
+            + "ORDER BY u.createdAt DESC";
+        var query = em.createQuery(hql, User.class);
+        if (!isBlankQ(q)) {
+            query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        return query
+            .setFirstResult(Math.max(0, page) * Math.max(1, size))
+            .setMaxResults(Math.max(1, size))
+            .getResultList();
+    }
+
+    @Override
+    public long countSearch(String q) {
+        String hql = "SELECT COUNT(u) FROM User u "
+            + (isBlankQ(q) ? "" : "WHERE LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q");
+        var query = em.createQuery(hql, Long.class);
+        if (!isBlankQ(q)) {
+            query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        Long n = query.getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    private static boolean isBlankQ(String q) {
+        return q == null || q.isBlank();
     }
 }

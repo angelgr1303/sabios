@@ -4,7 +4,9 @@ import app.sabios.core.tournament.application.query.PlayerView;
 import app.sabios.core.tournament.domain.model.player.Player;
 import app.sabios.core.tournament.domain.model.player.PlayerRepository;
 import app.sabios.shared.ddd.HibernateRepository;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import jakarta.persistence.NoResultException;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -50,6 +52,7 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
             .getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_PLAYERS, key = "'team:' + #teamId")
     public List<PlayerView> findByTeamAsView(String teamId) {
         return em.createQuery(
                 "SELECT new app.sabios.core.tournament.application.query.PlayerView(" +
@@ -60,6 +63,7 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
             .getResultList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_PLAYERS, key = "'all'")
     public List<PlayerView> allAsView() {
         return hql(
             "SELECT new app.sabios.core.tournament.application.query.PlayerView(" +

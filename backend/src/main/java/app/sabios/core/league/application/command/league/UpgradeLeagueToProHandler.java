@@ -1,5 +1,7 @@
 package app.sabios.core.league.application.command.league;
 
+import app.sabios.core.audit.application.AuditAction;
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.domain.model.LeagueRepository;
@@ -12,10 +14,16 @@ public class UpgradeLeagueToProHandler implements CommandHandler<UpgradeLeagueTo
 
     private final LeagueRepository repository;
     private final TierConfig tierConfig;
+    private final AuditLog auditLog;
 
-    public UpgradeLeagueToProHandler(LeagueRepository repository, TierConfig tierConfig) {
+    public UpgradeLeagueToProHandler(
+        LeagueRepository repository,
+        TierConfig tierConfig,
+        AuditLog auditLog
+    ) {
         this.repository = repository;
         this.tierConfig = tierConfig;
+        this.auditLog = auditLog;
     }
 
     @Override
@@ -23,6 +31,10 @@ public class UpgradeLeagueToProHandler implements CommandHandler<UpgradeLeagueTo
         League league = repository.find(command.leagueId());
         league.upgradeToPro(command, tierConfig.proMaxMembers());
         repository.save(league);
+        // System-initiated (no HTTP request in context). Recorded with null
+        // actor so reports can filter on "automated by Stripe webhook".
+        auditLog.recordAs(null, AuditAction.LEAGUE_UPGRADED_PRO,
+            "league:" + league.id(), null, null);
         return null;
     }
 }

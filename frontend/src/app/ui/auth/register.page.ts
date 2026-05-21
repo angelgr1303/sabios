@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormGroup, Validators, AbstractControl, Validation
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
@@ -30,6 +31,22 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
 }
 
 /**
+ * Mirrors the backend `PasswordPolicy`: at least 8 chars, at least one
+ * letter, at least one digit. Surface as a friendly error so the user
+ * doesn't bounce off the server response.
+ */
+function passwordComplexityValidator(control: AbstractControl): ValidationErrors | null {
+  const value: string = control.value ?? '';
+  if (!value) return null;
+  const hasLetter = /[A-Za-z]/.test(value);
+  const hasDigit = /\d/.test(value);
+  if (!hasLetter || !hasDigit) {
+    return { passwordComplexity: true };
+  }
+  return null;
+}
+
+/**
  * New-account form. Min 8-char password strength, confirm field has to match,
  * display name is required. Once the API returns successfully the user is
  * already authenticated (the AuthApi stores the JWT) so we route to `/home`.
@@ -37,7 +54,14 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-register-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    SabiosLogoComponent,
+    SabiosHeaderComponent,
+    PasswordInputComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content [fullscreen]="true" class="ion-no-padding">
@@ -94,30 +118,28 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Contraseña
                 </span>
-                <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
-                  <ion-input
-                    type="password"
-                    autocomplete="new-password"
-                    formControlName="password"
-                    placeholder="Mínimo 8 caracteres"
-                    class="sabios-glass-input">
-                  </ion-input>
-                </div>
+                <app-password-input
+                  controlName="password"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres">
+                </app-password-input>
+                @if (form.get('password')?.touched && form.get('password')?.errors?.['minlength']) {
+                  <p class="text-xs text-red-300 px-1 mt-1">La contraseña debe tener al menos 8 caracteres.</p>
+                }
+                @if (form.get('password')?.touched && form.get('password')?.errors?.['passwordComplexity']) {
+                  <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
+                }
               </label>
 
               <label class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Confirmar contraseña
                 </span>
-                <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
-                  <ion-input
-                    type="password"
-                    autocomplete="new-password"
-                    formControlName="confirmPassword"
-                    placeholder="••••••••"
-                    class="sabios-glass-input">
-                  </ion-input>
-                </div>
+                <app-password-input
+                  controlName="confirmPassword"
+                  autocomplete="new-password"
+                  placeholder="••••••••">
+                </app-password-input>
               </label>
 
               <p class="text-[11px] text-white/50 px-1">No uses tu nombre o correo.</p>
@@ -175,7 +197,7 @@ export class RegisterPage extends BasePage implements OnInit {
     this.form = this.formBuilder.build(this.command as unknown as Record<string, unknown>, [
       { key: 'displayName', validators: [Validators.required, Validators.maxLength(60)] },
       { key: 'email', validators: [Validators.required, Validators.email] },
-      { key: 'password', validators: [Validators.required, Validators.minLength(8)] },
+      { key: 'password', validators: [Validators.required, Validators.minLength(8), passwordComplexityValidator] },
       { key: 'confirmPassword', validators: [Validators.required, Validators.minLength(8)] },
     ]);
     this.form.setValidators(passwordsMatchValidator);

@@ -23,4 +23,30 @@ public interface UserRepository {
     boolean existsByEmail(String email);
 
     List<User> all();
+
+    /**
+     * Total user count (admin stats).
+     */
+    long count();
+
+    /**
+     * Count of users with {@code emailVerified = true} (admin stats).
+     */
+    long countVerified();
+
+    /**
+     * Users registered in the last {@code days} days (admin stats, e.g. 7).
+     */
+    long countCreatedSince(java.time.LocalDateTime since);
+
+    /**
+     * Paginated search by case-insensitive email or displayName substring.
+     * Pass {@code q = null} or empty for "all users". Sorted by {@code createdAt} DESC.
+     */
+    List<User> search(String q, int page, int size);
+
+    /**
+     * Counts the results of {@link #search(String, int, int)} (for pagination).
+     */
+    long countSearch(String q);
 }

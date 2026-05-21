@@ -1,0 +1,167 @@
+/* Shared styles for every admin list page — toolbar, card, table, pagination. */
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.admin-search {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+.admin-search ion-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: #94a3b8;
+}
+.admin-search input {
+  width: 100%;
+  padding: 10px 12px 10px 36px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 14px;
+  outline: none;
+}
+.admin-search input:focus {
+  border-color: #f4c95d;
+  box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.25);
+}
+:host-context(.dark) .admin-search input {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  transition: all 160ms;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.admin-btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.admin-btn--ghost {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0b1d3a;
+}
+.admin-btn--ghost:hover:not([disabled]) { background: rgba(15, 23, 42, 0.12); }
+:host-context(.dark) .admin-btn--ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+.admin-btn--primary {
+  background: linear-gradient(135deg, #f4c95d, #d6a52e);
+  color: #0b1d3a;
+  box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+}
+.admin-btn--primary:hover { filter: brightness(1.05); }
+.admin-btn--danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+.admin-btn--danger:hover { background: rgba(239, 68, 68, 0.22); }
+
+.admin-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+:host-context(.dark) .admin-card { background: #1e293b; }
+
+.admin-table-wrap { overflow-x: auto; }
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.admin-table thead th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+:host-context(.dark) .admin-table thead th {
+  background: #0f172a;
+  color: #cbd5f5;
+  border-bottom-color: #334155;
+}
+.admin-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+}
+:host-context(.dark) .admin-table tbody td {
+  border-bottom-color: #334155;
+  color: #e2e8f0;
+}
+.admin-table tbody tr:hover { background: rgba(244, 201, 93, 0.05); }
+.admin-table__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.admin-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+.admin-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
+  margin-right: 4px;
+}
+.admin-badge--green  { background: rgba(34, 197, 94, 0.18); color: #166534; }
+.admin-badge--muted  { background: rgba(148, 163, 184, 0.18); color: #475569; }
+.admin-badge--gold   { background: rgba(244, 201, 93, 0.25); color: #92400e; }
+.admin-badge--blue   { background: rgba(56, 100, 222, 0.16); color: #1e40af; }
+.admin-badge--purple { background: rgba(168, 85, 247, 0.18); color: #6b21a8; }
+.admin-badge--red    { background: rgba(239, 68, 68, 0.16); color: #991b1b; }
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 13px;
+  color: #64748b;
+}
+:host-context(.dark) .admin-pagination { border-top-color: #334155; color: #cbd5f5; }
+
+.admin-empty {
+  padding: 26px 14px;
+  text-align: center;
+  color: #64748b;
+}

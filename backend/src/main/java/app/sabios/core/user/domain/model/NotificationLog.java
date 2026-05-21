@@ -21,8 +21,15 @@ import java.time.LocalDateTime;
 @Table(
     name = "notification_log",
     indexes = {
+        // idx_notification_log_user_kind — dedupe lookups `WHERE user_id = ?
+        // AND kind = ?` from the kickoff-digest scheduler.
         @Index(name = "idx_notification_log_user_kind", columnList = "user_id,kind"),
-        @Index(name = "idx_notification_log_key", columnList = "user_id,kind,key_id", unique = true)
+        // idx_notification_log_key — exact-key dedupe (one row per
+        // (user, kind, keyId)). Unique so concurrent dispatchers collide cleanly.
+        @Index(name = "idx_notification_log_key", columnList = "user_id,kind,key_id", unique = true),
+        // idx_notification_log_kind_sent — admin / ops report ordering
+        // recent notifications by kind across users for the last N minutes.
+        @Index(name = "idx_notification_log_kind_sent", columnList = "kind,user_id,sent_at")
     }
 )
 @Access(AccessType.FIELD)

@@ -51,6 +51,8 @@ public class CoreHibernateConfiguration {
             "app.sabios.core.league.domain.model",
             "app.sabios.core.entitlement.domain.model",
             "app.sabios.core.prediction.domain.model",
+            "app.sabios.core.audit.domain.model",
+            "app.sabios.core.security.domain.model",
             "app.sabios.notification.domain.model",
             "app.sabios.payment.domain.model"
         );
@@ -65,6 +67,14 @@ public class CoreHibernateConfiguration {
         props.put("hibernate.format_sql", formatSql);
         props.put("hibernate.physical_naming_strategy",
             "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy");
+        // PERF: JDBC batching. Football-data syncs persist 50+ matches per
+        // tick; without batch_size each save is its own round-trip. The
+        // order_inserts/updates flags let Hibernate group same-table operations
+        // before flushing so the wire stays warm.
+        props.put("hibernate.jdbc.batch_size", "50");
+        props.put("hibernate.order_inserts", "true");
+        props.put("hibernate.order_updates", "true");
+        props.put("hibernate.jdbc.batch_versioned_data", "true");
         bean.setJpaProperties(props);
 
         return bean;

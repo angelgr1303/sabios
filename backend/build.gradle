@@ -42,6 +42,16 @@ dependencies {
     // Stripe
     implementation 'com.stripe:stripe-java:26.12.0'
 
+    // Rate limiting (in-memory; swap for bucket4j-redis when scaling beyond single node).
+    implementation 'com.bucket4j:bucket4j-core:8.10.1'
+
+    // PERF: in-process caching for hot public endpoints (teams, players,
+    // tournament metadata, scoring rules). Caffeine is local-only — when we
+    // scale beyond a single node this needs to be swapped for Redis (see
+    // CacheConfig for the TODO).
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
+
     // Jackson JSR-310
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 

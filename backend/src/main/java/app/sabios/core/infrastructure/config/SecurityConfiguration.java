@@ -1,33 +1,75 @@
 package app.sabios.core.infrastructure.config;
 
 import app.sabios.core.infrastructure.security.HttpAuthorizationFilter;
+import app.sabios.core.infrastructure.security.RateLimitFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * Stateless JWT security.
  *
- * Role-based enforcement is done via URL patterns (not method-level
+ * <p>Role-based enforcement is done via URL patterns (not method-level
  * {@code @PreAuthorize}) to match the consistent {@code /api/v1/{role}/...}
- * structure used by the frontend {@code RouteGenerator}.
+ * structure used by the frontend {@code RouteGenerator}. The admin-panel
+ * agent enabled {@link EnableMethodSecurity} for finer-grained checks on
+ * admin endpoints — keep it.</p>
+ *
+ * <p>Hardened by the security-agent:</p>
+ * <ul>
+ *   <li>CORS allowlist (no wildcards) driven by {@code app.cors.allowed-origins}.</li>
+ *   <li>OWASP security headers: HSTS, X-Content-Type-Options, X-Frame-Options=DENY,
+ *       Referrer-Policy, Permissions-Policy, and a strict CSP.</li>
+ *   <li>{@link RateLimitFilter} runs before the auth filter.</li>
+ * </ul>
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfiguration {
 
-    private final HttpAuthorizationFilter httpAuthorizationFilter;
+    private static final String CSP =
+        "default-src 'self'; "
+        + "script-src 'self' 'unsafe-inline'; "
+        + "style-src 'self' 'unsafe-inline'; "
+        + "img-src 'self' data: https://crests.football-data.org https:; "
+        + "connect-src 'self' https://api.sabios.app https://*.stripe.com; "
+        + "font-src 'self' data:; "
+        + "frame-src https://*.stripe.com; "
+        + "object-src 'none'; "
+        + "base-uri 'self'; "
+        + "form-action 'self'";
 
-    public SecurityConfiguration(HttpAuthorizationFilter httpAuthorizationFilter) {
+    private static final String PERMISSIONS_POLICY =
+        "camera=(), microphone=(), geolocation=(), payment=()";
+
+    private final HttpAuthorizationFilter httpAuthorizationFilter;
+    private final RateLimitFilter rateLimitFilter;
+    private final String allowedOriginsCsv;
+
+    public SecurityConfiguration(
+        HttpAuthorizationFilter httpAuthorizationFilter,
+        RateLimitFilter rateLimitFilter,
+        @Value("${app.cors.allowed-origins:http://localhost:4200,http://localhost:8100,https://sabios.app,https://www.sabios.app,capacitor://localhost,ionic://localhost}") String allowedOriginsCsv
+    ) {
         this.httpAuthorizationFilter = httpAuthorizationFilter;
+        this.rateLimitFilter = rateLimitFilter;
+        this.allowedOriginsCsv = allowedOriginsCsv;
     }
 
     @Bean
@@ -36,6 +78,20 @@ public class SecurityConfiguration {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(c -> c.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .headers(headers -> headers
+                .contentTypeOptions(opts -> {})
+                .frameOptions(opts -> opts.deny())
+                .referrerPolicy(rp -> rp.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .httpStrictTransportSecurity(hsts -> hsts
+                    .includeSubDomains(true)
+                    .maxAgeInSeconds(31536000L)
+                )
+                .xssProtection(xss -> xss.headerValue(XXssProtectionHeaderWriter.HeaderValue.DISABLED))
+                .addHeaderWriter(new StaticHeadersWriter("Content-Security-Policy", CSP))
+                .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
+                // Cross-origin isolation for any future SharedArrayBuffer / WebWorker usage.
+                .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-site"))
+            )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/webhook/**").permitAll()
                 .requestMatchers("/api/v1/auth/**").permitAll()
@@ -46,6 +102,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated()
             )
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(httpAuthorizationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -54,10 +111,29 @@ public class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+
+        List<String> origins = Arrays.stream(allowedOriginsCsv.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .toList();
+        // Exact origins only — no `*`. Wildcard subdomains are intentionally NOT
+        // supported here; production traffic goes through specific hostnames.
+        config.setAllowedOrigins(origins);
+
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of(
+            HttpHeaders.AUTHORIZATION,
+            HttpHeaders.CONTENT_TYPE,
+            "X-Requested-With"
+        ));
+        config.setExposedHeaders(List.of(
+            "Retry-After",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining"
+        ));
+        // We auth via Authorization header (Bearer JWT) — no cookies, so credentials are off.
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

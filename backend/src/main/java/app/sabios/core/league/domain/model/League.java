@@ -9,6 +9,7 @@ import app.sabios.core.league.domain.event.LeagueCreated;
 import app.sabios.core.league.domain.event.LeagueCustomized;
 import app.sabios.core.league.domain.event.LeagueDeleted;
 import app.sabios.core.league.domain.event.LeagueRenamed;
+import app.sabios.core.league.domain.event.LeagueTierChangedByAdmin;
 import app.sabios.core.league.domain.event.LeagueUpgradedToPro;
 import app.sabios.core.league.domain.exception.LeagueNameTooShortException;
 import app.sabios.core.league.domain.exception.LeagueRequiresProException;
@@ -21,6 +22,7 @@ import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 /**
@@ -36,7 +38,21 @@ import jakarta.persistence.Table;
  * recomputed on upgrade.</p>
  */
 @Entity
-@Table(name = "league")
+@Table(
+    name = "league",
+    indexes = {
+        // ix_league_owner — `findByOwner(ownerUserId)` lists every league owned
+        // by a single user; without this we full-scan as the league count grows.
+        @Index(name = "ix_league_owner", columnList = "owner_user_id"),
+        // ix_league_invite_code — duplicates the unique constraint at index level
+        // so the join path used by `findByInviteCode` is forced through the
+        // covering index rather than a back-table lookup.
+        @Index(name = "ix_league_invite_code", columnList = "invite_code"),
+        // ix_league_tier_created — admin dashboard "leagues by tier" report
+        // (group by tier ordered by createdAt desc).
+        @Index(name = "ix_league_tier_created", columnList = "tier,created_at")
+    }
+)
 @Access(AccessType.FIELD)
 public class League extends AggregateRoot {
 
@@ -132,6 +148,25 @@ public class League extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new LeagueUpgradedToPro(command));
+    }
+
+    /**
+     * Admin-driven tier flip (no payment). Allows both upgrades and
+     * downgrades; idempotent when the requested tier equals the current one.
+     *
+     * <p>{@code newMaxMembers} is passed in as an int so the aggregate stays
+     * free of the Spring tier-config component.</p>
+     */
+    public void applyAdminTier(LeagueTier newTier, int newMaxMembers) {
+        if (this.tier.equals(newTier)) {
+            return;
+        }
+        String previous = this.tier.value();
+        this.tier = newTier;
+        this.maxMembers = newMaxMembers;
+        touch();
+
+        DomainEventPublisher.publish(new LeagueTierChangedByAdmin(this.id, previous, newTier.value()));
     }
 
     private static void validateName(String name) {

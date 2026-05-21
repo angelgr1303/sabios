@@ -8,8 +8,10 @@ import app.sabios.core.tournament.domain.model.player.PlayerRepository;
 import app.sabios.core.tournament.domain.model.team.Team;
 import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.CommandHandler;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -39,7 +41,11 @@ public class SyncScorersHandler implements CommandHandler<SyncScorers> {
         this.teams = teams;
     }
 
+    // Scorer goal/assist tallies feed the public players view; evict so the
+    // pichichi/top-assister tab reflects the most recent sync within seconds
+    // rather than waiting for the 5-minute TTL to lapse.
     @Override
+    @CacheEvict(cacheNames = CacheConfig.PUBLIC_PLAYERS, allEntries = true)
     public Object handle(SyncScorers command) {
         List<FootballDataScorer> upstream = provider.fetchScorers(command.competitionCode());
         for (FootballDataScorer s : upstream) {

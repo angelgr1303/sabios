@@ -37,8 +37,20 @@ import java.time.LocalDateTime;
 @Table(
     name = "match_",
     indexes = {
+        // idx_match_kickoff_at — used by upcoming-fixtures and lock-time
+        // scheduler queries that ORDER BY kickoff_at.
         @Index(name = "idx_match_kickoff_at", columnList = "kickoff_at"),
-        @Index(name = "idx_match_status", columnList = "status")
+        // idx_match_status — list-by-status (live / finished feeds).
+        @Index(name = "idx_match_status", columnList = "status"),
+        // idx_match_status_kickoff — "now / next" feeds: live-then-upcoming
+        // ordered by kickoff_at. NOTE: a tournament_id column is not yet
+        // modelled on Match — the spec asked for (tournamentId, kickoffAt) but
+        // adding the field is out of scope; revisit when multi-tournament
+        // partitioning lands.
+        @Index(name = "idx_match_status_kickoff", columnList = "status,kickoff_at"),
+        // idx_match_matchday — predictions segment groups matches by matchday
+        // for the accordion list.
+        @Index(name = "idx_match_matchday", columnList = "matchday")
     }
 )
 @Access(AccessType.FIELD)

@@ -41,4 +41,62 @@ public class CheckoutSessionHibernateRepository
             .setParameter("leagueId", leagueId)
             .getResultList();
     }
+
+    @Override
+    public long count() {
+        Long n = em.createQuery("SELECT COUNT(cs) FROM CheckoutSession cs", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countByStatus(String status) {
+        Long n = em.createQuery(
+                "SELECT COUNT(cs) FROM CheckoutSession cs WHERE cs.status.value = :status",
+                Long.class)
+            .setParameter("status", status)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countCompletedSince(java.time.LocalDateTime since) {
+        Long n = em.createQuery(
+                "SELECT COUNT(cs) FROM CheckoutSession cs "
+                    + "WHERE cs.status.value = 'completed' AND cs.completedAt >= :since",
+                Long.class)
+            .setParameter("since", since)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public List<CheckoutSession> findPage(String status, int page, int size) {
+        StringBuilder hql = new StringBuilder("SELECT cs FROM CheckoutSession cs ");
+        if (status != null && !status.isBlank()) {
+            hql.append("WHERE cs.status.value = :status ");
+        }
+        hql.append("ORDER BY cs.createdAt DESC");
+        var query = em.createQuery(hql.toString(), CheckoutSession.class);
+        if (status != null && !status.isBlank()) {
+            query.setParameter("status", status);
+        }
+        return query
+            .setFirstResult(Math.max(0, page) * Math.max(1, size))
+            .setMaxResults(Math.max(1, size))
+            .getResultList();
+    }
+
+    @Override
+    public long countPage(String status) {
+        StringBuilder hql = new StringBuilder("SELECT COUNT(cs) FROM CheckoutSession cs ");
+        if (status != null && !status.isBlank()) {
+            hql.append("WHERE cs.status.value = :status");
+        }
+        var query = em.createQuery(hql.toString(), Long.class);
+        if (status != null && !status.isBlank()) {
+            query.setParameter("status", status);
+        }
+        Long n = query.getSingleResult();
+        return n == null ? 0L : n;
+    }
 }

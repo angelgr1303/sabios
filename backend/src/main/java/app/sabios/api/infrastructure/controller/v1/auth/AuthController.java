@@ -1,8 +1,13 @@
 package app.sabios.api.infrastructure.controller.v1.auth;
 
+import app.sabios.core.audit.application.AuditAction;
+import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.infrastructure.security.Oauth0JwtClient;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.security.application.RefreshTokenService;
+import app.sabios.core.security.domain.model.RefreshToken;
+import app.sabios.core.user.application.command.user.LoginAttemptContext;
 import app.sabios.core.user.application.query.UserView;
 import app.sabios.core.user.domain.command.ConsumeEmailVerificationToken;
 import app.sabios.core.user.domain.command.IssueEmailVerificationToken;
@@ -10,10 +15,13 @@ import app.sabios.core.user.domain.command.LoginUser;
 import app.sabios.core.user.domain.command.RegisterUser;
 import app.sabios.core.user.domain.command.RequestPasswordReset;
 import app.sabios.core.user.domain.command.ResetPassword;
+import app.sabios.core.user.domain.exception.AccountTemporarilyLockedException;
+import app.sabios.core.user.domain.exception.InvalidCredentialsException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.CommandBus;
+import app.sabios.shared.infrastructure.http.ClientIpResolver;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +29,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,48 +40,102 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Auth endpoints. Public — no JWT required.
  *
  * <p>Each method follows the controller pattern: build a command from the
- * request DTO and dispatch it through the {@link CommandBus}. Token issuance is
- * done here (not in a handler) because JWT generation is an infrastructure
- * concern that shouldn't live in the {@code user/} domain.
+ * request DTO and dispatch it through the {@link CommandBus}. Token issuance
+ * is done here (not in a handler) because JWT generation is an infrastructure
+ * concern that shouldn't live in the {@code user/} domain.</p>
+ *
+ * <p>Audit / lockout / refresh-rotation are wired here so the domain handlers
+ * remain pure.</p>
  */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     private final CommandBus bus;
     private final UserRepository userRepository;
     private final Oauth0JwtClient jwtClient;
     private final Session session;
+    private final RefreshTokenService refreshTokenService;
+    private final AuditLog auditLog;
 
-    public AuthController(CommandBus bus, UserRepository userRepository, Oauth0JwtClient jwtClient, Session session) {
+    public AuthController(
+        CommandBus bus,
+        UserRepository userRepository,
+        Oauth0JwtClient jwtClient,
+        Session session,
+        RefreshTokenService refreshTokenService,
+        AuditLog auditLog
+    ) {
         this.bus = bus;
         this.userRepository = userRepository;
         this.jwtClient = jwtClient;
         this.session = session;
+        this.refreshTokenService = refreshTokenService;
+        this.auditLog = auditLog;
     }
 
     @PostMapping("/register")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
         Object userId = bus.handle(request.toCommand());
         User user = userRepository.find((String) userId);
+        auditLog.recordAs(user.id(), AuditAction.REGISTER, "user:" + user.id(),
+            "email=" + maskEmail(user.email()), http);
         return issueTokens(user);
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        User user = (User) bus.handle(request.toCommand());
-        return issueTokens(user);
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        String ip = ClientIpResolver.resolve(http);
+        LoginAttemptContext.setIp(ip);
+        try {
+            User user = (User) bus.handle(request.toCommand());
+            auditLog.recordAs(user.id(), AuditAction.LOGIN_SUCCESS, "user:" + user.id(),
+                "email=" + maskEmail(request.email()), http);
+            return issueTokens(user);
+        } catch (AccountTemporarilyLockedException ex) {
+            auditLog.recordAs(null, AuditAction.LOGIN_LOCKED, null,
+                "email=" + maskEmail(request.email()), http);
+            throw ex;
+        } catch (InvalidCredentialsException ex) {
+            auditLog.recordAs(null, AuditAction.LOGIN_FAILURE, null,
+                "email=" + maskEmail(request.email()), http);
+            throw ex;
+        } finally {
+            LoginAttemptContext.clear();
+        }
     }
 
+    /**
+     * Refresh-token rotation.
+     *
+     * <p>Flow:</p>
+     * <ol>
+     *   <li>Decode + verify the JWT.</li>
+     *   <li>Look the hash up in the {@code refresh_token} table:</li>
+     *   <li>
+     *     <ul>
+     *       <li>If absent — legacy token (issued before rotation shipped).
+     *           Accept once, issue a new rotated pair.</li>
+     *       <li>If present + active — revoke it, issue a fresh rotated pair.</li>
+     *       <li>If present + already revoked → token theft. Revoke every active
+     *           refresh token for the user and log a security audit row.</li>
+     *     </ul>
+     *   </li>
+     * </ol>
+     */
     @PostMapping("/refresh")
-    public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest http) {
         DecodedJWT decoded;
         try {
             decoded = jwtClient.verify(request.refreshToken());
@@ -84,6 +148,27 @@ public class AuthController {
         }
         User user = userRepository.findBy(decoded.getSubject())
             .orElseThrow(InvalidRefreshTokenException::new);
+
+        Optional<RefreshToken> maybe = refreshTokenService.findByRawToken(request.refreshToken());
+
+        if (maybe.isPresent()) {
+            RefreshToken stored = maybe.get();
+            if (stored.isRevoked()) {
+                // Re-use of a rotated token. Treat as token theft — revoke all
+                // active refresh tokens for the user so the attacker (and the
+                // victim's legitimate session) are both forced to log in again.
+                int revoked = refreshTokenService.revokeAllForUser(user.id());
+                auditLog.recordAs(user.id(), AuditAction.REFRESH_TOKEN_REUSE_DETECTED,
+                    "user:" + user.id(), "revokedTokens=" + revoked, http);
+                log.warn("[security] refresh-token reuse detected for user {} — revoked {} tokens",
+                    user.id(), revoked);
+                throw new InvalidRefreshTokenException();
+            }
+            refreshTokenService.rotate(stored);
+        }
+        // else: legacy / not-yet-tracked token — accept once, the new pair will
+        // be persisted below.
+
         return issueTokens(user);
     }
 
@@ -98,8 +183,10 @@ public class AuthController {
      * message so attackers can't enumerate which addresses are registered.
      */
     @PostMapping("/forgot-password")
-    public Map<String, Object> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    public Map<String, Object> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
         bus.handle(new RequestPasswordReset(request.email()));
+        auditLog.recordAs(null, AuditAction.PASSWORD_RESET_REQUESTED, null,
+            "email=" + maskEmail(request.email()), http);
         return Map.of(
             "success", true,
             "message", "Si tu email está registrado, recibirás un enlace en breve."
@@ -111,8 +198,12 @@ public class AuthController {
      * user id on success; the FE then redirects to /auth/login.
      */
     @PostMapping("/reset-password")
-    public Map<String, Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        bus.handle(new ResetPassword(request.token(), request.newPassword()));
+    public Map<String, Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+        Object userId = bus.handle(new ResetPassword(request.token(), request.newPassword()));
+        auditLog.recordAs(userId == null ? null : userId.toString(),
+            AuditAction.PASSWORD_RESET_COMPLETED,
+            userId == null ? null : "user:" + userId,
+            null, http);
         return Map.of("success", true);
     }
 
@@ -143,7 +234,23 @@ public class AuthController {
     private AuthResponse issueTokens(User user) {
         String accessToken = jwtClient.issueAccessToken(user.id(), user.email(), user.roles());
         String refreshToken = jwtClient.issueRefreshToken(user.id());
+
+        // Track the refresh token so we can rotate / revoke it.
+        refreshTokenService.issue(user.id(), refreshToken, LocalDateTime.now(), jwtClient.refreshTtlDays());
+
         return new AuthResponse(accessToken, refreshToken, UserView.of(user));
+    }
+
+    /**
+     * Mask an email for audit payloads: keep the first char and the domain.
+     * {@code "alice@example.com"} → {@code "a***@example.com"}.
+     */
+    private static String maskEmail(String email) {
+        if (email == null) return "null";
+        int at = email.indexOf('@');
+        if (at <= 0) return "***";
+        char first = email.charAt(0);
+        return first + "***" + email.substring(at);
     }
 
     // --- Request DTOs ----------------------------------------------------------

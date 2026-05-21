@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import * as allIcons from 'ionicons/icons';
@@ -26,6 +26,7 @@ addIcons(allIcons as unknown as { [k: string]: string });
   selector: 'app-root',
   standalone: true,
   imports: [IonApp, IonRouterOutlet, AdBannerComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-app>
       <ion-router-outlet></ion-router-outlet>

@@ -6,6 +6,7 @@ import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 /**
@@ -16,7 +17,14 @@ import jakarta.persistence.Table;
  * {@code externalId} so syncs can find the matching row.
  */
 @Entity
-@Table(name = "team")
+@Table(
+    name = "team",
+    indexes = {
+        // ix_team_tournament_group — group-standings tab queries
+        // `WHERE tournament_id = ? AND group_key = ?` ordered by group letter.
+        @Index(name = "ix_team_tournament_group", columnList = "tournament_id,group_key")
+    }
+)
 @Access(AccessType.FIELD)
 public class Team extends AggregateRoot {
 

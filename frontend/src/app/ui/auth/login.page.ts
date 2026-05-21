@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
@@ -19,7 +20,14 @@ import { defaultError } from '@domain/function/bus.helper';
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    SabiosLogoComponent,
+    SabiosHeaderComponent,
+    PasswordInputComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content [fullscreen]="true" class="ion-no-padding">
@@ -64,16 +72,11 @@ import { defaultError } from '@domain/function/bus.helper';
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
                   Contraseña
                 </span>
-                <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent
-                            transition-all px-4">
-                  <ion-input
-                    type="password"
-                    autocomplete="current-password"
-                    formControlName="password"
-                    placeholder="••••••••"
-                    class="sabios-glass-input">
-                  </ion-input>
-                </div>
+                <app-password-input
+                  controlName="password"
+                  autocomplete="current-password"
+                  placeholder="••••••••">
+                </app-password-input>
               </label>
 
               <button

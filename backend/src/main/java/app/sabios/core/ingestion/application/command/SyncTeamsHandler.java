@@ -8,8 +8,11 @@ import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.core.tournament.domain.model.tournament.Tournament;
 import app.sabios.core.tournament.domain.model.tournament.TournamentRepository;
 import app.sabios.shared.ddd.CommandHandler;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -37,7 +40,14 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
         this.tournaments = tournaments;
     }
 
+    // Sync wipes both team and player caches: a fresh team list can renumber
+    // group_key, swap crests, etc. Players belong to teams so their cache is
+    // tied to the upstream refresh too.
     @Override
+    @Caching(evict = {
+        @CacheEvict(cacheNames = CacheConfig.PUBLIC_TEAMS, allEntries = true),
+        @CacheEvict(cacheNames = CacheConfig.PUBLIC_PLAYERS, allEntries = true)
+    })
     public Object handle(SyncTeams command) {
         String code = command.competitionCode();
         Tournament tournament = tournaments.findByCode(code).orElse(null);

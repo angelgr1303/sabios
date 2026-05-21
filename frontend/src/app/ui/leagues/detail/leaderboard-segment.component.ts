@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -23,7 +24,7 @@ interface LeaderboardEntryLike {
 @Component({
   selector: 'app-leaderboard-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, EmptyStateComponent, AvatarComponent],
+  imports: [CommonModule, IonicModule, ScrollingModule, EmptyStateComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entries.length === 0) {
@@ -125,37 +126,69 @@ interface LeaderboardEntryLike {
         </div>
       }
 
-      <!-- Rest of the table -->
+      <!-- Rest of the table. Lists shorter than the virtualization threshold
+           render inline; larger lists use CDK virtual scrolling so the DOM
+           stays bounded at ~12 rendered rows regardless of league size. -->
       @if (rest().length > 0) {
         <div class="mt-6 mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
           <h3 class="px-4 pt-4 pb-2 text-[11px] uppercase tracking-[0.18em]
                      font-semibold text-sabios-muted">
             Resto de la liga
           </h3>
-          @for (e of rest(); track e.userId) {
-            <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100">
-              <span class="w-7 text-center text-sm font-extrabold text-sabios-muted">
-                #{{ e.position }}
-              </span>
-              <app-avatar
-                [displayName]="e.displayName"
-                [userId]="e.userId"
-                [size]="36">
-              </app-avatar>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-sabios-primary truncate">{{ e.displayName }}</div>
-                @if (e.lastDelta) {
-                  <div class="text-[11px] font-semibold"
-                       [class.text-sabios-success]="e.lastDelta > 0"
-                       [class.text-sabios-danger]="e.lastDelta < 0">
-                    {{ e.lastDelta > 0 ? '+' : '' }}{{ e.lastDelta }} última jornada
-                  </div>
-                }
+          @if (rest().length > VIRTUAL_THRESHOLD) {
+            <cdk-virtual-scroll-viewport [itemSize]="ROW_HEIGHT_PX" class="h-[480px]">
+              <div *cdkVirtualFor="let e of rest(); trackBy: trackByUserId"
+                   class="flex items-center gap-3 px-4 py-3 border-t border-slate-100"
+                   [style.height.px]="ROW_HEIGHT_PX">
+                <span class="w-7 text-center text-sm font-extrabold text-sabios-muted">
+                  #{{ e.position }}
+                </span>
+                <app-avatar
+                  [displayName]="e.displayName"
+                  [userId]="e.userId"
+                  [size]="36">
+                </app-avatar>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-semibold text-sabios-primary truncate">{{ e.displayName }}</div>
+                  @if (e.lastDelta) {
+                    <div class="text-[11px] font-semibold"
+                         [class.text-sabios-success]="e.lastDelta > 0"
+                         [class.text-sabios-danger]="e.lastDelta < 0">
+                      {{ e.lastDelta > 0 ? '+' : '' }}{{ e.lastDelta }} última jornada
+                    </div>
+                  }
+                </div>
+                <span class="font-display font-extrabold text-sabios-primary">{{ e.points }}
+                  <span class="text-sabios-muted font-medium text-xs">pts</span>
+                </span>
               </div>
-              <span class="font-display font-extrabold text-sabios-primary">{{ e.points }}
-                <span class="text-sabios-muted font-medium text-xs">pts</span>
-              </span>
-            </div>
+            </cdk-virtual-scroll-viewport>
+          } @else {
+            @for (e of rest(); track e.userId) {
+              <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100">
+                <span class="w-7 text-center text-sm font-extrabold text-sabios-muted">
+                  #{{ e.position }}
+                </span>
+                <app-avatar
+                  [displayName]="e.displayName"
+                  [userId]="e.userId"
+                  [size]="36">
+                </app-avatar>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-semibold text-sabios-primary truncate">{{ e.displayName }}</div>
+                  @if (e.lastDelta) {
+                    <div class="text-[11px] font-semibold"
+                         [class.text-sabios-success]="e.lastDelta > 0"
+                         [class.text-sabios-danger]="e.lastDelta < 0">
+                      {{ e.lastDelta > 0 ? '+' : '' }}{{ e.lastDelta }} última jornada
+                    </div>
+                  }
+                </div>
+                <span class="font-display font-extrabold text-sabios-primary">{{ e.points }}
+                  <span class="text-sabios-muted font-medium text-xs">pts</span>
+                </span>
+              </div>
+            }
           }
         </div>
       }
@@ -165,6 +198,12 @@ interface LeaderboardEntryLike {
 export class LeaderboardSegmentComponent implements OnChanges {
   @Input() public leagueId: string | null = null;
   public entries: LeaderboardEntryLike[] = [];
+
+  /** Pixel height of one virtualized row — keep in sync with the row template. */
+  protected readonly ROW_HEIGHT_PX = 64;
+
+  /** Once the rest-of-league list exceeds this size, switch to virtual scroll. */
+  protected readonly VIRTUAL_THRESHOLD = 50;
 
   public ngOnChanges(): void {
     // TODO(merge): if (this.leagueId) this.leaderboardApi.fetchForLeague(this.leagueId);
@@ -176,5 +215,9 @@ export class LeaderboardSegmentComponent implements OnChanges {
 
   protected rest(): LeaderboardEntryLike[] {
     return this.entries.slice(3);
+  }
+
+  protected trackByUserId(_: number, entry: LeaderboardEntryLike): string {
+    return entry.userId;
   }
 }

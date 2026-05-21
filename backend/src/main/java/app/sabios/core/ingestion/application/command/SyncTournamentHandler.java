@@ -7,8 +7,10 @@ import app.sabios.core.tournament.domain.command.tournament.InitializeTournament
 import app.sabios.core.tournament.domain.model.tournament.Tournament;
 import app.sabios.core.tournament.domain.model.tournament.TournamentRepository;
 import app.sabios.shared.ddd.CommandHandler;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -31,7 +33,11 @@ public class SyncTournamentHandler implements CommandHandler<SyncTournament> {
         this.tournaments = tournaments;
     }
 
+    // Tournament metadata changes infrequently but when it does (new edition /
+    // dates) we evict the cached `currentAsView()` so the public landing
+    // doesn't show stale start / end dates.
     @Override
+    @CacheEvict(cacheNames = CacheConfig.PUBLIC_TOURNAMENT, allEntries = true)
     public Object handle(SyncTournament command) {
         String code = command.competitionCode();
         FootballDataTournament upstream = provider.fetchTournament(code);

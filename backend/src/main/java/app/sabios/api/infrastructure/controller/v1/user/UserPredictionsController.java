@@ -8,8 +8,10 @@ import app.sabios.core.prediction.application.query.PredictionView;
 import app.sabios.core.prediction.domain.command.MarkJokerOnPrediction;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.infrastructure.domain.model.PredictionHibernateRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
+import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
@@ -42,19 +45,25 @@ public class UserPredictionsController {
 
     private final CommandBus bus;
     private final PredictionRepository repository;
+    private final PredictionHibernateRepository predictionsImpl;
     private final MatchRepository matches;
     private final Session session;
+    private final EmailVerificationGuard emailVerification;
 
     public UserPredictionsController(
         CommandBus bus,
         PredictionRepository repository,
+        PredictionHibernateRepository predictionsImpl,
         MatchRepository matches,
-        Session session
+        Session session,
+        EmailVerificationGuard emailVerification
     ) {
         this.bus = bus;
         this.repository = repository;
+        this.predictionsImpl = predictionsImpl;
         this.matches = matches;
         this.session = session;
+        this.emailVerification = emailVerification;
     }
 
     @GetMapping("/{leagueId}")
@@ -68,6 +77,7 @@ public class UserPredictionsController {
     @PostMapping("/place")
     public java.util.Map<String, Object> place(@Valid @RequestBody PlacePredictionRequest request, HttpServletRequest http) {
         SessionUser me = session.me(http);
+        emailVerification.requireVerified(me.id());
         Object result = bus.handle(request.toCommand(me.id()));
         return java.util.Map.of("success", true, "id", result == null ? request.id() : result.toString());
     }
@@ -111,14 +121,35 @@ public class UserPredictionsController {
         );
     }
 
+    /**
+     * Paginated leaderboard.
+     *
+     * <p>Returns {@code {rows, total, page, size}}. Defaults to
+     * {@code page=0,size=50} so existing clients that don't send the params
+     * still get the same first-page slice they used to receive.</p>
+     *
+     * <p>Rows are projected with displayName in a single JPQL query (no N+1)
+     * and ranked here so ties share the same position number.</p>
+     */
     @GetMapping("/leaderboard/{leagueId}")
-    public List<LeaderboardEntry> leaderboard(@PathVariable String leagueId) {
-        List<LeaderboardEntry> rows = repository.leaderboard(leagueId);
-        // Assign positions: rows are already sorted by points desc from the HQL.
+    public java.util.Map<String, Object> leaderboard(
+        @PathVariable String leagueId,
+        @RequestParam(name = "page", required = false, defaultValue = "0") int page,
+        @RequestParam(name = "size", required = false, defaultValue = "50") int size
+    ) {
+        int safeSize = Math.min(Math.max(1, size), 200);
+        int safePage = Math.max(0, page);
+
+        long total = predictionsImpl.leaderboardCount(leagueId);
+        List<LeaderboardEntry> rows = predictionsImpl.leaderboardPage(leagueId, safePage, safeSize);
+
+        // Assign positions: rows are sorted by points desc by the HQL.
+        // For pages > 0 we offset the rank by the page start so the FE never
+        // displays "1, 2, 3" on page 2.
         List<LeaderboardEntry> enriched = new ArrayList<>(rows.size());
-        int position = 0;
+        int position = safePage * safeSize;
         Long previousPoints = null;
-        int rank = 0;
+        int rank = position;
         for (LeaderboardEntry row : rows) {
             position++;
             long rowPoints = row.points == null ? 0L : row.points;
@@ -127,10 +158,15 @@ public class UserPredictionsController {
                 previousPoints = rowPoints;
             }
             row.position = rank;
-            // TODO(merge): enrich row.displayName from the user context.
             enriched.add(row);
         }
-        return enriched;
+
+        return java.util.Map.of(
+            "rows", enriched,
+            "total", total,
+            "page", safePage,
+            "size", safeSize
+        );
     }
 
     // --- Request DTOs ----------------------------------------------------------

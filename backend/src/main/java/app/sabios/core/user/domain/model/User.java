@@ -8,6 +8,7 @@ import app.sabios.core.user.domain.event.UserDisplayNameUpdated;
 import app.sabios.core.user.domain.event.UserEmailVerified;
 import app.sabios.core.user.domain.event.UserNotificationPreferencesChanged;
 import app.sabios.core.user.domain.event.UserRegistered;
+import app.sabios.core.user.domain.event.UserRoleChanged;
 import app.sabios.shared.ddd.AggregateRoot;
 import app.sabios.shared.ddd.DomainEventPublisher;
 import jakarta.persistence.Access;
@@ -17,6 +18,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.ColumnDefault;
@@ -35,7 +37,18 @@ import java.util.List;
  * {@code ROLE_ADMIN} to the list via a separate handler.
  */
 @Entity
-@Table(name = "app_user")
+@Table(
+    name = "app_user",
+    indexes = {
+        // ix_app_user_email — explicit index alongside the unique constraint so
+        // login lookups (`WHERE email = ?`) hit a non-clustered b-tree on MySQL
+        // and so `findByEmail` plans on the same path as `findByEmailAndVerified`.
+        @Index(name = "ix_app_user_email", columnList = "email"),
+        // ix_app_user_verified_created — admin stats query: count verified vs
+        // unverified users by signup date / window for the dashboard funnel.
+        @Index(name = "ix_app_user_verified_created", columnList = "email_verified,created_at")
+    }
+)
 @Access(AccessType.FIELD)
 public class User extends AggregateRoot {
 
@@ -129,6 +142,31 @@ public class User extends AggregateRoot {
         DomainEventPublisher.publish(new UserNotificationPreferencesChanged(
             this.id, this.emailNotificationsEnabled, this.pushNotificationsEnabled
         ));
+    }
+
+    /**
+     * Grants {@code ROLE_ADMIN}. Idempotent — returns silently if the role is
+     * already present, so duplicate promotion calls (e.g. on every boot) do
+     * not produce noise events. Publishes {@link UserRoleChanged} on the
+     * actual flip carrying the post-change role list.
+     */
+    public void grantAdmin() {
+        if (this.roles.contains("ROLE_ADMIN")) return;
+        this.roles.add("ROLE_ADMIN");
+        touch();
+        DomainEventPublisher.publish(new UserRoleChanged(this.id, this.roles));
+    }
+
+    /**
+     * Revokes {@code ROLE_ADMIN}. Idempotent — returns silently if the role is
+     * not currently present. The base {@code ROLE_USER} is preserved so the
+     * user can still log in afterwards.
+     */
+    public void revokeAdmin() {
+        if (!this.roles.contains("ROLE_ADMIN")) return;
+        this.roles.remove("ROLE_ADMIN");
+        touch();
+        DomainEventPublisher.publish(new UserRoleChanged(this.id, this.roles));
     }
 
     /**

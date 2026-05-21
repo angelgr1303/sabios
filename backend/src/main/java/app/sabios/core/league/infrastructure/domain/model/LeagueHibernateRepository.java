@@ -88,6 +88,123 @@ public class LeagueHibernateRepository
             .getResultList();
     }
 
+    // --- Admin queries ---------------------------------------------------------
+
+    @Override
+    public long count() {
+        Long n = em.createQuery("SELECT COUNT(l) FROM League l", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countByTier(String tier) {
+        Long n = em.createQuery("SELECT COUNT(l) FROM League l WHERE l.tier.value = :tier", Long.class)
+            .setParameter("tier", tier)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countByOwner(String ownerUserId) {
+        Long n = em.createQuery(
+                "SELECT COUNT(l) FROM League l WHERE l.ownerUserId = :owner",
+                Long.class)
+            .setParameter("owner", ownerUserId)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countMembershipsForUser(String userId) {
+        Long n = em.createQuery(
+                "SELECT COUNT(m) FROM Membership m WHERE m.userId = :userId AND m.status.value = :active",
+                Long.class)
+            .setParameter("userId", userId)
+            .setParameter("active", MembershipStatus.ACTIVE)
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countDistinctOwnersWithPaidLeague() {
+        Long n = em.createQuery(
+                "SELECT COUNT(DISTINCT l.ownerUserId) FROM League l "
+                    + "WHERE l.tier.value = :pro OR l.tier.value = :platinum",
+                Long.class)
+            .setParameter("pro", "pro")
+            .setParameter("platinum", "platinum")
+            .getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    /**
+     * Paginated admin list of leagues. Projects to {@link AdminLeagueView}
+     * via a constructor expression; owner email is resolved with a correlated
+     * subquery against {@code User} so the query stays inside JPQL even
+     * though {@code league} and {@code user} have no JPA association.
+     */
+    public List<app.sabios.core.admin.application.query.AdminLeagueView> findAdminPage(
+        String q,
+        String tier,
+        int page,
+        int size
+    ) {
+        StringBuilder hql = new StringBuilder(
+            "SELECT new app.sabios.core.admin.application.query.AdminLeagueView("
+                + "  l.id, l.name, l.tier.value, l.ownerUserId, "
+                + "  (SELECT u.email FROM User u WHERE u.id = l.ownerUserId), "
+                + "  (SELECT COUNT(m.id) FROM Membership m WHERE m.leagueId = l.id AND m.status.value = :active), "
+                + "  l.inviteCode, l.createdAt, l.maxMembers, l.crestEmoji, l.bannerColor, l.motto"
+                + ") FROM League l "
+        );
+        boolean hasFilter = false;
+        if (q != null && !q.isBlank()) {
+            hql.append("WHERE (LOWER(l.name) LIKE :q "
+                + "  OR EXISTS (SELECT 1 FROM User u WHERE u.id = l.ownerUserId AND LOWER(u.email) LIKE :q)) ");
+            hasFilter = true;
+        }
+        if (tier != null && !tier.isBlank()) {
+            hql.append(hasFilter ? "AND " : "WHERE ").append("l.tier.value = :tier ");
+        }
+        hql.append("ORDER BY l.createdAt DESC");
+
+        var query = em.createQuery(hql.toString(),
+            app.sabios.core.admin.application.query.AdminLeagueView.class);
+        query.setParameter("active", MembershipStatus.ACTIVE);
+        if (q != null && !q.isBlank()) {
+            query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        if (tier != null && !tier.isBlank()) {
+            query.setParameter("tier", tier);
+        }
+        return query
+            .setFirstResult(Math.max(0, page) * Math.max(1, size))
+            .setMaxResults(Math.max(1, size))
+            .getResultList();
+    }
+
+    public long countAdminPage(String q, String tier) {
+        StringBuilder hql = new StringBuilder("SELECT COUNT(l) FROM League l ");
+        boolean hasFilter = false;
+        if (q != null && !q.isBlank()) {
+            hql.append("WHERE (LOWER(l.name) LIKE :q "
+                + "  OR EXISTS (SELECT 1 FROM User u WHERE u.id = l.ownerUserId AND LOWER(u.email) LIKE :q)) ");
+            hasFilter = true;
+        }
+        if (tier != null && !tier.isBlank()) {
+            hql.append(hasFilter ? "AND " : "WHERE ").append("l.tier.value = :tier ");
+        }
+        var query = em.createQuery(hql.toString(), Long.class);
+        if (q != null && !q.isBlank()) {
+            query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        if (tier != null && !tier.isBlank()) {
+            query.setParameter("tier", tier);
+        }
+        Long n = query.getSingleResult();
+        return n == null ? 0L : n;
+    }
+
     public LeagueSummaryView findSummary(String leagueId) {
         return em.createQuery(
                 "SELECT new app.sabios.core.league.application.query.LeagueSummaryView(" +

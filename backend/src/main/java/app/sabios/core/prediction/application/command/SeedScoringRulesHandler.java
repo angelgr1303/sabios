@@ -8,6 +8,8 @@ import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
 import app.sabios.shared.ddd.CommandHandler;
 import app.sabios.shared.ddd.DomainEventPublisher;
+import app.sabios.shared.infrastructure.cache.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -27,7 +29,10 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         this.repository = repository;
     }
 
+    // Seeding may write new rule rows; clear the rules cache so the public
+    // catalog endpoint surfaces them on the next request.
     @Override
+    @CacheEvict(cacheNames = CacheConfig.SCORING_RULES, allEntries = true)
     public Object handle(SeedScoringRules command) {
         Map<String, Integer> defaults = defaults();
         for (Map.Entry<String, Integer> entry : defaults.entrySet()) {
