@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.exception;
 
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
+import app.sabios.payment.domain.InvalidStripeSignatureException;
 import app.sabios.shared.ddd.DomainException;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({ InvalidCredentialsException.class, InvalidRefreshTokenException.class })
     public ResponseEntity<Map<String, Object>> handleUnauthorized(DomainException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidStripeSignatureException.class)
+    public ResponseEntity<Map<String, Object>> handleStripeSignature(InvalidStripeSignatureException ex) {
+        return ResponseEntity.badRequest().body(error(ex.code(), ex.getMessage()));
     }
 
     @ExceptionHandler(DomainException.class)
