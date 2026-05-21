@@ -2,14 +2,33 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Sabios</title>
+  <title>Sabios — Porra del Mundial 2026</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#0b1d3a">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0b1d3a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#06121e" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="La porra del Mundial 2026 entre tu peña: predice partidos, ganadores, top scorer y demuestra quién es el sabio del fútbol.">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icons/icon-512x512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sabios">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Open Graph (preview en WhatsApp / Twitter al compartir el link) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sabios">
+  <meta property="og:title" content="Sabios — Porra del Mundial 2026">
+  <meta property="og:description" content="Predice partidos, ganadores y top scorer del Mundial 2026 con tu peña. La porra de los sabios del fútbol.">
+  <meta property="og:image" content="assets/icons/icon-512x512.png">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
-<body class="mat-typography">
+<body>
   <app-root></app-root>
 </body>
 </html>

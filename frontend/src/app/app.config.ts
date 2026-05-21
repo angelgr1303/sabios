@@ -2,6 +2,7 @@ import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, isDevMode } fr
 import { provideRouter, withComponentInputBinding, withPreloading, PreloadAllModules } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideServiceWorker } from '@angular/service-worker';
 import { IonicStorageModule } from '@ionic/storage-angular';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { Drivers } from '@ionic/storage';
@@ -50,5 +51,12 @@ export const appConfig: ApplicationConfig = {
       deps: [Bootstrap],
       multi: true,
     },
+    // Register the PWA service worker — only in production builds. The dev
+    // server doesn't compile ngsw-worker.js anyway. The 30s registration
+    // delay gives the app a chance to bootstrap before SW takes over.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };
