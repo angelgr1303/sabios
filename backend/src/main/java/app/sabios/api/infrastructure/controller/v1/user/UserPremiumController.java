@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,12 +21,9 @@ import java.util.UUID;
 /**
  * Thin controller for the premium upgrade flow.
  *
- * <ul>
- *   <li>{@code POST /checkout/{leagueId}?tier=pro|platinum} — dispatches
- *       {@link CreateCheckoutSession} and returns the hosted Stripe URL.</li>
- *   <li>{@code GET /entitlement/{leagueId}} — returns 501 in P0; the entitlement read
- *       repository is owned by a sibling context.</li>
- * </ul>
+ * <p>{@code POST /checkout/{leagueId}} accepts the upgrade tier either in the
+ * JSON body ({@code {"tier":"platinum"}}) or as a query param
+ * ({@code ?tier=platinum}) for back-compat. Defaults to {@code pro}.
  */
 @RestController
 @RequestMapping("/api/v1/user/premium")
@@ -41,14 +39,24 @@ public class UserPremiumController {
 
     @PostMapping("/checkout/{leagueId}")
     public Map<String, String> checkout(@PathVariable String leagueId,
-                                        @RequestParam(value = "tier", defaultValue = "pro") String tier,
+                                        @RequestParam(value = "tier", required = false) String tierQuery,
+                                        @RequestBody(required = false) CheckoutRequest body,
                                         HttpServletRequest request) {
         SessionUser me = session.me(request);
+        String tier = resolveTier(tierQuery, body);
         String url = (String) bus.handle(new CreateCheckoutSession(
             UUID.randomUUID().toString(), leagueId, me.id(), tier
         ));
         return Map.of("checkoutUrl", url, "tier", tier);
     }
+
+    private static String resolveTier(String fromQuery, CheckoutRequest body) {
+        if (body != null && body.tier() != null && !body.tier().isBlank()) return body.tier();
+        if (fromQuery != null && !fromQuery.isBlank()) return fromQuery;
+        return "pro";
+    }
+
+    public record CheckoutRequest(String tier) {}
 
     // TODO(merge): integrate with entitlement read repo from sibling context.
     @GetMapping("/entitlement/{leagueId}")

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
@@ -8,10 +8,10 @@ import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.compone
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { defer } from '@domain/function/promise.helper';
-
-// TODO(merge): from sibling agent.
-// import { MatchApi } from '@domain/service/api/match.api';
-// import { PredictionApi } from '@domain/service/api/prediction.api';
+import { MatchApi } from '@domain/service/api/match.api';
+import { TournamentApi } from '@domain/service/api/tournament.api';
+import { TeamStore } from '@domain/store/team.store';
+import { Match } from '@domain/model/match.model';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -169,6 +169,10 @@ interface OtherUserPrediction {
   `,
 })
 export class MatchDetailPage extends BasePage implements OnInit {
+  private readonly matchApi = inject(MatchApi);
+  private readonly tournamentApi = inject(TournamentApi);
+  private readonly teamStore = inject(TeamStore);
+
   public matchId: string | null = null;
   public match: MatchLike | null = null;
   public myPrediction: PredictionLike | null = null;
@@ -176,15 +180,37 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   public ngOnInit(): void {
     this.matchId = this.paramOrNull('id');
-    defer(async () => {
-      // TODO(merge):
-      // const m = await this.matchApi.fetchOne(this.matchId);
-      // this.match = m;
-      // this.myPrediction = await this.predictionApi.fetchMineFor(this.matchId);
-      // if (this.isLockedYet()) {
-      //   this.othersPredictions = await this.predictionApi.fetchOthersFor(this.matchId);
-      // }
+    if (!this.matchId) return;
+    const id = this.matchId;
+    this.subscribe(this.matchApi.byId$(id), (m) => {
+      if (m) {
+        this.match = this.enrich(m);
+      }
     });
+    defer(async () => {
+      try {
+        await this.tournamentApi.fetchTeams();
+        await this.matchApi.fetchById(id);
+      } catch {
+        // Silent: the store will retry on next mount.
+      }
+    });
+  }
+
+  private enrich(m: Match): MatchLike {
+    const home = this.teamStore.syncById(m.homeTeamId);
+    const away = this.teamStore.syncById(m.awayTeamId);
+    return {
+      id: m.id,
+      matchday: m.matchday,
+      stage: m.stage,
+      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: home.crestUrl } : { code: '???' },
+      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: away.crestUrl } : { code: '???' },
+      homeGoals: m.homeGoals,
+      awayGoals: m.awayGoals,
+      kickoffAt: m.kickoffAt,
+      status: m.status,
+    };
   }
 
   protected isFinishedOrLive(): boolean {

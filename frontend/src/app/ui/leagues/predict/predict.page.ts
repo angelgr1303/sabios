@@ -771,10 +771,12 @@ export class PredictPage extends BasePage implements OnInit {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'match_exact',
-        payload: serializePayload(
+        targetId: m.id,
+        payloadJson: serializePayload(
           { matchId: m.id, homeGoals: entry.home, awayGoals: entry.away },
           'match_exact',
         ),
+        isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Predicción guardada', 'success');
@@ -798,10 +800,12 @@ export class PredictPage extends BasePage implements OnInit {
           id: uuid(),
           leagueId: this.leagueId,
           type: 'match_exact',
-          payload: serializePayload(
+          targetId: matchId,
+          payloadJson: serializePayload(
             { matchId, homeGoals: score.home as number, awayGoals: score.away as number },
             'match_exact',
           ),
+          isJoker: false,
         };
         await this.predictionApi.place(command);
       }
@@ -818,11 +822,13 @@ export class PredictPage extends BasePage implements OnInit {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'group_winner',
-        payload: serializePayload({
+        targetId: this.selectedGroup,
+        payloadJson: serializePayload({
           groupKey: this.selectedGroup,
           firstTeamId: this.groupFirstTeamId,
           secondTeamId: this.groupSecondTeamId,
         }, 'group_winner'),
+        isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show(`Grupo ${this.selectedGroup} guardado`, 'success');
@@ -838,7 +844,9 @@ export class PredictPage extends BasePage implements OnInit {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'tournament_winner',
-        payload: serializePayload({ teamId: this.winnerTeamId }, 'tournament_winner'),
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.winnerTeamId }, 'tournament_winner'),
+        isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Ganador guardado', 'success');
@@ -855,7 +863,9 @@ export class PredictPage extends BasePage implements OnInit {
         id: uuid(),
         leagueId: this.leagueId,
         type: 'top_scorer',
-        payload: serializePayload({ playerId: this.topScorerPlayerId }, 'top_scorer'),
+        targetId: null,
+        payloadJson: serializePayload({ playerId: this.topScorerPlayerId }, 'top_scorer'),
+        isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Pichichi guardado', 'success');
