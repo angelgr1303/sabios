@@ -29,7 +29,7 @@ import { defaultError } from '@domain/function/bus.helper';
 
         <app-sabios-header title="" backHref="/auth/login" [transparent]="true"></app-sabios-header>
 
-        <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom)); min-height: calc(100vh - 80px);">
+        <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
           <div class="w-full max-w-md flex flex-col items-center gap-4 mb-6 text-center">
             <app-sabios-logo [size]="84"></app-sabios-logo>
             <h1 class="font-display text-3xl font-extrabold tracking-tight">¿Olvidaste tu contraseña?</h1>

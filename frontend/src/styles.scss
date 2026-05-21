@@ -167,7 +167,30 @@ body.dark { background: #06121e; color: #f5f7fb; }
 
 /* Auth/landing pages render their own dark hero — ensure ion-input text
  * remains light there even when global text-color flips. */
-.sabios-glass-input { color: #ffffff !important; }
+/* Glass-style ion-input used across auth pages. Must declare every Ionic
+ * CSS var the input reads — without --background / --padding-start /
+ * --placeholder-color, ion-input renders invisibly inside our glass shell
+ * (white-on-transparent background inherits the page navy, no padding =
+ * 0-height field, no placeholder colour). */
+.sabios-glass-input {
+  --color: #ffffff;
+  --background: transparent;
+  --placeholder-color: rgba(255, 255, 255, 0.45);
+  --placeholder-opacity: 1;
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  color: #ffffff !important;
+  font-size: 16px;        /* 16px prevents iOS auto-zoom on focus */
+  font-weight: 500;
+  min-height: 44px;       /* iOS HIG minimum tap target */
+  width: 100%;
+}
+.sabios-glass-input input {
+  color: #ffffff !important;
+  caret-color: #f4c95d;   /* gold caret stands out on dark glass */
+}
 
 /* ion-item background tints in dark mode (used by accordions and lists). */
 .dark ion-item { --background: rgba(255, 255, 255, 0.03); --color: #f5f7fb; }
