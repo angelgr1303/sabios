@@ -90,6 +90,39 @@ function matchdayTitle(md: string): string {
     </ion-header>
 
     <ion-content class="ion-padding">
+      <!-- Matchday + group filters. Always available so the user can drill
+           into a specific jornada / grupo without scrolling. -->
+      <div class="-mx-4 px-4 pt-2 pb-3 bg-sabios-bg sticky top-0 z-20">
+        <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-sabios-muted mb-2">
+          Jornada
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+          <button type="button" (click)="setMatchdayFilter(null)"
+            [class.sabios-filter-chip-active]="!matchdayFilter"
+            class="sabios-filter-chip">Todas</button>
+          @for (md of availableMatchdays(); track md) {
+            <button type="button" (click)="setMatchdayFilter(md)"
+              [class.sabios-filter-chip-active]="matchdayFilter === md"
+              class="sabios-filter-chip">{{ matchdayShort(md) }}</button>
+          }
+        </div>
+
+        @if (showGroupRow()) {
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-sabios-muted mt-3 mb-2">
+            Grupo
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+            <button type="button" (click)="setGroupFilter(null)"
+              [class.sabios-filter-chip-active]="!groupFilter"
+              class="sabios-filter-chip">Todos</button>
+            @for (g of availableGroups(); track g) {
+              <button type="button" (click)="setGroupFilter(g)"
+                [class.sabios-filter-chip-active]="groupFilter === g"
+                class="sabios-filter-chip">{{ g }}</button>
+            }
+          </div>
+        }
+      </div>
       @if (groupedKeys().length === 0) {
         <app-empty-state
           icon="football-outline"
@@ -159,6 +192,30 @@ function matchdayTitle(md: string): string {
       text-transform: none;
       letter-spacing: 0;
     }
+    .sabios-filter-chip {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--sabios-primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 1px 3px rgba(11, 29, 58, 0.08);
+      transition: all 150ms ease-out;
+    }
+    .sabios-filter-chip:active { transform: scale(0.95); }
+    .sabios-filter-chip-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      box-shadow: 0 4px 10px rgba(244, 201, 93, 0.45);
+    }
+    :host-context(.dark) .sabios-filter-chip {
+      background: rgba(255, 255, 255, 0.06);
+      color: #f5f7fb;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { scrollbar-width: none; }
   `],
 })
 export class HomeMatchesPage extends BasePage implements OnInit {
@@ -169,6 +226,11 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   public teams: Team[] = [];
   public leagues: League[] = [];
   public filter: Filter = 'upcoming';
+  /** Optional secondary filter: a specific matchday (e.g. "MD1", "R16"). null = all. */
+  public matchdayFilter: string | null = null;
+  /** Optional tertiary filter: a specific group (A..L). Only meaningful when
+   *  matchdayFilter is a group-stage MD or null. null = all. */
+  public groupFilter: string | null = null;
 
   public ngOnInit(): void {
     this.subscribe(this.tournamentApi.matches$(), (m) => (this.matches = m));
@@ -257,12 +319,71 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   }
 
   private passes(match: Match): boolean {
+    if (this.matchdayFilter && match.matchday !== this.matchdayFilter) return false;
+    if (this.groupFilter) {
+      const teams = new Map(this.teams.map((t) => [t.id, t]));
+      const home = teams.get(match.homeTeamId);
+      const away = teams.get(match.awayTeamId);
+      const matchGroup = home?.groupKey || away?.groupKey;
+      if (!matchGroup || matchGroup !== this.groupFilter) return false;
+    }
     switch (this.filter) {
       case 'live':     return match.status === 'live';
       case 'finished': return match.status === 'finished';
       case 'upcoming':
       default:         return match.status === 'scheduled' || match.status === 'postponed';
     }
+  }
+
+  protected setMatchdayFilter(md: string | null): void {
+    this.matchdayFilter = md;
+    // Knockout matchdays don't have groups → clear group filter automatically.
+    if (md && !this.isGroupStageMatchday(md)) this.groupFilter = null;
+  }
+
+  protected setGroupFilter(g: string | null): void {
+    this.groupFilter = g;
+  }
+
+  /** Matchdays present in the underlying match set (any filter), sorted. */
+  protected availableMatchdays(): string[] {
+    const set = new Set<string>();
+    for (const m of this.matches) {
+      if (m.matchday) set.add(m.matchday);
+    }
+    return [...set].sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
+  }
+
+  /** All groups (A..L) actually present in teams. */
+  protected availableGroups(): string[] {
+    const set = new Set<string>();
+    for (const t of this.teams) {
+      if (t.groupKey) set.add(t.groupKey);
+    }
+    return [...set].sort();
+  }
+
+  /** Show the group chip row only when the user is looking at a group-stage
+   *  matchday, or no matchday filter is set. */
+  protected showGroupRow(): boolean {
+    if (!this.matchdayFilter) return true;
+    return this.isGroupStageMatchday(this.matchdayFilter);
+  }
+
+  protected matchdayShort(md: string): string {
+    const up = md.toUpperCase();
+    const m = up.match(/^MD(\d+)$/);
+    if (m) return `J${m[1]}`;
+    if (up === 'R16' || up.startsWith('R16')) return 'Octavos';
+    if (up.startsWith('QF')) return 'Cuartos';
+    if (up.startsWith('SF')) return 'Semis';
+    if (up === 'FINAL') return 'Final';
+    if (up.startsWith('3RD')) return '3er puesto';
+    return md;
+  }
+
+  private isGroupStageMatchday(md: string): boolean {
+    return /^MD\d+$/i.test(md);
   }
 
   protected async open(id: string): Promise<void> {
