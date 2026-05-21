@@ -64,6 +64,12 @@ import { BasePage } from '@app/ui/shared/base/base.page';
       transition: transform 200ms ease-out;
       position: relative;
     }
+    /* In dark mode the inner button must inherit the bar's selected colour;
+       its default --color-selected (#0b1d3a) would be black-on-dark = invisible. */
+    :host-context(.dark) .sabios-tab-bar ion-tab-button {
+      --color: #7a8aa3;
+      --color-selected: #f5f7fb;
+    }
     .sabios-tab-bar ion-tab-button ion-icon {
       font-size: 28px;
       transition: transform 200ms ease-out, color 200ms ease-out;

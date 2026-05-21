@@ -52,8 +52,9 @@ function matchdayTitle(md: string): string {
 
 /**
  * Global matches feed grouped by matchday with a top filter (próximos / en
- * vivo / finalizados). Each card shows team flags, the score (or "vs" with
- * kickoff time), and a "Predecir resultado" CTA if the user can still pick.
+ * vivo / finalizados). Each card shows team flags + score/kickoff. Predicting
+ * happens inside a specific league (matches are global; predictions are not),
+ * so no per-match CTA lives here — tap a card to see detail.
  */
 @Component({
   selector: 'app-home-matches-page',
@@ -112,24 +113,10 @@ function matchdayTitle(md: string): string {
           </div>
           <div class="flex flex-col gap-3">
             @for (match of grouped()[md]; track match.id) {
-              <div>
-                <app-match-card
-                  [match]="cardData(match)"
-                  (click)="open(match.id)">
-                </app-match-card>
-                @if (canPredict(match)) {
-                  <button
-                    type="button"
-                    (click)="predict(match)"
-                    class="mt-1.5 w-full py-2 text-xs font-bold tracking-wide
-                           rounded-xl border-2 border-sabios-accent text-sabios-primary
-                           hover:bg-sabios-accent/10 active:scale-[0.98] transition-all
-                           inline-flex items-center justify-center gap-1.5">
-                    <ion-icon name="sparkles" class="text-sm"></ion-icon>
-                    Predecir resultado
-                  </button>
-                }
-              </div>
+              <app-match-card
+                [match]="cardData(match)"
+                (click)="open(match.id)">
+              </app-match-card>
             }
           </div>
         }
@@ -138,9 +125,16 @@ function matchdayTitle(md: string): string {
   `,
   styles: [`
     .sabios-hero-toolbar {
-      --background: var(--sabios-primary);
+      /* Hardcode the brand navy so dark-mode token swaps don't bleach the
+         header (the global --sabios-primary becomes #f5f7fb in dark, which
+         would make the title invisible on its own white surface). */
+      --background: #0b1d3a;
       --color: #ffffff;
       --border-width: 0;
+    }
+    :host-context(.dark) .sabios-hero-toolbar {
+      --background: #06121e;
+      --color: #f5f7fb;
     }
     .sabios-hero-title {
       font-family: Inter, sans-serif;
