@@ -50,11 +50,17 @@ module.exports = {
         'sabios-shimmer': 'linear-gradient(110deg, rgba(255,255,255,0) 25%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 75%)',
       },
       animation: {
-        'float':      'float 4s ease-in-out infinite',
-        'float-slow': 'float 7s ease-in-out infinite',
+        // Decorative emojis: stop after 4 cycles instead of infinite so we
+        // don't keep GPU/CPU busy forever. Phone heating is real.
+        'float':      'float 4s ease-in-out 4',
+        'float-slow': 'float 7s ease-in-out 3',
+        // Soft pulses on the live dot stay infinite — they're a status
+        // indicator, important even after a few seconds.
         'pulse-slow': 'pulse 3s ease-in-out infinite',
         'shimmer':    'shimmer 2.4s linear infinite',
-        'glow':       'glow 2.6s ease-in-out infinite',
+        // Glow on CTAs throttled: 3 pulses then static. Plenty of "premium"
+        // signal without burning the GPU continuously.
+        'glow':       'glow 2.6s ease-in-out 3',
         'live-pulse': 'live-pulse 1.6s ease-in-out infinite',
       },
       keyframes: {

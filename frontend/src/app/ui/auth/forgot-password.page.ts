@@ -24,8 +24,8 @@ import { defaultError } from '@domain/function/bus.helper';
   template: `
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full overflow-x-hidden bg-sabios-hero text-white">
-        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[110px] pointer-events-none"></div>
+        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[55px] pointer-events-none"></div>
 
         <app-sabios-header title="" backHref="/auth/login" [transparent]="true"></app-sabios-header>
 

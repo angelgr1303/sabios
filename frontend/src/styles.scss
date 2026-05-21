@@ -189,6 +189,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* GPU-friendly defaults: respect the OS "Reduce Motion" preference. When
+ * the user has it on (Settings → Accessibility → Motion), we kill all
+ * decorative animations + heavy blurs to save battery + avoid sickness. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  [class*="blur-[1"] {
+    filter: blur(20px) !important;
+  }
+}
+
 /* Headings: tighter and bolder */
 h1, h2, h3, h4 {
   font-weight: 700;

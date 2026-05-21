@@ -20,7 +20,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
     <app-sabios-header title="" backHref="/home/leagues" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <div class="relative min-h-full overflow-hidden bg-sabios-hero text-white px-6 pt-24 pb-12">
-        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-blue-500/20 blur-[120px] pointer-events-none"></div>
+        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-blue-500/20 blur-[60px] pointer-events-none"></div>
 
         <div class="relative flex flex-col items-center text-center gap-6 mt-6">
           <div class="w-20 h-20 rounded-full bg-sabios-glass ring-1 ring-white/20

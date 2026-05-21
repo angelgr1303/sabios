@@ -41,9 +41,9 @@ interface BeforeInstallPromptEvent extends Event {
         </div>
 
         <!-- Gold spotlight glow top-right -->
-        <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-sabios-accent/20 blur-[120px] pointer-events-none"></div>
+        <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-sabios-accent/20 blur-[60px] pointer-events-none"></div>
         <!-- Cool spotlight bottom-left -->
-        <div class="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-blue-500/20 blur-[120px] pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-blue-500/20 blur-[60px] pointer-events-none"></div>
 
         <!-- Stadium silhouette (inline SVG, very subtle) -->
         <svg class="absolute bottom-32 left-1/2 -translate-x-1/2 w-[140%] max-w-none opacity-[0.06] pointer-events-none"

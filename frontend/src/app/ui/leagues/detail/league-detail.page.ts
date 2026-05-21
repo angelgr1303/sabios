@@ -54,8 +54,8 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       <!-- Hero banner -->
       <div class="relative overflow-hidden text-white px-6 pt-20 pb-16" [style.background]="bannerStyle()">
         <!-- soft layered glows -->
-        <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/15 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-black/30 blur-3xl pointer-events-none"></div>
+        <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-black/30 blur-2xl pointer-events-none"></div>
         <!-- subtle grid overlay -->
         <div class="absolute inset-0 pointer-events-none opacity-[0.08]"
              style="background-image:

@@ -102,8 +102,8 @@ function matchdayLabel(md: string): string {
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band varies per prediction type -->
       <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pt-20 pb-8">
-        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/25 blur-[100px] pointer-events-none"></div>
-        <div class="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[100px] pointer-events-none"></div>
+        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/25 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
         <div class="relative flex items-center gap-4">
           <div class="w-16 h-16 rounded-2xl bg-sabios-glass ring-1 ring-white/15 backdrop-blur-md

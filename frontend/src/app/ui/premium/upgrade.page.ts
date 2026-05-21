@@ -60,8 +60,8 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
 
         <!-- Hero -->
         <div class="relative px-6 pt-16 pb-10">
-          <div class="absolute -top-32 -right-24 w-72 h-72 rounded-full bg-sabios-accent/40 blur-[120px] pointer-events-none"></div>
-          <div class="absolute -bottom-32 -left-20 w-72 h-72 rounded-full bg-sabios-accent/30 blur-[120px] pointer-events-none"></div>
+          <div class="absolute -top-32 -right-24 w-72 h-72 rounded-full bg-sabios-accent/40 blur-[60px] pointer-events-none"></div>
+          <div class="absolute -bottom-32 -left-20 w-72 h-72 rounded-full bg-sabios-accent/30 blur-[60px] pointer-events-none"></div>
 
           <div class="relative flex flex-col items-center text-center gap-4">
             <div class="relative">

@@ -25,8 +25,8 @@ import { defer } from '@domain/function/promise.helper';
     <app-sabios-header title="" backHref="/home/leagues" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <div class="relative min-h-full overflow-hidden bg-sabios-hero text-white px-6 pt-24 pb-12">
-        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-sabios-accent/30 blur-[120px] pointer-events-none"></div>
-        <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-sabios-accent/25 blur-[120px] pointer-events-none"></div>
+        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-sabios-accent/30 blur-[60px] pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-sabios-accent/25 blur-[60px] pointer-events-none"></div>
 
         <div class="relative flex flex-col items-center text-center gap-6 mt-6">
           <div class="relative">

@@ -34,8 +34,8 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band -->
       <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pt-6 pb-12">
-        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/20 blur-[100px] pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[100px] pointer-events-none"></div>
+        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
         <div class="relative flex flex-col items-center text-center gap-3 pt-4">
           <div class="relative">
