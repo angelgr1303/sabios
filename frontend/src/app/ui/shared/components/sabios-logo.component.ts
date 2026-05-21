@@ -21,13 +21,18 @@ import { CommonModule } from '@angular/common';
       [style.width.px]="size"
       [style.height.px]="size"
       aria-hidden="true">
+      <!-- border-radius: 22% matches the SVG icon's own rx=112 on a 512
+           canvas (≈21.9%) so the CSS clip + ring align exactly with the
+           pixel corners of the PNG — without it the ring sits inside
+           the PNG corner and creates a visible gap. -->
       <img
         src="assets/icons/icon-192x192.png"
         alt=""
         loading="lazy"
         [style.width.px]="size"
         [style.height.px]="size"
-        class="rounded-2xl shadow-sabios-glow ring-1 ring-white/15" />
+        style="border-radius: 22%;"
+        class="shadow-sabios-glow ring-1 ring-white/15" />
     </span>
   `,
 })
