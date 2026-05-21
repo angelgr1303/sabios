@@ -1,26 +1,115 @@
 import { Routes } from '@angular/router';
-import { AdminGuard } from '@domain/security/admin.guard';
+
+// TODO(merge): The user/unauth guards in the spec are named `authGuard` /
+// `unauthGuard` from `domain/security/`. The current skeleton ships with class
+// guards `UserGuard` / `AdminGuard`. We use those here; the sibling agent will
+// add `authGuard` / `unauthGuard` functional guards and we'll swap at merge.
 import { UserGuard } from '@domain/security/user.guard';
+import { redirectByAuthGuard } from './guards/redirect-by-auth.guard';
+import { unauthOnlyGuard } from './guards/unauth-only.guard';
 
 export const appRoutes: Routes = [
-  { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
-
+  // Root: send authed users to /home, others to /landing.
   {
-    path: 'auth',
-    loadChildren: () => import('./modules/auth/auth.routes').then((m) => m.authRoutes),
+    path: '',
+    canActivate: [redirectByAuthGuard],
+    children: [],
+  },
+
+  // -------------------------------------------------------------------------
+  // Public / anonymous
+  // -------------------------------------------------------------------------
+  {
+    path: 'landing',
+    loadComponent: () =>
+      import('@app/ui/landing/landing.page').then((m) => m.LandingPage),
   },
 
   {
-    path: 'admin',
-    canActivate: [AdminGuard],
-    loadChildren: () => import('./modules/admin/admin.routes').then((m) => m.adminRoutes),
+    path: 'auth/login',
+    canActivate: [unauthOnlyGuard],
+    loadComponent: () =>
+      import('@app/ui/auth/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'auth/register',
+    canActivate: [unauthOnlyGuard],
+    loadComponent: () =>
+      import('@app/ui/auth/register.page').then((m) => m.RegisterPage),
   },
 
+  // -------------------------------------------------------------------------
+  // Authenticated user tab shell
+  // -------------------------------------------------------------------------
   {
-    path: 'user',
+    path: 'home',
     canActivate: [UserGuard],
-    loadChildren: () => import('./modules/user/user.routes').then((m) => m.userRoutes),
+    loadComponent: () =>
+      import('@app/ui/home/home.page').then((m) => m.HomePage),
+    children: [
+      { path: '', redirectTo: 'leagues', pathMatch: 'full' },
+      {
+        path: 'leagues',
+        loadComponent: () =>
+          import('@app/ui/home/home-leagues.page').then((m) => m.HomeLeaguesPage),
+      },
+      {
+        path: 'matches',
+        loadComponent: () =>
+          import('@app/ui/home/home-matches.page').then((m) => m.HomeMatchesPage),
+      },
+      {
+        path: 'me',
+        loadComponent: () =>
+          import('@app/ui/home/home-me.page').then((m) => m.HomeMePage),
+      },
+    ],
   },
 
-  { path: '**', redirectTo: 'auth/login' },
+  // -------------------------------------------------------------------------
+  // Leagues
+  // -------------------------------------------------------------------------
+  {
+    path: 'leagues/create',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/create/create-league.page').then((m) => m.CreateLeaguePage),
+  },
+  {
+    path: 'leagues/join',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/join/join-league.page').then((m) => m.JoinLeaguePage),
+  },
+  {
+    path: 'leagues/:id',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/detail/league-detail.page').then((m) => m.LeagueDetailPage),
+  },
+  {
+    path: 'leagues/:id/predict/:type',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/predict/predict.page').then((m) => m.PredictPage),
+  },
+  {
+    path: 'leagues/:id/upgrade',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/premium/upgrade.page').then((m) => m.UpgradePage),
+  },
+
+  // -------------------------------------------------------------------------
+  // Matches
+  // -------------------------------------------------------------------------
+  {
+    path: 'matches/:id',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/match/match.page').then((m) => m.MatchDetailPage),
+  },
+
+  // Fallback
+  { path: '**', redirectTo: '' },
 ];
