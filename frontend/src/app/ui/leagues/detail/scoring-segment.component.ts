@@ -93,7 +93,90 @@ interface ScoringRuleView {
         </div>
       }
     }
+
+    <!-- Custom score editor overlay (PLATINUM only) — slides from the bottom -->
+    @if (editingRule) {
+      <div class="fixed inset-0 z-50 flex items-end" (click)="closeEditor()">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <!-- Sheet -->
+        <div class="relative w-full bg-white rounded-t-3xl shadow-2xl p-6 pb-8
+                    animate-slide-up max-h-[85vh] overflow-y-auto"
+             (click)="$event.stopPropagation()">
+          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
+
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-12 h-12 rounded-2xl bg-sabios-bg flex items-center justify-center text-2xl">
+              {{ iconFor(editingRule.ruleKey) }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="font-display text-lg font-extrabold text-sabios-primary">
+                {{ editingRule.label }}
+              </h2>
+              <p class="text-xs text-sabios-muted">{{ editingRule.description }}</p>
+            </div>
+          </div>
+
+          <!-- Big number + stepper -->
+          <div class="mt-6 mb-4 flex items-center justify-center gap-5">
+            <button type="button" (click)="bumpPoints(-1)"
+              class="w-14 h-14 rounded-full bg-sabios-bg ring-1 ring-black/5
+                     text-sabios-primary text-3xl font-extrabold leading-none
+                     hover:bg-sabios-accent/30 active:scale-95 transition-all">−</button>
+            <div class="flex flex-col items-center min-w-[120px]">
+              <span class="font-display text-7xl font-extrabold leading-none
+                           bg-sabios-gold bg-clip-text text-transparent">{{ editingPoints }}</span>
+              <span class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-muted mt-1">
+                {{ editingPoints === 1 ? 'punto' : 'puntos' }}
+              </span>
+            </div>
+            <button type="button" (click)="bumpPoints(1)"
+              class="w-14 h-14 rounded-full bg-sabios-bg ring-1 ring-black/5
+                     text-sabios-primary text-3xl font-extrabold leading-none
+                     hover:bg-sabios-accent/30 active:scale-95 transition-all">+</button>
+          </div>
+
+          <!-- Quick presets -->
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-sabios-muted mb-2 text-center">
+            Atajos
+          </div>
+          <div class="grid grid-cols-5 gap-2 mb-6">
+            @for (p of presets; track p) {
+              <button type="button" (click)="setPoints(p)"
+                [class.ring-sabios-accent]="editingPoints === p"
+                [class.ring-2]="editingPoints === p"
+                class="py-2.5 rounded-xl bg-sabios-bg ring-1 ring-slate-200
+                       text-sabios-primary font-bold text-sm
+                       hover:bg-sabios-accent/20 active:scale-95 transition-all">
+                {{ p }}
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-3">
+            <button type="button" (click)="closeEditor()"
+              class="flex-1 py-3 rounded-2xl bg-sabios-bg text-sabios-primary font-semibold
+                     hover:brightness-95 active:scale-[0.98] transition-all">
+              Cancelar
+            </button>
+            <button type="button" (click)="confirmEdit()"
+              class="flex-1 py-3 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   `,
+  styles: [`
+    @keyframes slide-up {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .animate-slide-up { animation: slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  `],
 })
 export class ScoringSegmentComponent extends BaseComponent implements OnInit {
   @Input() public leagueId: string | null = null;
@@ -136,43 +219,44 @@ export class ScoringSegmentComponent extends BaseComponent implements OnInit {
     }
   }
 
-  protected async editRule(rule: ScoringRuleView): Promise<void> {
+  public editingRule: ScoringRuleView | null = null;
+  public editingPoints = 0;
+  public readonly presets: number[] = [1, 2, 3, 5, 10, 15, 20, 25, 40, 50];
+
+  protected editRule(rule: ScoringRuleView): void {
     if (!this.canEdit() || !this.leagueId) return;
-    const alert = await this.alertCtrl.create({
-      header: rule.label,
-      message: rule.description,
-      inputs: [{
-        name: 'points',
-        type: 'number',
-        min: 0,
-        max: 999,
-        value: rule.points,
-        placeholder: 'Puntos',
-      }],
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        {
-          text: 'Guardar',
-          handler: async (data) => {
-            const points = Number(data?.points);
-            if (!Number.isFinite(points) || points < 0) return false;
-            try {
-              await this.api.post(
-                `/leagues/${this.leagueId}/scoring/rules`,
-                { ruleKey: rule.ruleKey, points },
-              );
-              await this.reload();
-              await this.toast.show('Regla actualizada', 'success');
-            } catch {
-              // ApiClient already surfaces an alert.
-            }
-            return true;
-          },
-        },
-      ],
-      cssClass: 'alert-modal',
-    });
-    await alert.present();
+    this.editingRule = rule;
+    this.editingPoints = rule.points;
+  }
+
+  protected closeEditor(): void {
+    this.editingRule = null;
+  }
+
+  protected bumpPoints(delta: number): void {
+    this.editingPoints = Math.max(0, Math.min(999, this.editingPoints + delta));
+  }
+
+  protected setPoints(value: number): void {
+    this.editingPoints = Math.max(0, Math.min(999, value));
+  }
+
+  protected async confirmEdit(): Promise<void> {
+    if (!this.editingRule || !this.leagueId) return;
+    const rule = this.editingRule;
+    const points = this.editingPoints;
+    if (!Number.isFinite(points) || points < 0) return;
+    try {
+      await this.api.post(
+        `/leagues/${this.leagueId}/scoring/rules`,
+        { ruleKey: rule.ruleKey, points },
+      );
+      await this.reload();
+      await this.toast.show(`${rule.label}: ${points} pts`, 'success');
+      this.editingRule = null;
+    } catch {
+      // ApiClient already surfaces an alert.
+    }
   }
 
   protected async goUpgrade(): Promise<void> {

@@ -297,29 +297,75 @@ function matchdayLabel(md: string): string {
             </div>
           </div>
 
-          <div class="rounded-3xl bg-white shadow-sabios-card mt-4 overflow-hidden ring-1 ring-black/5">
-            <ion-item lines="full">
-              <ion-label position="stacked" class="text-sabios-accent font-bold uppercase text-[11px] tracking-wider">
-                🥇 1º del Grupo {{ selectedGroup }}
-              </ion-label>
-              <ion-select interface="action-sheet"
-                          [(ngModel)]="groupFirstTeamId"
-                          (ionChange)="onFirstTeamChange()">
-                @for (t of groupTeams(selectedGroup); track t.id) {
-                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.code | teamName : t.name }}</ion-select-option>
-                }
-              </ion-select>
-            </ion-item>
-            <ion-item lines="none">
-              <ion-label position="stacked" class="text-sabios-accent font-bold uppercase text-[11px] tracking-wider">
-                🥈 2º del Grupo {{ selectedGroup }}
-              </ion-label>
-              <ion-select interface="action-sheet" [(ngModel)]="groupSecondTeamId">
+          <!-- 🥇 1º del grupo — card-list picker (consistente con 3º) -->
+          <div class="mt-4">
+            <div class="px-1 mb-2 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
+              🥇 1º del Grupo {{ selectedGroup }}
+            </div>
+            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+              @if (groupTeams(selectedGroup).length === 0) {
+                <div class="px-6 py-8 text-center text-sabios-muted text-sm">
+                  Equipos del grupo no disponibles aún.
+                </div>
+              }
+              @for (t of groupTeams(selectedGroup); track t.id) {
+                <button
+                  type="button"
+                  (click)="pickGroupFirst(t.id)"
+                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                         hover:bg-sabios-bg transition-colors"
+                  [class.bg-sabios-bg]="groupFirstTeamId === t.id">
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                  <div class="flex-1 text-left">
+                    <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  </div>
+                  @if (groupFirstTeamId === t.id) {
+                    <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                  } @else {
+                    <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- 🥈 2º del grupo — card-list, excluyendo el 1º -->
+          <div class="mt-5">
+            <div class="px-1 mb-2 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
+              🥈 2º del Grupo {{ selectedGroup }}
+            </div>
+            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+              @if (!groupFirstTeamId) {
+                <div class="px-6 py-8 text-center text-sabios-muted text-sm">
+                  Elige primero el 1º del grupo.
+                </div>
+              } @else if (availableSecondTeams(selectedGroup).length === 0) {
+                <div class="px-6 py-8 text-center text-sabios-muted text-sm">
+                  No quedan equipos disponibles.
+                </div>
+              } @else {
                 @for (t of availableSecondTeams(selectedGroup); track t.id) {
-                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.code | teamName : t.name }}</ion-select-option>
+                  <button
+                    type="button"
+                    (click)="groupSecondTeamId = t.id"
+                    class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                           hover:bg-sabios-bg transition-colors"
+                    [class.bg-sabios-bg]="groupSecondTeamId === t.id">
+                    <span class="text-3xl">{{ t.code | flag }}</span>
+                    <div class="flex-1 text-left">
+                      <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                      <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                    </div>
+                    @if (groupSecondTeamId === t.id) {
+                      <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                    } @else {
+                      <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                    }
+                  </button>
                 }
-              </ion-select>
-            </ion-item>
+              }
+            </div>
           </div>
 
           <button
@@ -1321,6 +1367,12 @@ export class PredictPage extends BasePage implements OnInit {
     if (this.groupFirstTeamId && this.groupSecondTeamId === this.groupFirstTeamId) {
       this.groupSecondTeamId = null;
     }
+  }
+
+  /** Toggle / set the 1st-place pick and reset the 2nd if it now collides. */
+  protected pickGroupFirst(teamId: string): void {
+    this.groupFirstTeamId = teamId;
+    this.onFirstTeamChange();
   }
 
   protected filteredTeams(): Team[] {
