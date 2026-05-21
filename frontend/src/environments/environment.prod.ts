@@ -1,6 +1,7 @@
 export const environment = {
   production: true,
   env: 'prod',
-  apiHost: 'https://api.example.com',
+  apiBase: 'https://api.sabios.app',
+  apiHost: 'https://api.sabios.app',
   apiVersion: 'v1',
 };

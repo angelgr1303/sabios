@@ -3,63 +3,108 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { AuthStore } from '@domain/store/auth/auth.store';
-import { SessionUser } from '@domain/model/auth/session-user.model';
-import { Login } from '@domain/command/auth/login.command';
+import { User } from '@domain/model/user.model';
+import { LoginUser, RegisterUser } from '@domain/command/auth.command';
 
-export interface LoginResponse {
-  token: string;
+/**
+ * Tokens + user returned by `/auth/register` and `/auth/login`.
+ *
+ * Both `accessToken` and the legacy `token` are accepted from the backend
+ * payload so the frontend works against either response shape.
+ */
+export interface AuthResponse {
+  accessToken?: string;
   refreshToken: string;
-  me: SessionUser;
+  user?: User;
+
+  // Legacy / alternate field names — accepted on parse, not emitted.
+  token?: string;
+  me?: User;
 }
 
 /**
  * Auth API service.
  *
- * Follows the standard pattern: mutation methods call `ApiClient`, save
- * results into `AuthStore`, and expose reactive selectors from the store.
+ * Drives the auth store: persists tokens + user, exposes selectors, and
+ * handles refresh.
+ *
+ * Routes:
+ *  - `POST /auth/register`
+ *  - `POST /auth/login`
+ *  - `POST /auth/refresh`
+ *  - `POST /auth/logout`
  */
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
   private readonly api = inject(ApiClient);
   private readonly store = inject(AuthStore);
 
-  // --- Observable selectors (re-exported from the store) -------------------
+  // --- Observable selectors -------------------------------------------------
 
-  public me$(): Observable<SessionUser | null> {
-    return this.store.me$;
+  public user$(): Observable<User | null> {
+    return this.store.user$;
+  }
+
+  /** @deprecated Use `user$()`. */
+  public me$(): Observable<User | null> {
+    return this.store.me$ as Observable<User | null>;
   }
 
   public isAuthenticated$(): Observable<boolean> {
     return this.store.isAuthenticated$;
   }
 
-  // --- Mutations -------------------------------------------------------------
+  public ready$(): Observable<boolean> {
+    return this.store.ready$;
+  }
 
-  public async login(command: Login): Promise<void> {
-    const response = await this.api.post<LoginResponse>('/auth/login', command);
-    this.store.saveToken({ token: response.token, refreshToken: response.refreshToken });
-    this.store.saveMe(response.me);
-    this.store.snapshot();
+  // --- Mutations ------------------------------------------------------------
+
+  public async register(command: RegisterUser): Promise<void> {
+    const response = await this.api.post<AuthResponse>('/auth/register', command);
+    this.persist(response);
+  }
+
+  public async login(command: LoginUser): Promise<void> {
+    const response = await this.api.post<AuthResponse>('/auth/login', command);
+    this.persist(response);
+  }
+
+  public async refresh(): Promise<string> {
+    const refreshToken = this.store.syncRefreshToken();
+    if (!refreshToken) throw new Error('No refresh token');
+    const response = await this.api.post<AuthResponse>('/auth/refresh', { refreshToken });
+    this.persist(response);
+    return this.tokenOf(response);
+  }
+
+  /** Compat alias used by the JWT interceptor. */
+  public async refreshToken(): Promise<string> {
+    return await this.refresh();
   }
 
   public async logout(): Promise<void> {
+    try {
+      await this.api.post('/auth/logout', {});
+    } catch {
+      // best-effort — the local reset still happens.
+    }
     this.store.reset();
     this.store.snapshot();
   }
 
-  public async refreshToken(): Promise<string> {
-    const refreshToken = this.store.syncRefreshToken();
-    if (!refreshToken) throw new Error('No refresh token');
+  // --- Internals ------------------------------------------------------------
 
-    const response = await this.api.post<LoginResponse>('/auth/refresh', { refreshToken });
-    this.store.saveToken({ token: response.token, refreshToken: response.refreshToken });
+  private persist(response: AuthResponse): void {
+    const accessToken = this.tokenOf(response);
+    this.store.saveTokens({ accessToken, refreshToken: response.refreshToken });
+    const user = response.user ?? response.me;
+    if (user) this.store.saveUser(user);
+    this.store.markReady();
     this.store.snapshot();
-    return response.token;
   }
 
-  public async fetchMe(): Promise<void> {
-    const me = await this.api.get<SessionUser>('/auth/me');
-    this.store.saveMe(me);
-    this.store.snapshot();
+  private tokenOf(response: AuthResponse): string {
+    return response.accessToken ?? response.token ?? '';
   }
 }

@@ -1,0 +1,68 @@
+import { Injectable, inject } from '@angular/core';
+import { ComponentStore } from '@ngrx/component-store';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { isEqual } from 'lodash-es';
+
+import { League } from '@domain/model/league.model';
+import { mergeArrays, pushOrReplace } from '@domain/function/array.helper';
+import { byId } from '@domain/function/search.helper';
+import { defer } from '@domain/function/promise.helper';
+import { StorageService } from '@domain/service/storage/storage.service';
+
+interface LeagueState {
+  leagues: League[];
+}
+
+const NAMESPACE = '__sabios_leagues__';
+
+function emptyState(): LeagueState {
+  return { leagues: [] };
+}
+
+@Injectable({ providedIn: 'root' })
+export class LeagueStore extends ComponentStore<LeagueState> {
+  private readonly storage = inject(StorageService);
+
+  constructor() {
+    super(emptyState());
+  }
+
+  public readonly leagues$: Observable<League[]> = this.select((state) => state.leagues);
+
+  public byId$(id: string): Observable<League | null> {
+    return this.leagues$.pipe(map((items) => byId(items, id)));
+  }
+
+  public syncById(id: string): League | null {
+    return byId(this.get().leagues, id);
+  }
+
+  public readonly saveAll = this.updater<League[]>((state, incoming) => {
+    const merged = mergeArrays(state.leagues, incoming);
+    if (isEqual(state.leagues, merged)) return state;
+    return { ...state, leagues: merged };
+  });
+
+  public readonly save = this.updater<League>((state, item) => ({
+    ...state,
+    leagues: pushOrReplace(state.leagues, item),
+  }));
+
+  public readonly remove = this.updater<string>((state, id) => ({
+    ...state,
+    leagues: state.leagues.filter((l) => l.id !== id),
+  }));
+
+  public readonly reset = this.updater<void>(() => emptyState());
+
+  public snapshot(): void {
+    const state = this.get();
+    defer(async () => await this.storage.setAny(NAMESPACE, state));
+  }
+
+  public async restore(): Promise<void> {
+    const state = await this.storage.getAny<LeagueState>(NAMESPACE);
+    if (state) this.setState(state);
+  }
+}

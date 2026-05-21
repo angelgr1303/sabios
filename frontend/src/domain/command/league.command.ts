@@ -1,0 +1,77 @@
+import { uuid } from '@domain/function/uuid.helper';
+import { League } from '@domain/model/league.model';
+
+/** `POST /user/leagues/create`. */
+export interface CreateLeague {
+  id: string;
+  name: string;
+  crestEmoji?: string;
+  bannerColor?: string;
+}
+
+export function emptyCreateLeague(): CreateLeague {
+  return { id: uuid(), name: '' };
+}
+
+/** `POST /user/leagues/join`. */
+export interface JoinLeague {
+  inviteCode: string;
+}
+
+export function emptyJoinLeague(): JoinLeague {
+  return { inviteCode: '' };
+}
+
+/** `POST /user/leagues/{id}/rename`. */
+export interface RenameLeague {
+  id: string;
+  name: string;
+}
+
+export function emptyRenameLeague(): RenameLeague {
+  return { id: '', name: '' };
+}
+
+export function renameLeagueFromEntity(league: League): RenameLeague {
+  return { id: league.id, name: league.name };
+}
+
+/** `POST /user/leagues/{id}/customize` (PRO only). */
+export interface CustomizeLeague {
+  id: string;
+  crestEmoji?: string;
+  bannerColor?: string;
+  motto?: string;
+}
+
+export function emptyCustomizeLeague(): CustomizeLeague {
+  return { id: '' };
+}
+
+export function customizeLeagueFromEntity(league: League): CustomizeLeague {
+  return {
+    id: league.id,
+    crestEmoji: league.crestEmoji,
+    bannerColor: league.bannerColor,
+    motto: league.motto,
+  };
+}
+
+/** `POST /user/leagues/{id}/leave`. */
+export interface LeaveLeague {
+  id: string;
+}
+
+export function emptyLeaveLeague(): LeaveLeague {
+  return { id: '' };
+}
+
+/** `POST /user/leagues/{id}/kick/{memberId}`. */
+export interface KickMember {
+  leagueId: string;
+  memberId: string;
+}
+
+export function emptyKickMember(): KickMember {
+  return { leagueId: '', memberId: '' };
+}
