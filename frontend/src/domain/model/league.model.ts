@@ -1,6 +1,6 @@
 import { uuid } from '@domain/function/uuid.helper';
 
-/** Pricing tier of a league. Free = 5 members; PRO = 30 members; PLATINUM = unlimited. */
+/** Pricing tier of a league. Free = 5 members; PRO = 10 members; PLATINUM = unlimited. */
 export type LeagueTier = 'free' | 'pro' | 'platinum';
 
 export const LEAGUE_TIER = {

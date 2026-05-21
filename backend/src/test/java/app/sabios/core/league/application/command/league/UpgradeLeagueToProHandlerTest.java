@@ -21,7 +21,7 @@ class UpgradeLeagueToProHandlerTest {
 
     @Test
     void upgrades_tier_and_increases_member_cap() {
-        var tierConfig = new TierConfig(5, 2, 30, 5, 10, -1, -1, 15);
+        var tierConfig = new TierConfig(5, 2, 10, 5, 10, -1, -1, 15);
         var handler = new UpgradeLeagueToProHandler(repository, tierConfig);
 
         var league = new League(
@@ -34,7 +34,7 @@ class UpgradeLeagueToProHandlerTest {
         handler.handle(new UpgradeLeagueToPro("league-1"));
 
         assertThat(league.tier().isPro()).isTrue();
-        assertThat(league.maxMembers()).isEqualTo(30);
+        assertThat(league.maxMembers()).isEqualTo(10);
         verify(repository).save(league);
     }
 }

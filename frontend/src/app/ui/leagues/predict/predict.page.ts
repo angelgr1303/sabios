@@ -308,7 +308,7 @@ function matchdayLabel(md: string): string {
                   Equipos del grupo no disponibles aún.
                 </div>
               }
-              @for (t of groupTeams(selectedGroup); track t.id) {
+              @for (t of availableFirstTeams(selectedGroup); track t.id) {
                 <button
                   type="button"
                   (click)="pickGroupFirst(t.id)"
@@ -1032,9 +1032,6 @@ export class PredictPage extends BasePage implements OnInit {
 
   // group_third (PRO/PLATINUM)
   public groupThirdTeamId: string | null = null;
-  /** Teams already taken by THIS user's group_winner (1º/2º) for the
-   *  currently selected group. Used to forbid picking them as 3º. */
-  public excludedThirdTeamIds: string[] = [];
 
   // tournament_winner
   public teamQuery = '';
@@ -1093,7 +1090,6 @@ export class PredictPage extends BasePage implements OnInit {
           this.groupFirstTeamId = null;
           this.groupSecondTeamId = null;
           this.groupThirdTeamId = null;
-          this.excludedThirdTeamIds = [];
           this.hydrateFromPredictions();
         }
       }
@@ -1191,8 +1187,6 @@ export class PredictPage extends BasePage implements OnInit {
         if (gp.groupKey === this.selectedGroup) {
           this.groupFirstTeamId = gp.firstTeamId;
           this.groupSecondTeamId = gp.secondTeamId;
-          // Feed the 3rd-place exclusion list so group_third can't reuse them.
-          this.excludedThirdTeamIds = [gp.firstTeamId, gp.secondTeamId].filter(Boolean) as string[];
         }
       } else if (p.type === 'group_third') {
         const gtp = payload as GroupThirdPayload;
@@ -1370,16 +1364,23 @@ export class PredictPage extends BasePage implements OnInit {
     return this.teams.filter((t) => t.groupKey === group);
   }
 
-  /** Group teams minus the team already chosen as 1st (for the 2nd dropdown). */
-  protected availableSecondTeams(group: string): Team[] {
-    return this.groupTeams(group).filter((t) => t.id !== this.groupFirstTeamId);
+  /** Each group position must use a distinct team — the picker for a
+   *  position hides any team already chosen in the other two. To put a
+   *  team in a new position the user has to clear / change the previous
+   *  one (no auto-swap, simpler model). */
+  protected availableFirstTeams(group: string): Team[] {
+    return this.groupTeams(group).filter((t) =>
+      t.id !== this.groupSecondTeamId && t.id !== this.groupThirdTeamId);
   }
 
-  /** Group teams minus any team already picked as 1st OR 2nd by this user
-   *  (for the 3rd-place selection). */
+  protected availableSecondTeams(group: string): Team[] {
+    return this.groupTeams(group).filter((t) =>
+      t.id !== this.groupFirstTeamId && t.id !== this.groupThirdTeamId);
+  }
+
   protected availableThirdTeams(group: string): Team[] {
-    const taken = new Set(this.excludedThirdTeamIds);
-    return this.groupTeams(group).filter((t) => !taken.has(t.id));
+    return this.groupTeams(group).filter((t) =>
+      t.id !== this.groupFirstTeamId && t.id !== this.groupSecondTeamId);
   }
 
   /** Whenever the 1st-place pick changes, drop the 2nd if it now collides. */

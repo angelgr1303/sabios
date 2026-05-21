@@ -77,7 +77,11 @@ public class StripeClient {
                     .setQuantity(1L)
                     .build()
             )
-            .setSuccessUrl(successUrl + "?leagueId=" + leagueId + "&tier=" + tier)
+            // {CHECKOUT_SESSION_ID} is substituted by Stripe at redirect time so
+            // the frontend success page can confirm + complete the upgrade
+            // when webhooks aren't reachable (e.g. local dev).
+            .setSuccessUrl(successUrl + "?leagueId=" + leagueId + "&tier=" + tier
+                + "&session_id={CHECKOUT_SESSION_ID}")
             .setCancelUrl(cancelUrl + "?leagueId=" + leagueId)
             .setClientReferenceId(leagueId)
             .putMetadata("leagueId", leagueId)
@@ -105,5 +109,14 @@ public class StripeClient {
 
     public Event verifyWebhook(String payload, String signature) throws SignatureVerificationException {
         return Webhook.constructEvent(payload, signature, webhookSecret);
+    }
+
+    /** Fetch a Checkout Session by id. Used by the client-driven complete flow
+     *  to verify {@code payment_status} without relying on webhook delivery. */
+    public Session fetchSession(String stripeSessionId) throws StripeException {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new StripeNotConfiguredException();
+        }
+        return Session.retrieve(stripeSessionId);
     }
 }

@@ -6,6 +6,7 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { ApiClient } from '@domain/service/network/api.client';
 import { defer } from '@domain/function/promise.helper';
 
 /**
@@ -89,20 +90,35 @@ import { defer } from '@domain/function/promise.helper';
 })
 export class PremiumSuccessPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
+  private readonly api = inject(ApiClient);
 
   public leagueId: string | null = null;
   public tier: string = 'pro';
+  public sessionId: string | null = null;
 
   public ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     this.leagueId = qp.get('leagueId');
     this.tier = (qp.get('tier') || 'pro').toLowerCase();
-    if (this.leagueId) {
-      const id = this.leagueId;
-      defer(async () => {
-        try { await this.leagueApi.fetchById(id); } catch { /* noop */ }
-      });
-    }
+    this.sessionId = qp.get('session_id');
+
+    defer(async () => {
+      // If Stripe gave us a session_id (which happens when the success URL
+      // contains {CHECKOUT_SESSION_ID}), call the backend so it can verify
+      // the payment with Stripe and flip our local entitlement +
+      // upgrade the league. Necessary in local dev where the webhook can't
+      // reach our backend.
+      if (this.sessionId) {
+        try {
+          await this.api.post('/premium/complete', { sessionId: this.sessionId });
+        } catch { /* backend will surface — keep landing UI alive */ }
+      }
+      if (this.leagueId) {
+        try { await this.leagueApi.fetchById(this.leagueId); } catch { /* noop */ }
+        // Refetch the full list too — tier change should reflect in /home/leagues.
+        try { await this.leagueApi.fetchAll(); } catch { /* noop */ }
+      }
+    });
   }
 
   protected tierLabel(): string {

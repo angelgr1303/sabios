@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.controller.v1.user;
 
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.payment.domain.command.CompleteCheckoutFromClient;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,6 +58,24 @@ public class UserPremiumController {
     }
 
     public record CheckoutRequest(String tier) {}
+
+    /**
+     * Client-driven completion. The Stripe success-redirect lands the user on
+     * {@code /premium/success?session_id=cs_...&leagueId=...&tier=...}; the
+     * frontend then calls this endpoint so we can verify {@code payment_status}
+     * via the Stripe API and flip our local aggregate. Useful when webhooks
+     * can't reach the backend (local dev / no Stripe CLI).
+     */
+    @PostMapping("/complete")
+    public Map<String, Object> complete(@RequestBody CompleteRequest body) {
+        if (body == null || body.sessionId() == null || body.sessionId().isBlank()) {
+            return Map.of("success", false, "error", "MISSING_SESSION_ID");
+        }
+        bus.handle(new CompleteCheckoutFromClient(body.sessionId()));
+        return Map.of("success", true);
+    }
+
+    public record CompleteRequest(String sessionId) {}
 
     // TODO(merge): integrate with entitlement read repo from sibling context.
     @GetMapping("/entitlement/{leagueId}")

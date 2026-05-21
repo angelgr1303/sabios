@@ -14,7 +14,7 @@ import { AppFooterComponent } from '@app/ui/shared/components/app-footer.compone
 interface BenefitLine { icon: string; label: string }
 
 const PRO_BENEFITS: BenefitLine[] = [
-  { icon: 'people',     label: 'Hasta 30 miembros por liga' },
+  { icon: 'people',     label: 'Hasta 10 miembros por liga' },
   { icon: 'sparkles',   label: 'Todas las predicciones PRO' },
   { icon: 'medal',      label: 'Balón de Oro, Bota de Oro, Yashin…' },
   { icon: 'flash',      label: 'Comodín joker x1 por jornada' },
