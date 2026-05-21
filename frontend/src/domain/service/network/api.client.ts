@@ -94,13 +94,31 @@ export class ApiClient {
   }
 
   private async showErrorModal(error: HttpErrorResponse): Promise<void> {
+    // ---- NETWORK errors (status === 0) — ALWAYS show modal regardless of
+    // path. The backend is down / no internet / CORS — user otherwise sees
+    // only a tiny inline text and may think "the app is broken". A clear
+    // modal explains the situation.
+    if (error.status === 0) {
+      await this.alert.show({
+        header: 'Sin conexión con el servidor',
+        message:
+          'No se pudo contactar con Sabios. Comprueba tu conexión a internet ' +
+          'o vuelve a intentarlo en unos minutos.\n\n' +
+          'Si el problema continúa, escríbeme a angel13almansa@gmail.com.',
+        buttons: ['OK'],
+        cssClass: 'sabios-alert-preline',
+      });
+      return;
+    }
+
     // 409 Conflict errors are expected business outcomes — let the caller handle them.
     if (error.status === 409) return;
     // 401/403 Unauthorized → callers (login/register/refresh) already render a
     // tailored alert; suppress the generic one to avoid the duplicate modal.
     if (error.status === 401 || error.status === 403) return;
-    // Auth endpoints render their own friendly error UI; never show the
-    // generic modal on top.
+    // Auth endpoints render their own friendly error UI for HTTP errors;
+    // never show the generic modal on top. (Network errors above already
+    // handled — this only filters real HTTP responses.)
     const url = (error.url || '').toLowerCase();
     if (url.includes('/api/v1/auth/')) return;
 
