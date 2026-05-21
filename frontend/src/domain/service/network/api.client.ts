@@ -96,6 +96,13 @@ export class ApiClient {
   private async showErrorModal(error: HttpErrorResponse): Promise<void> {
     // 409 Conflict errors are expected business outcomes — let the caller handle them.
     if (error.status === 409) return;
+    // 401/403 Unauthorized → callers (login/register/refresh) already render a
+    // tailored alert; suppress the generic one to avoid the duplicate modal.
+    if (error.status === 401 || error.status === 403) return;
+    // Auth endpoints render their own friendly error UI; never show the
+    // generic modal on top.
+    const url = (error.url || '').toLowerCase();
+    if (url.includes('/api/v1/auth/')) return;
 
     const messages = isHttpBusErrorResponse(error)
       ? error.error.errors.map((e: { message: string }) => e.message)

@@ -9,6 +9,7 @@ import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.compone
 import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
+import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
@@ -85,7 +86,7 @@ function matchdayLabel(md: string): string {
   standalone: true,
   imports: [
     CommonModule, FormsModule, IonicModule,
-    LockedTagComponent, TeamBadgeComponent, EmptyStateComponent, FlagPipe,
+    LockedTagComponent, TeamBadgeComponent, EmptyStateComponent, FlagPipe, TeamNamePipe,
     AppFooterComponent, SabiosHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -283,7 +284,7 @@ function matchdayLabel(md: string): string {
                 <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/8 ring-1 ring-white/10">
                   <span class="text-xl">{{ t.code | flag }}</span>
                   <span class="text-xs font-bold tracking-wider">{{ t.code }}</span>
-                  <span class="text-xs text-white/70 truncate">{{ t.name }}</span>
+                  <span class="text-xs text-white/70 truncate">{{ t.code | teamName : t.name }}</span>
                 </div>
               }
               @if (groupTeams(selectedGroup).length === 0) {
@@ -303,7 +304,7 @@ function matchdayLabel(md: string): string {
                           [(ngModel)]="groupFirstTeamId"
                           (ionChange)="onFirstTeamChange()">
                 @for (t of groupTeams(selectedGroup); track t.id) {
-                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.name }}</ion-select-option>
+                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.code | teamName : t.name }}</ion-select-option>
                 }
               </ion-select>
             </ion-item>
@@ -313,7 +314,7 @@ function matchdayLabel(md: string): string {
               </ion-label>
               <ion-select interface="action-sheet" [(ngModel)]="groupSecondTeamId">
                 @for (t of availableSecondTeams(selectedGroup); track t.id) {
-                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.name }}</ion-select-option>
+                  <ion-select-option [value]="t.id">{{ t.code }} — {{ t.code | teamName : t.name }}</ion-select-option>
                 }
               </ion-select>
             </ion-item>
@@ -367,7 +368,7 @@ function matchdayLabel(md: string): string {
                 <span class="text-3xl">{{ t.code | flag }}</span>
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
                 </div>
                 @if (groupThirdTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -412,7 +413,7 @@ function matchdayLabel(md: string): string {
                 <span class="text-3xl">{{ t.code | flag }}</span>
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (winnerTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -560,7 +561,7 @@ function matchdayLabel(md: string): string {
                 <span class="text-3xl">{{ t.code | flag }}</span>
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (proTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>

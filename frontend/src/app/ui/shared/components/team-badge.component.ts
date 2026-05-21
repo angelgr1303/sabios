@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { FlagPipe } from './flag.pipe';
+import { TeamNamePipe } from './team-name.pipe';
 
 // TODO(merge): `Team` model will come from the sibling agent at
 // `@domain/model/tournament/team.model`. We keep a structural shape here so
@@ -21,7 +22,7 @@ interface TeamLike {
 @Component({
   selector: 'app-team-badge',
   standalone: true,
-  imports: [CommonModule, FlagPipe],
+  imports: [CommonModule, FlagPipe, TeamNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="inline-flex items-center gap-2 align-middle">
@@ -41,8 +42,10 @@ interface TeamLike {
                    text-sabios-primary text-[11px] font-extrabold tracking-wider">
         {{ team?.code || '???' }}
       </span>
-      @if (showName && team?.name) {
-        <span class="text-sm font-semibold text-sabios-primary truncate">{{ team!.name }}</span>
+      @if (showName && (team?.code || team?.name)) {
+        <span class="text-sm font-semibold text-sabios-primary truncate">
+          {{ team?.code | teamName : team?.name ?? null }}
+        </span>
       }
     </span>
   `,

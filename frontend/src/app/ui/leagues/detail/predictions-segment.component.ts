@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
+import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { Router } from '@domain/ionic/router';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { TournamentApi } from '@domain/service/api/tournament.api';
@@ -296,6 +297,12 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
   private readonly predictionApi = inject(PredictionApi);
+  private readonly teamNamePipe = new TeamNamePipe();
+
+  /** Programmatic Spanish translation helper for slot summaries. */
+  private spanishName(code: string | null | undefined, fallback?: string | null): string {
+    return this.teamNamePipe.transform(code, fallback ?? null);
+  }
 
   /** Per-instance copy so we can attach `pick` summaries without leaking. */
   public globalSlots: PredictionSlot[] = GLOBAL_SLOT_TEMPLATES.map((s) => ({ ...s }));
@@ -383,7 +390,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       switch (p.type) {
         case 'tournament_winner': {
           const team = teamById.get((payload as TournamentWinnerPayload).teamId);
-          this.setSlotPick('tournament_winner', team ? { teamCode: team.code, text: team.name } : undefined);
+          this.setSlotPick('tournament_winner', team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'top_scorer': {
@@ -408,7 +415,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         }
         case 'revelation_team': {
           const team = teamById.get((payload as RevelationTeamPayload).teamId);
-          this.setSlotPick('revelation_team', team ? { teamCode: team.code, text: team.name } : undefined);
+          this.setSlotPick('revelation_team', team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'group_winner': {
