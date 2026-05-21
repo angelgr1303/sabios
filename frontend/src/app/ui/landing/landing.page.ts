@@ -317,26 +317,29 @@ interface BeforeInstallPromptEvent extends Event {
             </div>
           </div>
 
-          <!-- Pricing teaser -->
+          <!-- Pricing teaser — 3 cards en columna 1fr cada una. Tracking 0
+               y font-size adaptativo para que "PLATINUM" (8 chars) no
+               se parta a 2 líneas en iPhone (393px viewport ÷ 3 ≈ 120px).
+               Cada columna también gap-1.5 para respiraciones. -->
           <div class="mt-6 mb-2 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-5">
-            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-2">
+            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-3">
               Tiers
             </p>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div>
-                <div class="text-lg font-extrabold text-white">FREE</div>
-                <div class="text-[10px] text-white/60 mt-0.5">5 miembros · 2 ligas</div>
-                <div class="text-sm font-bold text-white mt-1">0€</div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
+                <div class="font-display text-[15px] font-extrabold text-white tracking-tight">FREE</div>
+                <div class="text-[10px] text-white/60 mt-1 leading-tight">5 miembros<br>2 ligas</div>
+                <div class="font-display text-base font-extrabold text-white mt-2">0€</div>
               </div>
-              <div>
-                <div class="text-lg font-extrabold text-sabios-accent">PRO</div>
-                <div class="text-[10px] text-white/60 mt-0.5">10 miembros · sin ads</div>
-                <div class="text-sm font-bold text-sabios-accent mt-1">10€</div>
+              <div class="rounded-xl py-3 px-1 ring-2 ring-sabios-accent bg-sabios-accent/15">
+                <div class="font-display text-[15px] font-extrabold text-sabios-accent tracking-tight">PRO</div>
+                <div class="text-[10px] text-white/70 mt-1 leading-tight">10 miembros<br>sin ads</div>
+                <div class="font-display text-base font-extrabold text-sabios-accent mt-2">10€</div>
               </div>
-              <div>
-                <div class="text-lg font-extrabold text-white">PLATINUM</div>
-                <div class="text-[10px] text-white/60 mt-0.5">Ilimitado · reglas custom</div>
-                <div class="text-sm font-bold text-white mt-1">15€</div>
+              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
+                <div class="font-display text-[13px] font-extrabold text-white tracking-tight whitespace-nowrap">PLATINUM</div>
+                <div class="text-[10px] text-white/60 mt-1 leading-tight">Ilimitado<br>reglas custom</div>
+                <div class="font-display text-base font-extrabold text-white mt-2">15€</div>
               </div>
             </div>
           </div>
