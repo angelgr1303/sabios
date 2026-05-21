@@ -1,0 +1,275 @@
+package app.sabios.core.prediction.scoring;
+
+import app.sabios.core.prediction.application.payload.PredictionPayloads;
+import app.sabios.core.prediction.application.scoring.MatchSnapshot;
+import app.sabios.core.prediction.application.scoring.ScoringService;
+import app.sabios.core.prediction.domain.command.PlacePrediction;
+import app.sabios.core.prediction.domain.model.Prediction;
+import app.sabios.core.prediction.domain.model.ScoringRule;
+import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
+import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
+import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.TopScorerPayload;
+import app.sabios.core.prediction.domain.payload.TournamentWinnerPayload;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Unit tests for {@link ScoringService}.
+ *
+ * <p>Covers:
+ * <ul>
+ *   <li>match_exact — exact score, winner-only, draw-only, miss</li>
+ *   <li>joker ×2 multiplier</li>
+ *   <li>group_winner — 1st, 2nd, both, none</li>
+ *   <li>tournament_winner</li>
+ *   <li>top_scorer</li>
+ * </ul>
+ */
+class ScoringServiceTest {
+
+    private ScoringService scoringService;
+    private PredictionPayloads payloads;
+
+    @BeforeEach
+    void setUp() {
+        payloads = new PredictionPayloads(new ObjectMapper());
+        scoringService = new ScoringService(new InMemoryRules(defaultRules()), payloads);
+        // force-load rules
+        scoringService.refresh();
+    }
+
+    private static List<ScoringRule> defaultRules() {
+        List<ScoringRule> rules = new ArrayList<>();
+        rules.add(rule(ScoringService.K_MATCH_EXACT_SCORE, 5));
+        rules.add(rule(ScoringService.K_MATCH_WINNER_ONLY, 2));
+        rules.add(rule(ScoringService.K_MATCH_DRAW_ONLY, 2));
+        rules.add(rule(ScoringService.K_GROUP_WINNER_1ST_CORRECT, 4));
+        rules.add(rule(ScoringService.K_GROUP_WINNER_2ND_CORRECT, 3));
+        rules.add(rule(ScoringService.K_GROUP_WINNER_BOTH_CORRECT, 3));
+        rules.add(rule(ScoringService.K_TOURNAMENT_WINNER, 25));
+        rules.add(rule(ScoringService.K_TOP_SCORER, 15));
+        rules.add(rule(ScoringService.K_JOKER_MULTIPLIER, 2));
+        return rules;
+    }
+
+    private static ScoringRule rule(String key, int points) {
+        return new ScoringRule(new app.sabios.core.prediction.domain.command.UpsertScoringRule(
+            java.util.UUID.randomUUID().toString(), key, points
+        ));
+    }
+
+    // --- match_exact ---------------------------------------------------------
+
+    @Test
+    void match_exact_exactScore_awards_5() {
+        Prediction p = matchExactPrediction("m1", 2, 1, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 2, 1));
+        assertThat(points).isEqualTo(5);
+    }
+
+    @Test
+    void match_exact_winnerOnly_awards_2() {
+        // Predicted home win 2-0; actual home win 3-1.
+        Prediction p = matchExactPrediction("m1", 2, 0, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 3, 1));
+        assertThat(points).isEqualTo(2);
+    }
+
+    @Test
+    void match_exact_drawOnly_awards_2() {
+        // Predicted 1-1, actual 2-2.
+        Prediction p = matchExactPrediction("m1", 1, 1, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 2, 2));
+        assertThat(points).isEqualTo(2);
+    }
+
+    @Test
+    void match_exact_wrongOutcome_awards_0() {
+        // Predicted home win 2-0, actual away win 0-1.
+        Prediction p = matchExactPrediction("m1", 2, 0, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 0, 1));
+        assertThat(points).isEqualTo(0);
+    }
+
+    @Test
+    void match_exact_drawPredicted_actualWin_awards_0() {
+        // Predicted draw 1-1, actual home win 2-0.
+        Prediction p = matchExactPrediction("m1", 1, 1, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 2, 0));
+        assertThat(points).isEqualTo(0);
+    }
+
+    @Test
+    void match_exact_winPredicted_actualDraw_awards_0() {
+        // Predicted home win 2-0, actual draw 1-1.
+        Prediction p = matchExactPrediction("m1", 2, 0, false);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 1, 1));
+        assertThat(points).isEqualTo(0);
+    }
+
+    @Test
+    void match_exact_joker_doubles_points() {
+        // Predicted 2-1 (exact match) with joker → 10.
+        Prediction p = matchExactPrediction("m1", 2, 1, true);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 2, 1));
+        assertThat(points).isEqualTo(10);
+    }
+
+    @Test
+    void match_exact_joker_on_zero_score_stays_zero() {
+        Prediction p = matchExactPrediction("m1", 2, 0, true);
+        int points = scoringService.scoreMatchExact(p, new MatchSnapshot("m1", 0, 1));
+        assertThat(points).isZero();
+    }
+
+    // --- group_winner --------------------------------------------------------
+
+    @Test
+    void group_winner_both_correct_awards_10() {
+        Prediction p = groupWinnerPrediction("A", "esp", "bra", false);
+        int points = scoringService.scoreGroupWinner(p, "esp", "bra");
+        assertThat(points).isEqualTo(10); // 4 + 3 + 3
+    }
+
+    @Test
+    void group_winner_only_first_correct_awards_4() {
+        Prediction p = groupWinnerPrediction("A", "esp", "ger", false);
+        int points = scoringService.scoreGroupWinner(p, "esp", "bra");
+        assertThat(points).isEqualTo(4);
+    }
+
+    @Test
+    void group_winner_only_second_correct_awards_3() {
+        Prediction p = groupWinnerPrediction("A", "ger", "bra", false);
+        int points = scoringService.scoreGroupWinner(p, "esp", "bra");
+        assertThat(points).isEqualTo(3);
+    }
+
+    @Test
+    void group_winner_neither_correct_awards_0() {
+        Prediction p = groupWinnerPrediction("A", "ger", "fra", false);
+        int points = scoringService.scoreGroupWinner(p, "esp", "bra");
+        assertThat(points).isZero();
+    }
+
+    @Test
+    void group_winner_joker_doubles_points() {
+        Prediction p = groupWinnerPrediction("A", "esp", "bra", true);
+        int points = scoringService.scoreGroupWinner(p, "esp", "bra");
+        assertThat(points).isEqualTo(20);
+    }
+
+    // --- tournament_winner ---------------------------------------------------
+
+    @Test
+    void tournament_winner_match_awards_25() {
+        Prediction p = tournamentWinnerPrediction("esp", false);
+        int points = scoringService.scoreTournamentWinner(p, "esp");
+        assertThat(points).isEqualTo(25);
+    }
+
+    @Test
+    void tournament_winner_miss_awards_0() {
+        Prediction p = tournamentWinnerPrediction("esp", false);
+        int points = scoringService.scoreTournamentWinner(p, "bra");
+        assertThat(points).isZero();
+    }
+
+    @Test
+    void tournament_winner_joker_doubles_to_50() {
+        Prediction p = tournamentWinnerPrediction("esp", true);
+        int points = scoringService.scoreTournamentWinner(p, "esp");
+        assertThat(points).isEqualTo(50);
+    }
+
+    // --- top_scorer ----------------------------------------------------------
+
+    @Test
+    void top_scorer_match_awards_15() {
+        Prediction p = topScorerPrediction("player1", false);
+        int points = scoringService.scoreTopScorer(p, "player1");
+        assertThat(points).isEqualTo(15);
+    }
+
+    @Test
+    void top_scorer_miss_awards_0() {
+        Prediction p = topScorerPrediction("player1", false);
+        int points = scoringService.scoreTopScorer(p, "player2");
+        assertThat(points).isZero();
+    }
+
+    @Test
+    void top_scorer_joker_doubles_to_30() {
+        Prediction p = topScorerPrediction("player1", true);
+        int points = scoringService.scoreTopScorer(p, "player1");
+        assertThat(points).isEqualTo(30);
+    }
+
+    // --- helpers --------------------------------------------------------------
+
+    private Prediction matchExactPrediction(String matchId, int home, int away, boolean joker) {
+        String json = payloads.serialize(new MatchExactPayload(matchId, home, away));
+        return new Prediction(new PlacePrediction(
+            "p-" + matchId + "-" + home + "-" + away + "-" + joker,
+            "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.MATCH_EXACT,
+            matchId, json, joker
+        ));
+    }
+
+    private Prediction groupWinnerPrediction(String group, String first, String second, boolean joker) {
+        String json = payloads.serialize(new GroupWinnerPayload(group, first, second));
+        return new Prediction(new PlacePrediction(
+            "p-grp-" + group + "-" + first + "-" + second + "-" + joker,
+            "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.GROUP_WINNER,
+            group, json, joker
+        ));
+    }
+
+    private Prediction tournamentWinnerPrediction(String teamId, boolean joker) {
+        String json = payloads.serialize(new TournamentWinnerPayload(teamId));
+        return new Prediction(new PlacePrediction(
+            "p-tw-" + teamId + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.TOURNAMENT_WINNER,
+            null, json, joker
+        ));
+    }
+
+    private Prediction topScorerPrediction(String playerId, boolean joker) {
+        String json = payloads.serialize(new TopScorerPayload(playerId));
+        return new Prediction(new PlacePrediction(
+            "p-ts-" + playerId + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.TOP_SCORER,
+            null, json, joker
+        ));
+    }
+
+    /**
+     * Simple in-memory {@link ScoringRuleRepository} for unit tests.
+     */
+    static final class InMemoryRules implements ScoringRuleRepository {
+        private final List<ScoringRule> rules;
+
+        InMemoryRules(List<ScoringRule> rules) { this.rules = rules; }
+
+        @Override
+        public ScoringRule save(ScoringRule rule) { rules.add(rule); return rule; }
+
+        @Override
+        public Optional<ScoringRule> findByKey(String ruleKey) {
+            return rules.stream().filter(r -> r.ruleKey().equals(ruleKey)).findFirst();
+        }
+
+        @Override
+        public List<ScoringRule> all() { return new ArrayList<>(rules); }
+    }
+}

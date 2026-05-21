@@ -1,0 +1,57 @@
+package app.sabios.core.prediction.application.command;
+
+import app.sabios.core.prediction.application.scoring.MatchSnapshot;
+import app.sabios.core.prediction.application.scoring.MatchSnapshotProvider;
+import app.sabios.core.prediction.application.scoring.ScoringService;
+import app.sabios.core.prediction.domain.command.ScorePredictionsForMatch;
+import app.sabios.core.prediction.domain.model.Prediction;
+import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.shared.ddd.CommandHandler;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.util.List;
+
+/**
+ * Scores every {@code match_exact} prediction targeting the given match.
+ *
+ * <p>Loads the match snapshot from the
+ * {@link MatchSnapshotProvider port} — the tournament context owns the real
+ * adapter; this worktree ships a default stub bean so tests can wire in a
+ * fake. Idempotent thanks to {@code Prediction#markScored}.
+ */
+@Component
+public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePredictionsForMatch> {
+
+    private final PredictionRepository repository;
+    private final ScoringService scoringService;
+    private final MatchSnapshotProvider matchSnapshotProvider;
+    private final Clock clock;
+
+    public ScorePredictionsForMatchHandler(
+        PredictionRepository repository,
+        ScoringService scoringService,
+        MatchSnapshotProvider matchSnapshotProvider,
+        Clock clock
+    ) {
+        this.repository = repository;
+        this.scoringService = scoringService;
+        this.matchSnapshotProvider = matchSnapshotProvider;
+        this.clock = clock;
+    }
+
+    @Override
+    public Object handle(ScorePredictionsForMatch command) {
+        MatchSnapshot snapshot = matchSnapshotProvider.find(command.matchId());
+        List<Prediction> predictions = repository.findByMatchIdAcrossLeagues(command.matchId());
+        int totalScored = 0;
+        for (Prediction prediction : predictions) {
+            if (!prediction.type().isMatchExact()) continue;
+            int points = scoringService.scoreMatchExact(prediction, snapshot);
+            prediction.markScored(points, clock);
+            repository.save(prediction);
+            totalScored++;
+        }
+        return totalScored;
+    }
+}
