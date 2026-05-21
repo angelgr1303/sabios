@@ -28,6 +28,11 @@ public class LeagueHibernateRepository
     }
 
     @Override
+    public void delete(League league) {
+        remove(league);
+    }
+
+    @Override
     public Optional<League> findByInviteCode(String inviteCode) {
         return em.createQuery(
                 "SELECT l FROM League l WHERE l.inviteCode = :code", League.class)

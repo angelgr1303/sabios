@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
@@ -48,16 +49,11 @@ interface OtherUserPrediction {
   imports: [
     CommonModule, IonicModule,
     TeamBadgeComponent, LockedTagComponent, EmptyStateComponent,
-    AppFooterComponent,
+    AppFooterComponent, SabiosHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start"><ion-back-button defaultHref="/home/matches"></ion-back-button></ion-buttons>
-        <ion-title>Partido</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header title="Partido" backHref="/home/matches"></app-sabios-header>
     <ion-content>
       @if (match) {
         <div class="px-4 py-8 text-white text-center sabios-banner">

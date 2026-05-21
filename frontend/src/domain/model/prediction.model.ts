@@ -11,6 +11,7 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `top_scorer`            — Pichichi
  *
  * PRO-tier extras:
+ *  - `group_third`           — 3rd place of a group (PRO/PLATINUM only)
  *  - `mvp`                   — Balón de Oro
  *  - `golden_glove`          — best goalkeeper
  *  - `revelation_team`       — surprise team
@@ -20,6 +21,7 @@ import { uuid } from '@domain/function/uuid.helper';
 export type PredictionType =
   | 'match_exact'
   | 'group_winner'
+  | 'group_third'
   | 'tournament_winner'
   | 'top_scorer'
   | 'mvp'
@@ -31,6 +33,7 @@ export type PredictionType =
 export const PREDICTION_TYPE = {
   MATCH_EXACT: 'match_exact' as PredictionType,
   GROUP_WINNER: 'group_winner' as PredictionType,
+  GROUP_THIRD: 'group_third' as PredictionType,
   TOURNAMENT_WINNER: 'tournament_winner' as PredictionType,
   TOP_SCORER: 'top_scorer' as PredictionType,
   MVP: 'mvp' as PredictionType,
@@ -42,6 +45,7 @@ export const PREDICTION_TYPE = {
 
 /** Prediction types reserved for PRO leagues. */
 export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
+  'group_third',
   'mvp',
   'golden_glove',
   'revelation_team',
@@ -65,6 +69,15 @@ export interface GroupWinnerPayload {
   groupKey: string;
   firstTeamId: string;
   secondTeamId: string;
+}
+
+/**
+ * PRO/PLATINUM 3rd-place predictor. The backend scoring rule
+ * `group_winner_3rd_correct` (default 2 pts) keys off this payload.
+ */
+export interface GroupThirdPayload {
+  groupKey: string;
+  teamId: string;
 }
 
 export interface TournamentWinnerPayload {
@@ -100,6 +113,7 @@ export interface MatchMvpPayload {
 export type PredictionPayload =
   | MatchExactPayload
   | GroupWinnerPayload
+  | GroupThirdPayload
   | TournamentWinnerPayload
   | TopScorerPayload
   | MvpPayload
@@ -191,4 +205,9 @@ export function buildMatchExactPayload(matchId: string, homeGoals: number, awayG
 /** Convenience: build a payload-only `group_winner` typed object. */
 export function buildGroupWinnerPayload(groupKey: string, firstTeamId: string, secondTeamId: string): GroupWinnerPayload {
   return { groupKey, firstTeamId, secondTeamId };
+}
+
+/** Convenience: build a payload-only `group_third` typed object. */
+export function buildGroupThirdPayload(groupKey: string, teamId: string): GroupThirdPayload {
+  return { groupKey, teamId };
 }

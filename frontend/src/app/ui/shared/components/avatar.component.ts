@@ -12,19 +12,29 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span
-      class="inline-flex items-center justify-center rounded-full text-white font-bold select-none shadow-sabios-card ring-2 ring-white/40"
-      [style.width.px]="size"
-      [style.height.px]="size"
-      [style.fontSize.px]="size * 0.4"
-      [style.background]="bgStyle()">
-      {{ initials() }}
-    </span>
+    @if (avatarUrl) {
+      <img
+        [src]="avatarUrl"
+        [attr.alt]="displayName ?? ''"
+        class="inline-block rounded-full object-cover shadow-sabios-card ring-2 ring-white/40"
+        [style.width.px]="size"
+        [style.height.px]="size" />
+    } @else {
+      <span
+        class="inline-flex items-center justify-center rounded-full text-white font-bold select-none shadow-sabios-card ring-2 ring-white/40"
+        [style.width.px]="size"
+        [style.height.px]="size"
+        [style.fontSize.px]="size * 0.4"
+        [style.background]="bgStyle()">
+        {{ initials() }}
+      </span>
+    }
   `,
 })
 export class AvatarComponent {
   @Input() public displayName: string | null | undefined = null;
   @Input() public userId: string | null | undefined = null;
+  @Input() public avatarUrl: string | null | undefined = null;
   @Input() public size = 40;
 
   /** Curated palette — kept on-brand (navy/gold neighbours + saturated brights). */

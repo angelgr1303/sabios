@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { defaultError } from '@domain/function/bus.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
 
@@ -15,17 +16,10 @@ import { LeagueApi } from '@domain/service/api/league.api';
 @Component({
   selector: 'app-join-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home/leagues"></ion-back-button>
-        </ion-buttons>
-        <ion-title>Unirse a una liga</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header title="Unirse a una liga" backHref="/home/leagues"></app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-padding">
       <div class="max-w-md mx-auto flex flex-col gap-7 pt-4">

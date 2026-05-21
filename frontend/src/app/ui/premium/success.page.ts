@@ -1,0 +1,119 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { IonicModule } from '@ionic/angular';
+
+import { BasePage } from '@app/ui/shared/base/base.page';
+import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { defer } from '@domain/function/promise.helper';
+
+/**
+ * Landing page Stripe redirects to after a successful Checkout session.
+ *
+ * Reads `?leagueId=` and `?tier=` query params, shows a 🎉 celebration and a
+ * CTA back to the league. Also re-fetches the league so its tier reflects
+ * the upgrade in case the webhook landed before the redirect.
+ */
+@Component({
+  selector: 'app-premium-success-page',
+  standalone: true,
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-sabios-header title="" backHref="/home/leagues" [transparent]="true"></app-sabios-header>
+    <ion-content [fullscreen]="true" class="ion-no-padding">
+      <div class="relative min-h-full overflow-hidden bg-sabios-hero text-white px-6 pt-24 pb-12">
+        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-sabios-accent/30 blur-[120px] pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-sabios-accent/25 blur-[120px] pointer-events-none"></div>
+
+        <div class="relative flex flex-col items-center text-center gap-6 mt-6">
+          <div class="relative">
+            <div class="absolute inset-0 rounded-full bg-sabios-accent/50 blur-2xl animate-glow"></div>
+            <div class="relative w-24 h-24 rounded-full bg-sabios-gold ring-4 ring-white/20
+                        flex items-center justify-center text-5xl shadow-sabios-glow animate-float">
+              🎉
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="text-[11px] uppercase tracking-[0.25em] font-bold text-sabios-accent">
+              Pago confirmado
+            </p>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight
+                       bg-gradient-to-b from-white to-sabios-accent bg-clip-text text-transparent">
+              ¡Liga ahora es {{ tierLabel() }}!
+            </h1>
+            <p class="text-sm text-white/70 max-w-xs mx-auto mt-2">
+              Las nuevas funciones se han desbloqueado para todos los miembros.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
+                      p-5 w-full max-w-sm text-left">
+            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-2">
+              ¿Qué hago ahora?
+            </p>
+            <ul class="space-y-2 text-sm text-white/85">
+              <li class="flex items-start gap-2">
+                <ion-icon name="sparkles" class="text-sabios-accent mt-0.5"></ion-icon>
+                <span>Vuelve a tu liga y descubre las nuevas predicciones premium.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <ion-icon name="people" class="text-sabios-accent mt-0.5"></ion-icon>
+                <span>Invita a más amigos: ahora caben hasta {{ tier === 'platinum' ? 'ilimitados' : '30' }}.</span>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            (click)="goBackToLeague()"
+            class="mt-2 w-full max-w-sm py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   inline-flex items-center justify-center gap-2">
+            <ion-icon name="arrow-forward"></ion-icon>
+            Volver a la liga
+          </button>
+        </div>
+      </div>
+      <div class="h-24"></div>
+    </ion-content>
+    <app-footer active="leagues"></app-footer>
+  `,
+  styles: [`
+    :host { --ion-background-color: #04102a; }
+    ion-content { --background: #04102a; }
+  `],
+})
+export class PremiumSuccessPage extends BasePage implements OnInit {
+  private readonly leagueApi = inject(LeagueApi);
+
+  public leagueId: string | null = null;
+  public tier: string = 'pro';
+
+  public ngOnInit(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    this.leagueId = qp.get('leagueId');
+    this.tier = (qp.get('tier') || 'pro').toLowerCase();
+    if (this.leagueId) {
+      const id = this.leagueId;
+      defer(async () => {
+        try { await this.leagueApi.fetchById(id); } catch { /* noop */ }
+      });
+    }
+  }
+
+  protected tierLabel(): string {
+    return this.tier === 'platinum' ? 'PLATINUM' : 'PRO';
+  }
+
+  protected async goBackToLeague(): Promise<void> {
+    if (this.leagueId) {
+      await this.router.navigate(['/leagues', this.leagueId]);
+      return;
+    }
+    await this.router.navigate(['/home/leagues']);
+  }
+}

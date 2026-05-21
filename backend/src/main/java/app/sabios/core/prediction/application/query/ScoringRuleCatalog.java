@@ -24,6 +24,8 @@ public final class ScoringRuleCatalog {
             new String[] { "Primero de grupo", "Acertar quién queda primero de un grupo." });
         CATALOG.put("group_winner_2nd_correct",
             new String[] { "Segundo de grupo", "Acertar quién queda segundo de un grupo." });
+        CATALOG.put("group_winner_3rd_correct",
+            new String[] { "Tercero de grupo (PRO)", "PRO/PLATINUM — acertar quién queda tercero de un grupo." });
         CATALOG.put("group_winner_both_correct",
             new String[] { "Pleno de grupo (bonus)", "Bonus extra si aciertas primero Y segundo del mismo grupo." });
         CATALOG.put("tournament_winner",

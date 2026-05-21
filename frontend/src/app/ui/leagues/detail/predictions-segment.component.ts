@@ -134,16 +134,36 @@ function matchdayLabel(md: string): string {
     </div>
     <div class="mx-2 grid grid-cols-4 gap-2">
       @for (g of groups; track g) {
-        <button
-          type="button"
-          (click)="openGroupSlot(g)"
-          class="aspect-square rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
-                 flex flex-col items-center justify-center gap-1
-                 hover:-translate-y-1 hover:shadow-sabios-lift active:scale-95 transition-all">
-          <span class="font-display text-3xl font-extrabold
-                       bg-sabios-gold bg-clip-text text-transparent leading-none">{{ g }}</span>
-          <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Grupo</span>
-        </button>
+        <div
+          class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
+                 flex flex-col overflow-hidden transition-all">
+          <button
+            type="button"
+            (click)="openGroupSlot(g)"
+            class="flex-1 flex flex-col items-center justify-center gap-1 py-3
+                   hover:-translate-y-0.5 active:scale-95 transition-all">
+            <span class="font-display text-3xl font-extrabold
+                         bg-sabios-gold bg-clip-text text-transparent leading-none">{{ g }}</span>
+            <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Grupo</span>
+          </button>
+          <button
+            type="button"
+            (click)="openGroupThirdSlot(g)"
+            [class.opacity-60]="isGroupThirdLocked()"
+            class="flex items-center justify-center gap-1 px-1.5 py-1.5
+                   border-t border-slate-100 bg-sabios-bg/60
+                   text-[9.5px] font-bold tracking-wider uppercase
+                   text-sabios-primary hover:bg-sabios-bg active:scale-95 transition-all">
+            @if (isGroupThirdLocked()) {
+              <span aria-hidden="true">🔒</span>
+              <span>3º</span>
+              <app-pro-badge></app-pro-badge>
+            } @else {
+              <span aria-hidden="true">🥉</span>
+              <span>+ 3º</span>
+            }
+          </button>
+        </div>
       }
     </div>
 
@@ -296,6 +316,26 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   protected async openGroupSlot(group: string): Promise<void> {
     if (!this.leagueId) return;
     await this.router.navigate(['/leagues', this.leagueId, 'predict', 'group_winner'], {
+      queryParams: { group },
+    });
+  }
+
+  /**
+   * `group_third` is PRO/PLATINUM-only. Free leagues are redirected to the
+   * upgrade page. The 🔒 + PRO badge in the template signals that, but we
+   * also enforce on click in case the user gets there from a deep link.
+   */
+  protected isGroupThirdLocked(): boolean {
+    return isLeagueFree(this.league);
+  }
+
+  protected async openGroupThirdSlot(group: string): Promise<void> {
+    if (!this.leagueId) return;
+    if (this.isGroupThirdLocked()) {
+      await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+      return;
+    }
+    await this.router.navigate(['/leagues', this.leagueId, 'predict', 'group_third'], {
       queryParams: { group },
     });
   }

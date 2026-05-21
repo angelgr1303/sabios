@@ -13,6 +13,8 @@ public interface LeagueRepository {
 
     League save(League league);
 
+    void delete(League league);
+
     League find(String id);
 
     Optional<League> findBy(String id);

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
@@ -22,7 +23,8 @@ import { Player } from '@domain/model/player.model';
 import { League } from '@domain/model/league.model';
 import {
   Prediction, PredictionType, parsePayload, serializePayload,
-  MatchExactPayload, GroupWinnerPayload, TournamentWinnerPayload, TopScorerPayload,
+  MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
+  TournamentWinnerPayload, TopScorerPayload,
   isProOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -82,17 +84,15 @@ function matchdayLabel(md: string): string {
   imports: [
     CommonModule, FormsModule, IonicModule,
     LockedTagComponent, TeamBadgeComponent, EmptyStateComponent, FlagPipe,
-    AppFooterComponent,
+    AppFooterComponent, SabiosHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar style="--background: transparent; --color: #ffffff; --border-width: 0;" class="sabios-floating-toolbar">
-        <ion-buttons slot="start">
-          <ion-back-button [defaultHref]="'/leagues/' + leagueId" color="light"></ion-back-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header
+      title=""
+      [backHref]="leagueId ? ('/leagues/' + leagueId) : '/home/leagues'"
+      [transparent]="true">
+    </app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band varies per prediction type -->
@@ -327,6 +327,60 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
+        <!-- group_third (PRO/PLATINUM) -->
+        @if (type === 'group_third' && league && league.tier !== 'free') {
+          <div class="mt-5 rounded-3xl bg-sabios-hero text-white p-6 shadow-sabios-card overflow-hidden relative">
+            <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-sabios-accent/20 blur-2xl pointer-events-none"></div>
+            <div class="relative flex items-center gap-4">
+              <div class="font-display text-8xl font-extrabold bg-sabios-gold bg-clip-text text-transparent leading-none">
+                {{ selectedGroup }}
+              </div>
+              <div class="flex-1">
+                <p class="text-[11px] uppercase tracking-[0.15em] text-sabios-accent font-bold">3º del grupo</p>
+                <p class="text-sm text-white/70 mt-0.5">Elige el equipo que terminará tercero.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-white shadow-sabios-card mt-4 ring-1 ring-black/5 overflow-hidden">
+            @if (groupTeams(selectedGroup).length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                Equipos del grupo no disponibles aún.
+              </div>
+            }
+            @for (t of groupTeams(selectedGroup); track t.id) {
+              <button
+                type="button"
+                (click)="groupThirdTeamId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="groupThirdTeamId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.name }}</div>
+                </div>
+                @if (groupThirdTeamId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="submitGroupThird()"
+            [disabled]="!groupThirdTeamId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar 3º del Grupo {{ selectedGroup }}
+          </button>
+        }
+
         <!-- tournament_winner -->
         @if (type === 'tournament_winner') {
           <div class="mt-3">
@@ -470,6 +524,13 @@ function matchdayLabel(md: string): string {
       font-size: 32px;
     }
     .sabios-score-input:focus { border-color: #f4c95d; background: #fff; }
+    :host-context(.dark) .sabios-score-input {
+      background: rgba(255, 255, 255, 0.06);
+      color: #f5f7fb;
+    }
+    :host-context(.dark) .sabios-score-input:focus {
+      background: rgba(255, 255, 255, 0.12);
+    }
     .sabios-score-input::-webkit-outer-spin-button,
     .sabios-score-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
@@ -522,6 +583,9 @@ export class PredictPage extends BasePage implements OnInit {
   public selectedGroup: string = 'A';
   public groupFirstTeamId: string | null = null;
   public groupSecondTeamId: string | null = null;
+
+  // group_third (PRO/PLATINUM)
+  public groupThirdTeamId: string | null = null;
 
   // tournament_winner
   public teamQuery = '';
@@ -633,6 +697,11 @@ export class PredictPage extends BasePage implements OnInit {
           this.groupFirstTeamId = gp.firstTeamId;
           this.groupSecondTeamId = gp.secondTeamId;
         }
+      } else if (p.type === 'group_third') {
+        const gtp = payload as GroupThirdPayload;
+        if (gtp.groupKey === this.selectedGroup) {
+          this.groupThirdTeamId = gtp.teamId;
+        }
       } else if (p.type === 'tournament_winner') {
         this.winnerTeamId = (payload as TournamentWinnerPayload).teamId;
       } else if (p.type === 'top_scorer') {
@@ -665,6 +734,7 @@ export class PredictPage extends BasePage implements OnInit {
     switch (this.type) {
       case 'match_exact':       return this.singleMatch ? 'Resultado del partido' : 'Resultados exactos';
       case 'group_winner':      return 'Ganadores de grupo';
+      case 'group_third':       return 'Tercero del grupo';
       case 'tournament_winner': return 'Ganador del Mundial';
       case 'top_scorer':        return 'Pichichi';
       case 'mvp':               return 'Balón de Oro';
@@ -672,6 +742,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'revelation_team':   return 'Equipo revelación';
       case 'top_assister':      return 'Máximo asistente';
       case 'match_mvp':         return 'MVP del partido';
+      default:                  return 'Predicción';
     }
   }
 
@@ -679,6 +750,7 @@ export class PredictPage extends BasePage implements OnInit {
     switch (this.type) {
       case 'match_exact':       return this.singleMatch ? 'Predice el marcador exacto.' : 'Predice los marcadores partido a partido.';
       case 'group_winner':      return 'Acierta 1º y 2º de cada grupo.';
+      case 'group_third':       return 'Acierta el tercero del grupo.';
       case 'tournament_winner': return 'El campeón del Mundial 2026.';
       case 'top_scorer':        return 'El máximo goleador del torneo.';
       case 'mvp':               return 'El mejor jugador del torneo.';
@@ -686,6 +758,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'revelation_team':   return 'El equipo sorpresa.';
       case 'top_assister':      return 'Quien más asistencias dé.';
       case 'match_mvp':         return 'Mejor jugador del partido.';
+      default:                  return '';
     }
   }
 
@@ -693,6 +766,7 @@ export class PredictPage extends BasePage implements OnInit {
     switch (this.type) {
       case 'match_exact':       return '🎯';
       case 'group_winner':      return '🅰️';
+      case 'group_third':       return '🥉';
       case 'tournament_winner': return '🏆';
       case 'top_scorer':        return '⚽';
       case 'mvp':               return '🥇';
@@ -700,6 +774,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'revelation_team':   return '🚀';
       case 'top_assister':      return '⚡';
       case 'match_mvp':         return '🏅';
+      default:                  return '🎯';
     }
   }
 
@@ -837,6 +912,27 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
+  protected async submitGroupThird(): Promise<void> {
+    if (!this.leagueId || !this.groupThirdTeamId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'group_third',
+        targetId: this.selectedGroup,
+        payloadJson: serializePayload(
+          { groupKey: this.selectedGroup, teamId: this.groupThirdTeamId },
+          'group_third',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show(`3º del Grupo ${this.selectedGroup} guardado`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
   protected async submitTournamentWinner(): Promise<void> {
     if (!this.leagueId || !this.winnerTeamId) return;
     try {
@@ -882,7 +978,7 @@ export class PredictPage extends BasePage implements OnInit {
 
   private parseType(t: string): PredictionType {
     const allowed: PredictionType[] = [
-      'match_exact','group_winner','tournament_winner','top_scorer',
+      'match_exact','group_winner','group_third','tournament_winner','top_scorer',
       'mvp','golden_glove','revelation_team','top_assister','match_mvp',
     ];
     return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';

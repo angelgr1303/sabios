@@ -1,5 +1,6 @@
 package app.sabios.api.infrastructure.exception;
 
+import app.sabios.core.user.domain.exception.AvatarRequiresPaidTierException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.payment.domain.InvalidStripeSignatureException;
@@ -36,6 +37,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidStripeSignatureException.class)
     public ResponseEntity<Map<String, Object>> handleStripeSignature(InvalidStripeSignatureException ex) {
         return ResponseEntity.badRequest().body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(AvatarRequiresPaidTierException.class)
+    public ResponseEntity<Map<String, Object>> handlePaymentRequired(AvatarRequiresPaidTierException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(error(ex.code(), ex.getMessage()));
     }
 
     @ExceptionHandler(DomainException.class)

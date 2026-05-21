@@ -125,6 +125,49 @@ body.dark { background: #06121e; color: #f5f7fb; }
 }
 .dark .shadow-sabios-card { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important; }
 
+/* Translucent-white surfaces used by hero cards / footers should darken
+ * gracefully in dark mode (rather than glowing). */
+.dark [class*="bg-white/95"] {
+  background-color: rgba(14, 30, 52, 0.92) !important;
+  color: #f5f7fb;
+}
+.dark [class*="bg-white/8"],
+.dark [class*="bg-white/10"],
+.dark [class*="bg-white/15"] {
+  /* Already low-opacity over dark heroes — leave them alone. */
+}
+
+/* Cards already get bg-white -> #0e1e34 via the override above; also tint
+ * the soft "bg-sabios-bg" surface used as input fills inside cards. */
+.dark .bg-sabios-bg,
+.dark [class*="bg-sabios-bg/"] {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+.dark .ring-slate-200 { --tw-ring-color: rgba(255, 255, 255, 0.08) !important; }
+.dark .ring-slate-100 { --tw-ring-color: rgba(255, 255, 255, 0.06) !important; }
+
+/* Toolbar with `color="primary"`: in dark mode, drop the navy fill so the
+ * toolbar blends with the page background instead of becoming a heavy bar.
+ * Tailwind utilities don't touch ion-toolbar, so target it directly. */
+.dark ion-toolbar[color="primary"] {
+  --background: var(--ion-background-color);
+  --color: var(--sabios-primary);
+  --border-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Auth/landing pages render their own dark hero — ensure ion-input text
+ * remains light there even when global text-color flips. */
+.sabios-glass-input { color: #ffffff !important; }
+
+/* ion-item background tints in dark mode (used by accordions and lists). */
+.dark ion-item { --background: rgba(255, 255, 255, 0.03); --color: #f5f7fb; }
+.dark ion-accordion ion-item[slot="header"] { --background: rgba(255, 255, 255, 0.04); }
+.dark ion-accordion [slot="content"] { background: #0e1e34 !important; }
+
+/* Footer / settings rows hovers — the red-50 fallback on logout looks
+ * jarring against dark navy; soften to a translucent red. */
+.dark .hover\\:bg-red-50:hover { background-color: rgba(220, 38, 38, 0.12) !important; }
+
 /* Global */
 html, body { height: 100%; }
 body {

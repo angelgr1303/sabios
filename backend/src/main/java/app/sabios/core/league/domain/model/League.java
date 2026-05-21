@@ -2,10 +2,12 @@ package app.sabios.core.league.domain.model;
 
 import app.sabios.core.league.domain.command.CreateLeague;
 import app.sabios.core.league.domain.command.CustomizeLeague;
+import app.sabios.core.league.domain.command.DeleteLeague;
 import app.sabios.core.league.domain.command.RenameLeague;
 import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
 import app.sabios.core.league.domain.event.LeagueCreated;
 import app.sabios.core.league.domain.event.LeagueCustomized;
+import app.sabios.core.league.domain.event.LeagueDeleted;
 import app.sabios.core.league.domain.event.LeagueRenamed;
 import app.sabios.core.league.domain.event.LeagueUpgradedToPro;
 import app.sabios.core.league.domain.exception.LeagueNameTooShortException;
@@ -105,6 +107,19 @@ public class League extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new LeagueCustomized(command));
+    }
+
+    /**
+     * Owner-only authorization check + raise {@link LeagueDeleted}. The actual
+     * row removal happens in the handler via the repository — this method only
+     * authorizes and emits the event so cross-context listeners can wipe their
+     * own per-league state {@code AFTER_COMMIT}.
+     */
+    public void delete(DeleteLeague command) {
+        if (!ownerUserId.equals(command.requesterUserId())) {
+            throw new NotLeagueOwnerException(id, command.requesterUserId());
+        }
+        DomainEventPublisher.publish(new LeagueDeleted(command));
     }
 
     public void upgradeToPro(UpgradeLeagueToPro command, int proMaxMembers) {

@@ -56,13 +56,14 @@ public class UserPredictionsController {
     }
 
     @PostMapping("/place")
-    public Object place(@Valid @RequestBody PlacePredictionRequest request, HttpServletRequest http) {
+    public java.util.Map<String, Object> place(@Valid @RequestBody PlacePredictionRequest request, HttpServletRequest http) {
         SessionUser me = session.me(http);
-        return bus.handle(request.toCommand(me.id()));
+        Object result = bus.handle(request.toCommand(me.id()));
+        return java.util.Map.of("success", true, "id", result == null ? request.id() : result.toString());
     }
 
     @PostMapping("/joker/{leagueId}/{predictionId}")
-    public Object joker(
+    public java.util.Map<String, Object> joker(
         @PathVariable String leagueId,
         @PathVariable String predictionId,
         HttpServletRequest http
@@ -70,7 +71,8 @@ public class UserPredictionsController {
         // TODO(merge): gate this endpoint on Liga PRO entitlement
         //              (the entitlement context belongs to another agent).
         SessionUser me = session.me(http);
-        return bus.handle(new MarkJokerOnPrediction(predictionId, me.id(), leagueId));
+        bus.handle(new MarkJokerOnPrediction(predictionId, me.id(), leagueId));
+        return java.util.Map.of("success", true);
     }
 
     @GetMapping("/leaderboard/{leagueId}")

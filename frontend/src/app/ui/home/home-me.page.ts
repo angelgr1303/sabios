@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
@@ -6,13 +6,13 @@ import { IonicModule } from '@ionic/angular';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { AuthApi } from '@domain/service/api/auth.api';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { MeApi } from '@domain/service/api/me.api';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
 import { SessionUser } from '@domain/model/auth/session-user.model';
+import { isPro } from '@domain/model/league.model';
 import { defaultError } from '@domain/function/bus.helper';
 import { ThemeService, ThemePreference } from '@domain/service/theme/theme.service';
-
-// TODO(merge): sibling agent will add `UserApi`/`MeApi` for display-name edits.
-// import { MeApi } from '@domain/service/api/me.api';
 
 /**
  * Profile tab. Inline-editable display name, logout, and a small "Sobre Sabios"
@@ -42,6 +42,7 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             <app-avatar
               [displayName]="me?.displayName || me?.email"
               [userId]="me?.id"
+              [avatarUrl]="me?.avatarUrl"
               [size]="96">
             </app-avatar>
           </div>
@@ -51,6 +52,35 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             </h1>
             <p class="text-sm text-white/70">{{ me?.email }}</p>
           </div>
+
+          <!-- Avatar upload (PRO/PLATINUM only) -->
+          <button
+            type="button"
+            (click)="onChangePhotoClick()"
+            class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+                   bg-sabios-glass backdrop-blur-md ring-1 ring-white/20
+                   text-xs font-semibold hover:bg-white/15 active:scale-95 transition-all"
+            [class.opacity-80]="!hasProLeague">
+            @if (hasProLeague) {
+              <ion-icon name="camera" class="text-sabios-accent"></ion-icon>
+              <span>Cambiar foto</span>
+            } @else {
+              <span aria-hidden="true">🔒</span>
+              <span>Cambiar foto</span>
+              <span class="text-[10px] text-sabios-accent ml-0.5">PRO</span>
+            }
+          </button>
+          @if (!hasProLeague) {
+            <p class="text-[11px] text-white/55 mt-0.5">
+              Disponible con Liga PRO o PLATINUM
+            </p>
+          }
+          <input
+            #avatarInput
+            type="file"
+            accept="image/*"
+            class="hidden"
+            (change)="onAvatarFileSelected($event)" />
         </div>
       </div>
 
@@ -191,11 +221,16 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
 })
 export class HomeMePage extends BasePage implements OnInit {
   private readonly authApi = inject(AuthApi);
+  private readonly meApi = inject(MeApi);
+  private readonly leagueApi = inject(LeagueApi);
   private readonly bootstrap = inject(Bootstrap);
   private readonly themeService = inject(ThemeService);
 
+  @ViewChild('avatarInput') private readonly avatarInput?: ElementRef<HTMLInputElement>;
+
   public me: SessionUser | null = null;
   public editingName = false;
+  public hasProLeague = false;
   public theme: ThemePreference = 'system';
   public readonly themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
     { value: 'light',  label: 'Claro',  icon: 'sunny' },
@@ -209,6 +244,13 @@ export class HomeMePage extends BasePage implements OnInit {
     this.subscribe(this.authApi.me$(), (me) => {
       this.me = me;
       if (!this.editingName) this.nameControl.setValue(me?.displayName ?? me?.email ?? '', { emitEvent: false });
+    });
+    // Determine whether the user owns at least one PRO/PLATINUM league —
+    // that gates the avatar upload button. The leagues list is already
+    // cached by the home tab, so this typically resolves synchronously.
+    this.subscribe(this.leagueApi.all$(), (leagues) => {
+      this.hasProLeague = leagues.some((l) => isPro(l));
+      this.cdr.markForCheck();
     });
   }
 
@@ -237,6 +279,83 @@ export class HomeMePage extends BasePage implements OnInit {
       await this.toast.show('Nombre actualizado', 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /**
+   * Tap handler for the "Cambiar foto" button. PRO/PLATINUM users open the
+   * hidden file picker; FREE-only users see a friendly upsell alert that
+   * routes to the upgrade page (the first PRO-eligible league they own — or
+   * the leagues list if they have none).
+   */
+  protected async onChangePhotoClick(): Promise<void> {
+    if (!this.hasProLeague) {
+      await this.alert.show({
+        header: 'Disponible con Liga PRO',
+        message: 'La foto de perfil personalizada es una ventaja de Liga PRO o PLATINUM.',
+        buttons: [
+          { text: 'Más tarde', role: 'cancel' },
+          {
+            text: 'Ver planes',
+            handler: () => { void this.router.navigate(['/home/leagues']); },
+          },
+        ],
+      });
+      return;
+    }
+    this.avatarInput?.nativeElement.click();
+  }
+
+  protected async onAvatarFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) return;
+    // Reset the input so re-picking the same file fires `change` again.
+    input.value = '';
+
+    if (!file.type.startsWith('image/')) {
+      await this.alert.show({
+        header: 'Archivo no válido',
+        message: 'Selecciona una imagen (JPG, PNG o WebP).',
+        buttons: ['OK'],
+      });
+      return;
+    }
+    const maxBytes = 5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      await this.alert.show({
+        header: 'Imagen demasiado grande',
+        message: 'La foto debe pesar menos de 5 MB.',
+        buttons: ['OK'],
+      });
+      return;
+    }
+
+    try {
+      await this.loading.wrap(this.meApi.uploadAvatar(file), 'Subiendo foto...');
+      await this.toast.show('Foto actualizada', 'success');
+      this.cdr.markForCheck();
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 402) {
+        await this.alert.show({
+          header: 'Función PRO',
+          message: 'La foto de perfil personalizada requiere Liga PRO o PLATINUM.',
+          buttons: [
+            { text: 'Cerrar', role: 'cancel' },
+            {
+              text: 'Ver planes',
+              handler: () => { void this.router.navigate(['/home/leagues']); },
+            },
+          ],
+        });
+        return;
+      }
+      await this.alert.show({
+        header: 'No se pudo subir',
+        message: defaultError(err, 'Inténtalo de nuevo en un momento'),
+        buttons: ['OK'],
+      });
     }
   }
 

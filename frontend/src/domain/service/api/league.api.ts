@@ -12,6 +12,7 @@ import {
   LeaveLeague,
   RenameLeague,
 } from '@domain/command/league.command';
+import { HttpErrorResponse } from '@angular/common/http';
 
 /**
  * `/user/leagues/*` API service.
@@ -94,5 +95,28 @@ export class LeagueApi {
   public async kick(command: KickMember): Promise<void> {
     await this.api.post(`/leagues/${command.leagueId}/kick/${command.memberId}`, {});
     await this.fetchById(command.leagueId);
+  }
+
+  /**
+   * Delete a league entirely (owner-only). Calls `DELETE /user/leagues/{id}`;
+   * if the backend has only shipped a `POST /user/leagues/{id}/delete`
+   * fallback (e.g. parallel backend agent is still in flight), we retry that
+   * shape before surfacing the error to the caller.
+   */
+  public async deleteLeague(id: string): Promise<void> {
+    try {
+      await this.api.delete(`/leagues/${id}`);
+    } catch (err) {
+      const status = err instanceof HttpErrorResponse ? err.status : 0;
+      // 404 / 405 typically mean the DELETE verb isn't wired yet on the
+      // backend — fall back to the POST-style endpoint described in the spec.
+      if (status === 404 || status === 405) {
+        await this.api.post(`/leagues/${id}/delete`, {});
+      } else {
+        throw err;
+      }
+    }
+    this.store.remove(id);
+    this.store.snapshot();
   }
 }

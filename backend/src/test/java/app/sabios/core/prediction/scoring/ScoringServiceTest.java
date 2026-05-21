@@ -7,6 +7,7 @@ import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
+import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.TopScorerPayload;
@@ -53,6 +54,7 @@ class ScoringServiceTest {
         rules.add(rule(ScoringService.K_MATCH_DRAW_ONLY, 2));
         rules.add(rule(ScoringService.K_GROUP_WINNER_1ST_CORRECT, 4));
         rules.add(rule(ScoringService.K_GROUP_WINNER_2ND_CORRECT, 3));
+        rules.add(rule(ScoringService.K_GROUP_WINNER_3RD_CORRECT, 2));
         rules.add(rule(ScoringService.K_GROUP_WINNER_BOTH_CORRECT, 3));
         rules.add(rule(ScoringService.K_TOURNAMENT_WINNER, 25));
         rules.add(rule(ScoringService.K_TOP_SCORER, 15));
@@ -167,6 +169,29 @@ class ScoringServiceTest {
         assertThat(points).isEqualTo(20);
     }
 
+    // --- group_third ---------------------------------------------------------
+
+    @Test
+    void group_third_correct_awards_default_2() {
+        Prediction p = groupThirdPrediction("A", "esp", false);
+        int points = scoringService.scoreGroupThird(p, "esp");
+        assertThat(points).isEqualTo(2);
+    }
+
+    @Test
+    void group_third_miss_awards_0() {
+        Prediction p = groupThirdPrediction("A", "esp", false);
+        int points = scoringService.scoreGroupThird(p, "bra");
+        assertThat(points).isZero();
+    }
+
+    @Test
+    void group_third_joker_doubles_to_4() {
+        Prediction p = groupThirdPrediction("A", "esp", true);
+        int points = scoringService.scoreGroupThird(p, "esp");
+        assertThat(points).isEqualTo(4);
+    }
+
     // --- tournament_winner ---------------------------------------------------
 
     @Test
@@ -231,6 +256,15 @@ class ScoringServiceTest {
             "p-grp-" + group + "-" + first + "-" + second + "-" + joker,
             "user1", "league1",
             app.sabios.core.prediction.domain.model.PredictionType.GROUP_WINNER,
+            group, json, joker
+        ));
+    }
+
+    private Prediction groupThirdPrediction(String group, String teamId, boolean joker) {
+        String json = payloads.serialize(new GroupThirdPayload(group, teamId));
+        return new Prediction(new PlacePrediction(
+            "p-gt-" + group + "-" + teamId + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.GROUP_THIRD,
             group, json, joker
         ));
     }

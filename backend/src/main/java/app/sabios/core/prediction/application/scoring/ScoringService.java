@@ -7,6 +7,7 @@ import app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
+import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.TopScorerPayload;
@@ -39,6 +40,7 @@ public class ScoringService {
     public static final String K_MATCH_DRAW_ONLY            = "match_draw_only";
     public static final String K_GROUP_WINNER_1ST_CORRECT   = "group_winner_1st_correct";
     public static final String K_GROUP_WINNER_2ND_CORRECT   = "group_winner_2nd_correct";
+    public static final String K_GROUP_WINNER_3RD_CORRECT   = "group_winner_3rd_correct";
     public static final String K_GROUP_WINNER_BOTH_CORRECT  = "group_winner_both_correct";
     public static final String K_TOURNAMENT_WINNER          = "tournament_winner";
     public static final String K_TOP_SCORER                 = "top_scorer";
@@ -158,6 +160,23 @@ public class ScoringService {
         if (secondCorrect) total += rule(K_GROUP_WINNER_2ND_CORRECT, prediction.leagueId());
         if (firstCorrect && secondCorrect) total += rule(K_GROUP_WINNER_BOTH_CORRECT, prediction.leagueId());
         return applyJoker(prediction, total);
+    }
+
+    // --- group_third ---------------------------------------------------------
+
+    /**
+     * PRO/PLATINUM-only. Awards {@code K_GROUP_WINNER_3RD_CORRECT} (default 2 pts)
+     * when the predicted team for a group matches the actual third-place team.
+     * Honors the joker multiplier.
+     */
+    public int scoreGroupThird(Prediction prediction, String actualThirdTeamId) {
+        GroupThirdPayload payload = (GroupThirdPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.teamId(), actualThirdTeamId)
+            ? rule(K_GROUP_WINNER_3RD_CORRECT, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
     }
 
     // --- tournament_winner ---------------------------------------------------

@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 // TODO(merge): sibling agent will provide `Register` + `emptyRegister()` at
 // `@domain/command/auth/register.command`. Inline shape until then.
@@ -36,7 +37,7 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-register-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content [fullscreen]="true" class="ion-no-padding">
@@ -46,9 +47,7 @@ function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null
         <div class="absolute top-32 right-8 text-2xl opacity-20 animate-float" aria-hidden="true">⭐</div>
         <div class="absolute bottom-44 left-8 text-2xl opacity-20 animate-float-slow" aria-hidden="true">🥅</div>
 
-        <ion-buttons class="absolute top-3 left-2 z-20">
-          <ion-back-button defaultHref="/landing" color="light"></ion-back-button>
-        </ion-buttons>
+        <app-sabios-header title="" backHref="/landing" [transparent]="true"></app-sabios-header>
 
         <div class="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 py-12">
           <div class="w-full max-w-md flex flex-col items-center gap-3 mb-6 text-center">

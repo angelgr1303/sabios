@@ -10,6 +10,7 @@ package app.sabios.core.prediction.domain.payload;
 public sealed interface PredictionPayload
     permits MatchExactPayload,
             GroupWinnerPayload,
+            GroupThirdPayload,
             TournamentWinnerPayload,
             TopScorerPayload {
 }

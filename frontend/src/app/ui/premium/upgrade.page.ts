@@ -4,6 +4,7 @@ import { IonicModule } from '@ionic/angular';
 import { Browser } from '@capacitor/browser';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { defaultError } from '@domain/function/bus.helper';
 import { PremiumApi, UpgradeTier } from '@domain/service/api/premium.api';
 import { LeagueApi } from '@domain/service/api/league.api';
@@ -45,16 +46,14 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
 @Component({
   selector: 'app-upgrade-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, AppFooterComponent],
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar style="--background: transparent; --color: #ffffff; --border-width: 0;" class="sabios-floating-toolbar">
-        <ion-buttons slot="start">
-          <ion-back-button [defaultHref]="'/leagues/' + leagueId" color="light"></ion-back-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header
+      title=""
+      [backHref]="leagueId ? ('/leagues/' + leagueId) : '/home/leagues'"
+      [transparent]="true">
+    </app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <div class="relative overflow-hidden bg-sabios-hero text-white pb-24">

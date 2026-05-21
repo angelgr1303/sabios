@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { uuid } from '@domain/function/uuid.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -37,17 +38,10 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
 @Component({
   selector: 'app-create-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home/leagues"></ion-back-button>
-        </ion-buttons>
-        <ion-title>Crear liga</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header title="Crear liga" backHref="/home/leagues"></app-sabios-header>
     <ion-content class="ion-padding">
       <div class="max-w-md mx-auto flex flex-col gap-5">
         <!-- Step indicator -->

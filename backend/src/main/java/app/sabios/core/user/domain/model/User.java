@@ -1,7 +1,9 @@
 package app.sabios.core.user.domain.model;
 
 import app.sabios.core.user.domain.command.RegisterUser;
+import app.sabios.core.user.domain.command.UpdateAvatar;
 import app.sabios.core.user.domain.command.UpdateDisplayName;
+import app.sabios.core.user.domain.event.UserAvatarUpdated;
 import app.sabios.core.user.domain.event.UserDisplayNameUpdated;
 import app.sabios.core.user.domain.event.UserRegistered;
 import app.sabios.shared.ddd.AggregateRoot;
@@ -81,6 +83,13 @@ public class User extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new UserDisplayNameUpdated(command));
+    }
+
+    public void updateAvatar(UpdateAvatar command) {
+        this.avatarUrl = command.avatarUrl();
+        touch();
+
+        DomainEventPublisher.publish(new UserAvatarUpdated(command));
     }
 
     /**

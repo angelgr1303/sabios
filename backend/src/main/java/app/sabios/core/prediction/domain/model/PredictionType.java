@@ -30,10 +30,11 @@ public class PredictionType {
     public static final String REVELATION_TEAM    = "revelation_team";
     public static final String TOP_ASSISTER       = "top_assister";
     public static final String MATCH_MVP          = "match_mvp";
+    public static final String GROUP_THIRD        = "group_third";
 
     private static final List<String> VALUES = List.of(
         MATCH_EXACT, GROUP_WINNER, TOURNAMENT_WINNER, TOP_SCORER,
-        MVP, GOLDEN_GLOVE, REVELATION_TEAM, TOP_ASSISTER, MATCH_MVP
+        MVP, GOLDEN_GLOVE, REVELATION_TEAM, TOP_ASSISTER, MATCH_MVP, GROUP_THIRD
     );
 
     @Column(name = "type", length = 32, nullable = false)
@@ -62,6 +63,7 @@ public class PredictionType {
     public static PredictionType revelationTeam()        { return new PredictionType(REVELATION_TEAM); }
     public static PredictionType topAssister()           { return new PredictionType(TOP_ASSISTER); }
     public static PredictionType matchMvp()              { return new PredictionType(MATCH_MVP); }
+    public static PredictionType groupThird()            { return new PredictionType(GROUP_THIRD); }
 
     // --- Queries ---------------------------------------------------------------
 
@@ -75,6 +77,7 @@ public class PredictionType {
     public boolean isRevelationTeam()     { return REVELATION_TEAM.equals(value); }
     public boolean isTopAssister()        { return TOP_ASSISTER.equals(value); }
     public boolean isMatchMvp()           { return MATCH_MVP.equals(value); }
+    public boolean isGroupThird()         { return GROUP_THIRD.equals(value); }
 
     // --- equals / hashCode -----------------------------------------------------
 

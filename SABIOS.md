@@ -123,6 +123,7 @@ Polymorphic by `type`:
 - `revelation_team` — `teamId` (PRO only)
 - `top_assister` — `playerId` (PRO only)
 - `match_mvp` — `matchId`, `playerId` (PRO only, knockouts)
+- `group_third` — `groupKey` (`A`...`H`), `teamId` (PRO/PLATINUM only)
 
 Each prediction belongs to **(userId, leagueId)** and is locked once its predict-by deadline has passed. Implementation: separate aggregate per type OR a single `Prediction` aggregate with a `type` VO + a JSON payload column. **Use the single-aggregate approach** with `@Type(JsonType.class)` for the payload — simpler. (Add `hypersistence-utils-hibernate-63` if needed, or store payload as raw JSON `String`.)
 
@@ -152,6 +153,7 @@ Stored in a DB table `scoring_rule(rule_key, points)` so they can be tuned witho
 | `match_draw_only` | 2 |
 | `group_winner_1st_correct` | 4 |
 | `group_winner_2nd_correct` | 3 |
+| `group_winner_3rd_correct` | 2 (PRO/PLATINUM only — `group_third` predictions) |
 | `group_winner_both_correct` | +3 bonus (so 4+3+3=10) |
 | `tournament_winner` | 25 |
 | `top_scorer` | 15 |

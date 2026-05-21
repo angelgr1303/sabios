@@ -2,9 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
+import { RouteGenerator } from '../network/route-generator.service';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { User } from '@domain/model/user.model';
 import { UpdateDisplayName } from '@domain/command/user.command';
+import { environment } from '@env/environment';
 
 /**
  * `/user/me/*` API service.
@@ -36,5 +38,55 @@ export class MeApi {
   public async updateDisplayName(command: UpdateDisplayName): Promise<void> {
     await this.api.post('/me/display-name', command);
     await this.fetchMe();
+  }
+
+  /**
+   * Uploads a new avatar image (PRO/PLATINUM only). Uses raw `fetch` because
+   * `ApiClient.post` serializes JSON; multipart needs the FormData body to
+   * pass through untouched.
+   *
+   * On success the auth store is updated with the absolute avatar URL
+   * (the backend returns a relative `/uploads/...` path; we prepend the API
+   * base so `<img src>` resolves regardless of current page).
+   *
+   * Returns the absolute avatar URL. Throws `Error` with a friendly message
+   * on 402 (paid tier required) / 413 / size + type validation upstream.
+   */
+  public async uploadAvatar(file: File): Promise<string> {
+    const token = this.store.syncAccessToken();
+    if (!token) throw new Error('No autenticado.');
+
+    const url = `${RouteGenerator.host()}/api/v1/user/me/avatar`;
+    const body = new FormData();
+    body.append('file', file, file.name);
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body,
+    });
+
+    if (response.status === 402) {
+      throw Object.assign(new Error('La subida de avatar requiere Liga PRO o PLATINUM.'), { status: 402 });
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw Object.assign(new Error(text || `Error ${response.status}`), { status: response.status });
+    }
+
+    const payload = (await response.json()) as { avatarUrl: string };
+    const relative = payload.avatarUrl ?? '';
+    const absolute = relative.startsWith('http')
+      ? relative
+      : `${environment.apiBase}${relative.startsWith('/') ? '' : '/'}${relative}`;
+
+    // Patch the locally-cached user with the new avatar URL so downstream
+    // observers (avatar, headers) re-render without a full /me round trip.
+    const me = this.store.syncUser();
+    if (me) {
+      this.store.saveUser({ ...me, avatarUrl: absolute });
+      this.store.snapshot();
+    }
+    return absolute;
   }
 }

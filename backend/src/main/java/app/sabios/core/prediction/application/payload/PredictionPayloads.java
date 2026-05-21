@@ -1,6 +1,7 @@
 package app.sabios.core.prediction.application.payload;
 
 import app.sabios.core.prediction.domain.model.PredictionType;
+import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.PredictionPayload;
@@ -38,6 +39,7 @@ public class PredictionPayloads {
         try {
             if (type.isMatchExact())        return objectMapper.readValue(json, MatchExactPayload.class);
             if (type.isGroupWinner())       return objectMapper.readValue(json, GroupWinnerPayload.class);
+            if (type.isGroupThird())        return objectMapper.readValue(json, GroupThirdPayload.class);
             if (type.isTournamentWinner())  return objectMapper.readValue(json, TournamentWinnerPayload.class);
             if (type.isTopScorer())         return objectMapper.readValue(json, TopScorerPayload.class);
             throw new IllegalArgumentException(

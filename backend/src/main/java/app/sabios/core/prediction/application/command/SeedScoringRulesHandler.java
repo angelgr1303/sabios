@@ -54,6 +54,7 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_MATCH_DRAW_ONLY,            2);
         values.put(ScoringService.K_GROUP_WINNER_1ST_CORRECT,   4);
         values.put(ScoringService.K_GROUP_WINNER_2ND_CORRECT,   3);
+        values.put(ScoringService.K_GROUP_WINNER_3RD_CORRECT,   2);
         values.put(ScoringService.K_GROUP_WINNER_BOTH_CORRECT,  3);
         values.put(ScoringService.K_TOURNAMENT_WINNER,         25);
         values.put(ScoringService.K_TOP_SCORER,                15);

@@ -101,6 +101,22 @@ export const appRoutes: Routes = [
   },
 
   // -------------------------------------------------------------------------
+  // Premium return URLs (Stripe Checkout success / cancel). Anonymous-safe so
+  // the user always sees a friendly screen even if their session expired
+  // while paying.
+  // -------------------------------------------------------------------------
+  {
+    path: 'premium/success',
+    loadComponent: () =>
+      import('@app/ui/premium/success.page').then((m) => m.PremiumSuccessPage),
+  },
+  {
+    path: 'premium/cancel',
+    loadComponent: () =>
+      import('@app/ui/premium/cancel.page').then((m) => m.PremiumCancelPage),
+  },
+
+  // -------------------------------------------------------------------------
   // Matches
   // -------------------------------------------------------------------------
   {

@@ -4,6 +4,7 @@ import app.sabios.core.league.application.query.LeagueSummaryView;
 import app.sabios.core.league.application.query.MemberView;
 import app.sabios.core.league.domain.command.CreateLeague;
 import app.sabios.core.league.domain.command.CustomizeLeague;
+import app.sabios.core.league.domain.command.DeleteLeague;
 import app.sabios.core.league.domain.command.JoinLeague;
 import app.sabios.core.league.domain.command.KickMember;
 import app.sabios.core.league.domain.command.LeaveLeague;
@@ -104,6 +105,13 @@ public class UserLeaguesController {
     public Object leave(@PathVariable String id, HttpServletRequest request) {
         SessionUser me = session.me(request);
         return bus.handle(new LeaveLeague(id, me.id()));
+    }
+
+    @PostMapping("/{id}/delete")
+    public Object delete(@PathVariable String id, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        bus.handle(new DeleteLeague(id, me.id()));
+        return java.util.Map.of("success", true);
     }
 
     @PostMapping("/{id}/kick/{memberId}")
