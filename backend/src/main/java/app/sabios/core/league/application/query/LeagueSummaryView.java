@@ -1,0 +1,43 @@
+package app.sabios.core.league.application.query;
+
+/**
+ * Read model for {@code League} list endpoints.
+ *
+ * <p>Public fields, constructor takes flat positional args so HQL can project
+ * via {@code SELECT new ...LeagueSummaryView(l.id, l.name, l.tier.value, ...)}
+ * including a subquery for {@code memberCount}.</p>
+ */
+public class LeagueSummaryView {
+
+    public String id;
+    public String name;
+    public String tier;
+    public long memberCount;
+    public String ownerUserId;
+    public String crestEmoji;
+    public String bannerColor;
+    public String motto;
+    public String inviteCode;
+
+    public LeagueSummaryView(
+        String id,
+        String name,
+        String tier,
+        long memberCount,
+        String ownerUserId,
+        String crestEmoji,
+        String bannerColor,
+        String motto,
+        String inviteCode
+    ) {
+        this.id = id;
+        this.name = name;
+        this.tier = tier;
+        this.memberCount = memberCount;
+        this.ownerUserId = ownerUserId;
+        this.crestEmoji = crestEmoji;
+        this.bannerColor = bannerColor;
+        this.motto = motto;
+        this.inviteCode = inviteCode;
+    }
+}

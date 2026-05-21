@@ -1,0 +1,142 @@
+package app.sabios.core.league.domain.model;
+
+import app.sabios.core.league.domain.command.CreateLeague;
+import app.sabios.core.league.domain.command.CustomizeLeague;
+import app.sabios.core.league.domain.command.RenameLeague;
+import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
+import app.sabios.core.league.domain.event.LeagueCreated;
+import app.sabios.core.league.domain.event.LeagueCustomized;
+import app.sabios.core.league.domain.event.LeagueRenamed;
+import app.sabios.core.league.domain.event.LeagueUpgradedToPro;
+import app.sabios.core.league.domain.exception.LeagueNameTooShortException;
+import app.sabios.core.league.domain.exception.LeagueRequiresProException;
+import app.sabios.core.league.domain.exception.NotLeagueOwnerException;
+import app.sabios.shared.ddd.AggregateRoot;
+import app.sabios.shared.ddd.DomainEventPublisher;
+
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+/**
+ * Aggregate root representing a user-created porra (sweepstakes) league.
+ *
+ * <p>Ownership is modelled as a plain String {@code ownerUserId} — there is no
+ * JPA foreign key to the {@code User} table because the {@code user} bounded
+ * context is owned by another agent. Cross-context links live at the data
+ * level via id references, never via JPA associations.</p>
+ *
+ * <p>The {@code maxMembers} cap is materialised onto the row so reading a
+ * league never requires consulting the tier-config Spring component. It is
+ * recomputed on upgrade.</p>
+ */
+@Entity
+@Table(name = "league")
+@Access(AccessType.FIELD)
+public class League extends AggregateRoot {
+
+    @Column(nullable = false, length = 30)
+    private String name;
+
+    @Column(name = "owner_user_id", nullable = false, length = 36)
+    private String ownerUserId;
+
+    @Column(name = "invite_code", nullable = false, length = 6, unique = true)
+    private String inviteCode;
+
+    @Embedded
+    private LeagueTier tier;
+
+    @Column(name = "max_members", nullable = false)
+    private int maxMembers;
+
+    @Column(name = "crest_emoji", length = 8)
+    private String crestEmoji;
+
+    @Column(name = "banner_color", length = 9)
+    private String bannerColor;
+
+    @Column(name = "motto", length = 80)
+    private String motto;
+
+    protected League() {
+        // Hibernate requires a no-arg ctor.
+    }
+
+    public League(CreateLeague command, String inviteCode, int freeMaxMembers) {
+        super(command.id());
+        validateName(command.name());
+        this.name = command.name();
+        this.ownerUserId = command.ownerUserId();
+        this.inviteCode = inviteCode;
+        this.tier = LeagueTier.free();
+        this.maxMembers = freeMaxMembers;
+        this.crestEmoji = command.crestEmoji();
+        this.bannerColor = command.bannerColor();
+        this.motto = null;
+
+        DomainEventPublisher.publish(new LeagueCreated(command));
+    }
+
+    public void rename(RenameLeague command) {
+        if (!ownerUserId.equals(command.requesterUserId())) {
+            throw new NotLeagueOwnerException(id, command.requesterUserId());
+        }
+        validateName(command.name());
+        this.name = command.name();
+        touch();
+
+        DomainEventPublisher.publish(new LeagueRenamed(command));
+    }
+
+    public void customize(CustomizeLeague command) {
+        if (!ownerUserId.equals(command.requesterUserId())) {
+            throw new NotLeagueOwnerException(id, command.requesterUserId());
+        }
+        if (!tier.isPro()) {
+            throw new LeagueRequiresProException(id);
+        }
+        if (command.crestEmoji() != null) this.crestEmoji = command.crestEmoji();
+        if (command.bannerColor() != null) this.bannerColor = command.bannerColor();
+        if (command.motto() != null)       this.motto = command.motto();
+        touch();
+
+        DomainEventPublisher.publish(new LeagueCustomized(command));
+    }
+
+    public void upgradeToPro(UpgradeLeagueToPro command, int proMaxMembers) {
+        if (tier.isPro()) {
+            // Idempotent: a duplicate webhook should not blow up.
+            return;
+        }
+        this.tier = LeagueTier.pro();
+        this.maxMembers = proMaxMembers;
+        touch();
+
+        DomainEventPublisher.publish(new LeagueUpgradedToPro(command));
+    }
+
+    private static void validateName(String name) {
+        if (name == null) {
+            throw new LeagueNameTooShortException("null");
+        }
+        String trimmed = name.trim();
+        if (trimmed.length() < 3 || trimmed.length() > 30) {
+            throw new LeagueNameTooShortException(name);
+        }
+    }
+
+    // --- Accessors -------------------------------------------------------------
+
+    public String name()           { return name; }
+    public String ownerUserId()    { return ownerUserId; }
+    public String inviteCode()     { return inviteCode; }
+    public LeagueTier tier()       { return tier; }
+    public int maxMembers()        { return maxMembers; }
+    public String crestEmoji()     { return crestEmoji; }
+    public String bannerColor()    { return bannerColor; }
+    public String motto()          { return motto; }
+}
