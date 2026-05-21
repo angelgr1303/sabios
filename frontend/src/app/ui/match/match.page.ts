@@ -5,8 +5,6 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
-import { TeamBadgeComponent } from '@app/ui/shared/components/team-badge.component';
-import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -56,7 +54,7 @@ interface MatchLike {
   standalone: true,
   imports: [
     CommonModule, FormsModule, IonicModule,
-    TeamBadgeComponent, LockedTagComponent, EmptyStateComponent,
+    EmptyStateComponent,
     AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

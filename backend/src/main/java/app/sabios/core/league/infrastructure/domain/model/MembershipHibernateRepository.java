@@ -59,19 +59,17 @@ public class MembershipHibernateRepository
     }
 
     /**
-     * Projection used by the league-detail endpoint. {@code displayName} is
-     * left blank for now (see {@link MemberView}); the user context will
-     * provide the join once it lands on the integration branch.
-     *
-     * TODO(merge): join app_user for displayName.
+     * Projection used by the league-detail endpoint, joining the User aggregate
+     * (FQN, no FK in the schema) to surface the predictor's displayName.
      */
     public List<MemberView> findMembersForLeague(String leagueId) {
         return em.createQuery(
                 "SELECT new app.sabios.core.league.application.query.MemberView(" +
-                "  m.userId, '', m.role.value, m.status.value, m.joinedAt" +
+                "  m.userId, u.displayName, m.role.value, m.status.value, m.joinedAt" +
                 ") " +
-                "FROM Membership m " +
+                "FROM Membership m, app.sabios.core.user.domain.model.User u " +
                 "WHERE m.leagueId = :leagueId " +
+                "  AND u.id = m.userId " +
                 "ORDER BY m.joinedAt ASC",
                 MemberView.class)
             .setParameter("leagueId", leagueId)
