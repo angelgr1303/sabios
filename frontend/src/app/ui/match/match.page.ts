@@ -132,18 +132,22 @@ interface MatchLike {
           </div>
         }
 
-        <!-- My prediction (league-scoped) -->
+        <!-- My prediction (league-scoped) — always visually ACTIVE so it
+             never blends with the disabled "Quién acertó" lock card. -->
         @if (selectedLeagueId) {
           <div class="px-4 mt-3">
-            <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mb-2">
+            <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
+                       inline-flex items-center gap-2 text-sabios-primary">
+              <span class="text-sabios-accent">⭐</span>
               Tu predicción
             </h2>
 
             @if (myPrediction && !editing) {
-              <div class="sabios-card px-4 py-3 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-sabios-primary text-lg">
-                    {{ myHomeGoals }} : {{ myAwayGoals }}
+              <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
+                          px-4 py-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="font-display font-extrabold text-sabios-primary text-3xl leading-none">
+                    {{ myHomeGoals }} <span class="text-sabios-muted text-xl">–</span> {{ myAwayGoals }}
                   </span>
                   @if (myPrediction.isJoker) {
                     <span class="px-2 py-0.5 rounded-full bg-sabios-gold text-sabios-primary text-[10px] font-extrabold uppercase tracking-wider">
@@ -160,27 +164,33 @@ interface MatchLike {
                       type="button"
                       (click)="startEdit()"
                       aria-label="Editar predicción"
-                      class="w-9 h-9 inline-flex items-center justify-center rounded-full
-                             bg-sabios-bg text-sabios-primary hover:bg-sabios-accent/30 transition-colors">
-                      <ion-icon name="pencil"></ion-icon>
+                      class="w-10 h-10 inline-flex items-center justify-center rounded-full
+                             bg-sabios-gold text-sabios-primary shadow-sabios-glow
+                             hover:brightness-105 active:scale-95 transition-all">
+                      <ion-icon name="pencil" class="text-base"></ion-icon>
                     </button>
                   }
                 </div>
               </div>
             } @else if (editing || (!myPrediction && !isLockedYet())) {
-              <div class="sabios-card px-4 py-4">
+              <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
+                          px-4 py-5">
+                <p class="text-center text-sm font-bold text-sabios-primary mb-3">
+                  Acierta el marcador exacto para llevarte
+                  <span class="text-sabios-accent">5 puntos</span>.
+                </p>
                 <div class="flex items-center justify-center gap-3">
                   <input
                     type="number" min="0" max="9" inputmode="numeric"
                     [(ngModel)]="editHome"
                     class="sabios-score-input">
-                  <span class="text-sabios-muted font-bold text-xl">–</span>
+                  <span class="text-sabios-primary font-bold text-2xl">–</span>
                   <input
                     type="number" min="0" max="9" inputmode="numeric"
                     [(ngModel)]="editAway"
                     class="sabios-score-input">
                 </div>
-                <div class="mt-3 flex items-center gap-2">
+                <div class="mt-4 flex items-center gap-2">
                   @if (editing && myPrediction) {
                     <button
                       type="button"
@@ -203,7 +213,8 @@ interface MatchLike {
                 </div>
               </div>
             } @else {
-              <div class="sabios-card px-4 py-4 text-sabios-muted text-sm text-center">
+              <div class="bg-white rounded-2xl ring-1 ring-black/5 px-4 py-4
+                          text-sabios-muted text-sm text-center">
                 No predijiste este partido.
               </div>
             }

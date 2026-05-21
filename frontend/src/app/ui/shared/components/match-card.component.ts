@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { LockedTagComponent } from './locked-tag.component';
 import { LiveDotComponent } from './live-dot.component';
 import { FlagPipe } from './flag.pipe';
+import { TeamNamePipe } from './team-name.pipe';
 
 // TODO(merge): Real models from sibling agent at `@domain/model/tournament/*`.
 interface TeamLike { id?: string; code?: string; name?: string; crestUrl?: string }
@@ -29,7 +30,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
 @Component({
   selector: 'app-match-card',
   standalone: true,
-  imports: [CommonModule, IonicModule, LockedTagComponent, LiveDotComponent, FlagPipe],
+  imports: [CommonModule, IonicModule, LockedTagComponent, LiveDotComponent, FlagPipe, TeamNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -73,7 +74,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
             {{ match?.homeTeam?.code || '---' }}
           </span>
           <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
-            {{ match?.homeTeam?.name }}
+            {{ match?.homeTeam?.code | teamName : match?.homeTeam?.name }}
           </span>
         </div>
 
@@ -102,7 +103,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
             {{ match?.awayTeam?.code || '---' }}
           </span>
           <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
-            {{ match?.awayTeam?.name }}
+            {{ match?.awayTeam?.code | teamName : match?.awayTeam?.name }}
           </span>
         </div>
       </div>

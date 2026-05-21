@@ -142,7 +142,7 @@ function matchdayLabel(md: string): string {
                   {{ singleMatch.homeTeam.code }}
                 </span>
                 <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
-                  {{ singleMatch.homeTeam.name }}
+                  {{ singleMatch.homeTeam.code | teamName : singleMatch.homeTeam.name }}
                 </span>
               </div>
 
@@ -172,7 +172,7 @@ function matchdayLabel(md: string): string {
                   {{ singleMatch.awayTeam.code }}
                 </span>
                 <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
-                  {{ singleMatch.awayTeam.name }}
+                  {{ singleMatch.awayTeam.code | teamName : singleMatch.awayTeam.name }}
                 </span>
               </div>
             </div>

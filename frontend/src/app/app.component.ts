@@ -6,6 +6,7 @@ import { App, URLOpenListenerEvent } from '@capacitor/app';
 
 import { Router } from '@domain/ionic/router';
 import { Toast } from '@domain/ionic/toast.ionic';
+import { AdBannerComponent } from '@app/ui/shared/components/ad-banner.component';
 
 // Register every Ionicon globally so any `<ion-icon name="...">` in any
 // standalone component renders without needing per-component addIcons.
@@ -24,10 +25,13 @@ addIcons(allIcons as unknown as { [k: string]: string });
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [IonApp, IonRouterOutlet],
+  imports: [IonApp, IonRouterOutlet, AdBannerComponent],
   template: `
     <ion-app>
       <ion-router-outlet></ion-router-outlet>
+      <!-- Global ad banner. Self-hides for non-authenticated users and for
+           users with at least one paid league. -->
+      <app-ad-banner></app-ad-banner>
     </ion-app>
   `,
 })
