@@ -104,7 +104,7 @@ class SyncMatchesHandlerTest {
 
     private void assertTypesEmitted(Class<?>... expected) {
         java.util.Deque<DomainEvent<?>> queue = readQueue();
-        List<Class<?>> actual = queue.stream().map(e -> (Class<?>) e.getClass()).toList();
+        List<Class<?>> actual = queue.stream().<Class<?>>map(Object::getClass).toList();
         assertThat(actual).containsExactly(expected);
     }
 

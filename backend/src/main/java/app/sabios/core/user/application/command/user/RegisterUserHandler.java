@@ -41,4 +41,3 @@ public class RegisterUserHandler implements CommandHandler<RegisterUser> {
         return user.id();
     }
 }
-}
