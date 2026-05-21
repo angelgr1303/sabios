@@ -14,6 +14,22 @@ import {
 } from '@domain/command/league.command';
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** Shape returned by `GET /user/leagues/{id}`. */
+export interface LeagueDetailResponse {
+  summary: League;
+  members: LeagueMember[];
+  inviteCode?: string;
+}
+
+export interface LeagueMember {
+  userId: string;
+  displayName: string;
+  role: 'owner' | 'member';
+  status: 'active' | 'left' | 'kicked';
+  joinedAt: string;
+  avatarUrl?: string;
+}
+
 /**
  * `/user/leagues/*` API service.
  *
@@ -55,9 +71,25 @@ export class LeagueApi {
   }
 
   public async fetchById(id: string): Promise<void> {
-    const item = await this.api.get<League>(`/leagues/${id}`);
+    const detail = await this.api.get<LeagueDetailResponse>(`/leagues/${id}`);
+    const item: League = {
+      ...detail.summary,
+      inviteCode: detail.inviteCode ?? detail.summary.inviteCode,
+    };
     this.store.save(item);
     this.store.snapshot();
+  }
+
+  /** Like `fetchById` but returns the raw detail (summary + members + inviteCode). */
+  public async fetchDetail(id: string): Promise<LeagueDetailResponse> {
+    const detail = await this.api.get<LeagueDetailResponse>(`/leagues/${id}`);
+    const item: League = {
+      ...detail.summary,
+      inviteCode: detail.inviteCode ?? detail.summary.inviteCode,
+    };
+    this.store.save(item);
+    this.store.snapshot();
+    return detail;
   }
 
   // --- Mutations ------------------------------------------------------------

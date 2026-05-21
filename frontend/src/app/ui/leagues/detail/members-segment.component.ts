@@ -1,31 +1,48 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
-import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
-
-// TODO(merge): real models from sibling agent.
-interface MemberLike {
-  userId: string;
-  displayName: string;
-  role: 'owner' | 'member';
-  points?: number;
-  avatarUrl?: string;
-}
+import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
+import { League } from '@domain/model/league.model';
+import { defer } from '@domain/function/promise.helper';
+import { BaseComponent } from '@app/ui/shared/base/base.component';
 
 @Component({
   selector: 'app-members-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, EmptyStateComponent, AvatarComponent],
+  imports: [CommonModule, IonicModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members.length === 0) {
-      <app-empty-state
-        icon="people-outline"
-        title="Sin miembros"
-        subtitle="Comparte el código de invitación para llenar tu liga.">
-      </app-empty-state>
+      <!-- Empty state with invite CTA so the owner can fill the league. -->
+      <div class="mx-2 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-6 text-center">
+        <div class="text-5xl mb-3">🪑</div>
+        <h3 class="font-display text-lg font-extrabold text-sabios-primary">Aún sin sabios</h3>
+        <p class="text-sm text-sabios-muted mt-1">
+          Comparte el código o el enlace para que tus amigos se unan.
+        </p>
+        @if (league?.inviteCode) {
+          <div class="mt-5 flex flex-col items-center gap-3">
+            <button type="button" (click)="copyCode()"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sabios-bg
+                     ring-1 ring-black/5 hover:bg-white transition-all">
+              <ion-icon name="key-outline" class="text-sabios-accent"></ion-icon>
+              <span class="font-mono text-lg tracking-[0.3em] font-bold text-sabios-primary">
+                {{ league!.inviteCode }}
+              </span>
+              <ion-icon name="copy-outline" class="text-sabios-muted"></ion-icon>
+            </button>
+            <button type="button" (click)="shareInvite()"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl
+                     bg-sabios-gold text-sabios-primary font-extrabold
+                     shadow-sabios-glow active:scale-95 transition-all">
+              <ion-icon name="share-social"></ion-icon>
+              Compartir enlace
+            </button>
+          </div>
+        }
+      </div>
     } @else {
       <div class="mx-2 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
         <h3 class="px-4 pt-4 pb-2 text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-muted">
@@ -36,11 +53,12 @@ interface MemberLike {
             <app-avatar
               [displayName]="m.displayName"
               [userId]="m.userId"
+              [avatarUrl]="m.avatarUrl"
               [size]="42">
             </app-avatar>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <span class="font-bold text-sabios-primary truncate">{{ m.displayName }}</span>
+                <span class="font-bold text-sabios-primary truncate">{{ m.displayName || 'Sabio' }}</span>
                 @if (m.role === 'owner') {
                   <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full
                                bg-sabios-gold text-sabios-primary text-[10px] font-extrabold tracking-wider">
@@ -54,7 +72,9 @@ interface MemberLike {
                   </span>
                 }
               </div>
-              <span class="text-xs text-sabios-muted">{{ m.points ?? 0 }} pts</span>
+              <span class="text-xs text-sabios-muted">
+                Desde {{ joinedLabel(m.joinedAt) }}
+              </span>
             </div>
             @if (canKick(m)) {
               <button
@@ -68,21 +88,115 @@ interface MemberLike {
           </div>
         }
       </div>
+
+      <!-- Invite card under the list, always available to grow the league. -->
+      @if (league?.inviteCode) {
+        <div class="mx-2 mt-4 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
+                    flex items-center gap-3">
+          <button type="button" (click)="copyCode()"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                   bg-sabios-bg ring-1 ring-black/5 hover:bg-white transition-all">
+            <ion-icon name="key-outline" class="text-sabios-accent"></ion-icon>
+            <span class="font-mono text-base tracking-[0.3em] font-bold text-sabios-primary">
+              {{ league!.inviteCode }}
+            </span>
+            <ion-icon name="copy-outline" class="text-sabios-muted"></ion-icon>
+          </button>
+          <button type="button" (click)="shareInvite()"
+            class="px-4 py-2 rounded-xl bg-sabios-gold text-sabios-primary font-extrabold
+                   shadow-sabios-glow active:scale-95 transition-all
+                   inline-flex items-center gap-1.5">
+            <ion-icon name="share-social"></ion-icon>
+            Compartir
+          </button>
+        </div>
+      }
+    }
+
+    <!-- Owner-only destructive action lives ONLY inside the Members tab. -->
+    @if (isOwner) {
+      <div class="mx-2 mt-8 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
+                  border border-red-100 p-4 flex items-center justify-between">
+        <div>
+          <p class="font-bold text-sabios-danger">Zona peligrosa</p>
+          <p class="text-xs text-sabios-muted">Borrar la liga es irreversible.</p>
+        </div>
+        <button type="button" (click)="deleteRequested.emit()"
+          class="px-3 py-2 rounded-xl bg-red-50 text-sabios-danger font-bold text-sm
+                 hover:bg-red-100 active:scale-95 transition-all">
+          Borrar liga
+        </button>
+      </div>
     }
   `,
 })
-export class MembersSegmentComponent {
+export class MembersSegmentComponent extends BaseComponent implements OnChanges {
   @Input() public leagueId: string | null = null;
   @Input() public isOwner = false;
   @Input() public currentUserId: string | null = null;
+  @Input() public league: League | null = null;
 
-  public members: MemberLike[] = []; // TODO(merge): bind to MembershipApi.
+  @Output() public deleteRequested = new EventEmitter<void>();
 
-  protected canKick(m: MemberLike): boolean {
+  private readonly leagueApi = inject(LeagueApi);
+
+  public members: LeagueMember[] = [];
+
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (changes['leagueId'] && this.leagueId) {
+      defer(async () => {
+        try {
+          const detail = await this.leagueApi.fetchDetail(this.leagueId!);
+          this.members = detail.members ?? [];
+          this.cdr.markForCheck();
+        } catch {
+          /* keep empty list */
+        }
+      });
+    }
+  }
+
+  protected canKick(m: LeagueMember): boolean {
     return this.isOwner && m.role !== 'owner' && m.userId !== this.currentUserId;
   }
 
-  protected kick(_m: MemberLike): void {
-    // TODO(P1): kick action. Confirm + call MembershipApi.kick(leagueId, userId).
+  protected kick(_m: LeagueMember): void {
+    // TODO(P1): kick action. Confirm + call LeagueApi.kick(...).
+  }
+
+  protected joinedLabel(iso?: string): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  protected async copyCode(): Promise<void> {
+    if (!this.league?.inviteCode) return;
+    try {
+      await navigator.clipboard.writeText(this.league.inviteCode);
+    } catch {
+      /* clipboard blocked — ignore */
+    }
+  }
+
+  protected async shareInvite(): Promise<void> {
+    if (!this.league) return;
+    const code = this.league.inviteCode;
+    const name = this.league.name;
+    const url = `${window.location.origin}/leagues/join?code=${code}`;
+    const text = `Únete a "${name}" en Sabios 🧠⚽ con el código ${code}: ${url}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Sabios — ${name}`, text, url });
+        return;
+      } catch {
+        /* user cancelled or share unavailable */
+      }
+    }
+    // Fallback: open WhatsApp web/app with the prefilled message.
+    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(wa, '_blank');
   }
 }

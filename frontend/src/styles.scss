@@ -200,6 +200,13 @@ h1, h2, h3, h4 {
   --max-width: 92%;
 }
 
+/* Preserve newlines in Ionic alert messages so multi-line errors read
+ * as a list instead of one wall of text. Used by ApiClient.showErrorModal. */
+.sabios-alert-preline .alert-message,
+.sabios-alert-preline .alert-message-inner {
+  white-space: pre-line;
+}
+
 /* Sabios-specific helpers */
 .sabios-card {
   background: var(--sabios-card);

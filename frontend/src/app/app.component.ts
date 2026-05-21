@@ -1,9 +1,15 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import * as allIcons from 'ionicons/icons';
 import { App, URLOpenListenerEvent } from '@capacitor/app';
 
 import { Router } from '@domain/ionic/router';
 import { Toast } from '@domain/ionic/toast.ionic';
+
+// Register every Ionicon globally so any `<ion-icon name="...">` in any
+// standalone component renders without needing per-component addIcons.
+addIcons(allIcons as unknown as { [k: string]: string });
 
 /**
  * App root. Wires up `sabios://` deep links to the corresponding routes:

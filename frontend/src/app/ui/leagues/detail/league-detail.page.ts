@@ -127,29 +127,14 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
             <app-members-segment
               [leagueId]="leagueId"
               [isOwner]="isOwner()"
-              [currentUserId]="currentUserId()">
+              [currentUserId]="currentUserId()"
+              [league]="league"
+              (deleteRequested)="confirmDelete()">
             </app-members-segment>
           }
           @case ('scoring') {
             <app-scoring-segment [leagueId]="leagueId"></app-scoring-segment>
           }
-        }
-
-        <!-- Destructive: owner-only delete league action. Sits low and quiet
-             so it never competes with the segment content. -->
-        @if (isOwner()) {
-          <div class="mt-10 mb-4 flex justify-center">
-            <button
-              type="button"
-              (click)="confirmDelete()"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl
-                     text-xs font-semibold text-sabios-danger/85
-                     hover:text-sabios-danger hover:bg-red-50/70
-                     dark:hover:bg-red-500/10 active:scale-95 transition-all">
-              <ion-icon name="warning-outline"></ion-icon>
-              Borrar liga
-            </button>
-          </div>
         }
       </div>
 

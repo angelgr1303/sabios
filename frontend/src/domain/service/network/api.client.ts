@@ -103,8 +103,11 @@ export class ApiClient {
 
     await this.alert.show({
       header: 'Error',
-      message: messages.join('<br/>'),
+      // Use plain text + line breaks; Ionic alerts escape HTML by default,
+      // so any "<br/>" would render literally.
+      message: messages.join('\n\n'),
       buttons: ['OK'],
+      cssClass: 'sabios-alert-preline',
     });
   }
 }
