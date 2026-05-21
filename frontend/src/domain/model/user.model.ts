@@ -9,6 +9,9 @@ export interface User {
   displayName: string;
   avatarUrl?: string;
   roles: string[];
+  emailVerified?: boolean;
+  emailNotificationsEnabled?: boolean;
+  pushNotificationsEnabled?: boolean;
 }
 
 export function emptyUser(): User {
@@ -17,6 +20,9 @@ export function emptyUser(): User {
     email: '',
     displayName: '',
     roles: [],
+    emailVerified: false,
+    emailNotificationsEnabled: true,
+    pushNotificationsEnabled: true,
   };
 }
 

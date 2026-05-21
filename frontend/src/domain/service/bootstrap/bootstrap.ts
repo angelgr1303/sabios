@@ -19,6 +19,7 @@ import { UserStore } from '@domain/store/user.store';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { MeApi } from '@domain/service/api/me.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
+import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { ThemeService } from '@domain/service/theme/theme.service';
 
 /**
@@ -42,6 +43,7 @@ export class SabiosBootstrap {
   private readonly authApi = inject(AuthApi);
   private readonly meApi = inject(MeApi);
   private readonly tournamentApi = inject(TournamentApi);
+  private readonly push = inject(PushNotificationsService);
   private readonly themeService = inject(ThemeService);
 
   // Stores held only for reset() / restore() — wiring all of them here is
@@ -94,6 +96,13 @@ export class SabiosBootstrap {
   private async refreshSession(): Promise<void> {
     try {
       await this.meApi.fetchMe();
+      const user = this.meApi.syncMe();
+      // If the user has push enabled, eagerly request the OS permission and
+      // re-publish the FCM token to the backend so it stays fresh. No-op on
+      // web platforms.
+      if (user?.pushNotificationsEnabled) {
+        try { await this.push.activate(); } catch { /* swallow */ }
+      }
     } catch {
       this.authStore.reset();
       this.authStore.snapshot();

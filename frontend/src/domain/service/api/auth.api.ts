@@ -105,6 +105,41 @@ export class AuthApi {
     this.store.snapshot();
   }
 
+  /**
+   * Public — POSTs the user's email so the backend can issue a reset token.
+   * The response is intentionally generic so we never leak which addresses
+   * exist in the DB. Always resolves successfully unless the network errors.
+   */
+  public async forgotPassword(email: string): Promise<void> {
+    await this.api.post('/auth/forgot-password', { email });
+  }
+
+  /**
+   * Public — consumes a password-reset token and sets a new password.
+   * Throws on invalid/expired tokens or sub-8-char passwords (the backend
+   * validates and returns a 400/422 the caller can surface).
+   */
+  public async resetPassword(token: string, newPassword: string): Promise<void> {
+    await this.api.post('/auth/reset-password', { token, newPassword });
+  }
+
+  /**
+   * Public — consumes a magic-link email-verification token. On success the
+   * caller's email is marked verified server-side; the FE should re-fetch
+   * `/user/me` (or rely on the next login) to refresh the local user.
+   */
+  public async verifyEmail(token: string): Promise<void> {
+    await this.api.get(`/auth/verify-email?token=${encodeURIComponent(token)}`);
+  }
+
+  /**
+   * Auth-required — asks the backend to email a fresh verification link.
+   * Used by the in-app banner that nags the user until they confirm.
+   */
+  public async resendVerification(): Promise<void> {
+    await this.api.post('/auth/resend-verification', {});
+  }
+
   // --- Internals ------------------------------------------------------------
 
   private persist(response: AuthResponse): void {

@@ -8,6 +8,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { MeApi } from '@domain/service/api/me.api';
+import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
 import { SessionUser } from '@domain/model/auth/session-user.model';
 import { isPro } from '@domain/model/league.model';
@@ -158,8 +159,52 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
           </div>
         </div>
 
-        <!-- Settings list -->
+        <!-- Notificaciones -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100">
+            <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
+              Notificaciones
+            </div>
+          </div>
+          <div class="flex items-center gap-4 px-4 py-3">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="mail-outline" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sabios-primary">Notificaciones por email</div>
+              <div class="text-xs text-sabios-muted">Recibe avisos importantes en tu bandeja.</div>
+            </div>
+            <ion-toggle
+              [checked]="emailNotifications"
+              (ionChange)="onEmailToggle($event)"
+              color="warning">
+            </ion-toggle>
+          </div>
+          <div class="h-px bg-slate-100"></div>
+          <div class="flex items-center gap-4 px-4 py-3">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="notifications-outline" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sabios-primary">Notificaciones push</div>
+              <div class="text-xs text-sabios-muted">Recordatorios y resultados en tu móvil.</div>
+            </div>
+            <ion-toggle
+              [checked]="pushNotifications"
+              (ionChange)="onPushToggle($event)"
+              color="warning">
+            </ion-toggle>
+          </div>
+        </div>
+
+        <!-- Cuenta -->
+        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100">
+            <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
+              Cuenta
+            </div>
+          </div>
+
           <button
             type="button"
             (click)="openAbout()"
@@ -178,6 +223,22 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
 
           <button
             type="button"
+            (click)="downloadMyData()"
+            class="w-full flex items-center gap-4 px-4 py-4 hover:bg-sabios-bg transition-colors">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="cloud-download-outline" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1 text-left">
+              <div class="font-bold text-sabios-primary">Descargar mis datos</div>
+              <div class="text-xs text-sabios-muted">Exporta tu cuenta, ligas y predicciones.</div>
+            </div>
+            <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+          </button>
+
+          <div class="h-px bg-slate-100"></div>
+
+          <button
+            type="button"
             (click)="logout()"
             class="w-full flex items-center gap-4 px-4 py-4 hover:bg-red-50 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-sabios-danger/10 flex items-center justify-center">
@@ -186,6 +247,21 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             <div class="flex-1 text-left">
               <div class="font-bold text-sabios-danger">Cerrar sesión</div>
               <div class="text-xs text-sabios-muted">Hasta la próxima, sabio.</div>
+            </div>
+          </button>
+
+          <div class="h-px bg-slate-100"></div>
+
+          <button
+            type="button"
+            (click)="deleteAccount()"
+            class="w-full flex items-center gap-4 px-4 py-4 hover:bg-red-50 transition-colors">
+            <div class="w-10 h-10 rounded-xl bg-sabios-danger/15 flex items-center justify-center">
+              <ion-icon name="trash-outline" class="text-xl text-sabios-danger"></ion-icon>
+            </div>
+            <div class="flex-1 text-left">
+              <div class="font-bold text-sabios-danger">Borrar cuenta</div>
+              <div class="text-xs text-sabios-muted">Acción irreversible. Anonimiza tus datos.</div>
             </div>
           </button>
         </div>
@@ -225,12 +301,15 @@ export class HomeMePage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly bootstrap = inject(Bootstrap);
   private readonly themeService = inject(ThemeService);
+  private readonly push = inject(PushNotificationsService);
 
   @ViewChild('avatarInput') private readonly avatarInput?: ElementRef<HTMLInputElement>;
 
   public me: SessionUser | null = null;
   public editingName = false;
   public hasProLeague = false;
+  public emailNotifications = true;
+  public pushNotifications = true;
   public theme: ThemePreference = 'system';
   public readonly themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
     { value: 'light',  label: 'Claro',  icon: 'sunny' },
@@ -244,6 +323,10 @@ export class HomeMePage extends BasePage implements OnInit {
     this.subscribe(this.authApi.me$(), (me) => {
       this.me = me;
       if (!this.editingName) this.nameControl.setValue(me?.displayName ?? me?.email ?? '', { emitEvent: false });
+      // Sync the toggle UI with backend-authoritative state. `?? true` keeps
+      // older sessions (pre-notification-stack) defaulting to on.
+      this.emailNotifications = me?.emailNotificationsEnabled ?? true;
+      this.pushNotifications = me?.pushNotificationsEnabled ?? true;
     });
     // Determine whether the user owns at least one PRO/PLATINUM league —
     // that gates the avatar upload button. The leagues list is already
@@ -374,8 +457,88 @@ export class HomeMePage extends BasePage implements OnInit {
   protected async logout(): Promise<void> {
     const confirmed = await this.alert.confirm('Cerrar sesión', '¿Seguro que quieres salir?');
     if (!confirmed) return;
+    try { await this.push.shutdown(); } catch { /* best-effort */ }
     await this.authApi.logout();
     this.bootstrap.resetAllStores();
     await this.router.navigate(['/landing']);
+  }
+
+  protected async onEmailToggle(event: CustomEvent): Promise<void> {
+    const next = !!(event.detail as { checked?: boolean })?.checked;
+    if (next === this.emailNotifications) return;
+    const previous = this.emailNotifications;
+    this.emailNotifications = next;
+    try {
+      await this.meApi.updateNotificationPreferences(next, this.pushNotifications);
+    } catch (err) {
+      this.emailNotifications = previous;
+      this.cdr.markForCheck();
+      await this.alert.show({
+        header: 'No se pudo actualizar',
+        message: defaultError(err, 'Inténtalo de nuevo.'),
+        buttons: ['OK'],
+      });
+    }
+  }
+
+  protected async onPushToggle(event: CustomEvent): Promise<void> {
+    const next = !!(event.detail as { checked?: boolean })?.checked;
+    if (next === this.pushNotifications) return;
+    const previous = this.pushNotifications;
+    this.pushNotifications = next;
+    try {
+      await this.meApi.updateNotificationPreferences(this.emailNotifications, next);
+      if (next) {
+        // Activating push → request OS permission + register FCM token. Any
+        // failure here is non-fatal: the backend preference is already on,
+        // we just won't have a token yet (the bootstrap pass next login
+        // will retry).
+        try { await this.push.activate(); } catch { /* swallow */ }
+      } else {
+        try { await this.push.deactivate(); } catch { /* swallow */ }
+      }
+    } catch (err) {
+      this.pushNotifications = previous;
+      this.cdr.markForCheck();
+      await this.alert.show({
+        header: 'No se pudo actualizar',
+        message: defaultError(err, 'Inténtalo de nuevo.'),
+        buttons: ['OK'],
+      });
+    }
+  }
+
+  protected async downloadMyData(): Promise<void> {
+    try {
+      await this.loading.wrap(this.meApi.exportMyData(), 'Preparando exportación…');
+      await this.toast.show('Descarga iniciada', 'success');
+    } catch (err) {
+      await this.alert.show({
+        header: 'No se pudo descargar',
+        message: defaultError(err, 'Inténtalo de nuevo en un momento.'),
+        buttons: ['OK'],
+      });
+    }
+  }
+
+  protected async deleteAccount(): Promise<void> {
+    const confirmed = await this.alert.confirm(
+      'Borrar cuenta',
+      'Esta acción anonimiza tu cuenta y no se puede deshacer. ¿Estás seguro?'
+    );
+    if (!confirmed) return;
+    try {
+      await this.loading.wrap(this.meApi.deleteAccount(), 'Borrando cuenta…');
+      try { await this.push.shutdown(); } catch { /* ignore */ }
+      await this.authApi.logout();
+      this.bootstrap.resetAllStores();
+      await this.router.navigate(['/landing']);
+    } catch (err) {
+      await this.alert.show({
+        header: 'No se pudo borrar la cuenta',
+        message: defaultError(err, 'Inténtalo de nuevo en un momento.'),
+        buttons: ['OK'],
+      });
+    }
   }
 }

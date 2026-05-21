@@ -203,10 +203,10 @@ public class MeController {
     @DeleteMapping("/device-token")
     public Object unregisterDeviceToken(
         HttpServletRequest request,
-        @Valid @RequestBody DeviceTokenUnregisterRequest body
+        @RequestParam("token") String token
     ) {
         SessionUser me = session.me(request);
-        bus.handle(new UnregisterDeviceToken(me.id(), body.token()));
+        bus.handle(new UnregisterDeviceToken(me.id(), token));
         return Map.of("success", true);
     }
 
@@ -309,5 +309,4 @@ public class MeController {
         @NotBlank @Size(max = 16) String platform
     ) {}
 
-    public record DeviceTokenUnregisterRequest(@NotBlank @Size(max = 512) String token) {}
 }

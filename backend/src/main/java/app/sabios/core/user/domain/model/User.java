@@ -19,6 +19,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnDefault;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
@@ -59,15 +60,19 @@ public class User extends AggregateRoot {
     private List<String> roles = new ArrayList<>();
 
     @Column(name = "email_verified", nullable = false)
+    @ColumnDefault("false")
     private boolean emailVerified = false;
 
     @Column(name = "email_notifications_enabled", nullable = false)
+    @ColumnDefault("true")
     private boolean emailNotificationsEnabled = true;
 
     @Column(name = "push_notifications_enabled", nullable = false)
+    @ColumnDefault("true")
     private boolean pushNotificationsEnabled = true;
 
     @Column(name = "display_locale", length = 8, nullable = false)
+    @ColumnDefault("'es'")
     private String displayLocale = "es";
 
     protected User() {

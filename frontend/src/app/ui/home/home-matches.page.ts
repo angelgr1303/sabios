@@ -123,17 +123,19 @@ function matchdayTitle(md: string): string {
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="ion-padding">
+    <ion-content>
       @if (groupedKeys().length === 0) {
-        <app-empty-state
-          icon="football-outline"
-          title="Sin partidos"
-          subtitle="Aún no hay partidos cargados para este filtro.">
-        </app-empty-state>
+        <div class="px-4 py-10">
+          <app-empty-state
+            icon="football-outline"
+            title="Sin partidos"
+            subtitle="Aún no hay partidos cargados para este filtro.">
+          </app-empty-state>
+        </div>
       } @else {
         @for (md of groupedKeys(); track md) {
-          <div class="sticky top-0 z-10 -mx-4 px-4 py-2 bg-sabios-bg/95 backdrop-blur-md
-                      flex items-center gap-3 mt-4">
+          <div class="sticky top-0 z-10 px-4 py-2 bg-sabios-bg/95 backdrop-blur-md
+                      flex items-center gap-3">
             <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
               {{ matchdayTitle(md) }}
             </h2>
@@ -145,7 +147,7 @@ function matchdayTitle(md: string): string {
               {{ grouped()[md].length }}
             </span>
           </div>
-          <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-3 px-4 pt-3 pb-1">
             @for (match of grouped()[md]; track match.id) {
               <app-match-card
                 [match]="cardData(match)"
@@ -154,6 +156,7 @@ function matchdayTitle(md: string): string {
             }
           </div>
         }
+        <div class="h-6"></div>
       }
     </ion-content>
   `,

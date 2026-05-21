@@ -85,6 +85,12 @@ import { defaultError } from '@domain/function/bus.helper';
                        disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
                 Entrar
               </button>
+
+              <div class="text-center -mt-1">
+                <a class="text-xs text-white/70 hover:text-sabios-accent cursor-pointer" (click)="goForgot()">
+                  ¿Olvidaste tu contraseña?
+                </a>
+              </div>
             </form>
           </div>
 
@@ -143,5 +149,9 @@ export class LoginPage extends BasePage implements OnInit {
 
   protected async goRegister(): Promise<void> {
     await this.router.navigate(['/auth/register']);
+  }
+
+  protected async goForgot(): Promise<void> {
+    await this.router.navigate(['/auth/forgot-password']);
   }
 }

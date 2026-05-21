@@ -60,10 +60,10 @@ interface MatchLike {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header title="Partido" backHref="/home/matches"></app-sabios-header>
-    <ion-content>
+    <app-sabios-header title="Partido" backHref="/home/matches" [transparent]="true"></app-sabios-header>
+    <ion-content [fullscreen]="true">
       @if (match) {
-        <div class="px-4 py-8 text-white text-center sabios-banner">
+        <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
           <p class="text-xs uppercase tracking-wider opacity-80">{{ match.stage || 'Fase de grupos' }}</p>
 
           <div class="flex items-center justify-around mt-4 gap-3">

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { EmailVerificationBannerComponent } from '@app/ui/shared/components/email-verification-banner.component';
 
 /**
  * Three-tab bottom shell — the home of an authenticated user.
@@ -16,9 +17,10 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [CommonModule, IonicModule, EmailVerificationBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <app-email-verification-banner></app-email-verification-banner>
     <ion-tabs>
       <ion-tab-bar slot="bottom" class="sabios-tab-bar">
         <ion-tab-button tab="leagues">

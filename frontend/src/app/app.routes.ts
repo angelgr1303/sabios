@@ -37,6 +37,21 @@ export const appRoutes: Routes = [
     loadComponent: () =>
       import('@app/ui/auth/register.page').then((m) => m.RegisterPage),
   },
+  {
+    path: 'auth/forgot-password',
+    loadComponent: () =>
+      import('@app/ui/auth/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'auth/reset-password',
+    loadComponent: () =>
+      import('@app/ui/auth/reset-password.page').then((m) => m.ResetPasswordPage),
+  },
+  {
+    path: 'auth/verify-email',
+    loadComponent: () =>
+      import('@app/ui/auth/verify-email.page').then((m) => m.VerifyEmailPage),
+  },
 
   // -------------------------------------------------------------------------
   // Authenticated user tab shell

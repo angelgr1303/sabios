@@ -102,4 +102,68 @@ export class MeApi {
     }
     return absolute;
   }
+
+  /**
+   * Update both email + push toggles in a single round-trip. Optimistically
+   * patches the local user so the toggle reflects the new state immediately.
+   */
+  public async updateNotificationPreferences(email: boolean, push: boolean): Promise<void> {
+    const me = this.store.syncUser();
+    if (me) {
+      this.store.saveUser({
+        ...me,
+        emailNotificationsEnabled: email,
+        pushNotificationsEnabled: push,
+      });
+      this.store.snapshot();
+    }
+    await this.api.put('/me/notification-preferences', { email, push });
+  }
+
+  public async registerDeviceToken(token: string, platform: 'ios' | 'android' | 'web'): Promise<void> {
+    if (!token) return;
+    await this.api.post('/me/device-token', { token, platform });
+  }
+
+  public async unregisterDeviceToken(token: string): Promise<void> {
+    if (!token) return;
+    await this.api.delete('/me/device-token', { token } as Record<string, unknown>);
+  }
+
+  /**
+   * RGPD: anonymizes the user. After success the FE must purge local stores
+   * and route to /landing — caller's responsibility.
+   */
+  public async deleteAccount(): Promise<void> {
+    await this.api.delete('/me');
+  }
+
+  /**
+   * RGPD: downloads a JSON dump of the user's account, leagues, memberships
+   * and predictions. Triggers a browser download via a synthetic anchor.
+   */
+  public async exportMyData(): Promise<void> {
+    const token = this.store.syncAccessToken();
+    if (!token) throw new Error('No autenticado.');
+    const url = `${RouteGenerator.host()}/api/v1/user/me/export`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw Object.assign(new Error(text || `Error ${response.status}`), { status: response.status });
+    }
+    const blob = await response.blob();
+    const me = this.store.syncUser();
+    const filename = `sabios-export-${me?.id ?? 'me'}.json`;
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
 }
