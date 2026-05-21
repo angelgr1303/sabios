@@ -21,7 +21,7 @@ import { SessionUser } from '@domain/model/auth/session-user.model';
     </ion-header>
     <ion-content class="ion-padding">
       @if (me) {
-        <h1 class="text-2xl font-semibold">Hello, {{ me.name }}</h1>
+        <h1 class="text-2xl font-semibold">Hello, {{ me.displayName ?? me.email }}</h1>
         <p class="text-gray-500">{{ me.email }}</p>
       }
     </ion-content>

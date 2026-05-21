@@ -30,7 +30,7 @@ import { defaultError } from '@domain/function/bus.helper';
     <ion-content class="ion-padding">
       <div class="flex flex-col items-center gap-3 py-6">
         <div class="w-24 h-24 rounded-full bg-sabios-primary text-white text-4xl font-bold flex items-center justify-center">
-          {{ (me?.name || '?').charAt(0).toUpperCase() }}
+          {{ ((me?.displayName ?? me?.email) || '?').charAt(0).toUpperCase() }}
         </div>
         <div class="text-sabios-muted text-sm">{{ me?.email }}</div>
       </div>
@@ -41,7 +41,7 @@ import { defaultError } from '@domain/function/bus.helper';
           @if (editingName) {
             <ion-input [formControl]="nameControl" placeholder="Tu nombre"></ion-input>
           } @else {
-            <ion-text class="text-base font-semibold text-sabios-primary">{{ me?.name }}</ion-text>
+            <ion-text class="text-base font-semibold text-sabios-primary">{{ me?.displayName ?? me?.email }}</ion-text>
           }
           <ion-buttons slot="end">
             @if (editingName) {
@@ -78,18 +78,18 @@ export class HomeMePage extends BasePage implements OnInit {
   public ngOnInit(): void {
     this.subscribe(this.authApi.me$(), (me) => {
       this.me = me;
-      if (!this.editingName) this.nameControl.setValue(me?.name ?? '', { emitEvent: false });
+      if (!this.editingName) this.nameControl.setValue(me?.displayName ?? me?.email ?? '', { emitEvent: false });
     });
   }
 
   protected startEditingName(): void {
-    this.nameControl.setValue(this.me?.name ?? '');
+    this.nameControl.setValue(this.me?.displayName ?? this.me?.email ?? '');
     this.editingName = true;
   }
 
   protected cancelName(): void {
     this.editingName = false;
-    this.nameControl.setValue(this.me?.name ?? '');
+    this.nameControl.setValue(this.me?.displayName ?? this.me?.email ?? '');
   }
 
   protected async saveName(): Promise<void> {

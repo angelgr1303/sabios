@@ -93,7 +93,7 @@ const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
             <ion-label class="font-semibold">Jornada {{ md }}</ion-label>
           </ion-item>
           <div slot="content" class="px-3 py-2 text-sabios-muted text-sm">
-            <!-- TODO(merge): render `MatchCardComponent` rows here with `myPrediction`. -->
+            <!-- TODO(merge): render MatchCardComponent rows here with myPrediction. -->
             Aún sin partidos cargados.
           </div>
         </ion-accordion>

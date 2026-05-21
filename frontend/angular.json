@@ -81,9 +81,9 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
-            "production": { "buildTarget": "app:build:production" },
-            "development": { "buildTarget": "app:build:development" },
-            "local": { "buildTarget": "app:build:local" }
+            "production": { "buildTarget": "sabios:build:production" },
+            "development": { "buildTarget": "sabios:build:development" },
+            "local": { "buildTarget": "sabios:build:local" }
           },
           "defaultConfiguration": "local"
         },

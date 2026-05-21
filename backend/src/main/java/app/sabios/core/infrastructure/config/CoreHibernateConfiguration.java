@@ -64,7 +64,7 @@ public class CoreHibernateConfiguration {
         props.put("hibernate.show_sql", showSql);
         props.put("hibernate.format_sql", formatSql);
         props.put("hibernate.physical_naming_strategy",
-            "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy");
+            "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy");
         bean.setJpaProperties(props);
 
         return bean;

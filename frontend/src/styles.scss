@@ -18,29 +18,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Angular Material theme */
-@use '@angular/material' as mat;
-
-@include mat.core();
-
-$app-primary: mat.define-palette(mat.$indigo-palette, 900);
-$app-accent:  mat.define-palette(mat.$amber-palette, 400);
-$app-warn:    mat.define-palette(mat.$red-palette);
-
-$app-theme: mat.define-light-theme((
-  color: (
-    primary: $app-primary,
-    accent:  $app-accent,
-    warn:    $app-warn,
-  ),
-  typography: mat.define-typography-config((
-    font-family: 'Inter, -apple-system, "Segoe UI", Roboto, sans-serif',
-  )),
-  density: 0,
-));
-
-@include mat.all-component-themes($app-theme);
-
 /* ---------------------------------------------------------------------------
  * Ionic palette overrides — map Ionic's named colors to the Sabios brand.
  * ------------------------------------------------------------------------- */

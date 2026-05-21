@@ -98,8 +98,8 @@ export class ApiClient {
     if (error.status === 409) return;
 
     const messages = isHttpBusErrorResponse(error)
-      ? error.error.errors.map((e) => e.message)
-      : [error.message || 'Unexpected error'];
+      ? error.error.errors.map((e: { message: string }) => e.message)
+      : [(error as HttpErrorResponse).message || 'Unexpected error'];
 
     await this.alert.show({
       header: 'Error',
