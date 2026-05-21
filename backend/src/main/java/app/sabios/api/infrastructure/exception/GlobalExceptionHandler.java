@@ -1,5 +1,7 @@
 package app.sabios.api.infrastructure.exception;
 
+import app.sabios.core.user.domain.exception.InvalidCredentialsException;
+import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.shared.ddd.DomainException;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,11 @@ import java.util.stream.Collectors;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler({ InvalidCredentialsException.class, InvalidRefreshTokenException.class })
+    public ResponseEntity<Map<String, Object>> handleUnauthorized(DomainException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
+    }
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<Map<String, Object>> handleDomainException(DomainException ex) {
