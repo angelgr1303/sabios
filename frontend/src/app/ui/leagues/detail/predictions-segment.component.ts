@@ -256,57 +256,79 @@ function matchdayLabel(md: string): string {
         <p class="text-xs text-sabios-muted mt-1">Las predicciones por partido aparecerán cuando estén disponibles.</p>
       </div>
     } @else {
-      <ion-accordion-group class="mx-2 block" [multiple]="true">
+      <!-- Matchday accordion list, styled to match "Apuestas globales" — one
+           rounded white card with rows separated by border, each row is a
+           click-to-toggle accordion header showing the matchday + counts. -->
+      <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
         @for (md of matchdays; track md) {
-          <ion-accordion [value]="md">
-            <ion-item slot="header" color="light">
-              <ion-label class="font-bold">
-                {{ matchdayLabel(md) }}
-                <span class="text-xs text-sabios-muted font-normal">
-                  · {{ matchesByMatchday[md].length }} partidos
-                </span>
-              </ion-label>
-            </ion-item>
-            <div slot="content" class="bg-white">
-              @for (m of matchesByMatchday[md]; track m.id) {
-                <button
-                  type="button"
-                  (click)="openMatchExact(m)"
-                  class="w-full flex items-center gap-3 px-3 py-2.5 border-t border-slate-100
-                         hover:bg-sabios-bg transition-colors text-left">
-                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
-                    <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
-                      {{ teamCode(m.homeTeamId) }}
-                    </span>
-                    <span class="text-sabios-muted text-xs mx-1">vs</span>
-                    <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
-                    <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
-                      {{ teamCode(m.awayTeamId) }}
-                    </span>
-                  </div>
-                  <div class="flex flex-col items-end shrink-0">
-                    <span class="text-[10px] text-sabios-muted uppercase tracking-wider">
-                      {{ kickoffLabel(m) }}
-                    </span>
-                    @if (matchExactPicks[m.id]; as p) {
-                      <span class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-sabios-primary">
-                        <span aria-hidden="true">🎯</span>
-                        {{ p.homeGoals }}–{{ p.awayGoals }}
+          <div class="border-t border-slate-100 first:border-t-0">
+            <button
+              type="button"
+              (click)="toggleMatchday(md)"
+              class="w-full flex items-center gap-3 px-4 py-3
+                     hover:bg-sabios-bg transition-colors text-left">
+              <div class="w-11 h-11 rounded-xl bg-sabios-bg flex items-center justify-center text-2xl">
+                {{ matchdayEmoji(md) }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-sabios-primary truncate">{{ matchdayLabel(md) }}</h3>
+                <p class="text-xs text-sabios-muted">
+                  {{ matchesByMatchday[md].length }} partidos
+                  @if (predictedCountForMatchday(md); as n) {
+                    @if (n > 0) {
+                      · <span class="text-sabios-success font-semibold">{{ n }} predichos</span>
+                    }
+                  }
+                </p>
+              </div>
+              <ion-icon
+                name="chevron-down"
+                class="text-sabios-muted transition-transform"
+                [class.rotate-180]="openMatchdays[md]"></ion-icon>
+            </button>
+
+            @if (openMatchdays[md]) {
+              <div class="bg-sabios-bg/40">
+                @for (m of matchesByMatchday[md]; track m.id) {
+                  <button
+                    type="button"
+                    (click)="openMatchExact(m)"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 border-t border-slate-100
+                           hover:bg-white transition-colors text-left">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                      <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
+                      <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
+                        {{ teamCode(m.homeTeamId) }}
                       </span>
-                    }
-                    @if (isMatchLocked(m)) {
-                      <app-locked-tag></app-locked-tag>
-                    } @else {
-                      <ion-icon name="chevron-forward" class="text-sabios-muted text-sm"></ion-icon>
-                    }
-                  </div>
-                </button>
-              }
-            </div>
-          </ion-accordion>
+                      <span class="text-sabios-muted text-xs mx-1">vs</span>
+                      <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
+                      <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
+                        {{ teamCode(m.awayTeamId) }}
+                      </span>
+                    </div>
+                    <div class="flex flex-col items-end shrink-0 gap-0.5">
+                      <span class="text-[10px] text-sabios-muted uppercase tracking-wider">
+                        {{ kickoffLabel(m) }}
+                      </span>
+                      @if (matchExactPicks[m.id]; as p) {
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-sabios-primary">
+                          <span aria-hidden="true">🎯</span>
+                          {{ p.homeGoals }}–{{ p.awayGoals }}
+                        </span>
+                      }
+                      @if (isMatchLocked(m)) {
+                        <app-locked-tag></app-locked-tag>
+                      } @else {
+                        <ion-icon name="chevron-forward" class="text-sabios-muted text-sm"></ion-icon>
+                      }
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
         }
-      </ion-accordion-group>
+      </div>
     }
   `,
 })
@@ -331,6 +353,33 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   /** matchId -> user's saved match_exact pick (used to show "3-1" on each per-match row). */
   public matchExactPicks: Record<string, MatchExactPayload> = {};
   public matchesByMatchday: Record<string, Match[]> = {};
+  /** Open/closed state per matchday accordion row. All closed by default
+   *  so the user can drill into one without scrolling 100 matches. */
+  public openMatchdays: Record<string, boolean> = {};
+
+  protected toggleMatchday(md: string): void {
+    this.openMatchdays = { ...this.openMatchdays, [md]: !this.openMatchdays[md] };
+  }
+
+  protected matchdayEmoji(md: string): string {
+    const up = (md || '').toUpperCase();
+    if (/^MD\d+$/.test(up)) return '⚽';
+    if (up.startsWith('R16')) return '🎯';
+    if (up.startsWith('QF'))  return '🏟️';
+    if (up.startsWith('SF'))  return '🥈';
+    if (up === 'FINAL')       return '🏆';
+    if (up.startsWith('3RD')) return '🥉';
+    return '⚽';
+  }
+
+  protected predictedCountForMatchday(md: string): number {
+    const ms = this.matchesByMatchday[md] || [];
+    let count = 0;
+    for (const m of ms) {
+      if (this.matchExactPicks[m.id]) count++;
+    }
+    return count;
+  }
   public teams: Team[] = [];
   public players: Player[] = [];
   public league: League | null = null;

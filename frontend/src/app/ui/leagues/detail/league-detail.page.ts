@@ -95,17 +95,22 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         </div>
       </div>
 
-      <!-- Stylised segment chips -->
+      <!-- Stylised segment chips. iOS/Android style: only the active tab
+           shows its label, others are icon-only. Avoids label overflow
+           outside the gold pill on narrow screens. -->
       <div class="-mt-8 px-3 mb-3 relative z-10">
-        <div class="flex gap-1.5 p-1.5 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-x-auto">
+        <div class="flex gap-1 p-1.5 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5">
           @for (t of tabs; track t.key) {
             <button
               type="button"
               (click)="setSegment(t.key)"
               [class.sabios-chip-active]="segment === t.key"
-              class="sabios-chip">
-              <ion-icon [name]="t.icon" class="text-base"></ion-icon>
-              <span class="text-[12px] font-semibold whitespace-nowrap">{{ t.label }}</span>
+              class="sabios-chip"
+              [attr.aria-label]="t.label">
+              <ion-icon [name]="t.icon" class="text-lg"></ion-icon>
+              @if (segment === t.key) {
+                <span class="text-[12px] font-semibold whitespace-nowrap">{{ t.label }}</span>
+              }
             </button>
           }
         </div>
@@ -160,8 +165,8 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
   styles: [`
     .sabios-floating-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; }
     .sabios-chip {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 0 0 auto;
+      min-width: 42px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -170,14 +175,17 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       border-radius: 12px;
       color: #94a3b8;
       background: transparent;
-      transition: all 200ms ease-out;
+      transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .sabios-chip:active { transform: scale(0.97); }
+    .sabios-chip:active { transform: scale(0.95); }
+    /* Active chip grows to fit its label inline */
     .sabios-chip-active {
+      flex: 1 1 auto;
       background: linear-gradient(135deg, #f4c95d, #d6a52e);
       color: #0b1d3a;
       box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
       font-weight: 700;
+      padding: 10px 16px;
     }
   `],
 })
