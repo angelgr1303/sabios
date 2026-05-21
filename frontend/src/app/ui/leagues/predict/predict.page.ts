@@ -25,6 +25,8 @@ import {
   Prediction, PredictionType, parsePayload, serializePayload,
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
   TournamentWinnerPayload, TopScorerPayload,
+  MvpPayload, GoldenGlovePayload, RevelationTeamPayload,
+  TopAssisterPayload, MatchMvpPayload,
   isProOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -477,6 +479,102 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
+        <!-- Player picker (mvp / golden_glove / top_assister / match_mvp) -->
+        @if (isPlayerPickerType() && league && league.tier !== 'free') {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+            @if (filteredPlayers().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay jugadores disponibles aún.
+              </div>
+            }
+            @for (p of filteredPlayers(); track p.id) {
+              <button
+                type="button"
+                (click)="proPlayerId = p.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="proPlayerId === p.id">
+                <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                            flex items-center justify-center">
+                  {{ initials(p.name) }}
+                </div>
+                <div class="flex-1 text-left">
+                  <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                  @if (teamCodeFor(p.teamId)) {
+                    <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                      <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                      {{ teamCodeFor(p.teamId) }}
+                    </div>
+                  }
+                </div>
+                @if (proPlayerId === p.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitProPlayer()"
+            [disabled]="!proPlayerId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            {{ proSubmitLabel() }}
+          </button>
+        }
+
+        <!-- Team picker (revelation_team) -->
+        @if (type === 'revelation_team' && league && league.tier !== 'free') {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="proTeamId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="proTeamId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                </div>
+                @if (proTeamId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitRevelationTeam()"
+            [disabled]="!proTeamId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar revelación
+          </button>
+        }
+
         <!-- PRO-only types: locked notice when on a free league -->
         @if (isProType() && league && league.tier === 'free') {
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 px-6 py-10 text-center">
@@ -596,6 +694,12 @@ export class PredictPage extends BasePage implements OnInit {
   public playerQuery = '';
   public topScorerPlayerId: string | null = null;
 
+  // PRO player-picker types (mvp / golden_glove / top_assister / match_mvp)
+  public proPlayerId: string | null = null;
+
+  // PRO team-picker types (revelation_team)
+  public proTeamId: string | null = null;
+
   // my predictions in this league
   public myPredictions: Prediction[] = [];
 
@@ -706,6 +810,20 @@ export class PredictPage extends BasePage implements OnInit {
         this.winnerTeamId = (payload as TournamentWinnerPayload).teamId;
       } else if (p.type === 'top_scorer') {
         this.topScorerPlayerId = (payload as TopScorerPayload).playerId;
+      } else if (p.type === 'mvp' && this.type === 'mvp') {
+        this.proPlayerId = (payload as MvpPayload).playerId;
+      } else if (p.type === 'golden_glove' && this.type === 'golden_glove') {
+        this.proPlayerId = (payload as GoldenGlovePayload).playerId;
+      } else if (p.type === 'top_assister' && this.type === 'top_assister') {
+        this.proPlayerId = (payload as TopAssisterPayload).playerId;
+      } else if (p.type === 'match_mvp' && this.type === 'match_mvp') {
+        const mmp = payload as MatchMvpPayload;
+        // Match-specific MVP: only hydrate when matchId matches the URL one.
+        if (!this.singleMatchId || mmp.matchId === this.singleMatchId) {
+          this.proPlayerId = mmp.playerId;
+        }
+      } else if (p.type === 'revelation_team' && this.type === 'revelation_team') {
+        this.proTeamId = (payload as RevelationTeamPayload).teamId;
       }
     }
   }
@@ -974,6 +1092,81 @@ export class PredictPage extends BasePage implements OnInit {
   protected async goUpgrade(): Promise<void> {
     if (!this.leagueId) return;
     await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+  }
+
+  /** True if `type` uses the shared PRO player-picker UI. */
+  protected isPlayerPickerType(): boolean {
+    return this.type === 'mvp' || this.type === 'golden_glove'
+        || this.type === 'top_assister' || this.type === 'match_mvp';
+  }
+
+  protected proSubmitLabel(): string {
+    switch (this.type) {
+      case 'mvp':           return 'Guardar Balón de Oro';
+      case 'golden_glove':  return 'Guardar portero';
+      case 'top_assister':  return 'Guardar asistente';
+      case 'match_mvp':     return 'Guardar MVP del partido';
+      default:              return 'Guardar';
+    }
+  }
+
+  protected async submitProPlayer(): Promise<void> {
+    if (!this.leagueId || !this.proPlayerId) return;
+    try {
+      let payloadJson: string;
+      let targetId: string | null = null;
+      if (this.type === 'match_mvp') {
+        if (!this.singleMatchId) {
+          await this.toast.show('Selecciona un partido para el MVP', 'info');
+          return;
+        }
+        payloadJson = serializePayload(
+          { matchId: this.singleMatchId, playerId: this.proPlayerId },
+          'match_mvp',
+        );
+        targetId = this.singleMatchId;
+      } else if (this.type === 'mvp') {
+        payloadJson = serializePayload({ playerId: this.proPlayerId }, 'mvp');
+      } else if (this.type === 'golden_glove') {
+        payloadJson = serializePayload({ playerId: this.proPlayerId }, 'golden_glove');
+      } else if (this.type === 'top_assister') {
+        payloadJson = serializePayload({ playerId: this.proPlayerId }, 'top_assister');
+      } else {
+        return;
+      }
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: this.type,
+        targetId,
+        payloadJson,
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected async submitRevelationTeam(): Promise<void> {
+    if (!this.leagueId || !this.proTeamId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'revelation_team',
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.proTeamId }, 'revelation_team'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Revelación guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
   }
 
   private parseType(t: string): PredictionType {

@@ -211,3 +211,22 @@ export function buildGroupWinnerPayload(groupKey: string, firstTeamId: string, s
 export function buildGroupThirdPayload(groupKey: string, teamId: string): GroupThirdPayload {
   return { groupKey, teamId };
 }
+
+// --- League-scoped match pick projection (used by match detail page) -------
+
+/**
+ * Read-model returned by `GET /user/predictions/league/{leagueId}/match/{matchId}`.
+ * Before kickoff the array only contains the caller's own pick (if any);
+ * after kickoff it contains every league member's pick. `pointsAwarded`
+ * is non-zero only after the match has been scored.
+ */
+export interface MatchPredictionPick {
+  predictionId: string;
+  userId: string;
+  displayName: string;
+  homeGoals: number;
+  awayGoals: number;
+  pointsAwarded: number;
+  isLocked: boolean;
+  isJoker: boolean;
+}

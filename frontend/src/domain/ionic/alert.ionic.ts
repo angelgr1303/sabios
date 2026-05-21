@@ -9,9 +9,10 @@ export class Alert {
 
   public async show(options: AlertOptions): Promise<void> {
     const alert = await this.alertController.create({
-      cssClass: this.cssClass(),
       backdropDismiss: true,
       ...options,
+      // Always apply size + pre-line styles; merge with any caller cssClass.
+      cssClass: this.mergeCss(options.cssClass),
     });
     await alert.present();
   }
@@ -19,11 +20,11 @@ export class Alert {
   public async confirm(header: string, message: string): Promise<boolean> {
     return new Promise<boolean>(async (resolve) => {
       const alert = await this.alertController.create({
-        cssClass: this.cssClass(),
+        cssClass: this.mergeCss(),
         header,
         message,
         buttons: [
-          { text: 'Cancel', role: 'cancel', handler: () => resolve(false) },
+          { text: 'Cancelar', role: 'cancel', handler: () => resolve(false) },
           { text: 'OK', handler: () => resolve(true) },
         ],
       });
@@ -31,8 +32,17 @@ export class Alert {
     });
   }
 
-  private cssClass(): string {
-    const isMobile = this.platform.is('mobile') || this.platform.is('hybrid');
-    return isMobile ? 'alert-modal-mobile' : 'alert-modal';
+  /**
+   * Always include `sabios-alert-preline` so any "\n" in messages becomes a
+   * real line break (Ionic Alert escapes HTML, so "<br/>" would render
+   * literally — see styles.scss).
+   */
+  private mergeCss(extra?: string | string[]): string[] {
+    const base = [
+      this.platform.is('mobile') || this.platform.is('hybrid') ? 'alert-modal-mobile' : 'alert-modal',
+      'sabios-alert-preline',
+    ];
+    if (!extra) return base;
+    return Array.isArray(extra) ? [...base, ...extra] : [...base, extra];
   }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
@@ -9,9 +9,17 @@ import { Router } from '@domain/ionic/router';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { PredictionApi } from '@domain/service/api/prediction.api';
 import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
+import { Player } from '@domain/model/player.model';
 import { League, isFree as isLeagueFree, isPlatinum } from '@domain/model/league.model';
+import {
+  Prediction, parsePayload,
+  MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
+  TournamentWinnerPayload, TopScorerPayload, MvpPayload, GoldenGlovePayload,
+  RevelationTeamPayload, TopAssisterPayload, MatchMvpPayload,
+} from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 
 type PredictionType =
@@ -36,9 +44,11 @@ interface PredictionSlot {
   filled?: boolean;
   summary?: string;
   targetId?: string;
+  /** User's current pick for this slot (if any) — drives the secondary line. */
+  pick?: SlotPick;
 }
 
-const GLOBAL_SLOTS: PredictionSlot[] = [
+const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'tournament_winner', label: 'Ganador del Mundial', description: 'Equipo campeón',          icon: 'trophy',     emoji: '🏆' },
   { type: 'top_scorer',        label: 'Pichichi',            description: 'Máximo goleador',        icon: 'football',   emoji: '⚽' },
   { type: 'mvp',               label: 'Balón de Oro',        description: 'MVP del torneo',         icon: 'star',       emoji: '🥇', proOnly: true },
@@ -46,6 +56,12 @@ const GLOBAL_SLOTS: PredictionSlot[] = [
   { type: 'revelation_team',   label: 'Revelación',          description: 'Equipo revelación',      icon: 'rocket',     emoji: '🚀', proOnly: true },
   { type: 'top_assister',      label: 'Máximo asistente',    description: 'Líder en asistencias',   icon: 'flash',      emoji: '⚡', proOnly: true },
 ];
+
+/** Optional summary parts attached to a slot when the user has placed a pick. */
+interface SlotPick {
+  teamCode?: string;   // rendered via FlagPipe in the template
+  text?: string;       // free-form text — e.g. "España", "Bellingham — ENG"
+}
 
 const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -112,7 +128,16 @@ function matchdayLabel(md: string): string {
               <h3 class="font-bold text-sabios-primary truncate">{{ slot.label }}</h3>
               @if (slot.proOnly) { <app-pro-badge></app-pro-badge> }
             </div>
-            <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
+            @if (slot.pick) {
+              <p class="text-xs text-sabios-primary font-semibold inline-flex items-center gap-1.5 truncate">
+                @if (slot.pick.teamCode) {
+                  <span class="text-base leading-none">{{ slot.pick.teamCode | flag }}</span>
+                }
+                <span class="truncate">{{ slot.pick.text }}</span>
+              </p>
+            } @else {
+              <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
+            }
           </div>
           @if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
@@ -140,27 +165,57 @@ function matchdayLabel(md: string): string {
           <button
             type="button"
             (click)="openGroupSlot(g)"
-            class="flex-1 flex flex-col items-center justify-center gap-1 py-3
+            class="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5
                    hover:-translate-y-0.5 active:scale-95 transition-all">
-            <span class="font-display text-3xl font-extrabold
+            <span class="font-display text-2xl font-extrabold
                          bg-sabios-gold bg-clip-text text-transparent leading-none">{{ g }}</span>
-            <span class="text-[10px] uppercase tracking-wider text-sabios-muted font-bold">Grupo</span>
+            <span class="text-[9px] uppercase tracking-wider text-sabios-muted font-bold">Grupo</span>
+            @if (groupWinnerPicks[g]; as gp) {
+              <div class="flex flex-col items-center mt-1 gap-0.5 text-[9px] font-bold tracking-wider">
+                @if (gp.first; as t) {
+                  <span class="inline-flex items-center gap-0.5 text-sabios-primary">
+                    <span class="text-[10px] leading-none">1º</span>
+                    <span class="text-[11px]">{{ t.code | flag }}</span>
+                    <span>{{ t.code }}</span>
+                  </span>
+                }
+                @if (gp.second; as t) {
+                  <span class="inline-flex items-center gap-0.5 text-sabios-primary">
+                    <span class="text-[10px] leading-none">2º</span>
+                    <span class="text-[11px]">{{ t.code | flag }}</span>
+                    <span>{{ t.code }}</span>
+                  </span>
+                }
+              </div>
+            }
           </button>
           <button
             type="button"
             (click)="openGroupThirdSlot(g)"
             [class.opacity-60]="isGroupThirdLocked()"
-            class="flex items-center justify-center gap-1 px-1.5 py-1.5
+            class="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5
                    border-t border-slate-100 bg-sabios-bg/60
                    text-[9.5px] font-bold tracking-wider uppercase
                    text-sabios-primary hover:bg-sabios-bg active:scale-95 transition-all">
             @if (isGroupThirdLocked()) {
-              <span aria-hidden="true">🔒</span>
-              <span>3º</span>
-              <app-pro-badge></app-pro-badge>
+              <span class="inline-flex items-center gap-1">
+                <span aria-hidden="true">🔒</span>
+                <span>3º</span>
+                <app-pro-badge></app-pro-badge>
+              </span>
             } @else {
-              <span aria-hidden="true">🥉</span>
-              <span>+ 3º</span>
+              @if (groupThirdPicks[g]; as t) {
+                <span class="inline-flex items-center gap-0.5 text-sabios-primary normal-case">
+                  <span class="text-[10px] leading-none">3º</span>
+                  <span class="text-[11px]">{{ t.code | flag }}</span>
+                  <span class="tracking-wider uppercase">{{ t.code }}</span>
+                </span>
+              } @else {
+                <span class="inline-flex items-center gap-1">
+                  <span aria-hidden="true">🥉</span>
+                  <span>+ 3º</span>
+                </span>
+              }
             }
           </button>
         </div>
@@ -213,6 +268,12 @@ function matchdayLabel(md: string): string {
                     <span class="text-[10px] text-sabios-muted uppercase tracking-wider">
                       {{ kickoffLabel(m) }}
                     </span>
+                    @if (matchExactPicks[m.id]; as p) {
+                      <span class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-sabios-primary">
+                        <span aria-hidden="true">🎯</span>
+                        {{ p.homeGoals }}–{{ p.awayGoals }}
+                      </span>
+                    }
                     @if (isMatchLocked(m)) {
                       <app-locked-tag></app-locked-tag>
                     } @else {
@@ -228,38 +289,168 @@ function matchdayLabel(md: string): string {
     }
   `,
 })
-export class PredictionsSegmentComponent extends BaseComponent implements OnInit {
+export class PredictionsSegmentComponent extends BaseComponent implements OnInit, OnChanges {
   @Input() public leagueId: string | null = null;
 
   private readonly router = inject(Router);
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly predictionApi = inject(PredictionApi);
 
-  public readonly globalSlots = GLOBAL_SLOTS;
+  /** Per-instance copy so we can attach `pick` summaries without leaking. */
+  public globalSlots: PredictionSlot[] = GLOBAL_SLOT_TEMPLATES.map((s) => ({ ...s }));
   public readonly groups = GROUP_KEYS;
   public matchdays: string[] = [];
+  /** matchId -> user's saved match_exact pick (used to show "3-1" on each per-match row). */
+  public matchExactPicks: Record<string, MatchExactPayload> = {};
   public matchesByMatchday: Record<string, Match[]> = {};
   public teams: Team[] = [];
+  public players: Player[] = [];
   public league: League | null = null;
+
+  /** Current user's predictions in this league (raw). */
+  private predictions: Prediction[] = [];
+
+  /** Pre-computed group-winner picks keyed by group ('A'..'H'). */
+  public groupWinnerPicks: Record<string, { first?: Team; second?: Team }> = {};
+  public groupThirdPicks: Record<string, Team | undefined> = {};
 
   public ngOnInit(): void {
     if (this.leagueId) {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
+        this.predictions = preds;
+        this.recomputeSummaries();
+      });
     }
-    this.subscribe(this.tournamentApi.teams$(), (t) => (this.teams = t));
+    this.subscribe(this.tournamentApi.teams$(), (t) => {
+      this.teams = t;
+      this.recomputeSummaries();
+    });
+    this.subscribe(this.tournamentApi.players$(), (p) => {
+      this.players = p;
+      this.recomputeSummaries();
+    });
     this.subscribe(this.tournamentApi.matches$(), (matches) => {
       this.rebuildMatchdays(matches);
     });
     defer(async () => {
       try {
-        await Promise.all([
+        const tasks: Array<Promise<unknown>> = [
           this.tournamentApi.fetchMatches(),
           this.tournamentApi.fetchTeams(),
-        ]);
+          this.tournamentApi.fetchPlayers(),
+        ];
+        if (this.leagueId) {
+          tasks.push(this.predictionApi.fetchForLeague(this.leagueId));
+        }
+        await Promise.all(tasks);
       } catch {
         // Silent: store-subscriptions will hydrate when data lands.
       }
     });
+  }
+
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (changes['leagueId'] && !changes['leagueId'].firstChange && this.leagueId) {
+      defer(async () => {
+        try {
+          await this.predictionApi.fetchForLeague(this.leagueId!);
+        } catch {
+          // Silent.
+        }
+      });
+    }
+  }
+
+  /**
+   * Walks the user's predictions and attaches a `pick` summary to each
+   * global slot, and fills the group / match maps consumed by the template.
+   */
+  private recomputeSummaries(): void {
+    const teamById = new Map(this.teams.map((t) => [t.id, t]));
+    const playerById = new Map(this.players.map((p) => [p.id, p]));
+
+    // Reset all summaries (so picks vanish when the user clears their prediction).
+    for (const slot of this.globalSlots) slot.pick = undefined;
+    this.groupWinnerPicks = {};
+    this.groupThirdPicks = {};
+    this.matchExactPicks = {};
+
+    for (const p of this.predictions) {
+      const payload = parsePayload(p);
+      if (!payload) continue;
+      switch (p.type) {
+        case 'tournament_winner': {
+          const team = teamById.get((payload as TournamentWinnerPayload).teamId);
+          this.setSlotPick('tournament_winner', team ? { teamCode: team.code, text: team.name } : undefined);
+          break;
+        }
+        case 'top_scorer': {
+          const player = playerById.get((payload as TopScorerPayload).playerId);
+          this.setSlotPick('top_scorer', this.buildPlayerPick(player, teamById));
+          break;
+        }
+        case 'mvp': {
+          const player = playerById.get((payload as MvpPayload).playerId);
+          this.setSlotPick('mvp', this.buildPlayerPick(player, teamById));
+          break;
+        }
+        case 'golden_glove': {
+          const player = playerById.get((payload as GoldenGlovePayload).playerId);
+          this.setSlotPick('golden_glove', this.buildPlayerPick(player, teamById));
+          break;
+        }
+        case 'top_assister': {
+          const player = playerById.get((payload as TopAssisterPayload).playerId);
+          this.setSlotPick('top_assister', this.buildPlayerPick(player, teamById));
+          break;
+        }
+        case 'revelation_team': {
+          const team = teamById.get((payload as RevelationTeamPayload).teamId);
+          this.setSlotPick('revelation_team', team ? { teamCode: team.code, text: team.name } : undefined);
+          break;
+        }
+        case 'group_winner': {
+          const gw = payload as GroupWinnerPayload;
+          this.groupWinnerPicks[gw.groupKey] = {
+            first: teamById.get(gw.firstTeamId),
+            second: teamById.get(gw.secondTeamId),
+          };
+          break;
+        }
+        case 'group_third': {
+          const gt = payload as GroupThirdPayload;
+          this.groupThirdPicks[gt.groupKey] = teamById.get(gt.teamId);
+          break;
+        }
+        case 'match_exact': {
+          const me = payload as MatchExactPayload;
+          this.matchExactPicks[me.matchId] = me;
+          break;
+        }
+        case 'match_mvp': {
+          // Per-match MVP picks aren't surfaced in this listing — the user
+          // sees them on the match detail page. Skip silently.
+          break;
+        }
+      }
+    }
+    // Replace the slots array reference so OnPush change detection picks up.
+    this.globalSlots = this.globalSlots.map((s) => ({ ...s }));
+    this.cdr.markForCheck();
+  }
+
+  private setSlotPick(type: PredictionType, pick: SlotPick | undefined): void {
+    const slot = this.globalSlots.find((s) => s.type === type);
+    if (slot) slot.pick = pick;
+  }
+
+  private buildPlayerPick(player: Player | undefined, teamById: Map<string, Team>): SlotPick | undefined {
+    if (!player) return undefined;
+    const team = teamById.get(player.teamId);
+    const codePart = team ? ` — ${team.code}` : '';
+    return { teamCode: team?.code, text: `${player.name}${codePart}` };
   }
 
   protected matchdayLabel(md: string): string {

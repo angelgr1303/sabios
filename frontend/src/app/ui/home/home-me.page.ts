@@ -363,8 +363,11 @@ export class HomeMePage extends BasePage implements OnInit {
     await this.alert.show({
       header: 'Sobre Sabios',
       message:
-        'Sabios — Porra del Mundial 2026.<br/><br/>Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios.<br/><br/>Desarrollado con ❤️ por la peña — Mundial 2026 edition.',
+        'Sabios — Porra del Mundial 2026.\n\n' +
+        'Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios.\n\n' +
+        'Desarrollado con ❤️ por la peña — Mundial 2026 edition.',
       buttons: ['Cerrar'],
+      cssClass: 'sabios-alert-preline',
     });
   }
 

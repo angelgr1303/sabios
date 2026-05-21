@@ -3,11 +3,17 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { PredictionStore } from '@domain/store/prediction.store';
-import { Prediction, PredictionType } from '@domain/model/prediction.model';
+import { Prediction, PredictionType, MatchPredictionPick } from '@domain/model/prediction.model';
 import {
   MarkJokerOnPrediction,
   PlacePrediction,
 } from '@domain/command/prediction.command';
+
+/** Wire response shape for the league-scoped per-match picks endpoint. */
+export interface MatchPredictionsInLeague {
+  locked: boolean;
+  predictions: MatchPredictionPick[];
+}
 
 /**
  * `/user/predictions/*` API service.
@@ -54,6 +60,20 @@ export class PredictionApi {
     const items = await this.api.get<Prediction[]>(`/predictions/${leagueId}`);
     this.store.saveAll(items);
     this.store.snapshot();
+  }
+
+  /**
+   * League-scoped picks for a single match. Before kickoff the response
+   * contains only the caller's own pick; after kickoff (locked === true)
+   * it contains every league member's pick + score.
+   */
+  public async fetchMatchInLeague(
+    leagueId: string,
+    matchId: string,
+  ): Promise<MatchPredictionsInLeague> {
+    return this.api.get<MatchPredictionsInLeague>(
+      `/predictions/league/${leagueId}/match/${matchId}`,
+    );
   }
 
   // --- Mutations ------------------------------------------------------------
