@@ -5,6 +5,8 @@ import app.sabios.core.user.domain.command.UpdateAvatar;
 import app.sabios.core.user.domain.command.UpdateDisplayName;
 import app.sabios.core.user.domain.event.UserAvatarUpdated;
 import app.sabios.core.user.domain.event.UserDisplayNameUpdated;
+import app.sabios.core.user.domain.event.UserEmailVerified;
+import app.sabios.core.user.domain.event.UserNotificationPreferencesChanged;
 import app.sabios.core.user.domain.event.UserRegistered;
 import app.sabios.shared.ddd.AggregateRoot;
 import app.sabios.shared.ddd.DomainEventPublisher;
@@ -56,6 +58,18 @@ public class User extends AggregateRoot {
     @Column(name = "role", nullable = false, length = 40)
     private List<String> roles = new ArrayList<>();
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "email_notifications_enabled", nullable = false)
+    private boolean emailNotificationsEnabled = true;
+
+    @Column(name = "push_notifications_enabled", nullable = false)
+    private boolean pushNotificationsEnabled = true;
+
+    @Column(name = "display_locale", length = 8, nullable = false)
+    private String displayLocale = "es";
+
     protected User() {
         // Hibernate requires a no-arg ctor.
     }
@@ -74,8 +88,63 @@ public class User extends AggregateRoot {
         this.displayName = command.displayName();
         this.avatarUrl = null;
         this.roles = new ArrayList<>(List.of("ROLE_USER"));
+        this.emailVerified = false;
+        this.emailNotificationsEnabled = true;
+        this.pushNotificationsEnabled = true;
+        this.displayLocale = "es";
 
         DomainEventPublisher.publish(new UserRegistered(command));
+    }
+
+    /**
+     * Marks the user's email as verified. Idempotent — calling twice is a no-op
+     * after the first call. Publishes {@link UserEmailVerified} only on the
+     * actual flip so listeners (welcome email) aren't re-fired.
+     */
+    public void markEmailVerified() {
+        if (this.emailVerified) return;
+        this.emailVerified = true;
+        touch();
+        DomainEventPublisher.publish(new UserEmailVerified(this.id));
+    }
+
+    public void setEmailPreferences(boolean enabled) {
+        if (this.emailNotificationsEnabled == enabled) return;
+        this.emailNotificationsEnabled = enabled;
+        touch();
+        DomainEventPublisher.publish(new UserNotificationPreferencesChanged(
+            this.id, this.emailNotificationsEnabled, this.pushNotificationsEnabled
+        ));
+    }
+
+    public void setPushPreferences(boolean enabled) {
+        if (this.pushNotificationsEnabled == enabled) return;
+        this.pushNotificationsEnabled = enabled;
+        touch();
+        DomainEventPublisher.publish(new UserNotificationPreferencesChanged(
+            this.id, this.emailNotificationsEnabled, this.pushNotificationsEnabled
+        ));
+    }
+
+    /**
+     * Used by the RGPD "delete me" flow. Anonymizes PII while keeping the row
+     * (and its foreign-key targets) intact so historical predictions / leagues
+     * don't break. The hash is set to {@code ""} so password auth fails closed.
+     */
+    public void anonymize() {
+        this.email = "deleted-" + this.id + "@sabios.deleted";
+        this.passwordHash = "";
+        this.displayName = "Usuario eliminado";
+        this.avatarUrl = null;
+        this.emailVerified = false;
+        this.emailNotificationsEnabled = false;
+        this.pushNotificationsEnabled = false;
+        touch();
+    }
+
+    public void changePassword(String newHashedPassword) {
+        this.passwordHash = newHashedPassword;
+        touch();
     }
 
     public void updateDisplayName(UpdateDisplayName command) {
@@ -117,4 +186,8 @@ public class User extends AggregateRoot {
     public String displayName() { return displayName; }
     public String avatarUrl() { return avatarUrl; }
     public List<String> roles() { return List.copyOf(roles); }
+    public boolean emailVerified() { return emailVerified; }
+    public boolean emailNotificationsEnabled() { return emailNotificationsEnabled; }
+    public boolean pushNotificationsEnabled() { return pushNotificationsEnabled; }
+    public String displayLocale() { return displayLocale; }
 }

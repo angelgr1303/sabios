@@ -87,42 +87,43 @@ function matchdayTitle(md: string): string {
           </ion-segment>
         </div>
       </ion-toolbar>
+
+      <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--filters">
+        <div class="px-3 pt-1 pb-2">
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mb-1.5">
+            Jornada
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+            <button type="button" (click)="setMatchdayFilter(null)"
+              [class.sabios-filter-chip-active]="!matchdayFilter"
+              class="sabios-filter-chip">Todas</button>
+            @for (md of availableMatchdays(); track md) {
+              <button type="button" (click)="setMatchdayFilter(md)"
+                [class.sabios-filter-chip-active]="matchdayFilter === md"
+                class="sabios-filter-chip">{{ matchdayShort(md) }}</button>
+            }
+          </div>
+
+          @if (showGroupRow()) {
+            <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mt-2 mb-1.5">
+              Grupo
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+              <button type="button" (click)="setGroupFilter(null)"
+                [class.sabios-filter-chip-active]="!groupFilter"
+                class="sabios-filter-chip">Todos</button>
+              @for (g of availableGroups(); track g) {
+                <button type="button" (click)="setGroupFilter(g)"
+                  [class.sabios-filter-chip-active]="groupFilter === g"
+                  class="sabios-filter-chip">{{ g }}</button>
+              }
+            </div>
+          }
+        </div>
+      </ion-toolbar>
     </ion-header>
 
     <ion-content class="ion-padding">
-      <!-- Matchday + group filters. Always available so the user can drill
-           into a specific jornada / grupo without scrolling. -->
-      <div class="-mx-4 px-4 pt-2 pb-3 bg-sabios-bg sticky top-0 z-20">
-        <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-sabios-muted mb-2">
-          Jornada
-        </div>
-        <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
-          <button type="button" (click)="setMatchdayFilter(null)"
-            [class.sabios-filter-chip-active]="!matchdayFilter"
-            class="sabios-filter-chip">Todas</button>
-          @for (md of availableMatchdays(); track md) {
-            <button type="button" (click)="setMatchdayFilter(md)"
-              [class.sabios-filter-chip-active]="matchdayFilter === md"
-              class="sabios-filter-chip">{{ matchdayShort(md) }}</button>
-          }
-        </div>
-
-        @if (showGroupRow()) {
-          <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-sabios-muted mt-3 mb-2">
-            Grupo
-          </div>
-          <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
-            <button type="button" (click)="setGroupFilter(null)"
-              [class.sabios-filter-chip-active]="!groupFilter"
-              class="sabios-filter-chip">Todos</button>
-            @for (g of availableGroups(); track g) {
-              <button type="button" (click)="setGroupFilter(g)"
-                [class.sabios-filter-chip-active]="groupFilter === g"
-                class="sabios-filter-chip">{{ g }}</button>
-            }
-          </div>
-        }
-      </div>
       @if (groupedKeys().length === 0) {
         <app-empty-state
           icon="football-outline"

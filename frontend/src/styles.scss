@@ -214,9 +214,44 @@ h1, h2, h3, h4 {
   box-shadow: 0 4px 12px rgba(11, 29, 58, 0.08);
 }
 
+/* Hardcode brand navy so dark-mode token swaps don't bleach the banner
+   (the global --sabios-primary becomes #f5f7fb in dark, which would make
+   the header read white-on-white). */
 .sabios-banner {
-  background: linear-gradient(135deg, var(--sabios-primary), #1a3258);
+  background: linear-gradient(135deg, #0b1d3a, #1a3258);
   color: #ffffff;
+}
+.dark .sabios-banner {
+  background: linear-gradient(135deg, #06121e, #0e2440);
+  color: #f5f7fb;
+}
+
+/* Ionic alert: keep readable on dark mode. The default --color picks up
+   the page's --ion-text-color which we invert globally, so alerts go
+   white-text-on-white. Force navy text + white surface. */
+.dark .alert-modal,
+.dark .alert-modal-mobile,
+.dark .sabios-alert-preline {
+  --background: #f8fafc;
+  --color: #0b1d3a;
+}
+.dark .alert-wrapper {
+  --background: #f8fafc !important;
+}
+.dark .alert-title,
+.dark .alert-sub-title,
+.dark .alert-message,
+.dark .alert-message-inner,
+.dark .alert-input-group,
+.dark .alert-radio-label,
+.dark .alert-checkbox-label {
+  color: #0b1d3a !important;
+}
+.dark .alert-button {
+  color: #0b1d3a !important;
+}
+.dark .alert-button.alert-button-destructive {
+  color: #dc2626 !important;
 }
 
 .sabios-pro-pill {
