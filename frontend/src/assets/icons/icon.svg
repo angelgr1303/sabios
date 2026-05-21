@@ -1,51 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b1d3a"/>
-      <stop offset="100%" stop-color="#1a3258"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f5d57a"/>
-      <stop offset="50%" stop-color="#f4c95d"/>
-      <stop offset="100%" stop-color="#d6a52e"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
-      <stop offset="0%" stop-color="rgba(244, 201, 93, 0.35)"/>
-      <stop offset="100%" stop-color="rgba(244, 201, 93, 0)"/>
-    </radialGradient>
-  </defs>
+  <!-- Fondo gold sólido con esquinas redondeadas iOS-style -->
+  <rect width="512" height="512" rx="112" ry="112" fill="#f4c95d"/>
 
-  <!-- Fondo navy con bordes redondeados -->
-  <rect width="512" height="512" rx="112" ry="112" fill="url(#bg)"/>
+  <!-- Banda superior más clara para efecto de brillo -->
+  <rect width="512" height="220" rx="112" ry="112" fill="#f7d987"/>
 
-  <!-- Glow dorado -->
-  <circle cx="256" cy="230" r="200" fill="url(#glow)"/>
+  <!-- Anillo decorativo navy -->
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#0b1d3a" stroke-width="4" opacity="0.10"/>
 
-  <!-- Disco dorado central -->
-  <circle cx="256" cy="256" r="170" fill="url(#gold)"/>
+  <!-- Letra "S" diseñada como path para máxima legibilidad
+       Estilo bold geométrico, navy sólido -->
+  <path d="
+    M 360 162
+    C 360 130, 320 110, 256 110
+    C 188 110, 148 138, 148 180
+    C 148 220, 178 240, 220 250
+    L 296 268
+    C 320 274, 332 282, 332 296
+    C 332 312, 312 322, 270 322
+    C 224 322, 188 308, 162 286
+    L 152 350
+    C 184 376, 222 392, 270 392
+    C 340 392, 376 364, 376 320
+    C 376 280, 348 260, 308 250
+    L 224 232
+    C 200 226, 192 218, 192 206
+    C 192 192, 212 182, 256 182
+    C 296 182, 326 192, 348 210
+    Z
+  " fill="#0b1d3a"/>
 
-  <!-- Borde interior sutil -->
-  <circle cx="256" cy="256" r="170" fill="none" stroke="#0b1d3a" stroke-width="6" opacity="0.15"/>
-
-  <!-- Pelota de fútbol estilizada al fondo del disco (muy sutil) -->
-  <g opacity="0.10" transform="translate(256 256)">
-    <polygon points="0,-30 28,-9 17,24 -17,24 -28,-9" fill="#0b1d3a"/>
-    <line x1="0" y1="-30" x2="0" y2="-80" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="28" y1="-9" x2="68" y2="-22" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="17" y1="24" x2="42" y2="59" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="-17" y1="24" x2="-42" y2="59" stroke="#0b1d3a" stroke-width="3"/>
-    <line x1="-28" y1="-9" x2="-68" y2="-22" stroke="#0b1d3a" stroke-width="3"/>
+  <!-- Pelota de fútbol pequeña abajo derecha como acento -->
+  <g transform="translate(395 395)">
+    <circle cx="0" cy="0" r="46" fill="#ffffff" stroke="#0b1d3a" stroke-width="4"/>
+    <polygon points="0,-22 21,-7 13,18 -13,18 -21,-7" fill="#0b1d3a"/>
+    <line x1="0" y1="-22" x2="0" y2="-46" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="21" y1="-7" x2="44" y2="-16" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="13" y1="18" x2="33" y2="42" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="-13" y1="18" x2="-33" y2="42" stroke="#0b1d3a" stroke-width="3"/>
+    <line x1="-21" y1="-7" x2="-44" y2="-16" stroke="#0b1d3a" stroke-width="3"/>
   </g>
 
-  <!-- "S" central, blanco navy bold -->
-  <text x="256" y="260" text-anchor="middle" dominant-baseline="central"
-        font-family="Inter, system-ui, -apple-system, sans-serif"
-        font-size="220" font-weight="900" letter-spacing="-8"
-        fill="#0b1d3a">S</text>
-
-  <!-- Detalle: pequeño laurel a izquierda y derecha de la S -->
-  <g fill="#0b1d3a" opacity="0.55">
-    <path d="M 120 240 Q 100 256 120 272 Q 130 268 132 256 Q 130 244 120 240 Z"/>
-    <path d="M 392 240 Q 412 256 392 272 Q 382 268 380 256 Q 382 244 392 240 Z"/>
-  </g>
+  <!-- Bordecito interior sutil -->
+  <rect x="3" y="3" width="506" height="506" rx="110" ry="110"
+        fill="none" stroke="#0b1d3a" stroke-width="2" opacity="0.12"/>
 </svg>
