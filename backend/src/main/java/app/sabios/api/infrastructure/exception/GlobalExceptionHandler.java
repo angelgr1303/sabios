@@ -1,5 +1,6 @@
 package app.sabios.api.infrastructure.exception;
 
+import app.sabios.payment.domain.InvalidStripeSignatureException;
 import app.sabios.shared.ddd.DomainException;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,11 @@ import java.util.stream.Collectors;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidStripeSignatureException.class)
+    public ResponseEntity<Map<String, Object>> handleStripeSignature(InvalidStripeSignatureException ex) {
+        return ResponseEntity.badRequest().body(error(ex.code(), ex.getMessage()));
+    }
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<Map<String, Object>> handleDomainException(DomainException ex) {

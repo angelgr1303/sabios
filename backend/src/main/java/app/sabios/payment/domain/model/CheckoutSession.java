@@ -1,0 +1,98 @@
+package app.sabios.payment.domain.model;
+
+import app.sabios.payment.domain.command.CreateCheckoutSession;
+import app.sabios.payment.domain.command.MarkCheckoutCompleted;
+import app.sabios.payment.domain.event.CheckoutSessionCreated;
+import app.sabios.payment.domain.event.EntitlementUpgradedToPro;
+import app.sabios.shared.ddd.AggregateRoot;
+import app.sabios.shared.ddd.DomainEventPublisher;
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+/**
+ * Aggregate representing a one-shot Stripe Checkout session that — when paid —
+ * upgrades a single {@code League} to Liga PRO.
+ *
+ * <p>The aggregate is constructed after Stripe has issued a {@code session.id}
+ * because the Stripe id is part of the identity we expose externally. The
+ * domain id ({@link #id}) remains an internal UUID v4 so cross-context code
+ * can reference checkouts independently of Stripe.
+ *
+ * <p>State machine: {@code pending → completed} (happy path);
+ * {@code pending → expired/failed} reserved for future flows.
+ */
+@Entity
+@Table(name = "checkout_session")
+@Access(AccessType.FIELD)
+public class CheckoutSession extends AggregateRoot {
+
+    @Column(name = "stripe_session_id", length = 255, nullable = false, unique = true)
+    private String stripeSessionId;
+
+    @Column(name = "league_id", length = 36, nullable = false)
+    private String leagueId;
+
+    @Column(name = "user_id", length = 36, nullable = false)
+    private String userId;
+
+    @Embedded
+    private CheckoutStatus status;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    protected CheckoutSession() {
+        // Hibernate requires a no-arg ctor.
+    }
+
+    /**
+     * Build a checkout session after Stripe has responded with a session id and url.
+     *
+     * @param command         the originating create command (carries leagueId + userId)
+     * @param stripeSessionId the id returned by Stripe (e.g. {@code cs_test_...})
+     * @param checkoutUrl     the hosted checkout URL the client redirects to
+     */
+    public CheckoutSession(CreateCheckoutSession command, String stripeSessionId, String checkoutUrl) {
+        super(command.id());
+        this.stripeSessionId = stripeSessionId;
+        this.leagueId = command.leagueId();
+        this.userId = command.userId();
+        this.status = CheckoutStatus.pending();
+        this.completedAt = null;
+
+        DomainEventPublisher.publish(new CheckoutSessionCreated(command, stripeSessionId, checkoutUrl));
+    }
+
+    /**
+     * Mark the session as completed and publish {@link EntitlementUpgradedToPro}.
+     *
+     * <p>Idempotent: calling {@code markCompleted} on an already-completed session
+     * is a no-op (no event re-published, no timestamp update).
+     */
+    public void markCompleted(LocalDateTime at) {
+        if (this.status.isCompleted()) {
+            return;
+        }
+        this.status = CheckoutStatus.completed();
+        this.completedAt = at;
+        touch();
+
+        DomainEventPublisher.publish(new EntitlementUpgradedToPro(
+            new MarkCheckoutCompleted(stripeSessionId, leagueId, userId)
+        ));
+    }
+
+    // --- Accessors -------------------------------------------------------------
+
+    public String stripeSessionId() { return stripeSessionId; }
+    public String leagueId()        { return leagueId; }
+    public String userId()          { return userId; }
+    public CheckoutStatus status()  { return status; }
+    public LocalDateTime completedAt() { return completedAt; }
+}
