@@ -1,0 +1,18 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: sabios-mysql-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: sabios
+      MYSQL_USER: sabios
+      MYSQL_PASSWORD: sabios
+    ports:
+      - "3347:3306"
+    volumes:
+      - sabios-mysql-data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+
+volumes:
+  sabios-mysql-data:

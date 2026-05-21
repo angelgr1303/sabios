@@ -1,0 +1,56 @@
+/* Ionic core */
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
+
+/* Tailwind */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Angular Material theme */
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$app-primary: mat.define-palette(mat.$orange-palette, 500);
+$app-accent:  mat.define-palette(mat.$blue-grey-palette, 500);
+$app-warn:    mat.define-palette(mat.$red-palette);
+
+$app-theme: mat.define-light-theme((
+  color: (
+    primary: $app-primary,
+    accent:  $app-accent,
+    warn:    $app-warn,
+  ),
+  typography: mat.define-typography-config(),
+  density: 0,
+));
+
+@include mat.all-component-themes($app-theme);
+
+/* Global */
+html, body { height: 100%; }
+body { margin: 0; font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+
+/* Custom loading class (used by LoadingIonic wrapper) */
+.custom-loading {
+  --background: rgba(0, 0, 0, 0.75);
+  --spinner-color: #fff;
+  color: #fff;
+}
+
+/* Alert modals */
+.alert-modal {
+  --max-width: 420px;
+}
+.alert-modal-mobile {
+  --max-width: 92%;
+}

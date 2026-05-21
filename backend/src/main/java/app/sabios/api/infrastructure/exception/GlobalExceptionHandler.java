@@ -1,0 +1,67 @@
+package app.sabios.api.infrastructure.exception;
+
+import app.sabios.shared.ddd.DomainException;
+import app.sabios.shared.ddd.HibernateRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Translates exceptions into a consistent structured response:
+ *
+ * <pre>{@code
+ * { "success": false, "errors": [ { "code": "...", "message": "..." } ] }
+ * }</pre>
+ *
+ * Frontend {@code bus.helper.ts} consumes this shape via
+ * {@code isHttpBusErrorResponse()} and {@code defaultError()}.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(DomainException.class)
+    public ResponseEntity<Map<String, Object>> handleDomainException(DomainException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(HibernateRepository.EntityNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(HibernateRepository.EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("NOT_FOUND", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
+        List<Map<String, String>> errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(fe -> Map.of(
+                "code", "VALIDATION",
+                "field", fe.getField(),
+                "message", fe.getDefaultMessage() != null ? fe.getDefaultMessage() : "invalid"
+            ))
+            .collect(Collectors.toList());
+        return ResponseEntity.badRequest().body(Map.of("success", false, "errors", errors));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegal(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(error("BAD_REQUEST", ex.getMessage()));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(error("INTERNAL_ERROR", ex.getMessage()));
+    }
+
+    private Map<String, Object> error(String code, String message) {
+        return Map.of(
+            "success", false,
+            "errors", List.of(Map.of("code", code, "message", message != null ? message : ""))
+        );
+    }
+}
