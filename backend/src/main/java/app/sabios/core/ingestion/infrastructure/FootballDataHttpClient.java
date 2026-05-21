@@ -1,0 +1,201 @@
+package app.sabios.core.ingestion.infrastructure;
+
+import app.sabios.core.ingestion.domain.FootballDataProvider;
+import app.sabios.core.ingestion.domain.dto.FootballDataMatch;
+import app.sabios.core.ingestion.domain.dto.FootballDataScorer;
+import app.sabios.core.ingestion.domain.dto.FootballDataTeam;
+import app.sabios.core.ingestion.domain.dto.FootballDataTournament;
+import app.sabios.core.tournament.domain.model.match.MatchStage;
+import app.sabios.core.tournament.domain.model.match.MatchStatus;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * football-data.org v4 adapter.
+ *
+ * <p>The {@code X-Auth-Token} header is set per request — when blank the
+ * adapter still issues calls (so the free public quota can be exercised) but
+ * the scheduler / bootstrap will skip dispatching if no key is configured.
+ *
+ * <p>All upstream values are normalised to the domain vocabulary
+ * ({@link MatchStatus}, {@link MatchStage}) before leaving this class so the
+ * sync handlers never see provider-specific enums.
+ */
+@Component
+public class FootballDataHttpClient implements FootballDataProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(FootballDataHttpClient.class);
+    private static final String DEFAULT_BASE_URL = "https://api.football-data.org/v4";
+
+    private final RestClient http;
+    private final String apiKey;
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    public FootballDataHttpClient(@Value("${app.football.base-url:" + DEFAULT_BASE_URL + "}") String baseUrl,
+                                  @Value("${app.football.api-key:}") String apiKey) {
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
+        this.http = RestClient.builder()
+            .baseUrl(baseUrl)
+            .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+            .build();
+    }
+
+    @Override
+    public FootballDataTournament fetchTournament(String code) {
+        JsonNode root = get("/competitions/" + code);
+        if (root == null || root.isMissingNode()) return null;
+
+        JsonNode season = root.path("currentSeason");
+        return new FootballDataTournament(
+            root.path("id").isInt() ? root.path("id").asInt() : null,
+            root.path("name").asText(null),
+            parseDate(season.path("startDate").asText(null)),
+            parseDate(season.path("endDate").asText(null)),
+            season.path("currentMatchday").isInt() ? season.path("currentMatchday").asInt() : null
+        );
+    }
+
+    @Override
+    public List<FootballDataTeam> fetchTeams(String code) {
+        JsonNode root = get("/competitions/" + code + "/teams");
+        List<FootballDataTeam> out = new ArrayList<>();
+        if (root == null) return out;
+
+        JsonNode teams = root.path("teams");
+        for (JsonNode t : teams) {
+            out.add(new FootballDataTeam(
+                t.path("id").isInt() ? t.path("id").asInt() : null,
+                t.path("tla").asText(null),
+                t.path("name").asText(null),
+                t.path("crest").asText(null),
+                null // group key is not exposed directly; ingestion may enrich later from standings
+            ));
+        }
+        return out;
+    }
+
+    @Override
+    public List<FootballDataMatch> fetchMatches(String code) {
+        JsonNode root = get("/competitions/" + code + "/matches");
+        List<FootballDataMatch> out = new ArrayList<>();
+        if (root == null) return out;
+
+        JsonNode matches = root.path("matches");
+        for (JsonNode m : matches) {
+            JsonNode home = m.path("homeTeam");
+            JsonNode away = m.path("awayTeam");
+            JsonNode fullTime = m.path("score").path("fullTime");
+
+            out.add(new FootballDataMatch(
+                m.path("id").isInt() ? m.path("id").asInt() : null,
+                parseInstant(m.path("utcDate").asText(null)),
+                mapStatus(m.path("status").asText(null)),
+                mapStage(m.path("stage").asText(null)),
+                m.path("matchday").isInt() ? "MD" + m.path("matchday").asInt() : m.path("matchday").asText(null),
+                home.path("id").isInt() ? home.path("id").asInt() : null,
+                away.path("id").isInt() ? away.path("id").asInt() : null,
+                fullTime.path("home").isInt() ? fullTime.path("home").asInt() : null,
+                fullTime.path("away").isInt() ? fullTime.path("away").asInt() : null
+            ));
+        }
+        return out;
+    }
+
+    @Override
+    public List<FootballDataScorer> fetchScorers(String code) {
+        JsonNode root = get("/competitions/" + code + "/scorers");
+        List<FootballDataScorer> out = new ArrayList<>();
+        if (root == null) return out;
+
+        JsonNode scorers = root.path("scorers");
+        for (JsonNode s : scorers) {
+            JsonNode player = s.path("player");
+            JsonNode team = s.path("team");
+            out.add(new FootballDataScorer(
+                player.path("id").isInt() ? player.path("id").asInt() : null,
+                player.path("name").asText(null),
+                team.path("id").isInt() ? team.path("id").asInt() : null,
+                s.path("goals").isInt() ? s.path("goals").asInt() : 0,
+                s.path("assists").isInt() ? s.path("assists").asInt() : 0,
+                s.path("penalties").isInt() ? s.path("penalties").asInt() : 0
+            ));
+        }
+        return out;
+    }
+
+    private JsonNode get(String path) {
+        try {
+            String body = http.get()
+                .uri(path)
+                .headers(headers -> {
+                    if (!apiKey.isBlank()) {
+                        headers.set("X-Auth-Token", apiKey);
+                    }
+                })
+                .retrieve()
+                .body(String.class);
+            if (body == null) return null;
+            return mapper.readTree(body);
+        } catch (Exception e) {
+            log.warn("football-data request failed: {} ({})", path, e.getMessage());
+            return null;
+        }
+    }
+
+    // --- Mapping helpers -------------------------------------------------------
+
+    private static final Map<String, String> STATUS_MAP = Map.of(
+        "SCHEDULED", MatchStatus.SCHEDULED,
+        "TIMED",     MatchStatus.SCHEDULED,
+        "IN_PLAY",   MatchStatus.LIVE,
+        "PAUSED",    MatchStatus.LIVE,
+        "FINISHED",  MatchStatus.FINISHED,
+        "POSTPONED", MatchStatus.POSTPONED,
+        "SUSPENDED", MatchStatus.POSTPONED,
+        "CANCELLED", MatchStatus.CANCELLED,
+        "AWARDED",   MatchStatus.FINISHED
+    );
+
+    private static final Map<String, String> STAGE_MAP = Map.of(
+        "GROUP_STAGE",    MatchStage.GROUP,
+        "LAST_16",        MatchStage.ROUND_OF_16,
+        "QUARTER_FINALS", MatchStage.QUARTER,
+        "SEMI_FINALS",    MatchStage.SEMI,
+        "FINAL",          MatchStage.FINAL_STAGE
+    );
+
+    static String mapStatus(String upstream) {
+        if (upstream == null) return MatchStatus.SCHEDULED;
+        return STATUS_MAP.getOrDefault(upstream, MatchStatus.SCHEDULED);
+    }
+
+    static String mapStage(String upstream) {
+        if (upstream == null) return MatchStage.GROUP;
+        return STAGE_MAP.getOrDefault(upstream, MatchStage.GROUP);
+    }
+
+    private static LocalDate parseDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        return LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    private static LocalDateTime parseInstant(String value) {
+        if (value == null || value.isBlank()) return null;
+        return LocalDateTime.ofInstant(java.time.Instant.parse(value), ZoneOffset.UTC);
+    }
+}

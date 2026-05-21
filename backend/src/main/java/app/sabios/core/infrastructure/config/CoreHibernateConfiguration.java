@@ -47,6 +47,10 @@ public class CoreHibernateConfiguration {
         bean.setPackagesToScan(
             "app.sabios.core.domain.model",
             "app.sabios.core.user.domain.model",
+            "app.sabios.core.tournament.domain.model",
+            "app.sabios.core.league.domain.model",
+            "app.sabios.core.entitlement.domain.model",
+            "app.sabios.core.prediction.domain.model",
             "app.sabios.notification.domain.model",
             "app.sabios.payment.domain.model"
         );
