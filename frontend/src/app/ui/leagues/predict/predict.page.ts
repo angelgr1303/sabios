@@ -299,7 +299,9 @@ function matchdayLabel(md: string): string {
               <ion-label position="stacked" class="text-sabios-accent font-bold uppercase text-[11px] tracking-wider">
                 🥇 1º del Grupo {{ selectedGroup }}
               </ion-label>
-              <ion-select interface="action-sheet" [(ngModel)]="groupFirstTeamId">
+              <ion-select interface="action-sheet"
+                          [(ngModel)]="groupFirstTeamId"
+                          (ionChange)="onFirstTeamChange()">
                 @for (t of groupTeams(selectedGroup); track t.id) {
                   <ion-select-option [value]="t.id">{{ t.code }} — {{ t.name }}</ion-select-option>
                 }
@@ -310,7 +312,7 @@ function matchdayLabel(md: string): string {
                 🥈 2º del Grupo {{ selectedGroup }}
               </ion-label>
               <ion-select interface="action-sheet" [(ngModel)]="groupSecondTeamId">
-                @for (t of groupTeams(selectedGroup); track t.id) {
+                @for (t of availableSecondTeams(selectedGroup); track t.id) {
                   <ion-select-option [value]="t.id">{{ t.code }} — {{ t.name }}</ion-select-option>
                 }
               </ion-select>
@@ -350,7 +352,12 @@ function matchdayLabel(md: string): string {
                 Equipos del grupo no disponibles aún.
               </div>
             }
-            @for (t of groupTeams(selectedGroup); track t.id) {
+            @if (availableThirdTeams(selectedGroup).length === 0 && groupTeams(selectedGroup).length > 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                Antes de elegir el 3º, predice 1º y 2º del grupo.
+              </div>
+            }
+            @for (t of availableThirdTeams(selectedGroup); track t.id) {
               <button
                 type="button"
                 (click)="groupThirdTeamId = t.id"
@@ -684,6 +691,9 @@ export class PredictPage extends BasePage implements OnInit {
 
   // group_third (PRO/PLATINUM)
   public groupThirdTeamId: string | null = null;
+  /** Teams already taken by THIS user's group_winner (1º/2º) for the
+   *  currently selected group. Used to forbid picking them as 3º. */
+  public excludedThirdTeamIds: string[] = [];
 
   // tournament_winner
   public teamQuery = '';
@@ -800,6 +810,8 @@ export class PredictPage extends BasePage implements OnInit {
         if (gp.groupKey === this.selectedGroup) {
           this.groupFirstTeamId = gp.firstTeamId;
           this.groupSecondTeamId = gp.secondTeamId;
+          // Feed the 3rd-place exclusion list so group_third can't reuse them.
+          this.excludedThirdTeamIds = [gp.firstTeamId, gp.secondTeamId].filter(Boolean) as string[];
         }
       } else if (p.type === 'group_third') {
         const gtp = payload as GroupThirdPayload;
@@ -923,6 +935,25 @@ export class PredictPage extends BasePage implements OnInit {
 
   protected groupTeams(group: string): Team[] {
     return this.teams.filter((t) => t.groupKey === group);
+  }
+
+  /** Group teams minus the team already chosen as 1st (for the 2nd dropdown). */
+  protected availableSecondTeams(group: string): Team[] {
+    return this.groupTeams(group).filter((t) => t.id !== this.groupFirstTeamId);
+  }
+
+  /** Group teams minus any team already picked as 1st OR 2nd by this user
+   *  (for the 3rd-place selection). */
+  protected availableThirdTeams(group: string): Team[] {
+    const taken = new Set(this.excludedThirdTeamIds);
+    return this.groupTeams(group).filter((t) => !taken.has(t.id));
+  }
+
+  /** Whenever the 1st-place pick changes, drop the 2nd if it now collides. */
+  protected onFirstTeamChange(): void {
+    if (this.groupFirstTeamId && this.groupSecondTeamId === this.groupFirstTeamId) {
+      this.groupSecondTeamId = null;
+    }
   }
 
   protected filteredTeams(): Team[] {
