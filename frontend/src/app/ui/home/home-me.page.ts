@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
@@ -22,7 +22,7 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
 @Component({
   selector: 'app-home-me-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, AvatarComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IonicModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header class="ion-no-border">
@@ -175,8 +175,8 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
               <div class="text-xs text-sabios-muted">Recibe avisos importantes en tu bandeja.</div>
             </div>
             <ion-toggle
-              [checked]="emailNotifications"
-              (ionChange)="onEmailToggle($event)"
+              [(ngModel)]="emailNotifications"
+              (ngModelChange)="onEmailToggle($any($event))"
               color="warning">
             </ion-toggle>
           </div>
@@ -190,8 +190,8 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
               <div class="text-xs text-sabios-muted">Recordatorios y resultados en tu móvil.</div>
             </div>
             <ion-toggle
-              [checked]="pushNotifications"
-              (ionChange)="onPushToggle($event)"
+              [(ngModel)]="pushNotifications"
+              (ngModelChange)="onPushToggle($any($event))"
               color="warning">
             </ion-toggle>
           </div>
@@ -215,22 +215,6 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             <div class="flex-1 text-left">
               <div class="font-bold text-sabios-primary">Sobre Sabios</div>
               <div class="text-xs text-sabios-muted">Versión, créditos, agradecimientos.</div>
-            </div>
-            <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
-          </button>
-
-          <div class="h-px bg-slate-100"></div>
-
-          <button
-            type="button"
-            (click)="downloadMyData()"
-            class="w-full flex items-center gap-4 px-4 py-4 hover:bg-sabios-bg transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
-              <ion-icon name="cloud-download-outline" class="text-xl text-sabios-primary"></ion-icon>
-            </div>
-            <div class="flex-1 text-left">
-              <div class="font-bold text-sabios-primary">Descargar mis datos</div>
-              <div class="text-xs text-sabios-muted">Exporta tu cuenta, ligas y predicciones.</div>
             </div>
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
           </button>
@@ -463,11 +447,8 @@ export class HomeMePage extends BasePage implements OnInit {
     await this.router.navigate(['/landing']);
   }
 
-  protected async onEmailToggle(event: CustomEvent): Promise<void> {
-    const next = !!(event.detail as { checked?: boolean })?.checked;
-    if (next === this.emailNotifications) return;
-    const previous = this.emailNotifications;
-    this.emailNotifications = next;
+  protected async onEmailToggle(next: boolean): Promise<void> {
+    const previous = !next;
     try {
       await this.meApi.updateNotificationPreferences(next, this.pushNotifications);
     } catch (err) {
@@ -481,11 +462,8 @@ export class HomeMePage extends BasePage implements OnInit {
     }
   }
 
-  protected async onPushToggle(event: CustomEvent): Promise<void> {
-    const next = !!(event.detail as { checked?: boolean })?.checked;
-    if (next === this.pushNotifications) return;
-    const previous = this.pushNotifications;
-    this.pushNotifications = next;
+  protected async onPushToggle(next: boolean): Promise<void> {
+    const previous = !next;
     try {
       await this.meApi.updateNotificationPreferences(this.emailNotifications, next);
       if (next) {
@@ -503,19 +481,6 @@ export class HomeMePage extends BasePage implements OnInit {
       await this.alert.show({
         header: 'No se pudo actualizar',
         message: defaultError(err, 'Inténtalo de nuevo.'),
-        buttons: ['OK'],
-      });
-    }
-  }
-
-  protected async downloadMyData(): Promise<void> {
-    try {
-      await this.loading.wrap(this.meApi.exportMyData(), 'Preparando exportación…');
-      await this.toast.show('Descarga iniciada', 'success');
-    } catch (err) {
-      await this.alert.show({
-        header: 'No se pudo descargar',
-        message: defaultError(err, 'Inténtalo de nuevo en un momento.'),
         buttons: ['OK'],
       });
     }

@@ -138,32 +138,4 @@ export class MeApi {
     await this.api.delete('/me');
   }
 
-  /**
-   * RGPD: downloads a JSON dump of the user's account, leagues, memberships
-   * and predictions. Triggers a browser download via a synthetic anchor.
-   */
-  public async exportMyData(): Promise<void> {
-    const token = this.store.syncAccessToken();
-    if (!token) throw new Error('No autenticado.');
-    const url = `${RouteGenerator.host()}/api/v1/user/me/export`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: { 'Authorization': `Bearer ${token}` },
-    });
-    if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      throw Object.assign(new Error(text || `Error ${response.status}`), { status: response.status });
-    }
-    const blob = await response.blob();
-    const me = this.store.syncUser();
-    const filename = `sabios-export-${me?.id ?? 'me'}.json`;
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-  }
 }

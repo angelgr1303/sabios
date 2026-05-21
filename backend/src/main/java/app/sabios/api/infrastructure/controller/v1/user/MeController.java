@@ -177,12 +177,15 @@ public class MeController {
      * Update both notification toggles in a single round-trip.
      */
     @PutMapping("/notification-preferences")
-    public Object updateNotificationPreferences(
+    public Map<String, Object> updateNotificationPreferences(
         HttpServletRequest request,
         @Valid @RequestBody NotificationPreferencesRequest body
     ) {
         SessionUser me = session.me(request);
-        return bus.handle(new UpdateNotificationPreferences(me.id(), body.email(), body.push()));
+        bus.handle(new UpdateNotificationPreferences(me.id(), body.email(), body.push()));
+        // Wrap response in JSON Map — bare String / null bodies trip Angular's
+        // HttpClient JSON parser on the client.
+        return Map.of("success", true);
     }
 
     /**
@@ -219,79 +222,6 @@ public class MeController {
         SessionUser me = session.me(request);
         bus.handle(new DeleteMe(me.id()));
         return Map.of("success", true);
-    }
-
-    /**
-     * RGPD data-portability export. Returns a JSON blob with all the user's
-     * data: user record, leagues, memberships, predictions. Set
-     * {@code Content-Disposition: attachment} so browsers download it.
-     */
-    @GetMapping("/export")
-    public ResponseEntity<?> exportMyData(HttpServletRequest request) {
-        SessionUser me = session.me(request);
-        var user = userRepository.find(me.id());
-        var leagues = leagueRepository.findAllForUser(me.id());
-        // The membership repo has no "by user" finder yet; we collect
-        // memberships indirectly via the user's leagues.
-        var membershipDtos = leagues.stream()
-            .map(l -> membershipRepository.findByLeagueAndUser(l.id(), me.id()).orElse(null))
-            .filter(java.util.Objects::nonNull)
-            .map(m -> Map.of(
-                "id", m.id(),
-                "leagueId", m.leagueId(),
-                "role", m.role().value(),
-                "status", m.status().value(),
-                "joinedAt", m.joinedAt().toString()
-            ))
-            .toList();
-        var predictions = leagues.stream()
-            .flatMap(l -> predictionRepository.findByUserAndLeague(me.id(), l.id()).stream())
-            .toList();
-        var predictionDtos = predictions.stream()
-            .map(p -> Map.of(
-                "id", p.id(),
-                "leagueId", p.leagueId(),
-                "type", p.type() == null ? "" : p.type().value(),
-                "targetId", p.targetId() == null ? "" : p.targetId(),
-                "payload", p.payloadJson() == null ? "" : p.payloadJson(),
-                "points", p.pointsAwarded(),
-                "placedAt", p.placedAt() == null ? "" : p.placedAt().toString(),
-                "isLocked", p.isLocked(),
-                "isScored", p.isScored()
-            ))
-            .toList();
-
-        var body = Map.of(
-            "exportedAt", java.time.Instant.now().toString(),
-            "user", Map.of(
-                "id", user.id(),
-                "email", user.email(),
-                "displayName", user.displayName(),
-                "avatarUrl", user.avatarUrl() == null ? "" : user.avatarUrl(),
-                "roles", user.roles(),
-                "emailVerified", user.emailVerified(),
-                "createdAt", user.createdAt() == null ? "" : user.createdAt().toString()
-            ),
-            "leagues", leagues.stream().map(l -> Map.of(
-                "id", l.id(),
-                "name", l.name(),
-                "inviteCode", l.inviteCode(),
-                "tier", l.tier().value(),
-                "ownerUserId", l.ownerUserId(),
-                "maxMembers", l.maxMembers(),
-                "crestEmoji", l.crestEmoji() == null ? "" : l.crestEmoji(),
-                "bannerColor", l.bannerColor() == null ? "" : l.bannerColor(),
-                "motto", l.motto() == null ? "" : l.motto()
-            )).toList(),
-            "memberships", membershipDtos,
-            "predictions", predictionDtos
-        );
-
-        String filename = "sabios-export-" + me.id() + ".json";
-        return ResponseEntity.ok()
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body);
     }
 
     // --- Request DTOs ----------------------------------------------------------

@@ -94,14 +94,18 @@ interface ScoringRuleView {
       }
     }
 
-    <!-- Custom score editor overlay (PLATINUM only) — slides from the bottom -->
+    <!-- Custom score editor overlay (PLATINUM only) — slides from the bottom.
+         z-60 so it sits above the global footer (z-40). Pads its bottom by
+         the footer height + safe-area so the Guardar button is always
+         tappable. -->
     @if (editingRule) {
-      <div class="fixed inset-0 z-50 flex items-end" (click)="closeEditor()">
+      <div class="fixed inset-0 z-[60] flex items-end" (click)="closeEditor()">
         <!-- Backdrop -->
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
         <!-- Sheet -->
-        <div class="relative w-full bg-white rounded-t-3xl shadow-2xl p-6 pb-8
+        <div class="relative w-full bg-white rounded-t-3xl shadow-2xl p-6
                     animate-slide-up max-h-[85vh] overflow-y-auto"
+             style="padding-bottom: calc(2rem + 72px + env(safe-area-inset-bottom));"
              (click)="$event.stopPropagation()">
           <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
 
