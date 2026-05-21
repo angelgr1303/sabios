@@ -3,10 +3,13 @@ package app.sabios.api.infrastructure.controller.v1.user;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
+import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.application.query.PredictionView;
 import app.sabios.core.prediction.domain.command.MarkJokerOnPrediction;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.tournament.domain.model.match.Match;
+import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -39,11 +42,18 @@ public class UserPredictionsController {
 
     private final CommandBus bus;
     private final PredictionRepository repository;
+    private final MatchRepository matches;
     private final Session session;
 
-    public UserPredictionsController(CommandBus bus, PredictionRepository repository, Session session) {
+    public UserPredictionsController(
+        CommandBus bus,
+        PredictionRepository repository,
+        MatchRepository matches,
+        Session session
+    ) {
         this.bus = bus;
         this.repository = repository;
+        this.matches = matches;
         this.session = session;
     }
 
@@ -73,6 +83,32 @@ public class UserPredictionsController {
         SessionUser me = session.me(http);
         bus.handle(new MarkJokerOnPrediction(predictionId, me.id(), leagueId));
         return java.util.Map.of("success", true);
+    }
+
+    /**
+     * All match_exact predictions in {@code leagueId} for the given {@code matchId}.
+     * Before kickoff the response only includes the caller's own pick (to avoid
+     * spoiling others). After kickoff the full list is returned.
+     */
+    @GetMapping("/league/{leagueId}/match/{matchId}")
+    public java.util.Map<String, Object> matchPredictions(
+        @PathVariable String leagueId,
+        @PathVariable String matchId,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        Match match = matches.find(matchId);
+        boolean locked = match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
+
+        List<MatchPredictionView> all = repository.findMatchExactByLeagueAndMatch(leagueId, matchId);
+        List<MatchPredictionView> visible = locked
+            ? all
+            : all.stream().filter(p -> me.id().equals(p.userId())).toList();
+
+        return java.util.Map.of(
+            "locked", locked,
+            "predictions", visible
+        );
     }
 
     @GetMapping("/leaderboard/{leagueId}")

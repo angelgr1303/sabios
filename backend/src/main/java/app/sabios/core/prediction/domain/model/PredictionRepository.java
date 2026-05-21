@@ -1,6 +1,7 @@
 package app.sabios.core.prediction.domain.model;
 
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
+import app.sabios.core.prediction.application.query.MatchPredictionView;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +33,11 @@ public interface PredictionRepository {
     List<Prediction> findByLeague(String leagueId);
 
     List<LeaderboardEntry> leaderboard(String leagueId);
+
+    /**
+     * All {@code match_exact} predictions for a given match in a given league,
+     * joined with each predictor's displayName + homeGoals/awayGoals decoded
+     * from the payload, ready for the "Quién acertó" view.
+     */
+    List<MatchPredictionView> findMatchExactByLeagueAndMatch(String leagueId, String matchId);
 }

@@ -271,12 +271,22 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected async shareInvite(): Promise<void> {
     const code = this.league?.inviteCode;
+    const name = this.league?.name;
     if (!code) {
       await this.toast.show('Código de invitación no disponible', 'info');
       return;
     }
-    // TODO(merge): integrate `@capacitor/share` for native share sheet.
-    await this.toast.show(`Código: ${code}`, 'info');
+    const url = `${window.location.origin}/leagues/join?code=${code}`;
+    const text = `Únete a "${name}" en Sabios 🧠⚽ con el código ${code}: ${url}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Sabios — ${name}`, text, url });
+        return;
+      } catch {
+        /* user cancelled / not supported — fall through to WhatsApp */
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   }
 
   protected bannerStyle(): string {

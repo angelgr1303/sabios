@@ -6,7 +6,10 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
+import { defaultError } from '@domain/function/bus.helper';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
+import { Alert } from '@domain/ionic/alert.ionic';
+import { Toast } from '@domain/ionic/toast.ionic';
 
 @Component({
   selector: 'app-members-segment',
@@ -139,6 +142,8 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
   @Output() public deleteRequested = new EventEmitter<void>();
 
   private readonly leagueApi = inject(LeagueApi);
+  private readonly alert = inject(Alert);
+  private readonly toast = inject(Toast);
 
   public members: LeagueMember[] = [];
 
@@ -160,8 +165,33 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
     return this.isOwner && m.role !== 'owner' && m.userId !== this.currentUserId;
   }
 
-  protected kick(_m: LeagueMember): void {
-    // TODO(P1): kick action. Confirm + call LeagueApi.kick(...).
+  protected async kick(m: LeagueMember): Promise<void> {
+    if (!this.leagueId) return;
+    const leagueId = this.leagueId;
+    const memberName = m.displayName || 'este miembro';
+    const doKick = async () => {
+      try {
+        await this.leagueApi.kick({ leagueId, memberId: m.userId });
+        const detail = await this.leagueApi.fetchDetail(leagueId);
+        this.members = detail.members ?? [];
+        this.cdr.markForCheck();
+        await this.toast.show(`${memberName} expulsado`, 'success');
+      } catch (err) {
+        await this.alert.show({
+          header: 'Error',
+          message: defaultError(err),
+          buttons: ['OK'],
+        });
+      }
+    };
+    await this.alert.show({
+      header: `Expulsar a ${memberName}`,
+      message: 'Esta persona perderá el acceso a la liga y sus predicciones se conservarán.',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Sí, expulsar', role: 'destructive', handler: () => { void doKick(); } },
+      ],
+    });
   }
 
   protected joinedLabel(iso?: string): string {

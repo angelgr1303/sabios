@@ -1,9 +1,13 @@
 package app.sabios.core.prediction.infrastructure.domain.model;
 
+import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
+import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.shared.ddd.HibernateRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,6 +23,9 @@ import java.util.Optional;
 public class PredictionHibernateRepository
     extends HibernateRepository<Prediction>
     implements PredictionRepository {
+
+    @Autowired
+    private PredictionPayloads payloads;
 
     public PredictionHibernateRepository() {
         super(Prediction.class);
@@ -118,6 +125,46 @@ public class PredictionHibernateRepository
             )
             .setParameter("leagueId", leagueId)
             .getResultList();
+    }
+
+    @Override
+    public List<MatchPredictionView> findMatchExactByLeagueAndMatch(String leagueId, String matchId) {
+        // Fetch predictions + displayName via a JPQL join against User.
+        // Tuple shape: [predictionId, userId, displayName, payloadJson, points, lockedAt, isJoker]
+        List<Object[]> rows = em.createQuery(
+                "SELECT p.id, p.userId, u.displayName, p.payloadJson, p.pointsAwarded, p.lockedAt, p.isJoker " +
+                "FROM Prediction p, User u " +
+                "WHERE p.leagueId = :leagueId " +
+                "  AND p.targetId = :matchId " +
+                "  AND p.type.value = 'match_exact' " +
+                "  AND u.id = p.userId " +
+                "ORDER BY u.displayName",
+                Object[].class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchId", matchId)
+            .getResultList();
+
+        return rows.stream().map(this::toMatchView).toList();
+    }
+
+    private MatchPredictionView toMatchView(Object[] row) {
+        String predictionId = (String) row[0];
+        String userId = (String) row[1];
+        String displayName = (String) row[2];
+        String payloadJson = (String) row[3];
+        Integer points = (Integer) row[4];
+        java.time.LocalDateTime lockedAt = (java.time.LocalDateTime) row[5];
+        Boolean joker = (Boolean) row[6];
+
+        Integer home = null, away = null;
+        try {
+            MatchExactPayload p = (MatchExactPayload) payloads.deserialize(payloadJson, app.sabios.core.prediction.domain.model.PredictionType.matchExact());
+            home = p.homeGoals();
+            away = p.awayGoals();
+        } catch (Exception ignored) { /* malformed payload — leave nulls */ }
+
+        return new MatchPredictionView(predictionId, userId, displayName, home, away, points, lockedAt != null, joker);
     }
 
     @Override
