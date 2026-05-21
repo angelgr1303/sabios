@@ -45,7 +45,7 @@ interface MatchView {
   awayGoals?: number;
 }
 
-const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
 
 function matchdayOrder(md: string): number {
   if (!md) return 9999;
@@ -1079,10 +1079,30 @@ export class PredictPage extends BasePage implements OnInit {
     const t = this.paramOrNull('type') ?? 'match_exact';
     this.type = this.parseType(t);
 
-    const queryGroup = this.route.snapshot.queryParamMap.get('group');
-    if (queryGroup && this.groups.includes(queryGroup)) this.selectedGroup = queryGroup;
-
-    this.singleMatchId = this.route.snapshot.queryParamMap.get('matchId');
+    // React to ?group= / ?matchId= changes even when Ionic keeps this page
+    // cached and the user re-navigates with a different group from the
+    // league detail (otherwise selectedGroup stays at whatever they had
+    // before — the reported bug).
+    this.subscribe(this.route.queryParamMap, (q) => {
+      const queryGroup = q.get('group');
+      if (queryGroup && this.groups.includes(queryGroup)) {
+        if (this.selectedGroup !== queryGroup) {
+          this.selectedGroup = queryGroup;
+          // Reset the per-group state so the picker doesn't show stale picks
+          // from the previously-selected group.
+          this.groupFirstTeamId = null;
+          this.groupSecondTeamId = null;
+          this.groupThirdTeamId = null;
+          this.excludedThirdTeamIds = [];
+          this.hydrateFromPredictions();
+        }
+      }
+      const qMatchId = q.get('matchId');
+      if (qMatchId !== this.singleMatchId) {
+        this.singleMatchId = qMatchId;
+        this.rebuildMatchViews();
+      }
+    });
 
     if (this.leagueId) {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));

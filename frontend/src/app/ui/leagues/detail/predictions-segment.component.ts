@@ -80,7 +80,7 @@ interface SlotPick {
   text?: string;       // free-form text — e.g. "España", "Bellingham — ENG"
 }
 
-const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const GROUP_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
 
 /** Custom sort: group matchdays first (MD1..MDn numerically), then knockouts. */
 function matchdayOrder(md: string): number {
