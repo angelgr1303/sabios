@@ -232,20 +232,32 @@ body {
  * "premium" look.
  *
  * Strategy:
- *   1. Promote scrolling containers to their own GPU layer (translateZ:0)
- *      so scroll happens on the compositor thread, not via paint.
- *   2. Apply CSS containment on repeated cards so a re-paint inside a card
+ *   1. Apply CSS containment on repeated cards so a re-paint inside a card
  *      doesn't invalidate the rest of the document.
- *   3. content-visibility: auto on accordion content + grouped lists lets
+ *   2. content-visibility: auto on accordion content + grouped lists lets
  *      the browser SKIP painting off-screen blocks entirely.
- *   4. Cap any single backdrop-filter to <=20px on mobile-width viewports;
+ *   3. Cap any single backdrop-filter to <=20px on mobile-width viewports;
  *      visually nearly identical, half the cost.
+ *
+ * NOTE: we intentionally do NOT promote ion-content's scroll part to its
+ * own GPU layer (translateZ / will-change). Ionic already manages scroll
+ * on a worker thread; adding a composite layer there desyncs the touch
+ * tracker from the painted frame on iOS — short flicks feel fine but a
+ * long drag-and-hold "snaps" to the real position when you release. Let
+ * Ionic own that container.
  */
+
+/* Hide the native scrollbar on ion-content. In iOS PWA / standalone the
+ * WebKit overlay scrollbar still appears on top of ::part(scroll) while
+ * actively scrolling; mobile apps rely on touch, not the visual track. */
 ion-content::part(scroll) {
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  will-change: scroll-position;
-  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;          /* Firefox */
+  -ms-overflow-style: none;       /* legacy Edge / IE */
+}
+ion-content::part(scroll)::-webkit-scrollbar {
+  display: none;                  /* WebKit (Safari, Chrome, iOS) */
+  width: 0;
+  height: 0;
 }
 
 /* Promote sticky page wrappers to their own GPU layer too — otherwise iOS
