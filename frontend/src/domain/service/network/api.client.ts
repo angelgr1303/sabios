@@ -9,6 +9,7 @@ import { Alert } from '@domain/ionic/alert.ionic';
 import { defer } from '@domain/function/promise.helper';
 import { isHttpBusErrorResponse } from '@domain/function/bus.helper';
 import { DemoSession } from '@domain/security/demo-session.service';
+import { demoRespond } from '@domain/demo/demo-router';
 
 /**
  * Central HTTP abstraction. Every API service in `domain/service/api/` must
@@ -36,6 +37,11 @@ export class ApiClient {
   }
 
   public async get<T>(routeName: string, params?: Record<string, unknown>, options?: Record<string, unknown>): Promise<T> {
+    // TEMP demo mode: short-circuit to canned data. Remove with the rest
+    // of the demo system when the real backend is live.
+    if (this.demoSession.isActive()) {
+      return demoRespond<T>('GET', routeName, params);
+    }
     const user = this.authStore.syncMe();
     const url = this.router.generate(routeName, params, 'v1', user);
 
@@ -54,6 +60,10 @@ export class ApiClient {
   }
 
   public async post<T>(routeName: string, body?: unknown, params?: Record<string, unknown>): Promise<T> {
+    // TEMP demo mode: ack with null so optimistic UIs finish their flow.
+    if (this.demoSession.isActive()) {
+      return demoRespond<T>('POST', routeName, params);
+    }
     const user = this.authStore.syncMe();
     const url = this.router.generate(routeName, params, 'v1', user);
 
@@ -68,6 +78,10 @@ export class ApiClient {
   }
 
   public async put<T>(routeName: string, body?: unknown, params?: Record<string, unknown>): Promise<T> {
+    // TEMP demo mode: ack with null so optimistic UIs finish their flow.
+    if (this.demoSession.isActive()) {
+      return demoRespond<T>('PUT', routeName, params);
+    }
     const user = this.authStore.syncMe();
     const url = this.router.generate(routeName, params, 'v1', user);
 
@@ -82,6 +96,10 @@ export class ApiClient {
   }
 
   public async delete<T>(routeName: string, params?: Record<string, unknown>): Promise<T> {
+    // TEMP demo mode: ack with null so optimistic UIs finish their flow.
+    if (this.demoSession.isActive()) {
+      return demoRespond<T>('DELETE', routeName, params);
+    }
     const user = this.authStore.syncMe();
     const url = this.router.generate(routeName, params, 'v1', user);
 
