@@ -83,7 +83,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         flex-direction: row;
         align-items: center;
         gap: 8px;
-        padding: 12px;
+        /* Reserve the iOS notch / Dynamic Island area; otherwise the nav
+           strip slides under the status bar on iPhone. */
+        padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
         overflow-x: auto;
       }
     }

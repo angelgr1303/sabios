@@ -37,7 +37,8 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band: gradient + greeting + countdown -->
-      <div class="relative overflow-hidden bg-sabios-hero text-white px-5 pt-6 pb-10">
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-5 pb-10"
+           style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
         <!-- decorative glows -->
         <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-16 -left-10 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>

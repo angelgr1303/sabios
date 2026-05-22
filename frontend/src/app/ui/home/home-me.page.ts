@@ -33,7 +33,8 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band -->
-      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pt-6 pb-12">
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-12"
+           style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
         <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
