@@ -11,7 +11,7 @@ import { AuthApi } from '@domain/service/api/auth.api';
 // TODO(merge): sibling agent will provide `Register` + `emptyRegister()` at
 // `@domain/command/auth/register.command`. Inline shape until then.
 import { FormBuilderService } from '@domain/service/form/form.builder';
-import { defaultError } from '@domain/function/bus.helper';
+import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
 interface RegisterCommand {
   displayName: string;
@@ -215,6 +215,9 @@ export class RegisterPage extends BasePage implements OnInit {
       await this.loading.wrap(this.authApi.register(value), 'Creando cuenta...');
       await this.router.navigate(['/home']);
     } catch (err) {
+      // ApiClient already shows "Sin conexión con el servidor" for status=0;
+      // suppress this follow-up to avoid two stacked modals.
+      if (isNetworkError(err)) return;
       await this.alert.show({
         header: 'No se pudo crear la cuenta',
         message: defaultError(err, 'Inténtalo de nuevo en un momento'),

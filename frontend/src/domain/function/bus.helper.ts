@@ -42,6 +42,16 @@ export function defaultError(err: unknown, fallback = 'Unexpected error'): strin
   return fallback;
 }
 
+/**
+ * True for `HttpErrorResponse`s with `status === 0` — backend unreachable,
+ * CORS preflight failed, DNS error, etc. `ApiClient` already shows a
+ * dedicated "Sin conexión con el servidor" modal for these, so callers
+ * should suppress their own follow-up alert to avoid stacked modals.
+ */
+export function isNetworkError(err: unknown): boolean {
+  return !!err && typeof err === 'object' && (err as { status?: number }).status === 0;
+}
+
 /** Helper to invoke a command and map its success/failure to a consistent shape. */
 export async function commandHandler<T>(
   run: () => Promise<T>,

@@ -8,7 +8,7 @@ import { PasswordInputComponent } from '@app/ui/shared/components/password-input
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
-import { defaultError } from '@domain/function/bus.helper';
+import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
 function passwordsMatchValidator(form: AbstractControl): ValidationErrors | null {
   const pw = form.get('newPassword')?.value;
@@ -158,6 +158,9 @@ export class ResetPasswordPage extends BasePage implements OnInit {
       await this.toast.show('Contraseña actualizada. Inicia sesión.', 'success');
       await this.router.navigate(['/auth/login']);
     } catch (err) {
+      // ApiClient already shows "Sin conexión con el servidor" for status=0;
+      // suppress this follow-up to avoid two stacked modals.
+      if (isNetworkError(err)) return;
       await this.alert.show({
         header: 'No se pudo cambiar la contraseña',
         message: defaultError(err, 'El enlace es inválido o ha caducado. Pide uno nuevo.'),

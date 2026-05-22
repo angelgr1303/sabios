@@ -10,7 +10,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 import { AuthApi } from '@domain/service/api/auth.api';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { Login, emptyLogin } from '@domain/command/auth/login.command';
-import { defaultError } from '@domain/function/bus.helper';
+import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
 /**
  * Email + password login. Glassmorphic card layered over the Sabios hero
@@ -143,6 +143,9 @@ export class LoginPage extends BasePage implements OnInit {
       await this.loading.wrap(this.authApi.login(this.form.getRawValue()), 'Entrando...');
       await this.router.navigate(['/home']);
     } catch (err) {
+      // ApiClient already shows "Sin conexión con el servidor" for status=0;
+      // suppress this follow-up to avoid two stacked modals.
+      if (isNetworkError(err)) return;
       await this.alert.show({
         header: 'No se pudo iniciar sesión',
         message: defaultError(err, 'Credenciales inválidas'),
