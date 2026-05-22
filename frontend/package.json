@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --configuration=local",
+    "start": "ng serve --configuration=local --port 4285",
     "prebuild": "node scripts/write-version.js",
     "build": "ng build --configuration=production",
     "prebuild:dev": "node scripts/write-version.js",

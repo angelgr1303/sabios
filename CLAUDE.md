@@ -59,7 +59,7 @@ Each bounded context is independently testable; agents may build them in paralle
 ```bash
 cd frontend
 npm install
-npm start                # http://localhost:4200
+npm start                # http://localhost:4285
 npm run build            # production
 npm run sync:ios         # build + cap sync ios
 npm run sync:android     # build + cap sync android
@@ -68,8 +68,8 @@ npm run sync:android     # build + cap sync android
 ### Backend
 ```bash
 cd backend
-make docker-up           # MySQL on 3347
-./gradlew bootRun        # http://localhost:8085
+make docker-up           # MySQL on 3357
+./gradlew bootRun        # http://localhost:8185
 ./gradlew test
 ```
 

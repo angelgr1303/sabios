@@ -7,7 +7,7 @@
 
 - **Sabios** = porra del Mundial 2026 entre tu peña, opportunistic 2 meses, viral por WhatsApp.
 - **PWA viva**: https://sabios.angel13almansa.workers.dev/landing
-- **Backend**: solo `localhost:8085`. Sin desplegar. **Task #24 prioritaria mañana**.
+- **Backend**: solo `localhost:8185`. Sin desplegar. **Task #24 prioritaria mañana**.
 - **Repo**: `github.com/angelgr1303/sabios` · push con token de `angelgr1303` (ver al final).
 - **Identidad**: `Angel Garcia <angel13almansa@gmail.com>` SIEMPRE. NUNCA "dinacode" en código/env/commits.
 - Comunicación con el usuario: **castellano**, directo, sin coletillas. Es ingeniero senior, confía en decisiones técnicas pero quiere saber trade-offs.
@@ -45,7 +45,7 @@
 - `/tmp/sabios-test/` — paquete de tests Playwright (Chromium con `devices['iPhone 14 Pro']` + viewport 393x852).
 - `test-ios.js` — script principal que verifica: version label, scroll metrics, ion-input registrado, tap+type funciona.
 - `inspect.js` — dumps de estructura del DOM (ionContent shadowRoot, ion-input native, etc).
-- Para correr: `cd /home/dinacode/Projects/sabios/frontend && npm run build && nohup npx http-server www/browser -p 9100 --proxy 'http://localhost:9100?' -c-1 --cors > /tmp/srv.log 2>&1 & disown; cd /tmp/sabios-test && node test-ios.js http://localhost:9100`.
+- Para correr: `cd /home/dinacode/Projects/sabios/frontend && npm run build && nohup npx http-server www/browser -p 9185 --proxy 'http://localhost:9185?' -c-1 --cors > /tmp/srv.log 2>&1 & disown; cd /tmp/sabios-test && node test-ios.js http://localhost:9185`.
 - **WebKit** de Playwright no se instaló por falta de sudo para system deps. Chromium con emulación iPhone basta para detectar los bugs determinísticos (los web-component-not-registered se ven igual).
 
 ## Stack (sin cambios desde anterior)
@@ -54,7 +54,7 @@
 |---|---|
 | Frontend | Angular 18 + Ionic 8 + Capacitor 6 + Tailwind + NgRx ComponentStore |
 | Backend | Spring Boot 3.3 + Java 21 + DDD/CommandBus |
-| BBDD | MySQL 8 (Docker en :3347 local) |
+| BBDD | MySQL 8 (Docker en :3357 local) |
 | Auth | JWT stateless HMAC256 |
 | Pagos | Stripe Checkout (sk_test en `.env`) + webhook + flujo "complete-from-client" para local |
 | Datos fútbol | football-data.org v4, poll 5min, comps WC + PD |
@@ -97,24 +97,24 @@ Estado al cierre del día — usuario está terminando, no ha confirmado el depl
 ```bash
 # Backend
 cd /home/dinacode/Projects/sabios
-docker compose up -d   # MySQL en :3347
+docker compose up -d   # MySQL en :3357
 export JAVA_HOME=~/.sdkman/candidates/java/21.0.9-tem
 export PATH=$JAVA_HOME/bin:$PATH
 set -a; source .env; set +a
 cd backend && ./gradlew bootRun
 
 # Frontend dev hot-reload
-cd frontend && npm start   # http://localhost:4200
+cd frontend && npm start   # http://localhost:4285
 
 # Frontend build prod local
 cd frontend && npm run build   # genera frontend/www/browser/
 
 # Servir prod local (con SPA fallback)
-nohup npx http-server www/browser -p 9100 --proxy 'http://localhost:9100?' -c-1 --cors &
-# luego http://localhost:9100/landing
+nohup npx http-server www/browser -p 9185 --proxy 'http://localhost:9185?' -c-1 --cors &
+# luego http://localhost:9185/landing
 
 # Test iOS automatizado
-cd /tmp/sabios-test && node test-ios.js http://localhost:9100
+cd /tmp/sabios-test && node test-ios.js http://localhost:9185
 ```
 
 ## Cuentas de prueba (sin cambios)
@@ -154,7 +154,7 @@ cd /tmp/sabios-test && node test-ios.js http://localhost:9100
 
 1. **Confirmar todos los fixes iOS con usuario**: pedir que reinstale la PWA del iPhone (desinstalar icono → cerrar Safari → abrir Safari → URL → "Añadir a pantalla de inicio" → abrir desde icono) y verifique: version label `4f7b2b7`+, scroll completo en landing, teclado abre en register/login, tiers sin partir línea, logo crest visible.
 2. **Si algo sigue fallando**: pedir screenshot + iterar quirúrgicamente. Probablemente cache del SW si pasa.
-3. **Deploy del backend**: Railway recomendado (5€/mes, 5min). Variables `.env` → Railway env. Tras deploy, actualizar `environment.prod.ts` para apuntar `apiBase` a `https://<railway-url>` en lugar de `localhost:8085`.
+3. **Deploy del backend**: Railway recomendado (5€/mes, 5min). Variables `.env` → Railway env. Tras deploy, actualizar `environment.prod.ts` para apuntar `apiBase` a `https://<railway-url>` en lugar de `localhost:8185`.
 4. **Comprar dominio `sabios.app`** (~15€/año): Cloudflare Registrar, Namecheap, Porkbun.
 5. **DNS**: apuntar `sabios.app` + `www.sabios.app` a Cloudflare Pages.
 6. **Configurar Brevo SMTP**: signup → SMTP key → poner en `.env` → `EMAIL_ENABLED=true`.

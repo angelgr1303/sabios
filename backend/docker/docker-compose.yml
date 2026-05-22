@@ -9,7 +9,7 @@ services:
       MYSQL_USER: sabios
       MYSQL_PASSWORD: sabios
     ports:
-      - "3347:3306"
+      - "3357:3306"
     volumes:
       - sabios-mysql-data:/var/lib/mysql
     command: --default-authentication-plugin=mysql_native_password

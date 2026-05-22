@@ -11,8 +11,8 @@
 export const environment = {
   production: false,
   env: 'local',
-  apiBase: 'http://localhost:8085',
-  apiHost: 'http://localhost:8085',
+  apiBase: 'http://localhost:8185',
+  apiHost: 'http://localhost:8185',
   apiVersion: 'v1',
   stripePublishableKey:
     'pk_test_51S4JRvIu0bCDbpHEM7rOzdLbonu1p9Q15MoU5acBigSMJoN80VqZIIix9jgUawr4yJgaVVzBE3VbUWhxOYTIccUF00zS0ItS6F',

@@ -33,7 +33,7 @@ export class MeApi {
     const me = await this.api.get<User>('/me');
     // Backend stores avatarUrl as a relative "/uploads/..." path; absolutize
     // it so <img> resolves against the API host on reload (otherwise the
-    // browser would request localhost:4200/uploads/... and 404).
+    // browser would request the frontend origin /uploads/... and 404).
     const normalized: User = {
       ...me,
       avatarUrl: this.absolutize(me.avatarUrl),
