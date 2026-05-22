@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { AlertController, Platform, AlertOptions } from '@ionic/angular/standalone';
+import { AlertController, Platform, AlertOptions } from '@ionic/angular';
 
 /** Wrapper around Ionic's `AlertController` with sensible defaults. */
 @Injectable({ providedIn: 'root' })

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { LoadingController } from '@ionic/angular/standalone';
+import { LoadingController } from '@ionic/angular';
 
 /** Wrapper around Ionic's `LoadingController`. Supports auto-dismiss. */
 @Injectable({ providedIn: 'root' })
