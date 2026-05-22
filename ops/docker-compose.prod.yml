@@ -42,19 +42,36 @@ services:
       mysql:
         condition: service_healthy
     environment:
+      # Backend listens on 8085 inside the container so nginx upstream
+      # (http://backend:8085) and the Dockerfile EXPOSE match. The default
+      # in application.properties is 8185 for local dev (avoiding port
+      # collisions with other repos); we override here for prod.
+      PORT: 8085
       DATABASE_URL: ${DATABASE_URL}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       HIBERNATE_HBM2DDL: ${HIBERNATE_HBM2DDL}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      APP_BASE_URL: ${APP_BASE_URL}
       FOOTBALL_API_KEY: ${FOOTBALL_API_KEY}
-      FOOTBALL_COMPETITION_CODE: ${FOOTBALL_COMPETITION_CODE}
+      FOOTBALL_COMPETITION_CODES: ${FOOTBALL_COMPETITION_CODES}
       FOOTBALL_POLL_INTERVAL_MS: ${FOOTBALL_POLL_INTERVAL_MS}
       STRIPE_API_KEY: ${STRIPE_API_KEY}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
       STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO}
+      STRIPE_PRICE_PLATINUM: ${STRIPE_PRICE_PLATINUM}
       STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL}
       STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME}
+      EMAIL_ENABLED: ${EMAIL_ENABLED}
+      FCM_SERVICE_ACCOUNT_PATH: ${FCM_SERVICE_ACCOUNT_PATH}
+      FCM_ENABLED: ${FCM_ENABLED}
     # No external port — nginx fronts the backend over the docker network.
     expose:
       - "8085"
