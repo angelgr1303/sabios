@@ -41,7 +41,7 @@ public class EmailService {
     @Value("${app.email.enabled:false}")
     private boolean enabled;
 
-    @Value("${app.email.from:noreply@sabios.app}")
+    @Value("${app.email.from:noreply@sabiosporra.com}")
     private String from;
 
     @Value("${app.email.from-name:Sabios}")

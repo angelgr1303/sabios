@@ -48,7 +48,7 @@ public class SecurityConfiguration {
         + "script-src 'self' 'unsafe-inline'; "
         + "style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' data: https://crests.football-data.org https:; "
-        + "connect-src 'self' https://api.sabios.app https://*.stripe.com; "
+        + "connect-src 'self' https://api.sabiosporra.com https://*.stripe.com; "
         + "font-src 'self' data:; "
         + "frame-src https://*.stripe.com; "
         + "object-src 'none'; "
@@ -65,7 +65,7 @@ public class SecurityConfiguration {
     public SecurityConfiguration(
         HttpAuthorizationFilter httpAuthorizationFilter,
         RateLimitFilter rateLimitFilter,
-        @Value("${app.cors.allowed-origins:http://localhost:4200,http://localhost:8100,https://sabios.app,https://www.sabios.app,capacitor://localhost,ionic://localhost}") String allowedOriginsCsv
+        @Value("${app.cors.allowed-origins:http://localhost:4200,http://localhost:8100,https://sabiosporra.com,https://www.sabiosporra.com,capacitor://localhost,ionic://localhost}") String allowedOriginsCsv
     ) {
         this.httpAuthorizationFilter = httpAuthorizationFilter;
         this.rateLimitFilter = rateLimitFilter;
