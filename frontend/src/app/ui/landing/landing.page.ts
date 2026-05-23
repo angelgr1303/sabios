@@ -4,7 +4,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
-import { VERSION, BUILT_AT } from '../../../version';
+import { VERSION } from '../../../version';
 
 /** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
 interface BeforeInstallPromptEvent extends Event {
@@ -27,17 +27,6 @@ interface BeforeInstallPromptEvent extends Event {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="ion-no-padding" [scrollY]="true">
-      <!-- TEMP version label (top-left, click-through). Helps confirm a
-           new deploy actually reached the device. Remove when scroll +
-           form bugs are fully closed. -->
-      <div class="fixed top-2 left-2 z-50 px-2 py-0.5 rounded-md bg-black/55
-                  text-white text-[10px] font-mono leading-tight tracking-tight
-                  pointer-events-none select-none">
-        v{{ version }}
-        <span class="opacity-60">·</span>
-        {{ builtAt }}
-      </div>
-
       <!-- No height constraints on the wrapper — let it grow with content
            so ion-content can measure the full scroll height. Both axes
            overflow handling: only x clamped (decorative emojis), y
@@ -321,7 +310,7 @@ interface BeforeInstallPromptEvent extends Event {
                y font-size adaptativo para que "PLATINUM" (8 chars) no
                se parta a 2 líneas en iPhone (393px viewport ÷ 3 ≈ 120px).
                Cada columna también gap-1.5 para respiraciones. -->
-          <div class="mt-6 mb-2 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-5">
+          <div class="mt-6 mb-3 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-5">
             <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-3">
               Tiers
             </p>
@@ -343,6 +332,11 @@ interface BeforeInstallPromptEvent extends Event {
               </div>
             </div>
           </div>
+
+          <!-- Subtle version footer. Bumps via package.json on each deploy. -->
+          <p class="mt-4 text-center text-[10px] uppercase tracking-[0.22em] text-white/30 select-none">
+            Sabios · v{{ version }}
+          </p>
         </div>
       </div>
     </ion-content>
@@ -353,10 +347,9 @@ interface BeforeInstallPromptEvent extends Event {
   `],
 })
 export class LandingPage extends BasePage implements OnInit, OnDestroy {
-  /** Build version label (visible top-left). TEMP — remove after we
-   *  close the iOS scroll/keyboard bugs and confirm propagation works. */
+  /** Semver from package.json — shown in the bottom-of-landing footer
+   *  as "Sabios · v0.0.1". Bumped manually before each release. */
   public readonly version = VERSION;
-  public readonly builtAt = BUILT_AT;
 
   /** True once Safari has launched us from the home-screen icon. The
    *  "Cómo instalar" block self-hides in that case. */
