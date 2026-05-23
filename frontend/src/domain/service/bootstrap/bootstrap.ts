@@ -103,9 +103,17 @@ export class SabiosBootstrap {
       if (user?.pushNotificationsEnabled) {
         try { await this.push.activate(); } catch { /* swallow */ }
       }
-    } catch {
-      this.authStore.reset();
-      this.authStore.snapshot();
+    } catch (error: unknown) {
+      // Only nuke the session on a REAL auth failure (401/403). Network
+      // blips (status 0) or transient backend hiccups (5xx) leave the
+      // cached tokens in place — the next API call will retry naturally.
+      // Otherwise a backend restart while the user is offline-resuming
+      // logs them out, which was happening on prod.
+      const status = (error as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) {
+        this.authStore.reset();
+        this.authStore.snapshot();
+      }
     }
   }
 
