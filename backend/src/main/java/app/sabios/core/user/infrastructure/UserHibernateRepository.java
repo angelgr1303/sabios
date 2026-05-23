@@ -69,13 +69,26 @@ public class UserHibernateRepository extends HibernateRepository<User> implement
     }
 
     @Override
-    public List<User> search(String q, int page, int size) {
-        String hql = "SELECT u FROM User u "
-            + (isBlankQ(q) ? "" : "WHERE LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q ")
-            + "ORDER BY u.createdAt DESC";
-        var query = em.createQuery(hql, User.class);
+    public List<User> search(String q, int page, int size, boolean includeAnonymized) {
+        StringBuilder hql = new StringBuilder("SELECT u FROM User u");
+        List<String> where = new java.util.ArrayList<>();
+        if (!isBlankQ(q)) {
+            where.add("(LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q)");
+        }
+        if (!includeAnonymized) {
+            where.add("u.email NOT LIKE :anonSuffix");
+        }
+        if (!where.isEmpty()) {
+            hql.append(" WHERE ").append(String.join(" AND ", where));
+        }
+        hql.append(" ORDER BY u.createdAt DESC");
+
+        var query = em.createQuery(hql.toString(), User.class);
         if (!isBlankQ(q)) {
             query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        if (!includeAnonymized) {
+            query.setParameter("anonSuffix", ANONYMIZED_EMAIL_SUFFIX);
         }
         return query
             .setFirstResult(Math.max(0, page) * Math.max(1, size))
@@ -84,16 +97,36 @@ public class UserHibernateRepository extends HibernateRepository<User> implement
     }
 
     @Override
-    public long countSearch(String q) {
-        String hql = "SELECT COUNT(u) FROM User u "
-            + (isBlankQ(q) ? "" : "WHERE LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q");
-        var query = em.createQuery(hql, Long.class);
+    public long countSearch(String q, boolean includeAnonymized) {
+        StringBuilder hql = new StringBuilder("SELECT COUNT(u) FROM User u");
+        List<String> where = new java.util.ArrayList<>();
+        if (!isBlankQ(q)) {
+            where.add("(LOWER(u.email) LIKE :q OR LOWER(u.displayName) LIKE :q)");
+        }
+        if (!includeAnonymized) {
+            where.add("u.email NOT LIKE :anonSuffix");
+        }
+        if (!where.isEmpty()) {
+            hql.append(" WHERE ").append(String.join(" AND ", where));
+        }
+
+        var query = em.createQuery(hql.toString(), Long.class);
         if (!isBlankQ(q)) {
             query.setParameter("q", "%" + q.toLowerCase() + "%");
+        }
+        if (!includeAnonymized) {
+            query.setParameter("anonSuffix", ANONYMIZED_EMAIL_SUFFIX);
         }
         Long n = query.getSingleResult();
         return n == null ? 0L : n;
     }
+
+    /**
+     * SQL LIKE pattern for {@code User#anonymize()} tombstone emails
+     * ({@code deleted-<id>@sabios.deleted}). Kept as a {@code %@...} suffix
+     * match so a future change to the prefix doesn't silently break the filter.
+     */
+    private static final String ANONYMIZED_EMAIL_SUFFIX = "%@sabios.deleted";
 
     private static boolean isBlankQ(String q) {
         return q == null || q.isBlank();

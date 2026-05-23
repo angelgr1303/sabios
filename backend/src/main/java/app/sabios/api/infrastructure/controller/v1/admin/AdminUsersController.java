@@ -51,10 +51,11 @@ public class AdminUsersController {
     public AdminPageResponse<AdminUserView> list(
         @RequestParam(value = "q", required = false) String q,
         @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "25") int size
+        @RequestParam(value = "size", defaultValue = "25") int size,
+        @RequestParam(value = "includeAnonymized", defaultValue = "false") boolean includeAnonymized
     ) {
-        List<User> users = userRepository.search(q, page, size);
-        long total = userRepository.countSearch(q);
+        List<User> users = userRepository.search(q, page, size, includeAnonymized);
+        long total = userRepository.countSearch(q, includeAnonymized);
         List<AdminUserView> rows = users.stream()
             .map(this::toView)
             .toList();

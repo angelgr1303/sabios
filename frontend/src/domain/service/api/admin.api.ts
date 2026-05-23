@@ -91,7 +91,9 @@ export class AdminApi {
 
   // --- Users ----------------------------------------------------------------
 
-  public users(params: { q?: string; page?: number; size?: number } = {}): Promise<AdminPage<AdminUserRow>> {
+  public users(
+    params: { q?: string; page?: number; size?: number; includeAnonymized?: boolean } = {},
+  ): Promise<AdminPage<AdminUserRow>> {
     return this.api.get<AdminPage<AdminUserRow>>('/admin/users', this.cleanParams(params));
   }
 

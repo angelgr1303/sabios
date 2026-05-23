@@ -35,6 +35,13 @@ import { defaultError } from '@domain/function/bus.helper';
       <button type="button" class="admin-btn admin-btn--primary" (click)="onSearch()">
         Buscar
       </button>
+      <label class="admin-toolbar__check" style="display: inline-flex; align-items: center; gap: 6px; margin-left: 12px;">
+        <input
+          type="checkbox"
+          [(ngModel)]="includeAnonymized"
+          (change)="onToggleAnonymized()" />
+        Mostrar borrados
+      </label>
     </div>
 
     <div class="admin-card admin-table-wrap">
@@ -135,6 +142,7 @@ export class AdminUsersPage extends BasePage implements OnInit {
   public query = '';
   public page = 0;
   public size = 25;
+  public includeAnonymized = false;
   public data: AdminPage<AdminUserRow> | null = null;
   public busy = true;
 
@@ -143,6 +151,11 @@ export class AdminUsersPage extends BasePage implements OnInit {
   }
 
   protected onSearch(): void {
+    this.page = 0;
+    defer(async () => this.load());
+  }
+
+  protected onToggleAnonymized(): void {
     this.page = 0;
     defer(async () => this.load());
   }
@@ -208,7 +221,12 @@ export class AdminUsersPage extends BasePage implements OnInit {
   private async load(): Promise<void> {
     this.busy = true;
     try {
-      this.data = await this.admin.users({ q: this.query.trim(), page: this.page, size: this.size });
+      this.data = await this.admin.users({
+        q: this.query.trim(),
+        page: this.page,
+        size: this.size,
+        includeAnonymized: this.includeAnonymized,
+      });
     } finally {
       this.busy = false;
       this.cdr.markForCheck();

@@ -390,8 +390,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (this.selectedLeagueId === leagueId) return;
     this.selectedLeagueId = leagueId;
     this.editing = false;
-    this.myPrediction = null;
     this.othersPredictions = [];
+    // Re-derive "my prediction" from the current store snapshot for the new
+    // league scope. The async `predictions$` subscription only fires when
+    // state changes — but the store is keyed by prediction id, so if this
+    // league's predictions are already cached (from a prior fetch or an
+    // IndexedDB rehydrate) `saveAll` is a no-op and the subscription never
+    // re-fires. Without this synchronous recompute the page would show
+    // "you haven't predicted" even when the user DID predict in this league.
+    this.recomputeMyPrediction(this.predictionApi.syncByLeague(leagueId));
     this.reloadLeagueData();
   }
 
