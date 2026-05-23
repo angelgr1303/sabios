@@ -25,6 +25,8 @@ interface MatchForm {
   match: PendingResolutionMatch;
   totalCards: number | null;
   motmPlayerId: string;
+  motmSearch: string;
+  motmShowSuggestions: boolean;
   players: MatchPlayerOption[];
   loadingPlayers: boolean;
   saving: boolean;
@@ -113,22 +115,39 @@ interface MatchForm {
                 [(ngModel)]="f.totalCards" />
             </div>
 
-            <div class="resolve-field">
+            <div class="resolve-field resolve-field--autocomplete">
               <label>MVP del partido</label>
-              <div *ngIf="f.loadingPlayers" class="resolve-field__loading">Cargando jugadores...</div>
-              <select
-                *ngIf="!f.loadingPlayers && f.players.length > 0"
-                [(ngModel)]="f.motmPlayerId">
-                <option value="">-- Seleccionar jugador --</option>
-                <option *ngFor="let p of f.players" [value]="p.id">
-                  {{ p.name }} ({{ p.teamName }})
-                </option>
-              </select>
               <input
-                *ngIf="!f.loadingPlayers && f.players.length === 0"
                 type="text"
-                placeholder="ID del jugador (sin datos de plantilla)"
-                [(ngModel)]="f.motmPlayerId" />
+                [placeholder]="f.loadingPlayers ? 'Cargando...' : 'Escribe nombre del jugador'"
+                [(ngModel)]="f.motmSearch"
+                (input)="f.motmShowSuggestions = true"
+                (focus)="f.motmShowSuggestions = true"
+                class="resolve-input" />
+              @if (f.motmSearch && f.motmShowSuggestions) {
+                <div class="autocomplete-list">
+                  @for (p of filterPlayers(f); track p.id) {
+                    <button type="button" class="autocomplete-item" (click)="selectMotm(f, p)">
+                      <span class="autocomplete-name">{{ p.name }}</span>
+                      <span class="autocomplete-team">{{ p.teamName }}</span>
+                    </button>
+                  }
+                  <button type="button" class="autocomplete-item autocomplete-item--free"
+                    (click)="selectMotmFreeText(f)">
+                    <ion-icon name="create-outline"></ion-icon>
+                    Usar "{{ f.motmSearch }}" como texto libre
+                  </button>
+                </div>
+              }
+              @if (f.motmPlayerId && !f.motmShowSuggestions) {
+                <div class="motm-selected">
+                  <ion-icon name="person-circle" class="text-sabios-accent"></ion-icon>
+                  {{ motmDisplayName(f) }}
+                  <button type="button" class="motm-clear" (click)="clearMotm(f)">
+                    <ion-icon name="close-circle"></ion-icon>
+                  </button>
+                </div>
+              }
             </div>
           </div>
 
@@ -379,6 +398,35 @@ interface MatchForm {
       color: #94a3b8;
       padding: 8px 0;
     }
+    .resolve-field--autocomplete { position: relative; }
+    .autocomplete-list {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
+      max-height: 220px; overflow-y: auto;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12); margin-top: 4px;
+    }
+    :host-context(.dark) .autocomplete-list { background: #1e293b; border-color: #334155; }
+    .autocomplete-item {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; padding: 10px 14px; border: none; background: none;
+      cursor: pointer; text-align: left; border-bottom: 1px solid #f1f5f9;
+    }
+    .autocomplete-item:hover { background: #f8fafc; }
+    :host-context(.dark) .autocomplete-item { border-bottom-color: #334155; }
+    :host-context(.dark) .autocomplete-item:hover { background: #0f172a; }
+    .autocomplete-item--free {
+      color: #64748b; font-style: italic; gap: 6px; justify-content: flex-start;
+    }
+    .autocomplete-name { font-weight: 700; font-size: 14px; color: #0b1d3a; }
+    :host-context(.dark) .autocomplete-name { color: #f1f5f9; }
+    .autocomplete-team { font-size: 12px; color: #94a3b8; }
+    .motm-selected {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px;
+      padding: 8px 12px; border-radius: 10px; background: #f0fdf4;
+      font-weight: 600; font-size: 14px; color: #15803d;
+    }
+    :host-context(.dark) .motm-selected { background: #052e16; color: #4ade80; }
+    .motm-clear { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 18px; margin-left: auto; }
 
     .resolve-ok {
       display: inline-flex;
@@ -477,6 +525,39 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
 
   // --- Match resolution -------------------------------------------------------
 
+  protected filterPlayers(f: MatchForm): MatchPlayerOption[] {
+    const q = (f.motmSearch || '').toLowerCase().trim();
+    if (!q) return f.players.slice(0, 10);
+    return f.players.filter((p) =>
+      p.name.toLowerCase().includes(q) || (p.teamName || '').toLowerCase().includes(q),
+    ).slice(0, 10);
+  }
+
+  protected selectMotm(f: MatchForm, p: MatchPlayerOption): void {
+    f.motmPlayerId = p.id;
+    f.motmSearch = p.name;
+    f.motmShowSuggestions = false;
+    this.cdr.markForCheck();
+  }
+
+  protected selectMotmFreeText(f: MatchForm): void {
+    f.motmPlayerId = f.motmSearch;
+    f.motmShowSuggestions = false;
+    this.cdr.markForCheck();
+  }
+
+  protected clearMotm(f: MatchForm): void {
+    f.motmPlayerId = '';
+    f.motmSearch = '';
+    f.motmShowSuggestions = false;
+    this.cdr.markForCheck();
+  }
+
+  protected motmDisplayName(f: MatchForm): string {
+    const found = f.players.find((p) => p.id === f.motmPlayerId);
+    return found ? `${found.name} (${found.teamName})` : f.motmPlayerId;
+  }
+
   protected async onSaveMatch(f: MatchForm): Promise<void> {
     f.saving = true;
     f.saved = false;
@@ -509,6 +590,8 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         match: m,
         totalCards: m.totalCards ?? null,
         motmPlayerId: m.motmPlayerId ?? '',
+        motmSearch: '',
+        motmShowSuggestions: false,
         players: [],
         loadingPlayers: true,
         saving: false,

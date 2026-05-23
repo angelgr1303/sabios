@@ -86,6 +86,15 @@ server {
         proxy_pass http://backend:8085/api/;
     }
 
+    # User-uploaded content (avatars, etc.). Proxied to the backend which
+    # serves them from the app.upload.path directory via Spring's resource
+    # handler. Cache 1 day at the edge since uploads are immutable (UUID names).
+    location /uploads/ {
+        proxy_pass http://backend:8085/uploads/;
+        proxy_cache_valid 200 1d;
+        add_header Cache-Control "public, max-age=86400";
+    }
+
     # Spring Boot actuator health probe (used by uptime monitors).
     location = /actuator/health {
         proxy_pass http://backend:8085/actuator/health;
