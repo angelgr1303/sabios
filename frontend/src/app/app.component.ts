@@ -6,6 +6,7 @@ import { App, URLOpenListenerEvent } from '@capacitor/app';
 
 import { Router } from '@domain/ionic/router';
 import { Toast } from '@domain/ionic/toast.ionic';
+import { PwaUpdateService } from '@domain/service/pwa-update/pwa-update.service';
 import { AdBannerComponent } from '@app/ui/shared/components/ad-banner.component';
 
 // Register every Ionicon globally so any `<ion-icon name="...">` in any
@@ -39,8 +40,13 @@ addIcons(allIcons as unknown as { [k: string]: string });
 export class AppComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);
+  private readonly pwaUpdate = inject(PwaUpdateService);
 
   public ngOnInit(): void {
+    // Watch for new PWA bundles and prompt the user to reload — solves the
+    // "stuck on old version until reinstall" problem on iOS Safari.
+    this.pwaUpdate.init();
+
     // `@capacitor/app` is a no-op on web; safe to register unconditionally.
     App.addListener('appUrlOpen', (event: URLOpenListenerEvent) => {
       this.handleDeepLink(event.url).catch((err) => {
