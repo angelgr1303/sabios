@@ -1,131 +1,184 @@
 import { Injectable, inject } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
 
 import { MeApi } from '@domain/service/api/me.api';
+import { environment } from '@env/environment';
 
 /**
- * Push notifications shim.
+ * Local-storage key used to suppress the soft prompt when the user chose
+ * "Mas tarde". After 7 days the prompt re-appears.
+ */
+const PROMPT_DISMISSED_KEY = '__sabios_push_prompt_dismissed__';
+const PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+/**
+ * Web Push notifications service (VAPID-based).
  *
- * <p>Wraps Capacitor's {@code @capacitor/push-notifications} plugin via a
- * runtime-resolved import so the web build keeps compiling even if the
- * plugin isn't installed locally (it's declared in package.json but
- * {@code npm install} runs at the leader's discretion). On web platforms
- * the service degrades to a no-op with a single console.info — no
- * permission prompt, no FCM token.</p>
+ * <p>Replaces the old Capacitor-based push service. Works in all modern
+ * browsers and in Safari iOS 16.4+ PWAs.</p>
  *
- * <p>The token, once acquired, is forwarded to the backend via
- * {@link MeApi.registerDeviceToken}; logout invalidates it via
- * {@link MeApi.unregisterDeviceToken}.</p>
+ * <p>Flow:
+ * <ol>
+ *   <li>{@link activate} requests browser permission, creates a
+ *       {@code PushSubscription} using the VAPID public key, and forwards
+ *       it to the backend via {@code POST /api/v1/user/me/push-subscription}.</li>
+ *   <li>The Angular ngsw service worker handles incoming push events and
+ *       displays native notifications with the payload format the backend
+ *       sends.</li>
+ *   <li>{@link deactivate} unsubscribes from the push manager and deletes
+ *       the subscription from the backend.</li>
+ * </ol>
  */
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
   private readonly meApi = inject(MeApi);
 
-  private lastToken: string | null = null;
-  private listenersAttached = false;
-  private plugin: PushPluginShape | null = null;
+  private subscription: PushSubscription | null = null;
 
   /**
-   * Idempotent. Triggers the permission prompt the first time, attaches
-   * registration + delivery listeners, and forwards the FCM token to the
-   * backend. Subsequent calls re-use the cached token.
+   * Idempotent. Requests the browser's push permission, subscribes to the
+   * push manager with the VAPID public key, and sends the subscription
+   * to the backend.
+   *
+   * <p>No-ops silently if:
+   * <ul>
+   *   <li>The browser doesn't support push.</li>
+   *   <li>No service worker is registered.</li>
+   *   <li>Permission was denied.</li>
+   *   <li>VAPID key is not configured (placeholder).</li>
+   * </ul>
    */
   public async activate(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) {
+    if (!this.isSupported()) {
       // eslint-disable-next-line no-console
-      console.info('[push] web platform — push notifications skipped.');
+      console.info('[push] browser does not support Web Push — skipped.');
       return;
     }
-    const plugin = await this.loadPlugin();
-    if (!plugin) return;
 
-    const permissionStatus = await plugin.checkPermissions();
-    let granted = permissionStatus.receive === 'granted';
-    if (!granted) {
-      const requested = await plugin.requestPermissions();
-      granted = requested.receive === 'granted';
+    if (!environment.vapidPublicKey || environment.vapidPublicKey.startsWith('PLACEHOLDER')) {
+      // eslint-disable-next-line no-console
+      console.info('[push] VAPID public key not configured — skipped.');
+      return;
     }
-    if (!granted) {
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
       // eslint-disable-next-line no-console
       console.info('[push] permission denied by user.');
       return;
     }
 
-    if (!this.listenersAttached) {
-      this.listenersAttached = true;
-      plugin.addListener('registration', async (event: { value: string }) => {
-        this.lastToken = event.value;
-        try {
-          const platform = (Capacitor.getPlatform() as 'ios' | 'android' | 'web') ?? 'web';
-          await this.meApi.registerDeviceToken(event.value, platform);
-        } catch (err) {
-          // eslint-disable-next-line no-console
-          console.warn('[push] failed to register device token', err);
-        }
-      });
-      plugin.addListener('registrationError', (err: unknown) => {
-        // eslint-disable-next-line no-console
-        console.warn('[push] registration error', err);
-      });
-    }
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      let sub = await registration.pushManager.getSubscription();
 
-    await plugin.register();
+      if (!sub) {
+        sub = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: this.urlBase64ToUint8Array(environment.vapidPublicKey),
+        });
+      }
+
+      this.subscription = sub;
+
+      // Forward subscription to backend.
+      const json = sub.toJSON();
+      await this.meApi.savePushSubscription(
+        sub.endpoint,
+        json.keys?.['p256dh'] ?? '',
+        json.keys?.['auth'] ?? '',
+      );
+
+      // eslint-disable-next-line no-console
+      console.info('[push] Web Push subscription active.');
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[push] failed to subscribe to Web Push', err);
+    }
   }
 
   /**
-   * Unregister the currently-known device token from the backend, then
-   * detach listeners. Called when push is toggled off or on logout.
+   * Unsubscribes from the push manager and removes the subscription from
+   * the backend. Called on logout or when push is toggled off.
    */
   public async deactivate(): Promise<void> {
-    if (this.lastToken) {
-      try { await this.meApi.unregisterDeviceToken(this.lastToken); } catch { /* swallow */ }
-      this.lastToken = null;
-    }
-    if (Capacitor.isNativePlatform()) {
-      const plugin = await this.loadPlugin();
-      if (plugin) {
-        try { await plugin.removeAllListeners(); } catch { /* swallow */ }
+    try {
+      if (!this.isSupported()) return;
+
+      const registration = await navigator.serviceWorker.ready;
+      const sub = await registration.pushManager.getSubscription();
+
+      if (sub) {
+        // Delete from backend first (best-effort).
+        try { await this.meApi.deletePushSubscription(sub.endpoint); } catch { /* swallow */ }
+        await sub.unsubscribe();
       }
+
+      this.subscription = null;
+    } catch {
+      // Best-effort cleanup.
     }
-    this.listenersAttached = false;
   }
 
   /**
-   * Alias for {@link deactivate} — semantically called on logout. Kept as a
-   * separate symbol so call sites read naturally.
+   * Alias for {@link deactivate} — semantically called on logout.
    */
   public async shutdown(): Promise<void> {
     await this.deactivate();
   }
 
-  private async loadPlugin(): Promise<PushPluginShape | null> {
-    if (this.plugin) return this.plugin;
-    try {
-      // Indirect dynamic import so the bundler does NOT resolve
-      // '@capacitor/push-notifications' at build time (it may not be installed
-      // yet on dev machines). Native builds will resolve it at runtime.
-      const path = '@capacitor/' + 'push-notifications';
-      const dynamicImport: (m: string) => Promise<unknown> = new Function('m', 'return import(m)') as never;
-      const mod = await dynamicImport(path);
-      this.plugin = ((mod as { PushNotifications?: PushPluginShape }).PushNotifications) ?? null;
-      return this.plugin;
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[push] @capacitor/push-notifications not available — skipping.', err);
-      return null;
-    }
+  /**
+   * Whether the browser supports the Push API and service workers.
+   */
+  public isSupported(): boolean {
+    return 'serviceWorker' in navigator
+      && 'PushManager' in window
+      && 'Notification' in window;
   }
-}
 
-/**
- * Minimal structural type for the Capacitor push plugin. Avoids a hard
- * compile-time dependency on the package while still typing call sites.
- */
-interface PushPluginShape {
-  checkPermissions(): Promise<{ receive: string }>;
-  requestPermissions(): Promise<{ receive: string }>;
-  register(): Promise<void>;
-  removeAllListeners(): Promise<void>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addListener(eventName: string, callback: (...args: any[]) => void): unknown;
+  /**
+   * Whether we should show the soft permission prompt.
+   *
+   * Returns false if:
+   * - Push is not supported
+   * - Permission is already granted or denied (browser-level)
+   * - The user dismissed the prompt less than 7 days ago
+   */
+  public shouldShowPrompt(): boolean {
+    if (!this.isSupported()) return false;
+    if (!environment.vapidPublicKey || environment.vapidPublicKey.startsWith('PLACEHOLDER')) return false;
+
+    const permission = Notification.permission;
+    if (permission === 'granted' || permission === 'denied') return false;
+
+    const dismissedAt = localStorage.getItem(PROMPT_DISMISSED_KEY);
+    if (dismissedAt) {
+      const elapsed = Date.now() - parseInt(dismissedAt, 10);
+      if (elapsed < PROMPT_COOLDOWN_MS) return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Record that the user chose "Mas tarde" on the soft prompt.
+   */
+  public dismissPrompt(): void {
+    localStorage.setItem(PROMPT_DISMISSED_KEY, String(Date.now()));
+  }
+
+  /**
+   * Convert a URL-safe base64 string to a Uint8Array (for applicationServerKey).
+   */
+  private urlBase64ToUint8Array(base64String: string): Uint8Array {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding)
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
 }

@@ -43,6 +43,10 @@ export interface Match {
   kickoffAt: string;
   status: MatchStatus;
   winnerTeamId?: string;
+  /** Total yellow + red cards in the match (set after finish by ingestion). */
+  totalCards?: number;
+  /** MOTM player id (set after finish by ingestion). */
+  motmPlayerId?: string;
 }
 
 export function emptyMatch(): Match {

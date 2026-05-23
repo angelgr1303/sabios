@@ -131,7 +131,7 @@ codemagic.yaml                      android-build + ios-build workflows
    ```
 
    Set every `CHANGE_ME` value (database passwords, `JWT_SECRET`,
-   `FOOTBALL_API_KEY`, `STRIPE_*`, ...).
+   `FOOTBALL_API_KEY`, `STRIPE_*`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, ...).
 
 5. **Obtain TLS certificate.**
 
@@ -208,3 +208,22 @@ For off-box durability, sync `/var/backups` to S3/Backblaze B2 with `rclone`
 
 Stripe takes its usual ~ 1.4% + EUR 0.25 per transaction; that is charged to
 the user, not us.
+
+## Web Push (VAPID) setup
+
+Web Push notifications require a one-time VAPID key pair. Generate it with:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+This prints a **public key** and a **private key**. Then:
+
+1. Set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in `.env.prod`.
+2. Set `PUSH_ENABLED=true` in `.env.prod`.
+3. Copy the **public key** into `frontend/src/environments/environment.prod.ts`
+   (replace the `PLACEHOLDER_VAPID_PUBLIC_KEY_REPLACE_ME` value).
+4. Redeploy both backend and frontend.
+
+The backend gracefully degrades when VAPID keys are missing or `PUSH_ENABLED=false`
+(all sends become no-ops with a WARN log).

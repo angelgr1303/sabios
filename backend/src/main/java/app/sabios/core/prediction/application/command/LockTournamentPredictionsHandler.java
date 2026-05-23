@@ -18,9 +18,9 @@ import java.util.List;
  * <ul>
  *   <li>{@code group_winner} / {@code group_third}</li>
  *   <li>{@code tournament_winner} / {@code top_scorer} / {@code top_scorer_team}</li>
- *   <li>{@code mvp} / {@code golden_glove} / {@code revelation_team} / {@code top_assister}</li>
- *   <li>{@code final_matchup} / {@code semifinalists} / {@code first_eliminated}</li>
- *   <li>{@code total_tournament_goals} / {@code final_score}</li>
+ *   <li>{@code mvp} / {@code golden_glove} / {@code best_young_player} / {@code top_assister}</li>
+ *   <li>{@code final_matchup} / {@code semifinalists}</li>
+ *   <li>{@code third_place} / {@code silver_ball} / {@code final_score}</li>
  * </ul>
  */
 @Component
@@ -43,8 +43,8 @@ public class LockTournamentPredictionsHandler implements CommandHandler<LockTour
         locked += lockAllOfType(PredictionType.FINAL_MATCHUP);
         locked += lockAllOfType(PredictionType.TOP_SCORER_TEAM);
         locked += lockAllOfType(PredictionType.SEMIFINALISTS);
-        locked += lockAllOfType(PredictionType.FIRST_ELIMINATED);
-        locked += lockAllOfType(PredictionType.TOTAL_TOURNAMENT_GOALS);
+        locked += lockAllOfType(PredictionType.THIRD_PLACE);
+        locked += lockAllOfType(PredictionType.SILVER_BALL);
         locked += lockAllOfType(PredictionType.FINAL_SCORE);
         return locked;
     }

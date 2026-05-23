@@ -72,18 +72,18 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_TOP_SCORER,                20);
         values.put(ScoringService.K_TOP_SCORER_TEAM_MATCH,      5);
         values.put(ScoringService.K_FINAL_MATCHUP_MATCH,       15);
-        // --- Tournament globals (PRO/PLATINUM) ---
+        // --- Tournament globals (PRO) ---
         values.put(ScoringService.K_MVP,                       15);
         values.put(ScoringService.K_GOLDEN_GLOVE,              12);
-        values.put(ScoringService.K_REVELATION_TEAM,           10);
+        values.put(ScoringService.K_BEST_YOUNG_PLAYER,          8); // was revelation_team
         values.put(ScoringService.K_TOP_ASSISTER,              10);
-        values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match
         values.put(ScoringService.K_SEMIFINALIST_CORRECT,       4); // × up to 4 = 16 max
-        values.put(ScoringService.K_FIRST_ELIMINATED_MATCH,    10);
-        values.put(ScoringService.K_TOTAL_GOALS_EXACT,         15);
-        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_5,       7);
-        values.put(ScoringService.K_TOTAL_GOALS_WITHIN_10,      3);
         // --- PLATINUM-only ---
+        values.put(ScoringService.K_THIRD_PLACE_MATCH,          8);
+        values.put(ScoringService.K_SILVER_BALL,               10);
+        values.put(ScoringService.K_MATCH_CARDS_CORRECT,        3); // per match
+        values.put(ScoringService.K_MATCH_MVP_CORRECT,          4); // per match
+        values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Multipliers ---
         values.put(ScoringService.K_JOKER_MULTIPLIER,           2); // ×2 on a single prediction per matchday (PRO)

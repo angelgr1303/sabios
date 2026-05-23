@@ -134,6 +134,23 @@ export class MeApi {
   }
 
   /**
+   * Save a Web Push subscription (VAPID). Called after the browser's
+   * {@code pushManager.subscribe()} returns a valid subscription.
+   */
+  public async savePushSubscription(endpoint: string, p256dh: string, auth: string): Promise<void> {
+    if (!endpoint) return;
+    await this.api.post('/me/push-subscription', { endpoint, p256dh, auth });
+  }
+
+  /**
+   * Remove a Web Push subscription by endpoint. Called on unsubscribe or logout.
+   */
+  public async deletePushSubscription(endpoint: string): Promise<void> {
+    if (!endpoint) return;
+    await this.api.delete('/me/push-subscription', { endpoint } as Record<string, unknown>);
+  }
+
+  /**
    * RGPD: anonymizes the user. After success the FE must purge local stores
    * and route to /landing — caller's responsibility.
    */

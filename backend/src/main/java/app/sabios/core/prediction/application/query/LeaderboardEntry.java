@@ -17,17 +17,26 @@ public class LeaderboardEntry {
     public String leagueId;
     public String userId;
     public String displayName;
+    public String avatarUrl;
     public Long points;
     public Integer position;
 
     public LeaderboardEntry() {
-        // Allow construction without args for tests / serialization frameworks.
     }
 
     public LeaderboardEntry(String leagueId, String userId, String displayName, Long points, Integer position) {
         this.leagueId = leagueId;
         this.userId = userId;
         this.displayName = displayName;
+        this.points = points;
+        this.position = position;
+    }
+
+    public LeaderboardEntry(String leagueId, String userId, String displayName, String avatarUrl, Long points, Integer position) {
+        this.leagueId = leagueId;
+        this.userId = userId;
+        this.displayName = displayName;
+        this.avatarUrl = avatarUrl;
         this.points = points;
         this.position = position;
     }

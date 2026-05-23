@@ -42,6 +42,15 @@ public class ScoreTournamentPredictionsHandler implements CommandHandler<ScoreTo
         if (command.groupStandings() != null) {
             total += scoreGroupWinners(command.groupStandings());
         }
+        if (command.thirdPlaceTeamId() != null) {
+            total += scoreThirdPlace(command.thirdPlaceTeamId());
+        }
+        if (command.silverBallPlayerId() != null) {
+            total += scoreSilverBall(command.silverBallPlayerId());
+        }
+        if (command.bestYoungPlayerId() != null) {
+            total += scoreBestYoungPlayer(command.bestYoungPlayerId());
+        }
         return total;
     }
 
@@ -77,5 +86,35 @@ public class ScoreTournamentPredictionsHandler implements CommandHandler<ScoreTo
             scored++;
         }
         return scored;
+    }
+
+    private int scoreThirdPlace(String thirdPlaceTeamId) {
+        List<Prediction> picks = repository.findByType(PredictionType.THIRD_PLACE);
+        for (Prediction pred : picks) {
+            int points = scoringService.scoreThirdPlace(pred, thirdPlaceTeamId);
+            pred.markScored(points, clock);
+            repository.save(pred);
+        }
+        return picks.size();
+    }
+
+    private int scoreSilverBall(String silverBallPlayerId) {
+        List<Prediction> picks = repository.findByType(PredictionType.SILVER_BALL);
+        for (Prediction pred : picks) {
+            int points = scoringService.scoreSilverBall(pred, silverBallPlayerId);
+            pred.markScored(points, clock);
+            repository.save(pred);
+        }
+        return picks.size();
+    }
+
+    private int scoreBestYoungPlayer(String bestYoungPlayerId) {
+        List<Prediction> picks = repository.findByType(PredictionType.BEST_YOUNG_PLAYER);
+        for (Prediction pred : picks) {
+            int points = scoringService.scoreBestYoungPlayer(pred, bestYoungPlayerId);
+            pred.markScored(points, clock);
+            repository.save(pred);
+        }
+        return picks.size();
     }
 }

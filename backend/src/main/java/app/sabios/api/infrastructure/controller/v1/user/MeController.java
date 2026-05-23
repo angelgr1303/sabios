@@ -14,6 +14,8 @@ import app.sabios.core.user.domain.command.UnregisterDeviceToken;
 import app.sabios.core.user.domain.command.UpdateAvatar;
 import app.sabios.core.user.domain.command.UpdateDisplayName;
 import app.sabios.core.user.domain.command.UpdateNotificationPreferences;
+import app.sabios.core.user.domain.command.SavePushSubscription;
+import app.sabios.core.user.domain.command.DeletePushSubscription;
 import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
@@ -310,6 +312,33 @@ public class MeController {
     }
 
     /**
+     * Save a Web Push subscription (VAPID). The body mirrors the browser's
+     * {@code PushSubscription} JSON shape.
+     */
+    @PostMapping("/push-subscription")
+    public Object savePushSubscription(
+        HttpServletRequest request,
+        @Valid @RequestBody PushSubscriptionRequest body
+    ) {
+        SessionUser me = session.me(request);
+        bus.handle(new SavePushSubscription(me.id(), body.endpoint(), body.p256dh(), body.auth()));
+        return Map.of("success", true);
+    }
+
+    /**
+     * Remove a Web Push subscription by endpoint.
+     */
+    @DeleteMapping("/push-subscription")
+    public Object deletePushSubscription(
+        HttpServletRequest request,
+        @Valid @RequestBody DeletePushSubscriptionRequest body
+    ) {
+        SessionUser me = session.me(request);
+        bus.handle(new DeletePushSubscription(me.id(), body.endpoint()));
+        return Map.of("success", true);
+    }
+
+    /**
      * RGPD "right to be forgotten". Returns 200 with a marker so the FE knows
      * to log the user out + redirect to /landing.
      */
@@ -334,6 +363,21 @@ public class MeController {
     public record DeviceTokenRequest(
         @NotBlank @Size(max = 512) String token,
         @NotBlank @Size(max = 16) String platform
+    ) {}
+
+    /**
+     * Web Push subscription request. Flattens the browser's nested
+     * {@code { endpoint, keys: { p256dh, auth } }} into top-level fields
+     * for backend simplicity.
+     */
+    public record PushSubscriptionRequest(
+        @NotBlank String endpoint,
+        @NotBlank @Size(max = 512) String p256dh,
+        @NotBlank @Size(max = 512) String auth
+    ) {}
+
+    public record DeletePushSubscriptionRequest(
+        @NotBlank String endpoint
     ) {}
 
 }

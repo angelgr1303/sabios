@@ -9,14 +9,16 @@ import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
 import app.sabios.core.prediction.domain.payload.FinalMatchupPayload;
 import app.sabios.core.prediction.domain.payload.FinalScorePayload;
-import app.sabios.core.prediction.domain.payload.FirstEliminatedPayload;
 import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
+import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
+import app.sabios.core.prediction.domain.payload.SilverBallPayload;
+import app.sabios.core.prediction.domain.payload.ThirdPlacePayload;
 import app.sabios.core.prediction.domain.payload.TopScorerPayload;
 import app.sabios.core.prediction.domain.payload.TopScorerTeamPayload;
-import app.sabios.core.prediction.domain.payload.TotalTournamentGoalsPayload;
 import app.sabios.core.prediction.domain.payload.TournamentWinnerPayload;
 import app.sabios.shared.ddd.SpringEvent;
 import org.springframework.stereotype.Service;
@@ -54,7 +56,7 @@ public class ScoringService {
     public static final String K_TOP_SCORER                 = "top_scorer";
     public static final String K_MVP                        = "mvp";
     public static final String K_GOLDEN_GLOVE               = "golden_glove";
-    public static final String K_REVELATION_TEAM            = "revelation_team";
+    public static final String K_BEST_YOUNG_PLAYER          = "best_young_player";
     public static final String K_TOP_ASSISTER               = "top_assister";
     public static final String K_MATCH_MVP                  = "match_mvp";
     public static final String K_JOKER_MULTIPLIER           = "joker_multiplier";
@@ -63,11 +65,13 @@ public class ScoringService {
     public static final String K_FINAL_MATCHUP_MATCH        = "final_matchup_match";
     public static final String K_TOP_SCORER_TEAM_MATCH      = "top_scorer_team_match";
     public static final String K_SEMIFINALIST_CORRECT       = "semifinalist_correct";
-    public static final String K_FIRST_ELIMINATED_MATCH     = "first_eliminated_match";
-    public static final String K_TOTAL_GOALS_EXACT          = "total_goals_exact";
-    public static final String K_TOTAL_GOALS_WITHIN_5       = "total_goals_within_5";
-    public static final String K_TOTAL_GOALS_WITHIN_10      = "total_goals_within_10";
     public static final String K_FINAL_SCORE_EXACT          = "final_score_exact";
+
+    // New PLATINUM rule keys.
+    public static final String K_THIRD_PLACE_MATCH          = "third_place_match";
+    public static final String K_SILVER_BALL                = "silver_ball";
+    public static final String K_MATCH_CARDS_CORRECT        = "match_cards_correct";
+    public static final String K_MATCH_MVP_CORRECT          = "match_mvp_correct";
 
     private final ScoringRuleRepository scoringRuleRepository;
     private final LeagueScoringRuleRepository leagueRuleRepository;
@@ -279,48 +283,92 @@ public class ScoringService {
         return applyJoker(prediction, raw);
     }
 
-    // --- first_eliminated ----------------------------------------------------
+    // --- third_place ---------------------------------------------------------
 
     /**
-     * PRO/PLATINUM-only. Awards {@link #K_FIRST_ELIMINATED_MATCH} (default 8 pts)
-     * when the predicted team is the first one mathematically eliminated from
-     * the group stage.
+     * PLATINUM-only. Awards {@link #K_THIRD_PLACE_MATCH} (default 8 pts) when
+     * the predicted team matches the actual 3rd place (bronze medal) team.
      */
-    public int scoreFirstEliminated(Prediction prediction, String actualFirstEliminatedTeamId) {
-        FirstEliminatedPayload payload = (FirstEliminatedPayload) payloads.deserialize(
+    public int scoreThirdPlace(Prediction prediction, String actualThirdPlaceTeamId) {
+        ThirdPlacePayload payload = (ThirdPlacePayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int raw = Objects.equals(payload.teamId(), actualFirstEliminatedTeamId)
-            ? rule(K_FIRST_ELIMINATED_MATCH, prediction.leagueId())
+        int raw = Objects.equals(payload.teamId(), actualThirdPlaceTeamId)
+            ? rule(K_THIRD_PLACE_MATCH, prediction.leagueId())
             : 0;
         return applyJoker(prediction, raw);
     }
 
-    // --- total_tournament_goals ----------------------------------------------
+    // --- silver_ball ---------------------------------------------------------
 
     /**
-     * PRO/PLATINUM-only. Tiered scoring on total tournament goals:
-     * <ul>
-     *   <li>Exact match → {@link #K_TOTAL_GOALS_EXACT} (default 10 pts)</li>
-     *   <li>Within ±5  → {@link #K_TOTAL_GOALS_WITHIN_5} (default 5 pts)</li>
-     *   <li>Within ±10 → {@link #K_TOTAL_GOALS_WITHIN_10} (default 2 pts)</li>
-     * </ul>
+     * PLATINUM-only. Awards {@link #K_SILVER_BALL} (default 10 pts) when the
+     * predicted player matches the actual Balon de Plata recipient.
      */
-    public int scoreTotalTournamentGoals(Prediction prediction, int actualTotal) {
-        TotalTournamentGoalsPayload payload = (TotalTournamentGoalsPayload) payloads.deserialize(
+    public int scoreSilverBall(Prediction prediction, String actualSilverBallPlayerId) {
+        SilverBallPayload payload = (SilverBallPayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int diff = Math.abs(payload.total() - actualTotal);
-        int raw;
-        if (diff == 0) {
-            raw = rule(K_TOTAL_GOALS_EXACT, prediction.leagueId());
-        } else if (diff <= 5) {
-            raw = rule(K_TOTAL_GOALS_WITHIN_5, prediction.leagueId());
-        } else if (diff <= 10) {
-            raw = rule(K_TOTAL_GOALS_WITHIN_10, prediction.leagueId());
-        } else {
-            raw = 0;
-        }
+        int raw = Objects.equals(payload.playerId(), actualSilverBallPlayerId)
+            ? rule(K_SILVER_BALL, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- match_cards ---------------------------------------------------------
+
+    /**
+     * PLATINUM-only. Awards {@link #K_MATCH_CARDS_CORRECT} (default 3 pts)
+     * when the predicted card range matches the actual total cards for the match.
+     * Ranges: "low" (&lt;3), "medium" (3-5), "high" (&gt;5).
+     */
+    public int scoreMatchCards(Prediction prediction, int actualTotalCards) {
+        MatchCardsPayload payload = (MatchCardsPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        String actualRange = cardRange(actualTotalCards);
+        int raw = Objects.equals(payload.range(), actualRange)
+            ? rule(K_MATCH_CARDS_CORRECT, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    static String cardRange(int totalCards) {
+        if (totalCards < 3) return "low";
+        if (totalCards <= 5) return "medium";
+        return "high";
+    }
+
+    // --- match_mvp -----------------------------------------------------------
+
+    /**
+     * PLATINUM-only. Awards {@link #K_MATCH_MVP_CORRECT} (default 4 pts) when
+     * the predicted player matches the actual Man of the Match for a specific match.
+     */
+    public int scoreMatchMvp(Prediction prediction, String actualMotmPlayerId) {
+        MatchMvpPayload payload = (MatchMvpPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualMotmPlayerId)
+            ? rule(K_MATCH_MVP_CORRECT, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- best_young_player ---------------------------------------------------
+
+    /**
+     * PRO-tier. Awards {@link #K_BEST_YOUNG_PLAYER} (default 8 pts) when
+     * the predicted player matches the FIFA Young Player Award recipient.
+     * Payload reuses {@link TopScorerPayload} ({@code playerId}).
+     */
+    public int scoreBestYoungPlayer(Prediction prediction, String actualYoungPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualYoungPlayerId)
+            ? rule(K_BEST_YOUNG_PLAYER, prediction.leagueId())
+            : 0;
         return applyJoker(prediction, raw);
     }
 

@@ -13,17 +13,18 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `top_scorer_team`       — team of the eventual Pichichi
  *
  * PRO-tier extras:
- *  - `group_third`           — 3rd place of a group (PRO/PLATINUM only)
  *  - `mvp`                   — Balón de Oro
  *  - `golden_glove`          — best goalkeeper
- *  - `revelation_team`       — surprise team
+ *  - `best_young_player`     — best young player (formerly revelation_team)
  *  - `top_assister`          — top assist provider
- *  - `match_mvp`             — per-knockout-match MVP
+ *  - `group_third`           — 3rd place of a group
  *  - `semifinalists`         — four semi-finalist teams
- *  - `first_eliminated`      — first team mathematically out of the group stage
- *  - `total_tournament_goals`— total goals scored in the whole tournament
  *
  * PLATINUM-only:
+ *  - `third_place`           — 3rd place team
+ *  - `silver_ball`           — 2nd best player (Balón de Plata)
+ *  - `match_cards`           — predict card range for a match
+ *  - `match_mvp`             — predict MOTM player for a match
  *  - `final_score`           — exact score of the final (home/away)
  */
 export type PredictionType =
@@ -34,14 +35,15 @@ export type PredictionType =
   | 'top_scorer'
   | 'mvp'
   | 'golden_glove'
-  | 'revelation_team'
+  | 'best_young_player'
   | 'top_assister'
+  | 'match_cards'
   | 'match_mvp'
   | 'final_matchup'
   | 'top_scorer_team'
   | 'semifinalists'
-  | 'first_eliminated'
-  | 'total_tournament_goals'
+  | 'third_place'
+  | 'silver_ball'
   | 'final_score';
 
 export const PREDICTION_TYPE = {
@@ -52,38 +54,35 @@ export const PREDICTION_TYPE = {
   TOP_SCORER: 'top_scorer' as PredictionType,
   MVP: 'mvp' as PredictionType,
   GOLDEN_GLOVE: 'golden_glove' as PredictionType,
-  REVELATION_TEAM: 'revelation_team' as PredictionType,
+  BEST_YOUNG_PLAYER: 'best_young_player' as PredictionType,
   TOP_ASSISTER: 'top_assister' as PredictionType,
+  MATCH_CARDS: 'match_cards' as PredictionType,
   MATCH_MVP: 'match_mvp' as PredictionType,
   FINAL_MATCHUP: 'final_matchup' as PredictionType,
   TOP_SCORER_TEAM: 'top_scorer_team' as PredictionType,
   SEMIFINALISTS: 'semifinalists' as PredictionType,
-  FIRST_ELIMINATED: 'first_eliminated' as PredictionType,
-  TOTAL_TOURNAMENT_GOALS: 'total_tournament_goals' as PredictionType,
+  THIRD_PLACE: 'third_place' as PredictionType,
+  SILVER_BALL: 'silver_ball' as PredictionType,
   FINAL_SCORE: 'final_score' as PredictionType,
 };
 
 /** Prediction types reserved for PRO (or PLATINUM) leagues. */
 export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
-  'group_third',
   'mvp',
   'golden_glove',
-  'revelation_team',
+  'best_young_player',
   'top_assister',
-  'match_mvp',
+  'group_third',
   'semifinalists',
-  'first_eliminated',
-  'total_tournament_goals',
-  'final_score',
 ];
 
 /** Prediction types reserved for PLATINUM leagues only.
  *  PRO leagues see them locked with a "Upgrade to PLATINUM" upsell. */
 export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
+  'third_place',
+  'silver_ball',
+  'match_cards',
   'match_mvp',
-  'semifinalists',
-  'first_eliminated',
-  'total_tournament_goals',
   'final_score',
 ];
 
@@ -134,8 +133,8 @@ export interface GoldenGlovePayload {
   playerId: string;
 }
 
-export interface RevelationTeamPayload {
-  teamId: string;
+export interface BestYoungPlayerPayload {
+  playerId: string;
 }
 
 export interface TopAssisterPayload {
@@ -163,14 +162,21 @@ export interface SemifinalistsPayload {
   teamIds: string[];
 }
 
-/** PRO/PLATINUM — first team mathematically eliminated. */
-export interface FirstEliminatedPayload {
+/** PLATINUM — predict 3rd place team. */
+export interface ThirdPlacePayload {
   teamId: string;
 }
 
-/** PRO/PLATINUM — total tournament goals (tiered scoring). */
-export interface TotalTournamentGoalsPayload {
-  total: number;
+/** PLATINUM — predict 2nd best player (Balón de Plata). */
+export interface SilverBallPayload {
+  playerId: string;
+}
+
+/** PLATINUM — predict card range for a match: "low" (<3), "medium" (3-5), "high" (>5). */
+export type MatchCardsRange = 'low' | 'medium' | 'high';
+export interface MatchCardsPayload {
+  matchId: string;
+  range: MatchCardsRange;
 }
 
 /** PLATINUM-only — exact final score, order matches actual final's home/away. */
@@ -188,14 +194,15 @@ export type PredictionPayload =
   | TopScorerPayload
   | MvpPayload
   | GoldenGlovePayload
-  | RevelationTeamPayload
+  | BestYoungPlayerPayload
   | TopAssisterPayload
+  | MatchCardsPayload
   | MatchMvpPayload
   | FinalMatchupPayload
   | TopScorerTeamPayload
   | SemifinalistsPayload
-  | FirstEliminatedPayload
-  | TotalTournamentGoalsPayload
+  | ThirdPlacePayload
+  | SilverBallPayload
   | FinalScorePayload;
 
 // --- Aggregate --------------------------------------------------------------

@@ -97,10 +97,12 @@ export class SabiosBootstrap {
     try {
       await this.meApi.fetchMe();
       const user = this.meApi.syncMe();
-      // If the user has push enabled, eagerly request the OS permission and
-      // re-publish the FCM token to the backend so it stays fresh. No-op on
-      // web platforms.
-      if (user?.pushNotificationsEnabled) {
+      // If the user has push enabled and browser permission is already
+      // granted, re-subscribe to keep the subscription fresh. This covers
+      // the case where the browser rotated encryption keys since the last
+      // session. Does NOT trigger the browser permission prompt.
+      if (user?.pushNotificationsEnabled && this.push.isSupported()
+          && Notification.permission === 'granted') {
         try { await this.push.activate(); } catch { /* swallow */ }
       }
     } catch (error: unknown) {

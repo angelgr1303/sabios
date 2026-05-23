@@ -11,6 +11,7 @@ export interface LeaderboardEntry {
   leagueId: string;
   userId: string;
   displayName: string;
+  avatarUrl?: string | null;
   points: number;
   position: number;
   /** Points delta from the last matchday (optional — only present after 2+ matchdays). */

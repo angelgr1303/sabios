@@ -18,10 +18,13 @@ import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
 import { TeamStore } from '@domain/store/team.store';
+import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
 import { League } from '@domain/model/league.model';
+import { Player } from '@domain/model/player.model';
 import {
-  Prediction, MatchExactPayload, MatchPredictionPick,
+  Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload,
+  MatchPredictionPick, MatchCardsRange,
   parsePayload, serializePayload,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -39,6 +42,8 @@ interface MatchLike {
   awayGoals?: number | null;
   kickoffAt?: string;
   status?: MatchStatus;
+  totalCards?: number;
+  motmPlayerId?: string;
 }
 
 /**
@@ -95,6 +100,26 @@ interface MatchLike {
               <span>{{ kickoffLabel() }}</span>
             }
           </div>
+
+          <!-- Post-match info badges (cards + MOTM) -->
+          @if (isFinishedOrLive()) {
+            <div class="flex items-center justify-center gap-3 mt-3 flex-wrap">
+              @if (match.totalCards != null) {
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full
+                             bg-white/20 backdrop-blur-sm text-xs font-bold">
+                  <span aria-hidden="true" class="text-sm">&#x1F7E8;</span>
+                  {{ match.totalCards }} tarjetas
+                </span>
+              }
+              @if (motmPlayerName) {
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full
+                             bg-white/20 backdrop-blur-sm text-xs font-bold">
+                  <span aria-hidden="true" class="text-sm">&#x2B50;</span>
+                  MVP: {{ motmPlayerName }}
+                </span>
+              }
+            </div>
+          }
         </div>
 
         <!-- League pill strip -->
@@ -264,6 +289,160 @@ interface MatchLike {
           </div>
         }
 
+        <!-- PLATINUM match predictions OR locked teaser -->
+        @if (selectedLeagueId) {
+          @if (hasPlatinumLeague) {
+            <!-- PLATINUM user: prediction inputs for match_cards + match_mvp -->
+            <div class="px-4 mt-6">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
+                         inline-flex items-center gap-2 text-sabios-primary">
+                <span class="text-amber-500">&#x1F451;</span>
+                Predicciones PLATINUM
+              </h2>
+
+              <!-- match_cards -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
+                          px-4 py-4 mb-3">
+                <p class="text-sm font-bold text-sabios-primary mb-3">
+                  <span aria-hidden="true" class="mr-1">&#x1F7E8;</span>
+                  Tarjetas del partido
+                </p>
+                @if (!isLockedYet()) {
+                  <div class="flex gap-2">
+                    @for (opt of cardsOptions; track opt.value) {
+                      <button
+                        type="button"
+                        (click)="selectCardsRange(opt.value)"
+                        [ngClass]="{'ring-2 ring-sabios-gold': selectedCardsRange === opt.value}"
+                        class="flex-1 py-3 rounded-xl bg-sabios-bg text-center
+                               text-sm font-bold text-sabios-primary
+                               hover:bg-sabios-bg/80 active:scale-95 transition-all">
+                        {{ opt.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (selectedCardsRange && !myCardsPrediction) {
+                    <button
+                      type="button"
+                      (click)="submitCardsPrediction()"
+                      class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                             font-extrabold tracking-wide shadow-sabios-glow
+                             hover:brightness-105 active:scale-[0.98] transition-all">
+                      Guardar
+                    </button>
+                  }
+                } @else {
+                  @if (myCardsPrediction) {
+                    <div class="flex items-center gap-2 text-sm">
+                      <span class="font-semibold text-sabios-primary">Tu prediccion:</span>
+                      <span class="px-2 py-1 rounded-lg bg-sabios-bg font-bold">{{ cardsRangeLabel(myCardsPrediction.range) }}</span>
+                      @if (match.totalCards != null) {
+                        <span class="text-sabios-muted ml-auto">Resultado: {{ match.totalCards }} tarjetas</span>
+                      }
+                    </div>
+                  } @else {
+                    <p class="text-sm text-sabios-muted text-center">No predijiste las tarjetas.</p>
+                  }
+                }
+              </div>
+
+              <!-- match_mvp -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
+                          px-4 py-4">
+                <p class="text-sm font-bold text-sabios-primary mb-3">
+                  <span aria-hidden="true" class="mr-1">&#x2B50;</span>
+                  MVP del partido
+                </p>
+                @if (!isLockedYet()) {
+                  <select
+                    [(ngModel)]="selectedMvpPlayerId"
+                    class="w-full px-3 py-2.5 rounded-xl bg-sabios-bg border-0 text-sm
+                           font-semibold text-sabios-primary
+                           focus:ring-2 focus:ring-sabios-gold outline-none">
+                    <option value="">Selecciona un jugador</option>
+                    @for (p of matchPlayers; track p.id) {
+                      <option [value]="p.id">{{ p.name }} ({{ playerTeamCode(p) }})</option>
+                    }
+                  </select>
+                  @if (selectedMvpPlayerId && !myMvpPrediction) {
+                    <button
+                      type="button"
+                      (click)="submitMvpPrediction()"
+                      class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                             font-extrabold tracking-wide shadow-sabios-glow
+                             hover:brightness-105 active:scale-[0.98] transition-all">
+                      Guardar
+                    </button>
+                  }
+                } @else {
+                  @if (myMvpPrediction) {
+                    <div class="flex items-center gap-2 text-sm">
+                      <span class="font-semibold text-sabios-primary">Tu prediccion:</span>
+                      <span class="px-2 py-1 rounded-lg bg-sabios-bg font-bold">{{ mvpPlayerName(myMvpPrediction.playerId) }}</span>
+                      @if (motmPlayerName) {
+                        <span class="text-sabios-muted ml-auto">MVP: {{ motmPlayerName }}</span>
+                      }
+                    </div>
+                  } @else {
+                    <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
+                  }
+                }
+              </div>
+            </div>
+          } @else {
+            <!-- FREE/PRO user: locked PLATINUM teaser -->
+            <div class="px-4 mt-6">
+              <div class="relative overflow-hidden rounded-2xl
+                          bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900
+                          ring-1 ring-amber-400/30 shadow-lg">
+                <!-- Glass overlay -->
+                <div class="absolute inset-0 bg-gradient-to-br from-amber-400/5 to-amber-600/10
+                            backdrop-blur-[1px]"></div>
+                <div class="relative px-5 py-5">
+                  <div class="flex items-center gap-2 mb-4">
+                    <span class="text-lg" aria-hidden="true">&#x1F512;</span>
+                    <h3 class="font-display font-extrabold text-white text-base tracking-tight">
+                      Predicciones PLATINUM
+                    </h3>
+                  </div>
+
+                  <div class="space-y-3 mb-5">
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl
+                                bg-white/[0.07] backdrop-blur-sm">
+                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center
+                                   text-lg" aria-hidden="true">&#x1F7E8;</span>
+                      <div>
+                        <p class="text-sm font-bold text-white/90">Tarjetas del partido</p>
+                        <p class="text-xs text-white/50">Predice las tarjetas del partido</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl
+                                bg-white/[0.07] backdrop-blur-sm">
+                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center
+                                   text-lg" aria-hidden="true">&#x2B50;</span>
+                      <div>
+                        <p class="text-sm font-bold text-white/90">MVP del partido</p>
+                        <p class="text-xs text-white/50">Predice el MVP</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="navigateToUpgrade()"
+                    class="w-full py-3 rounded-xl
+                           bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500
+                           text-slate-900 font-extrabold tracking-wide text-sm
+                           shadow-[0_4px_20px_rgba(244,201,93,0.4)]
+                           hover:brightness-110 active:scale-[0.98] transition-all">
+                    Desbloquear PLATINUM &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        }
+
         <div class="h-24"></div>
       } @else {
         <div class="px-4 pt-8">
@@ -320,6 +499,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly matchApi = inject(MatchApi);
   private readonly tournamentApi = inject(TournamentApi);
   private readonly teamStore = inject(TeamStore);
+  private readonly playerStore = inject(PlayerStore);
   private readonly leagueApi = inject(LeagueApi);
   private readonly predictionApi = inject(PredictionApi);
 
@@ -342,6 +522,28 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public editing = false;
   public editHome: number | null = null;
   public editAway: number | null = null;
+
+  /** True when the user belongs to at least one PLATINUM league. */
+  public hasPlatinumLeague = false;
+
+  /** MOTM player name resolved from the player store. */
+  public motmPlayerName: string | null = null;
+
+  /** Players from both teams (for match_mvp selector). */
+  public matchPlayers: Player[] = [];
+
+  /** PLATINUM: match_cards prediction state. */
+  public readonly cardsOptions: ReadonlyArray<{ value: MatchCardsRange; label: string }> = [
+    { value: 'low', label: 'Menos de 3' },
+    { value: 'medium', label: 'Entre 3 y 5' },
+    { value: 'high', label: 'Mas de 5' },
+  ];
+  public selectedCardsRange: MatchCardsRange | null = null;
+  public myCardsPrediction: MatchCardsPayload | null = null;
+
+  /** PLATINUM: match_mvp prediction state. */
+  public selectedMvpPlayerId = '';
+  public myMvpPrediction: MatchMvpPayload | null = null;
 
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
@@ -397,10 +599,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (queryLeague) this.selectedLeagueId = queryLeague;
 
     this.subscribe(this.matchApi.byId$(id), (m) => {
-      if (m) this.match = this.enrich(m);
+      if (m) {
+        this.match = this.enrich(m);
+        this.resolveMotmPlayer(m.motmPlayerId);
+        this.loadMatchPlayers(m);
+      }
     });
     this.subscribe(this.leagueApi.all$(), (ls) => {
       this.leagues = ls;
+      this.hasPlatinumLeague = ls.some((l) => l.tier === 'platinum');
       // If the URL didn't pin a league, default to the first one.
       if (!this.selectedLeagueId && ls.length > 0) {
         this.selectedLeagueId = ls[0].id;
@@ -414,12 +621,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.subscribe(this.predictionApi.all$(), (preds) => {
       // Re-derive my pick when the predictions store updates after a save.
       this.recomputeMyPrediction(preds);
+      this.recomputePlatinumPredictions(preds);
     });
 
     defer(async () => {
       try {
         await Promise.all([
           this.tournamentApi.fetchTeams(),
+          this.tournamentApi.fetchPlayers(),
           this.matchApi.fetchById(id),
           this.leagueApi.fetchAll(),
         ]);
@@ -442,7 +651,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
     // IndexedDB rehydrate) `saveAll` is a no-op and the subscription never
     // re-fires. Without this synchronous recompute the page would show
     // "you haven't predicted" even when the user DID predict in this league.
-    this.recomputeMyPrediction(this.predictionApi.syncByLeague(leagueId));
+    const leaguePreds = this.predictionApi.syncByLeague(leagueId);
+    this.recomputeMyPrediction(leaguePreds);
+    this.recomputePlatinumPredictions(leaguePreds);
     this.reloadLeagueData();
   }
 
@@ -586,6 +797,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
       awayGoals: m.awayGoals,
       kickoffAt: m.kickoffAt,
       status: m.status,
+      totalCards: m.totalCards,
+      motmPlayerId: m.motmPlayerId,
     };
   }
 
@@ -603,5 +816,130 @@ export class MatchDetailPage extends BasePage implements OnInit {
     return new Date(this.match.kickoffAt).toLocaleString('es-ES', {
       weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
     });
+  }
+
+  // ---- MOTM player resolution ------------------------------------------------
+
+  private resolveMotmPlayer(playerId: string | undefined): void {
+    if (!playerId) {
+      this.motmPlayerName = null;
+      return;
+    }
+    const player = this.playerStore.syncById(playerId);
+    this.motmPlayerName = player?.name ?? null;
+  }
+
+  /** Load players from both teams for the match_mvp selector. */
+  private loadMatchPlayers(m: Match): void {
+    const home = this.playerStore.syncByTeam(m.homeTeamId);
+    const away = this.playerStore.syncByTeam(m.awayTeamId);
+    this.matchPlayers = [...home, ...away].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // ---- PLATINUM prediction helpers -------------------------------------------
+
+  /** Recomputes match_cards + match_mvp predictions from the store. */
+  private recomputePlatinumPredictions(predictions: Prediction[]): void {
+    const matchId = this.matchId;
+    const leagueId = this.selectedLeagueId;
+    if (!matchId || !leagueId) {
+      this.myCardsPrediction = null;
+      this.myMvpPrediction = null;
+      return;
+    }
+
+    const cardsPred = predictions.find((p) =>
+      p.leagueId === leagueId && p.type === 'match_cards' && p.targetId === matchId,
+    );
+    if (cardsPred) {
+      const payload = parsePayload(cardsPred) as MatchCardsPayload | null;
+      this.myCardsPrediction = payload;
+      if (payload) this.selectedCardsRange = payload.range;
+    } else {
+      this.myCardsPrediction = null;
+    }
+
+    const mvpPred = predictions.find((p) =>
+      p.leagueId === leagueId && p.type === 'match_mvp' && p.targetId === matchId,
+    );
+    if (mvpPred) {
+      const payload = parsePayload(mvpPred) as MatchMvpPayload | null;
+      this.myMvpPrediction = payload;
+      if (payload) this.selectedMvpPlayerId = payload.playerId;
+    } else {
+      this.myMvpPrediction = null;
+    }
+  }
+
+  protected cardsRangeLabel(range: MatchCardsRange): string {
+    switch (range) {
+      case 'low': return 'Menos de 3';
+      case 'medium': return 'Entre 3 y 5';
+      case 'high': return 'Mas de 5';
+    }
+  }
+
+  protected selectCardsRange(range: MatchCardsRange): void {
+    this.selectedCardsRange = range;
+    // If prediction already saved with this range, no action needed.
+    if (this.myCardsPrediction?.range === range) return;
+  }
+
+  protected async submitCardsPrediction(): Promise<void> {
+    if (!this.selectedLeagueId || !this.matchId || !this.selectedCardsRange) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.selectedLeagueId,
+        type: 'match_cards',
+        targetId: this.matchId,
+        payloadJson: serializePayload(
+          { matchId: this.matchId, range: this.selectedCardsRange } as MatchCardsPayload,
+          'match_cards',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Prediccion guardada', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected async submitMvpPrediction(): Promise<void> {
+    if (!this.selectedLeagueId || !this.matchId || !this.selectedMvpPlayerId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.selectedLeagueId,
+        type: 'match_mvp',
+        targetId: this.matchId,
+        payloadJson: serializePayload(
+          { matchId: this.matchId, playerId: this.selectedMvpPlayerId } as MatchMvpPayload,
+          'match_mvp',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Prediccion guardada', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected mvpPlayerName(playerId: string): string {
+    const player = this.playerStore.syncById(playerId);
+    return player?.name ?? 'Jugador desconocido';
+  }
+
+  protected playerTeamCode(player: Player): string {
+    const team = this.teamStore.syncById(player.teamId);
+    return team?.code ?? '';
+  }
+
+  protected async navigateToUpgrade(): Promise<void> {
+    const leagueId = this.selectedLeagueId ?? this.leagues[0]?.id;
+    if (!leagueId) return;
+    await this.router.navigate(['/leagues', leagueId, 'upgrade']);
   }
 }

@@ -86,6 +86,41 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
         </div>
       </div>
 
+      <!-- Web Push soft prompt -->
+      @if (showPushPrompt) {
+        <div class="mx-4 -mt-3 mb-0 relative z-20 rounded-2xl bg-gradient-to-r from-sabios-accent/10 to-yellow-100
+                    ring-1 ring-sabios-accent/30 p-4 shadow-sabios-card">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sabios-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <ion-icon name="notifications" class="text-xl text-sabios-accent"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sabios-primary text-sm">
+                Quieres recibir notificaciones de goles y resultados?
+              </div>
+              <div class="text-xs text-sabios-muted mt-0.5">
+                Te avisaremos de goles en directo, resultados y cuando alguien se una a tu liga.
+              </div>
+              <div class="flex gap-2 mt-3">
+                <button
+                  type="button"
+                  (click)="dismissPushPrompt()"
+                  class="px-4 py-2 rounded-xl bg-sabios-bg text-sabios-muted text-xs font-semibold">
+                  Mas tarde
+                </button>
+                <button
+                  type="button"
+                  (click)="acceptPushPrompt()"
+                  class="px-4 py-2 rounded-xl bg-sabios-gold text-sabios-primary text-xs font-extrabold
+                         shadow-sabios-glow">
+                  Si, activar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
       <!-- Content -->
       <div class="-mt-6 px-4 pb-24 relative z-10 flex flex-col gap-4">
         <!-- Editable display name -->
@@ -294,9 +329,10 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
       transition: all 200ms;
     }
     :host-context(.dark) .sabios-theme-btn { background: rgba(255, 255, 255, 0.05); }
-    .sabios-theme-btn-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
-      color: #0b1d3a;
+    .sabios-theme-btn-active,
+    :host-context(.dark) .sabios-theme-btn-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e) !important;
+      color: #0b1d3a !important;
       box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
     }
   `],
@@ -317,6 +353,7 @@ export class HomeMePage extends BasePage implements OnInit {
   public isAdmin = false;
   public emailNotifications = true;
   public pushNotifications = true;
+  public showPushPrompt = false;
   public theme: ThemePreference = 'system';
   public readonly themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
     { value: 'light',  label: 'Claro',  icon: 'sunny' },
@@ -343,11 +380,43 @@ export class HomeMePage extends BasePage implements OnInit {
       this.hasProLeague = leagues.some((l) => isPro(l));
       this.cdr.markForCheck();
     });
+
+    // Show the soft push permission prompt if applicable.
+    this.showPushPrompt = this.push.shouldShowPrompt();
   }
 
   public setTheme(value: ThemePreference): void {
     this.theme = value;
     this.themeService.setPreference(value);
+  }
+
+  /**
+   * User tapped "Si, activar" on the push prompt. Request browser permission,
+   * subscribe, forward to backend.
+   */
+  protected async acceptPushPrompt(): Promise<void> {
+    this.showPushPrompt = false;
+    this.cdr.markForCheck();
+    try {
+      await this.push.activate();
+      // If the browser granted permission, also flip the backend toggle on.
+      if (Notification.permission === 'granted') {
+        this.pushNotifications = true;
+        await this.meApi.updateNotificationPreferences(this.emailNotifications, true);
+        await this.toast.show('Notificaciones activadas', 'success');
+      }
+    } catch {
+      // Non-fatal — the backend preference is already on.
+    }
+  }
+
+  /**
+   * User tapped "Mas tarde" on the push prompt.
+   */
+  protected dismissPushPrompt(): void {
+    this.showPushPrompt = false;
+    this.push.dismissPrompt();
+    this.cdr.markForCheck();
   }
 
   protected startEditingName(): void {
@@ -495,10 +564,9 @@ export class HomeMePage extends BasePage implements OnInit {
     try {
       await this.meApi.updateNotificationPreferences(this.emailNotifications, next);
       if (next) {
-        // Activating push → request OS permission + register FCM token. Any
-        // failure here is non-fatal: the backend preference is already on,
-        // we just won't have a token yet (the bootstrap pass next login
-        // will retry).
+        // Activating push -> request browser permission + subscribe via Web
+        // Push API. Non-fatal: the backend preference is already on; the
+        // bootstrap pass next session will retry if permission was granted.
         try { await this.push.activate(); } catch { /* swallow */ }
       } else {
         try { await this.push.deactivate(); } catch { /* swallow */ }

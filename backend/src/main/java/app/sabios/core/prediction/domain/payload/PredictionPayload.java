@@ -18,5 +18,9 @@ public sealed interface PredictionPayload
             SemifinalistsPayload,
             FirstEliminatedPayload,
             TotalTournamentGoalsPayload,
-            FinalScorePayload {
+            FinalScorePayload,
+            ThirdPlacePayload,
+            SilverBallPayload,
+            MatchCardsPayload,
+            MatchMvpPayload {
 }

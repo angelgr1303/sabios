@@ -8,5 +8,15 @@ package app.sabios.core.prediction.application.scoring;
  * {@code MatchSnapshotProvider} (to be wired by the leader at merge time)
  * will adapt {@code tournament.Match} into this record.
  */
-public record MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
+public record MatchSnapshot(
+    String matchId,
+    int homeGoals,
+    int awayGoals,
+    Integer totalCards,
+    String motmPlayerId
+) {
+    /** Backwards-compatible constructor for contexts that don't supply cards/motm. */
+    public MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
+        this(matchId, homeGoals, awayGoals, null, null);
+    }
 }

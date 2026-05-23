@@ -13,8 +13,10 @@ import { ScoringSegmentComponent } from './scoring-segment.component';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueApi } from '@domain/service/api/league.api';
-import { League } from '@domain/model/league.model';
+import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
+
+const INTERSTITIAL_KEY = 'sabios_interstitial_count';
 
 type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members' | 'scoring';
 
@@ -158,6 +160,32 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           </button>
         </div>
       }
+      @if (showInterstitial) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+             (click)="dismissInterstitial()">
+          <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
+                      ring-1 ring-white/20 shadow-sabios-card p-8 text-center text-white"
+               (click)="$event.stopPropagation()">
+            <h2 class="font-display text-2xl font-extrabold mb-4">⚡ Hazte PRO</h2>
+            <ul class="text-left text-sm space-y-2 mb-6 text-white/90">
+              <li>✓ Sin anuncios</li>
+              <li>✓ 10 miembros por liga</li>
+              <li>✓ Predicciones avanzadas</li>
+              <li>✓ Joker x2</li>
+            </ul>
+            <button type="button" (click)="goProFromInterstitial()"
+              class="w-full py-3 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all text-base">
+              Ver planes &rarr;
+            </button>
+            <button type="button" (click)="dismissInterstitial()"
+              class="mt-3 text-xs text-white/50 hover:text-white/70 transition-colors">
+              Ahora no
+            </button>
+          </div>
+        </div>
+      }
     </ion-content>
     <app-footer active="leagues"></app-footer>
   `,
@@ -195,6 +223,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   public leagueId: string | null = null;
   public league: League | null = null;
   public segment: SegmentKey = 'leaderboard';
+  public showInterstitial = false;
 
   public readonly tabs: SegmentTab[] = [
     { key: 'leaderboard', label: 'Tabla',        icon: 'trophy' },
@@ -216,6 +245,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
         }
       });
     }
+    this.checkInterstitial();
   }
 
   protected setSegment(value: SegmentKey | null): void {
@@ -274,6 +304,30 @@ export class LeagueDetailPage extends BasePage implements OnInit {
         { text: 'Sí, borrar', role: 'destructive', handler: () => { void doDelete(); } },
       ],
     });
+  }
+
+  private checkInterstitial(): void {
+    const raw = parseInt(localStorage.getItem(INTERSTITIAL_KEY) ?? '0', 10);
+    const count = (isNaN(raw) ? 0 : raw) + 1;
+    localStorage.setItem(INTERSTITIAL_KEY, String(count));
+    if (count % 3 !== 0) return;
+    // Defer check until leagues are loaded so we can detect any PRO league.
+    this.subscribe(this.leagueApi.all$(), (leagues) => {
+      if (leagues.some((l) => leagueIsPro(l))) return;
+      this.showInterstitial = true;
+      this.cdr.markForCheck();
+    });
+  }
+
+  protected dismissInterstitial(): void {
+    this.showInterstitial = false;
+    this.cdr.markForCheck();
+  }
+
+  protected async goProFromInterstitial(): Promise<void> {
+    this.showInterstitial = false;
+    this.cdr.markForCheck();
+    await this.router.navigate(['/premium', 'upgrade']);
   }
 
   protected codeCopied = false;

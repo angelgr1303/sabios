@@ -46,11 +46,22 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
         List<Prediction> predictions = repository.findByMatchIdAcrossLeagues(command.matchId());
         int totalScored = 0;
         for (Prediction prediction : predictions) {
-            if (!prediction.type().isMatchExact()) continue;
-            int points = scoringService.scoreMatchExact(prediction, snapshot);
-            prediction.markScored(points, clock);
-            repository.save(prediction);
-            totalScored++;
+            if (prediction.type().isMatchExact()) {
+                int points = scoringService.scoreMatchExact(prediction, snapshot);
+                prediction.markScored(points, clock);
+                repository.save(prediction);
+                totalScored++;
+            } else if (prediction.type().isMatchCards() && snapshot.totalCards() != null) {
+                int points = scoringService.scoreMatchCards(prediction, snapshot.totalCards());
+                prediction.markScored(points, clock);
+                repository.save(prediction);
+                totalScored++;
+            } else if (prediction.type().isMatchMvp() && snapshot.motmPlayerId() != null) {
+                int points = scoringService.scoreMatchMvp(prediction, snapshot.motmPlayerId());
+                prediction.markScored(points, clock);
+                repository.save(prediction);
+                totalScored++;
+            }
         }
         return totalScored;
     }

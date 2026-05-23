@@ -104,16 +104,17 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
-        // matchId is stored in targetId for match_exact and match_mvp.
+        // matchId is stored in targetId for match_exact, match_mvp and match_cards.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.targetId = :matchId " +
-                "  AND (p.type.value = :matchExact OR p.type.value = :matchMvp)",
+                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards)",
                 Prediction.class
             )
             .setParameter("matchId", matchId)
             .setParameter("matchExact", "match_exact")
             .setParameter("matchMvp", "match_mvp")
+            .setParameter("matchCards", "match_cards")
             .getResultList();
     }
 
@@ -188,12 +189,12 @@ public class PredictionHibernateRepository
         // user lookup that would otherwise N+1 in the controller.
         return em.createQuery(
                 "SELECT new app.sabios.core.prediction.application.query.LeaderboardEntry(" +
-                "  p.leagueId, p.userId, u.displayName, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
+                "  p.leagueId, p.userId, u.displayName, u.avatarUrl, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
                 "FROM Prediction p, app.sabios.core.user.domain.model.User u " +
                 "WHERE p.leagueId = :leagueId " +
                 "  AND u.id = p.userId " +
-                "GROUP BY p.leagueId, p.userId, u.displayName " +
-                "ORDER BY 4 DESC",
+                "GROUP BY p.leagueId, p.userId, u.displayName, u.avatarUrl " +
+                "ORDER BY 5 DESC",
                 LeaderboardEntry.class
             )
             .setParameter("leagueId", leagueId)
@@ -210,12 +211,12 @@ public class PredictionHibernateRepository
         int safePage = Math.max(0, page);
         return em.createQuery(
                 "SELECT new app.sabios.core.prediction.application.query.LeaderboardEntry(" +
-                "  p.leagueId, p.userId, u.displayName, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
+                "  p.leagueId, p.userId, u.displayName, u.avatarUrl, COALESCE(SUM(p.pointsAwarded), 0), 0) " +
                 "FROM Prediction p, app.sabios.core.user.domain.model.User u " +
                 "WHERE p.leagueId = :leagueId " +
                 "  AND u.id = p.userId " +
-                "GROUP BY p.leagueId, p.userId, u.displayName " +
-                "ORDER BY 4 DESC",
+                "GROUP BY p.leagueId, p.userId, u.displayName, u.avatarUrl " +
+                "ORDER BY 5 DESC",
                 LeaderboardEntry.class
             )
             .setParameter("leagueId", leagueId)

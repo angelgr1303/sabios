@@ -38,6 +38,7 @@ import { defer } from '@domain/function/promise.helper';
                   <app-avatar
                     [displayName]="second.displayName"
                     [userId]="second.userId"
+                    [avatarUrl]="second.avatarUrl"
                     [size]="64">
                   </app-avatar>
                   <span class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-sabios-silver
@@ -67,6 +68,7 @@ import { defer } from '@domain/function/promise.helper';
                   <app-avatar
                     [displayName]="first.displayName"
                     [userId]="first.userId"
+                    [avatarUrl]="first.avatarUrl"
                     [size]="84">
                   </app-avatar>
                   <span class="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-sabios-gold
@@ -96,6 +98,7 @@ import { defer } from '@domain/function/promise.helper';
                   <app-avatar
                     [displayName]="third.displayName"
                     [userId]="third.userId"
+                    [avatarUrl]="third.avatarUrl"
                     [size]="56">
                   </app-avatar>
                   <span class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-sabios-bronze
@@ -139,6 +142,7 @@ import { defer } from '@domain/function/promise.helper';
                 <app-avatar
                   [displayName]="e.displayName"
                   [userId]="e.userId"
+                  [avatarUrl]="e.avatarUrl"
                   [size]="36">
                 </app-avatar>
                 <div class="flex-1 min-w-0">
@@ -165,6 +169,7 @@ import { defer } from '@domain/function/promise.helper';
                 <app-avatar
                   [displayName]="e.displayName"
                   [userId]="e.userId"
+                  [avatarUrl]="e.avatarUrl"
                   [size]="36">
                 </app-avatar>
                 <div class="flex-1 min-w-0">

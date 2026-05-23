@@ -3,15 +3,17 @@ package app.sabios.core.prediction.application.payload;
 import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.core.prediction.domain.payload.FinalMatchupPayload;
 import app.sabios.core.prediction.domain.payload.FinalScorePayload;
-import app.sabios.core.prediction.domain.payload.FirstEliminatedPayload;
 import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
+import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
 import app.sabios.core.prediction.domain.payload.PredictionPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
+import app.sabios.core.prediction.domain.payload.SilverBallPayload;
+import app.sabios.core.prediction.domain.payload.ThirdPlacePayload;
 import app.sabios.core.prediction.domain.payload.TopScorerPayload;
 import app.sabios.core.prediction.domain.payload.TopScorerTeamPayload;
-import app.sabios.core.prediction.domain.payload.TotalTournamentGoalsPayload;
 import app.sabios.core.prediction.domain.payload.TournamentWinnerPayload;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,9 +52,18 @@ public class PredictionPayloads {
             if (type.isFinalMatchup())            return objectMapper.readValue(json, FinalMatchupPayload.class);
             if (type.isTopScorerTeam())           return objectMapper.readValue(json, TopScorerTeamPayload.class);
             if (type.isSemifinalists())           return objectMapper.readValue(json, SemifinalistsPayload.class);
-            if (type.isFirstEliminated())         return objectMapper.readValue(json, FirstEliminatedPayload.class);
-            if (type.isTotalTournamentGoals())    return objectMapper.readValue(json, TotalTournamentGoalsPayload.class);
             if (type.isFinalScore())              return objectMapper.readValue(json, FinalScorePayload.class);
+            // best_young_player reuses the same { playerId } shape as top_scorer.
+            if (type.isBestYoungPlayer())         return objectMapper.readValue(json, TopScorerPayload.class);
+            // mvp / golden_glove / top_assister / silver_ball — all { playerId }.
+            if (type.isMvp())                     return objectMapper.readValue(json, TopScorerPayload.class);
+            if (type.isGoldenGlove())             return objectMapper.readValue(json, TopScorerPayload.class);
+            if (type.isTopAssister())             return objectMapper.readValue(json, TopScorerPayload.class);
+            if (type.isSilverBall())              return objectMapper.readValue(json, SilverBallPayload.class);
+            // New PLATINUM types.
+            if (type.isThirdPlace())              return objectMapper.readValue(json, ThirdPlacePayload.class);
+            if (type.isMatchCards())              return objectMapper.readValue(json, MatchCardsPayload.class);
+            if (type.isMatchMvp())                return objectMapper.readValue(json, MatchMvpPayload.class);
             throw new IllegalArgumentException(
                 "No payload deserializer registered for prediction type: " + type.value()
             );

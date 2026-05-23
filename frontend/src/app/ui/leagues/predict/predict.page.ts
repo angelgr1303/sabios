@@ -26,10 +26,11 @@ import {
   Prediction, PredictionType, parsePayload, serializePayload,
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
   TournamentWinnerPayload, TopScorerPayload,
-  MvpPayload, GoldenGlovePayload, RevelationTeamPayload,
+  MvpPayload, GoldenGlovePayload, BestYoungPlayerPayload,
   TopAssisterPayload, MatchMvpPayload,
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
-  FirstEliminatedPayload, TotalTournamentGoalsPayload, FinalScorePayload,
+  ThirdPlacePayload, SilverBallPayload, MatchCardsPayload,
+  FinalScorePayload,
   isProOnly, isPlatinumOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -587,8 +588,8 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- Team picker (revelation_team) -->
-        @if (type === 'revelation_team' && league && league.tier !== 'free') {
+        <!-- Player picker (best_young_player — formerly revelation_team) -->
+        @if (type === 'best_young_player' && league && league.tier !== 'free') {
           <div class="mt-3">
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
                            class="sabios-search"></ion-searchbar>
@@ -621,13 +622,13 @@ function matchdayLabel(md: string): string {
           </div>
           <button
             type="button"
-            (click)="submitRevelationTeam()"
+            (click)="submitBestYoungPlayer()"
             [disabled]="!proTeamId"
             class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
                    font-extrabold tracking-wide shadow-sabios-glow
                    hover:brightness-105 active:scale-[0.98] transition-all
                    disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar revelación
+            Guardar mejor jugador joven
           </button>
         }
 
@@ -795,8 +796,8 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- first_eliminated (PRO/PLATINUM) — single team picker -->
-        @if (type === 'first_eliminated' && !isTypeLockedForTier()) {
+        <!-- third_place (PLATINUM) — single team picker -->
+        @if (type === 'third_place' && !isTypeLockedForTier()) {
           <div class="mt-3">
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
                            class="sabios-search"></ion-searchbar>
@@ -810,16 +811,16 @@ function matchdayLabel(md: string): string {
             @for (t of filteredTeams(); track t.id) {
               <button
                 type="button"
-                (click)="firstEliminatedTeamId = t.id"
+                (click)="thirdPlaceTeamId = t.id"
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
-                [class.bg-sabios-bg]="firstEliminatedTeamId === t.id">
+                [class.bg-sabios-bg]="thirdPlaceTeamId === t.id">
                 <span class="text-3xl">{{ t.code | flag }}</span>
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
-                @if (firstEliminatedTeamId === t.id) {
+                @if (thirdPlaceTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
                 } @else {
                   <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
@@ -829,51 +830,56 @@ function matchdayLabel(md: string): string {
           </div>
           <button
             type="button"
-            (click)="submitFirstEliminated()"
-            [disabled]="!firstEliminatedTeamId"
+            (click)="submitThirdPlace()"
+            [disabled]="!thirdPlaceTeamId"
             class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
                    font-extrabold tracking-wide shadow-sabios-glow
                    hover:brightness-105 active:scale-[0.98] transition-all
                    disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar primer eliminado
+            Guardar tercer lugar
           </button>
         }
 
-        <!-- total_tournament_goals (PRO/PLATINUM) — number stepper -->
-        @if (type === 'total_tournament_goals' && !isTypeLockedForTier()) {
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 px-6 py-8 mt-4 text-center">
-            <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Goles totales del torneo</p>
-            <div class="mt-4 flex items-center justify-center gap-3">
+        <!-- silver_ball (PLATINUM) — player picker for 2nd best player -->
+        @if (type === 'silver_ball' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
+            @if (filteredPlayers().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay jugadores disponibles aún.
+              </div>
+            }
+            @for (p of filteredPlayers(); track p.id) {
               <button
                 type="button"
-                (click)="adjustTotalGoals(-1)"
-                class="w-12 h-12 rounded-full bg-sabios-bg text-2xl font-extrabold text-sabios-primary
-                       active:scale-95 transition-all">
-                −
+                (click)="silverBallPlayerId = p.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="silverBallPlayerId === p.id">
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm">{{ p.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ teamCodeFor(p.teamId) }}</div>
+                </div>
+                @if (silverBallPlayerId === p.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
               </button>
-              <input
-                type="number" min="50" max="250" inputmode="numeric"
-                [(ngModel)]="totalGoals"
-                class="sabios-score-input sabios-score-input--lg" style="width: 110px;">
-              <button
-                type="button"
-                (click)="adjustTotalGoals(1)"
-                class="w-12 h-12 rounded-full bg-sabios-bg text-2xl font-extrabold text-sabios-primary
-                       active:scale-95 transition-all">
-                +
-              </button>
-            </div>
-            <p class="text-xs text-sabios-muted mt-3">Rango sugerido: 100–200 goles.</p>
+            }
           </div>
           <button
             type="button"
-            (click)="submitTotalGoals()"
-            [disabled]="!isTotalGoalsValid()"
+            (click)="submitSilverBall()"
+            [disabled]="!silverBallPlayerId"
             class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
                    font-extrabold tracking-wide shadow-sabios-glow
                    hover:brightness-105 active:scale-[0.98] transition-all
                    disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar goles totales
+            Guardar Balon de Plata
           </button>
         }
 
@@ -1045,7 +1051,7 @@ export class PredictPage extends BasePage implements OnInit {
   // PRO player-picker types (mvp / golden_glove / top_assister / match_mvp)
   public proPlayerId: string | null = null;
 
-  // PRO team-picker types (revelation_team)
+  // PRO team-picker types (best_young_player — uses proTeamId temporarily)
   public proTeamId: string | null = null;
 
   // final_matchup (FREE) — order-independent pair of finalists
@@ -1058,11 +1064,11 @@ export class PredictPage extends BasePage implements OnInit {
   // semifinalists (PRO/PLATINUM) — up to 4 teams, order-independent
   public semiTeamIds: string[] = [];
 
-  // first_eliminated (PRO/PLATINUM)
-  public firstEliminatedTeamId: string | null = null;
+  // third_place (PLATINUM) — team that finishes 3rd
+  public thirdPlaceTeamId: string | null = null;
 
-  // total_tournament_goals (PRO/PLATINUM) — sensible default ~150
-  public totalGoals: number = 150;
+  // silver_ball (PLATINUM) — 2nd best player
+  public silverBallPlayerId: string | null = null;
 
   // final_score (PLATINUM-only)
   public finalHomeGoals: number | null = null;
@@ -1209,8 +1215,8 @@ export class PredictPage extends BasePage implements OnInit {
         if (!this.singleMatchId || mmp.matchId === this.singleMatchId) {
           this.proPlayerId = mmp.playerId;
         }
-      } else if (p.type === 'revelation_team' && this.type === 'revelation_team') {
-        this.proTeamId = (payload as RevelationTeamPayload).teamId;
+      } else if (p.type === 'best_young_player' && this.type === 'best_young_player') {
+        this.proTeamId = (payload as BestYoungPlayerPayload).playerId;
       } else if (p.type === 'final_matchup' && this.type === 'final_matchup') {
         const fm = payload as FinalMatchupPayload;
         this.finalMatchupAId = fm.teamAId;
@@ -1220,11 +1226,10 @@ export class PredictPage extends BasePage implements OnInit {
       } else if (p.type === 'semifinalists' && this.type === 'semifinalists') {
         const sp = payload as SemifinalistsPayload;
         this.semiTeamIds = Array.isArray(sp.teamIds) ? sp.teamIds.slice(0, 4) : [];
-      } else if (p.type === 'first_eliminated' && this.type === 'first_eliminated') {
-        this.firstEliminatedTeamId = (payload as FirstEliminatedPayload).teamId;
-      } else if (p.type === 'total_tournament_goals' && this.type === 'total_tournament_goals') {
-        const tg = payload as TotalTournamentGoalsPayload;
-        if (typeof tg.total === 'number') this.totalGoals = tg.total;
+      } else if (p.type === 'third_place' && this.type === 'third_place') {
+        this.thirdPlaceTeamId = (payload as ThirdPlacePayload).teamId;
+      } else if (p.type === 'silver_ball' && this.type === 'silver_ball') {
+        this.silverBallPlayerId = (payload as SilverBallPayload).playerId;
       } else if (p.type === 'final_score' && this.type === 'final_score') {
         const fs = payload as FinalScorePayload;
         this.finalHomeGoals = fs.homeGoals;
@@ -1262,14 +1267,15 @@ export class PredictPage extends BasePage implements OnInit {
       case 'top_scorer':             return 'Pichichi';
       case 'mvp':                    return 'Balón de Oro';
       case 'golden_glove':           return 'Mejor portero';
-      case 'revelation_team':        return 'Equipo revelación';
+      case 'best_young_player':      return 'Mejor jugador joven';
       case 'top_assister':           return 'Máximo asistente';
+      case 'match_cards':            return 'Tarjetas del partido';
       case 'match_mvp':              return 'MVP del partido';
       case 'final_matchup':          return 'Finalistas del Mundial';
       case 'top_scorer_team':        return 'Selección del Pichichi';
       case 'semifinalists':          return 'Semifinalistas';
-      case 'first_eliminated':       return 'Primer eliminado';
-      case 'total_tournament_goals': return 'Goles totales del torneo';
+      case 'third_place':            return 'Tercer lugar';
+      case 'silver_ball':            return 'Balón de Plata';
       case 'final_score':            return 'Resultado de la final';
       default:                       return 'Predicción';
     }
@@ -1284,14 +1290,15 @@ export class PredictPage extends BasePage implements OnInit {
       case 'top_scorer':             return 'El máximo goleador del torneo.';
       case 'mvp':                    return 'El mejor jugador del torneo.';
       case 'golden_glove':           return 'El mejor portero del torneo.';
-      case 'revelation_team':        return 'El equipo sorpresa.';
+      case 'best_young_player':      return 'El mejor jugador joven del torneo.';
       case 'top_assister':           return 'Quien más asistencias dé.';
+      case 'match_cards':            return 'Predice el rango de tarjetas del partido.';
       case 'match_mvp':              return 'Mejor jugador del partido.';
       case 'final_matchup':          return 'Las dos selecciones que jugarán la final (sin orden).';
       case 'top_scorer_team':        return 'La selección a la que pertenecerá el Pichichi.';
       case 'semifinalists':          return 'Elige las 4 selecciones que llegarán a semifinales.';
-      case 'first_eliminated':       return 'El primer equipo en quedar eliminado matemáticamente.';
-      case 'total_tournament_goals': return 'Predice el total de goles del Mundial.';
+      case 'third_place':            return 'El equipo que quedará en tercer lugar.';
+      case 'silver_ball':            return 'El segundo mejor jugador del torneo.';
       case 'final_score':            return 'El marcador exacto de la gran final.';
       default:                       return '';
     }
@@ -1306,14 +1313,15 @@ export class PredictPage extends BasePage implements OnInit {
       case 'top_scorer':             return '⚽';
       case 'mvp':                    return '⭐';
       case 'golden_glove':           return '🧤';
-      case 'revelation_team':        return '🚀';
+      case 'best_young_player':      return '🚀';
       case 'top_assister':           return '⚡';
+      case 'match_cards':            return '🟨';
       case 'match_mvp':              return '🏅';
       case 'final_matchup':          return '🥊';
       case 'top_scorer_team':        return '🎯';
       case 'semifinalists':          return '🏟️';
-      case 'first_eliminated':       return '💀';
-      case 'total_tournament_goals': return '📊';
+      case 'third_place':            return '🥉';
+      case 'silver_ball':            return '🥈';
       case 'final_score':            return '🏅';
       default:                       return '🎯';
     }
@@ -1621,19 +1629,20 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
-  protected async submitRevelationTeam(): Promise<void> {
+  protected async submitBestYoungPlayer(): Promise<void> {
     if (!this.leagueId || !this.proTeamId) return;
     try {
       const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
-        type: 'revelation_team',
+        type: 'best_young_player',
         targetId: null,
-        payloadJson: serializePayload({ teamId: this.proTeamId }, 'revelation_team'),
+        // TODO: backend refactor will change payload from teamId to playerId
+        payloadJson: serializePayload({ playerId: this.proTeamId } as BestYoungPlayerPayload, 'best_young_player'),
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Revelación guardada', 'success');
+      await this.toast.show('Mejor jugador joven guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
@@ -1752,58 +1761,42 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
-  // --- first_eliminated submit -----------------------------------------------
+  // --- third_place submit (PLATINUM) ------------------------------------------
 
-  protected async submitFirstEliminated(): Promise<void> {
-    if (!this.leagueId || !this.firstEliminatedTeamId) return;
+  protected async submitThirdPlace(): Promise<void> {
+    if (!this.leagueId || !this.thirdPlaceTeamId) return;
     try {
       const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
-        type: 'first_eliminated',
+        type: 'third_place',
         targetId: null,
-        payloadJson: serializePayload({ teamId: this.firstEliminatedTeamId }, 'first_eliminated'),
+        payloadJson: serializePayload({ teamId: this.thirdPlaceTeamId } as ThirdPlacePayload, 'third_place'),
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Primer eliminado guardado', 'success');
+      await this.toast.show('Tercer lugar guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
   }
 
-  // --- total_tournament_goals helpers + submit -------------------------------
+  // --- silver_ball submit (PLATINUM) -----------------------------------------
 
-  protected adjustTotalGoals(delta: number): void {
-    const next = (this.totalGoals ?? 0) + delta;
-    if (next < 0) this.totalGoals = 0;
-    else if (next > 999) this.totalGoals = 999;
-    else this.totalGoals = next;
-  }
-
-  protected isTotalGoalsValid(): boolean {
-    return typeof this.totalGoals === 'number'
-        && Number.isFinite(this.totalGoals)
-        && this.totalGoals >= 0;
-  }
-
-  protected async submitTotalGoals(): Promise<void> {
-    if (!this.leagueId || !this.isTotalGoalsValid()) return;
+  protected async submitSilverBall(): Promise<void> {
+    if (!this.leagueId || !this.silverBallPlayerId) return;
     try {
       const command: PlacePrediction = {
         id: uuid(),
         leagueId: this.leagueId,
-        type: 'total_tournament_goals',
+        type: 'silver_ball',
         targetId: null,
-        payloadJson: serializePayload(
-          { total: Math.round(this.totalGoals) },
-          'total_tournament_goals',
-        ),
+        payloadJson: serializePayload({ playerId: this.silverBallPlayerId } as SilverBallPayload, 'silver_ball'),
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Goles totales guardados', 'success');
+      await this.toast.show('Balon de Plata guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
@@ -1842,9 +1835,9 @@ export class PredictPage extends BasePage implements OnInit {
   private parseType(t: string): PredictionType {
     const allowed: PredictionType[] = [
       'match_exact','group_winner','group_third','tournament_winner','top_scorer',
-      'mvp','golden_glove','revelation_team','top_assister','match_mvp',
-      'final_matchup','top_scorer_team','semifinalists','first_eliminated',
-      'total_tournament_goals','final_score',
+      'mvp','golden_glove','best_young_player','top_assister','match_cards','match_mvp',
+      'final_matchup','top_scorer_team','semifinalists','third_place',
+      'silver_ball','final_score',
     ];
     return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';
   }

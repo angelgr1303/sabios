@@ -29,8 +29,12 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
 
-    // Firebase Cloud Messaging (push notifications)
+    // Firebase Cloud Messaging (push notifications — native Capacitor builds)
     implementation 'com.google.firebase:firebase-admin:9.2.0'
+
+    // Web Push (VAPID-based, for PWA / browser push notifications)
+    implementation 'nl.martijndwars:web-push:5.1.1'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
 
     // Database
     runtimeOnly 'com.mysql:mysql-connector-j:8.3.0'

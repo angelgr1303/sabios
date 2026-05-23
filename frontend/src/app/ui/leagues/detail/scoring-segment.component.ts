@@ -280,9 +280,12 @@ export class ScoringSegmentComponent extends BaseComponent implements OnInit {
       top_scorer: '⚽',
       mvp: '🥇',
       golden_glove: '🧤',
-      revelation_team: '🚀',
+      best_young_player: '🚀',
       top_assister: '⚡',
+      match_cards: '🟨',
       match_mvp: '🏅',
+      third_place: '🥉',
+      silver_ball: '🥈',
       joker_multiplier: '🃏',
     };
     return map[key] ?? '⭐';
