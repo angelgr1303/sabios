@@ -35,10 +35,11 @@ if [[ -z "${DOMAIN}" || -z "${LETSENCRYPT_EMAIL}" ]]; then
   exit 1
 fi
 
-COMPOSE="docker compose -f ops/docker-compose.prod.yml --env-file .env.prod"
-# Compose prefixes named volumes with the project name; project name defaults
-# to the directory basename (here: 'sabios' when deployed under /opt/sabios).
-PROJECT_NAME="$(basename "${ROOT_DIR}")"
+COMPOSE="docker compose -p sabios -f ops/docker-compose.prod.yml --env-file .env.prod"
+# Fixed project name so init-cert and deploy share the same named-volume
+# prefix (otherwise nginx would try to read certs from an empty 'ops_*'
+# volume while init-cert wrote them under 'sabios_*').
+PROJECT_NAME="sabios"
 WEBROOT_VOLUME="${PROJECT_NAME}_letsencrypt-www"
 CERTS_VOLUME="${PROJECT_NAME}_letsencrypt-certs"
 

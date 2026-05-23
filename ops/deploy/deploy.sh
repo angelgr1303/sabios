@@ -22,7 +22,7 @@ if [[ ! -f .env.prod ]]; then
   exit 1
 fi
 
-COMPOSE="docker compose -f ops/docker-compose.prod.yml --env-file .env.prod"
+COMPOSE="docker compose -p sabios -f ops/docker-compose.prod.yml --env-file .env.prod"
 
 echo "[deploy] git pull"
 git pull --ff-only
