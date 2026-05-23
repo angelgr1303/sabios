@@ -52,18 +52,13 @@ const ROTATE_INTERVAL_MS = 12_000;
         <div id="sabios-ad-slot" class="ad-banner__adsense"></div>
 
         <!-- House ad (shown while AdSense slot is empty) -->
-        <span class="ad-banner__label">Anuncio</span>
-        <span class="ad-banner__text">
-          {{ currentAd.text }}
-          <strong class="ad-banner__pro"> &mdash; {{ currentAd.cta }}</strong>
-        </span>
-        <button
-          type="button"
-          (click)="goUpgrade()"
-          class="ad-banner__cta"
-          aria-label="Ver planes PRO">
-          &rarr;
-        </button>
+        <span class="ad-banner__label">AD</span>
+        <div class="ad-banner__body" (click)="goUpgrade()">
+          <span class="ad-banner__text">{{ currentAd.text }}</span>
+          <button type="button" class="ad-banner__cta-btn">
+            {{ currentAd.cta }} &rarr;
+          </button>
+        </div>
         <button
           type="button"
           (click)="dismiss()"
@@ -81,18 +76,18 @@ const ROTATE_INTERVAL_MS = 12_000;
       right: 0;
       bottom: calc(72px + env(safe-area-inset-bottom));
       z-index: 40;
-      height: 56px;
+      min-height: 72px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 12px;
+      gap: 10px;
+      padding: 8px 14px;
       background: rgba(11, 29, 58, 0.92);
       color: #fff;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid rgba(244, 201, 93, 0.25);
       box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
-      font-size: 12px;
+      font-size: 14px;
       animation: adSlideUp 300ms ease-out;
     }
     @keyframes adSlideUp {
@@ -124,28 +119,31 @@ const ROTATE_INTERVAL_MS = 12_000;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
+    .ad-banner__body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
     .ad-banner__text {
       flex: 1;
       min-width: 0;
       line-height: 1.35;
+      font-size: 13px;
     }
-    .ad-banner__pro {
-      color: #f4c95d;
-      font-weight: 700;
-    }
-    .ad-banner__cta {
+    .ad-banner__cta-btn {
       flex-shrink: 0;
-      width: 32px;
-      height: 32px;
+      padding: 6px 14px;
       border-radius: 10px;
       background: linear-gradient(135deg, #f4c95d, #d6a52e);
       color: #0b1d3a;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 12px;
       box-shadow: 0 4px 10px rgba(244, 201, 93, 0.30);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      white-space: nowrap;
+      border: none;
     }
     .ad-banner__dismiss {
       flex-shrink: 0;
