@@ -4,7 +4,6 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
-import { DemoSession } from '@domain/security/demo-session.service';
 import { VERSION, BUILT_AT } from '../../../version';
 
 /** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
@@ -157,19 +156,6 @@ interface BeforeInstallPromptEvent extends Event {
             <p class="text-center text-[11px] text-white/40 tracking-wide mt-2">
               Pago único por liga PRO · Sin apuestas con dinero real
             </p>
-
-            <!-- TEMP demo mode: lets the user tour the authenticated pages
-                 without a backend while api.sabiosporra.com is being
-                 provisioned. Remove together with the version label once
-                 the real backend is in production. -->
-            <button
-              type="button"
-              (click)="enterDemo()"
-              class="mt-3 w-full py-2.5 rounded-xl bg-white/5 ring-1 ring-dashed ring-white/25
-                     text-white/60 text-xs font-medium tracking-wide
-                     hover:bg-white/10 hover:text-white/80 active:scale-[0.98] transition-all">
-              🎨 Ver app en modo demo (sin backend)
-            </button>
           </div>
 
           <!-- "Instálala como app" — solo cuando NO estamos ya en modo
@@ -367,8 +353,6 @@ interface BeforeInstallPromptEvent extends Event {
   `],
 })
 export class LandingPage extends BasePage implements OnInit, OnDestroy {
-  private readonly demoSession = inject(DemoSession);
-
   /** Build version label (visible top-left). TEMP — remove after we
    *  close the iOS scroll/keyboard bugs and confirm propagation works. */
   public readonly version = VERSION;
@@ -462,11 +446,5 @@ export class LandingPage extends BasePage implements OnInit, OnDestroy {
 
   protected async goRegister(): Promise<void> {
     await this.router.navigate(['/auth/register']);
-  }
-
-  /** TEMP: enter UI-only demo mode. See DemoSession docstring. */
-  protected async enterDemo(): Promise<void> {
-    this.demoSession.enter();
-    await this.router.navigate(['/home']);
   }
 }
