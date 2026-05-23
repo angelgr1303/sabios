@@ -71,3 +71,4 @@ backend/uploads/
 *.swp
 *.swo
 *~
+.wrangler/
