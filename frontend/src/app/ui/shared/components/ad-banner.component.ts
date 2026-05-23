@@ -10,11 +10,35 @@ import { Router } from '@domain/ionic/router';
 import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 
 /**
- * Thin "Anuncio" banner shown only to FREE users (zero PRO/PLATINUM
- * leagues). Acts as both an upsell and a placeholder where the real AdMob
- * banner will live once the plugin is wired up natively.
+ * House-ad message shown to FREE-tier users. Rotates between upsell
+ * messages until AdSense is approved and pasted into the adsense slot.
+ */
+interface HouseAd {
+  text: string;
+  cta: string;
+}
+
+const HOUSE_ADS: HouseAd[] = [
+  { text: 'Sin anuncios + joker + predicciones extra', cta: 'PRO desde 10 €' },
+  { text: '¿Sabías que PRO te da 30 miembros por liga?', cta: 'Ver planes' },
+  { text: 'Predicciones avanzadas solo en PRO 🎯', cta: 'Desbloquear' },
+];
+
+/** Interval between house-ad rotations (ms). */
+const ROTATE_INTERVAL_MS = 12_000;
+
+/**
+ * Slim banner shown only to FREE users (at least one league, all FREE).
  *
- * TODO: replace with capacitor-community/admob.
+ * **House ads** rotate three upsell messages until real AdSense is wired up.
+ * When AdSense is approved, paste the ad-unit snippet inside the
+ * `<div id="sabios-ad-slot">` and the house ads will be replaced
+ * automatically (the div is always rendered when the banner is visible).
+ *
+ * Design constraints:
+ *  - 56 px tall, fixed above the tab bar
+ *  - Dismissable per session (X button)
+ *  - Hidden on auth, landing, league-detail, upgrade, admin, premium pages
  */
 @Component({
   selector: 'app-ad-banner',
@@ -22,18 +46,30 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
   imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible) {
-      <div class="ad-banner">
+    @if (visible && !dismissedThisSession) {
+      <div class="ad-banner" role="complementary" aria-label="Anuncio">
+        <!-- AdSense slot — empty until the ad-unit script is pasted in. -->
+        <div id="sabios-ad-slot" class="ad-banner__adsense"></div>
+
+        <!-- House ad (shown while AdSense slot is empty) -->
         <span class="ad-banner__label">Anuncio</span>
         <span class="ad-banner__text">
-          Quita los anuncios con
-          <strong class="ad-banner__pro">Liga PRO</strong>
+          {{ currentAd.text }}
+          <strong class="ad-banner__pro"> &mdash; {{ currentAd.cta }}</strong>
         </span>
         <button
           type="button"
           (click)="goUpgrade()"
-          class="ad-banner__cta">
-          →
+          class="ad-banner__cta"
+          aria-label="Ver planes PRO">
+          &rarr;
+        </button>
+        <button
+          type="button"
+          (click)="dismiss()"
+          class="ad-banner__dismiss"
+          aria-label="Cerrar anuncio">
+          &times;
         </button>
       </div>
     }
@@ -49,7 +85,7 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 0 14px;
+      padding: 0 12px;
       background: rgba(11, 29, 58, 0.92);
       color: #fff;
       backdrop-filter: blur(12px);
@@ -57,6 +93,25 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
       border-top: 1px solid rgba(244, 201, 93, 0.25);
       box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
       font-size: 12px;
+      animation: adSlideUp 300ms ease-out;
+    }
+    @keyframes adSlideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    /* AdSense container — hidden when empty, takes over the full
+       banner width when a real ad unit is injected. */
+    .ad-banner__adsense:empty { display: none; }
+    .ad-banner__adsense:not(:empty) {
+      flex: 1;
+      min-width: 0;
+      /* Hide the house-ad elements when AdSense is active.
+         The sibling selectors below handle it. */
+    }
+    .ad-banner__adsense:not(:empty) ~ .ad-banner__label,
+    .ad-banner__adsense:not(:empty) ~ .ad-banner__text,
+    .ad-banner__adsense:not(:empty) ~ .ad-banner__cta {
+      display: none;
     }
     .ad-banner__label {
       flex-shrink: 0;
@@ -72,6 +127,7 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
     .ad-banner__text {
       flex: 1;
       min-width: 0;
+      line-height: 1.35;
     }
     .ad-banner__pro {
       color: #f4c95d;
@@ -79,14 +135,36 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
     }
     .ad-banner__cta {
       flex-shrink: 0;
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       background: linear-gradient(135deg, #f4c95d, #d6a52e);
       color: #0b1d3a;
       font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 4px 10px rgba(244, 201, 93, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ad-banner__dismiss {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.5);
       font-size: 16px;
-      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 150ms;
+    }
+    .ad-banner__dismiss:hover,
+    .ad-banner__dismiss:active {
+      background: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.8);
     }
   `],
 })
@@ -95,18 +173,26 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly angularRouter = inject(AngularRouter);
 
+  /** Whether the component logic wants to show the banner. */
   public visible = false;
+  /** Session-scoped dismiss — resets on next app launch / full reload. */
+  public dismissedThisSession = false;
+
+  public currentAd: HouseAd = HOUSE_ADS[0];
+  private adIndex = 0;
+  private rotateTimer: ReturnType<typeof setInterval> | null = null;
+
   private hasFreeOnly = false;
   private onUpgradeContext = false;
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (leagues: League[]) => {
+      // Show ads only when the user has leagues but NONE are PRO/PLATINUM.
       this.hasFreeOnly = leagues.length > 0 && leagues.every((l) => !leagueIsPro(l));
       this.recompute();
     });
-    // Hide the banner on pages that already render their own upgrade CTA
-    // (league detail, predict, upgrade page) — stacking ad + CTA was
-    // tapping over the gold "Pasar a PRO" button.
+
+    // Evaluate the current route immediately, then track navigations.
     this.onUpgradeContext = this.matchesUpgradeRoute(this.angularRouter.url);
     this.subscribe(
       this.angularRouter.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
@@ -115,15 +201,23 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
         this.recompute();
       },
     );
+
+    // Start rotating house ads.
+    this.startRotation();
   }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    this.stopRotation();
+  }
+
+  // ── visibility logic ─────────────────────────────────────────────
 
   private recompute(): void {
     this.visible = this.hasFreeOnly && !this.onUpgradeContext;
   }
 
   private matchesUpgradeRoute(url: string): boolean {
-    // Routes that already show their own upgrade CTA OR that should never
-    // show the ad (auth flows, public landing, premium-success/cancel).
     if (/^\/leagues\/[\w-]+/.test(url)) return true;       // league detail + predict + upgrade
     if (url.startsWith('/auth/')) return true;             // login / register / forgot / reset / verify
     if (url.startsWith('/landing')) return true;           // public landing
@@ -133,8 +227,32 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     return false;
   }
 
+  // ── dismiss ──────────────────────────────────────────────────────
+
+  protected dismiss(): void {
+    this.dismissedThisSession = true;
+  }
+
+  // ── house-ad rotation ────────────────────────────────────────────
+
+  private startRotation(): void {
+    this.rotateTimer = setInterval(() => {
+      this.adIndex = (this.adIndex + 1) % HOUSE_ADS.length;
+      this.currentAd = HOUSE_ADS[this.adIndex];
+      this.cdr.markForCheck();
+    }, ROTATE_INTERVAL_MS);
+  }
+
+  private stopRotation(): void {
+    if (this.rotateTimer !== null) {
+      clearInterval(this.rotateTimer);
+      this.rotateTimer = null;
+    }
+  }
+
+  // ── navigation ───────────────────────────────────────────────────
+
   protected async goUpgrade(): Promise<void> {
-    // Prefer the user's first league as the upgrade context.
     const first = (await this.firstLeague()) ?? null;
     if (!first) {
       await this.router.navigate(['/home/leagues']);
