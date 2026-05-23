@@ -1,20 +1,53 @@
 # Cloudflare Workers Static Assets deploy for the Sabios PWA.
 # https://developers.cloudflare.com/workers/static-assets/
 #
-# The unified Workers + Pages flow now uses this format. There's no
-# `main` key because Sabios is a pure static SPA — no server-side
-# Worker logic. The [build] step is what Cloudflare runs before
-# `wrangler deploy` picks up the produced files from [assets].directory.
+# Two environments:
+#   - root config = PRODUCTION (sabiosporra.com + www, environment.prod.ts)
+#   - [env.dev]   = DEV (sabios-dev.workers.dev, environment.dev.ts)
 #
-# `not_found_handling = "single-page-application"` rewrites any unknown
-# path to /index.html so the Angular router can take over client-side.
+# Deploy:
+#   wrangler deploy                 # → PROD
+#   wrangler deploy --env dev       # → DEV (sabios-dev worker)
+# Or use .github/workflows/deploy.yml.
 
 name = "sabios"
 compatibility_date = "2025-01-15"
+# Keep the legacy .workers.dev URL alive so PWAs installed before the
+# custom-domain switch still resolve to PROD. Safe to flip off later.
+workers_dev = true
+
+# Production custom domains. Routes go BEFORE [build]/[assets] sections
+# so they live at the top level of the TOML document (TOML sections own
+# every key declared after their header until the next section).
+[[routes]]
+pattern = "sabiosporra.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.sabiosporra.com"
+custom_domain = true
 
 [build]
 command = "cd frontend && npm install && npm run build"
 
 [assets]
+directory = "./frontend/www/browser"
+not_found_handling = "single-page-application"
+
+# ---------------------------------------------------------------------------
+# DEV environment — separate worker `sabios-dev`. Inherits the root
+# top-level keys (compatibility_date, etc.) and replaces routes with an
+# empty array so the custom domains stay pinned to the prod worker.
+# `routes = []` MUST be declared before any [env.dev.*] sub-section header.
+# ---------------------------------------------------------------------------
+[env.dev]
+name = "sabios-dev"
+workers_dev = true
+routes = []
+
+[env.dev.build]
+command = "cd frontend && npm install && npm run build:dev"
+
+[env.dev.assets]
 directory = "./frontend/www/browser"
 not_found_handling = "single-page-application"

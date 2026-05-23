@@ -1,8 +1,86 @@
 # Sabios — Operations
 
 Deployment artifacts for the Sabios backend (Spring Boot 3.3 + MySQL 8) on a
-single Hetzner CX22 VPS, fronted by nginx with Let's Encrypt TLS, plus
+single Hetzner CPX22 VPS, fronted by nginx with Let's Encrypt TLS, plus
 Codemagic mobile build configuration.
+
+## TL;DR — Production today
+
+| Component | URL / Host |
+| --- | --- |
+| Backend (PROD) | `https://api.sabiosporra.com` (Hetzner CPX22, 178.105.66.52) |
+| Frontend (PROD) | `https://sabiosporra.com`, `https://www.sabiosporra.com` |
+| Frontend legacy URL | `https://sabios.angel13almansa.workers.dev` (same prod worker) |
+| Frontend (DEV) | `https://sabios-dev.angel13almansa.workers.dev` |
+
+## CI/CD — push to main deploys everything
+
+`.github/workflows/deploy.yml` runs on every push:
+
+- **`main` branch**: backend redeploys via SSH (only if `backend/**` or `ops/**`
+  changed), frontend redeploys to PROD (only if `frontend/**` or `wrangler.toml`
+  changed). Both jobs run health/smoke tests.
+- **Any other branch**: only frontend redeploys, to the DEV worker.
+
+### Required GitHub secrets
+
+Set these in `Settings → Secrets and variables → Actions`:
+
+| Secret | Value |
+| --- | --- |
+| `HETZNER_HOST` | `178.105.66.52` |
+| `HETZNER_USER` | `sabios` (the deploy user — NOT `root`) |
+| `HETZNER_SSH_KEY` | Full private key with header/footer; new key recommended (see below) |
+| `HETZNER_PORT` | `22` (optional; defaults to 22) |
+| `CLOUDFLARE_API_TOKEN` | Token with `Workers Scripts:Edit` + `Workers Routes:Edit` + `Account:Read` |
+| `CLOUDFLARE_ACCOUNT_ID` | Found in Cloudflare dashboard (right sidebar of Workers page) |
+
+### Creating the deploy SSH key
+
+On a workstation:
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions-sabios" -f ~/.ssh/sabios_ci -N ""
+cat ~/.ssh/sabios_ci.pub
+```
+
+Then on the server, append the public key to the deploy user's authorized keys:
+
+```bash
+ssh sabios-prod 'sudo -iu sabios bash -c "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"' < ~/.ssh/sabios_ci.pub
+```
+
+Paste the **private** key (entire contents of `~/.ssh/sabios_ci`) into the
+`HETZNER_SSH_KEY` secret.
+
+### Creating the Cloudflare API token
+
+1. Cloudflare Dashboard → `My Profile` → `API Tokens` → `Create Token`.
+2. Use template **"Edit Cloudflare Workers"**, OR create custom with permissions:
+   - `Account` → `Workers Scripts:Edit`
+   - `Account` → `Workers Routes:Edit`
+   - `Account` → `Workers KV Storage:Edit` (only if you add KV later)
+   - `Zone` → `Workers Routes:Edit` for `sabiosporra.com`
+3. Restrict to your account; no IP filter needed (GitHub Actions IPs are dynamic).
+4. Copy the token (one-shot) into the `CLOUDFLARE_API_TOKEN` secret.
+
+The `CLOUDFLARE_ACCOUNT_ID` is shown in the Workers dashboard sidebar.
+
+### Manual fallback
+
+If CI is broken or you want to deploy off-band:
+
+```bash
+# Backend
+ssh sabios-prod 'cd /opt/sabios && ops/deploy/deploy.sh'
+
+# Frontend (PROD)
+npx wrangler deploy
+
+# Frontend (DEV)
+npx wrangler deploy --env dev
+```
+
 
 ## Files
 

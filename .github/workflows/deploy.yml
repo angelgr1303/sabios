@@ -1,0 +1,146 @@
+name: Deploy
+
+# Production deploy on push to main:
+#   - backend → SSH to Hetzner CPX22, run ops/deploy/deploy.sh
+#   - frontend → wrangler deploy (root env = PROD on sabiosporra.com)
+#
+# Dev deploy on push to any other branch / PR target:
+#   - frontend → wrangler deploy --env dev (sabios-dev.workers.dev)
+#   - backend NOT redeployed in dev (no separate dev backend yet)
+#
+# Manual trigger via workflow_dispatch is also supported.
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+concurrency:
+  # Serialize deploys per branch so two rapid pushes don't race.
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # -------------------------------------------------------------------------
+  # Detect which areas of the repo changed so we only redeploy what's needed.
+  # -------------------------------------------------------------------------
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # need previous commit to diff against
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          # On push to a fresh branch the base is missing; treat that case as
+          # "everything changed" so a brand-new branch still triggers a deploy.
+          base: ${{ github.event_name == 'workflow_dispatch' && '' || '' }}
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'ops/**'
+              - '.github/workflows/deploy.yml'
+            frontend:
+              - 'frontend/**'
+              - 'wrangler.toml'
+              - '.github/workflows/deploy.yml'
+
+  # -------------------------------------------------------------------------
+  # Backend → Hetzner. Only runs on main and only when backend or ops changed.
+  # ops/deploy/deploy.sh is idempotent (git pull, build, up -d, 90 s health).
+  # -------------------------------------------------------------------------
+  backend:
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: SSH and run deploy.sh
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: ${{ secrets.HETZNER_USER }}
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          port: ${{ secrets.HETZNER_PORT || 22 }}
+          command_timeout: 8m
+          script: |
+            set -euo pipefail
+            cd /opt/sabios
+            ops/deploy/deploy.sh
+
+      - name: Health check
+        run: |
+          set -e
+          for i in $(seq 1 12); do
+            code=$(curl -sw '%{http_code}' -o /dev/null https://api.sabiosporra.com/actuator/health || true)
+            body=$(curl -s https://api.sabiosporra.com/actuator/health || true)
+            echo "attempt $i: HTTP $code body=$body"
+            if [ "$code" = "200" ] && echo "$body" | grep -q '"status":"UP"'; then
+              echo "::notice::backend UP at api.sabiosporra.com"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::backend never reported UP after 60 s"
+          exit 1
+
+  # -------------------------------------------------------------------------
+  # Frontend → Cloudflare Workers.
+  #   - main branch → PROD (sabiosporra.com)
+  #   - any other branch → DEV (sabios-dev.workers.dev)
+  # -------------------------------------------------------------------------
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Determine target environment
+        id: target
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "command=deploy"        >> "$GITHUB_OUTPUT"
+            echo "label=PROD"            >> "$GITHUB_OUTPUT"
+            echo "smoke_url=https://sabiosporra.com/" >> "$GITHUB_OUTPUT"
+          else
+            echo "command=deploy --env dev" >> "$GITHUB_OUTPUT"
+            echo "label=DEV"                >> "$GITHUB_OUTPUT"
+            echo "smoke_url=https://sabios-dev.angel13almansa.workers.dev/" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wrangler deploy (${{ steps.target.outputs.label }})
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: ${{ steps.target.outputs.command }}
+
+      - name: Smoke test (HTTP 200)
+        run: |
+          for i in $(seq 1 6); do
+            code=$(curl -sw '%{http_code}' -o /dev/null "${{ steps.target.outputs.smoke_url }}" || true)
+            echo "attempt $i: $code"
+            if [ "$code" = "200" ]; then
+              echo "::notice::${{ steps.target.outputs.label }} frontend live"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::frontend not serving 200 at ${{ steps.target.outputs.smoke_url }}"
+          exit 1
