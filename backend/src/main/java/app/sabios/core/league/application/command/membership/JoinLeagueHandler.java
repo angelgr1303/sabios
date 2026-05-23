@@ -31,7 +31,7 @@ public class JoinLeagueHandler implements CommandHandler<JoinLeague> {
             .orElseThrow(() -> new InviteCodeNotFoundException(command.inviteCode()));
 
         long activeMembers = membershipRepository.countActiveByLeague(league.id());
-        if (activeMembers >= league.maxMembers()) {
+        if (league.maxMembers() >= 0 && activeMembers >= league.maxMembers()) {
             throw new LeagueFullException(league.id(), league.maxMembers());
         }
 
