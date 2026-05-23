@@ -31,9 +31,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.drew.imaging.ImageMetadataReader;
+import com.drew.metadata.Metadata;
+import com.drew.metadata.exif.ExifIFD0Directory;
+
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -148,7 +153,18 @@ public class MeController {
             throw new IllegalArgumentException("File contents do not match a supported image format.");
         }
 
-        // (3) Re-encode through ImageIO to strip EXIF / colour-profile metadata
+        // (3) Read EXIF orientation BEFORE decoding pixels (iPhone cameras store
+        // orientation in metadata instead of rotating the actual pixels).
+        int exifOrientation = 1;
+        try (ByteArrayInputStream exifIn = new ByteArrayInputStream(bytes)) {
+            Metadata exifMeta = ImageMetadataReader.readMetadata(exifIn);
+            ExifIFD0Directory dir = exifMeta.getFirstDirectoryOfType(ExifIFD0Directory.class);
+            if (dir != null && dir.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
+                exifOrientation = dir.getInt(ExifIFD0Directory.TAG_ORIENTATION);
+            }
+        } catch (Exception ignored) { /* no EXIF → default orientation */ }
+
+        // (4) Re-encode through ImageIO to strip EXIF / colour-profile metadata
         // and ensure the output is a clean JPEG. Reject anything ImageIO can't decode.
         BufferedImage src;
         try (ByteArrayInputStream in = new ByteArrayInputStream(bytes)) {
@@ -157,6 +173,7 @@ public class MeController {
         if (src == null) {
             throw new IllegalArgumentException("Image could not be decoded.");
         }
+        src = applyExifOrientation(src, exifOrientation);
         BufferedImage scaled = scaleToSquareFit(src);
 
         // (4) Random UUID filename — never use the user-supplied name.
@@ -190,6 +207,34 @@ public class MeController {
      *   <li>WebP: starts with {@code RIFF....WEBP}.</li>
      * </ul>
      */
+    private static BufferedImage applyExifOrientation(BufferedImage img, int orientation) {
+        if (orientation <= 1 || orientation > 8) return img;
+        int w = img.getWidth();
+        int h = img.getHeight();
+        AffineTransform t = new AffineTransform();
+        boolean swap = false;
+        switch (orientation) {
+            case 2 -> t.scale(-1, 1); // flip H
+            case 3 -> { t.translate(w, h); t.rotate(Math.PI); } // 180°
+            case 4 -> t.scale(1, -1); // flip V
+            case 5 -> { t.rotate(Math.PI / 2); t.scale(1, -1); swap = true; }
+            case 6 -> { t.translate(h, 0); t.rotate(Math.PI / 2); swap = true; } // 90° CW
+            case 7 -> { t.scale(-1, 1); t.translate(-h, 0); t.rotate(Math.PI / 2); swap = true; }
+            case 8 -> { t.translate(0, w); t.rotate(-Math.PI / 2); swap = true; } // 90° CCW
+        }
+        int outW = swap ? h : w;
+        int outH = swap ? w : h;
+        BufferedImage out = new BufferedImage(outW, outH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.setTransform(t);
+            g.drawImage(img, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
+        return out;
+    }
+
     private static boolean looksLikeImage(byte[] b) {
         if (b == null || b.length < 12) return false;
         // JPEG

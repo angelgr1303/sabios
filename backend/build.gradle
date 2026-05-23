@@ -42,6 +42,9 @@ dependencies {
     // Stripe
     implementation 'com.stripe:stripe-java:26.12.0'
 
+    // EXIF orientation — needed to auto-rotate iPhone photos on upload
+    implementation 'com.drewnoakes:metadata-extractor:2.19.0'
+
     // Rate limiting (in-memory; swap for bucket4j-redis when scaling beyond single node).
     implementation 'com.bucket4j:bucket4j-core:8.10.1'
 
