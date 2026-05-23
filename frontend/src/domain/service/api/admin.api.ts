@@ -73,6 +73,36 @@ export interface AdminSyncStatus {
   lastCompetitionCode: string;
 }
 
+export interface PendingResolutionMatch {
+  id: string;
+  matchday: string;
+  stage: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeTeamName: string;
+  awayTeamName: string;
+  homeGoals: number;
+  awayGoals: number;
+  kickoffAt: string;
+  totalCards?: number | null;
+  motmPlayerId?: string | null;
+}
+
+export interface MatchPlayerOption {
+  id: string;
+  name: string;
+  teamName: string;
+}
+
+export interface TournamentAwardRow {
+  tournamentId?: string | null;
+  mvpPlayerId?: string | null;
+  silverBallPlayerId?: string | null;
+  bestYoungPlayerId?: string | null;
+  goldenGlovePlayerId?: string | null;
+  thirdPlaceTeamId?: string | null;
+}
+
 /**
  * Wrapper for all {@code /api/v1/admin/*} HTTP calls. Routes carry an
  * explicit {@code /admin/} prefix so the {@link RouteGenerator} bypasses
@@ -157,6 +187,33 @@ export class AdminApi {
       `/admin/scoring/recompute/${leagueId}`,
       {},
     );
+  }
+
+  // --- Match Resolution -----------------------------------------------------
+
+  public pendingResolutionMatches(): Promise<PendingResolutionMatch[]> {
+    return this.api.get<PendingResolutionMatch[]>('/admin/matches/pending-resolution');
+  }
+
+  public resolveMatch(
+    matchId: string,
+    body: { totalCards?: number | null; motmPlayerId?: string | null },
+  ): Promise<{ success: boolean }> {
+    return this.api.post<{ success: boolean }>(`/admin/matches/${matchId}/resolve`, body);
+  }
+
+  public matchPlayers(matchId: string): Promise<MatchPlayerOption[]> {
+    return this.api.get<MatchPlayerOption[]>(`/admin/matches/${matchId}/players`);
+  }
+
+  // --- Tournament Awards ---------------------------------------------------
+
+  public getTournamentAwards(): Promise<TournamentAwardRow> {
+    return this.api.get<TournamentAwardRow>('/admin/tournament/awards');
+  }
+
+  public saveTournamentAwards(body: Partial<TournamentAwardRow>): Promise<{ success: boolean }> {
+    return this.api.post<{ success: boolean }>('/admin/tournament/awards', body);
   }
 
   // --- Audit (placeholder until security agent lands the table) ------------

@@ -182,6 +182,7 @@ export class AdminLayoutComponent {
     { path: 'leagues',   label: 'Ligas',     icon: 'trophy-outline' },
     { path: 'payments',  label: 'Pagos',     icon: 'card-outline' },
     { path: 'sync',      label: 'Sync',      icon: 'sync-outline' },
+    { path: 'resolve',   label: 'Resoluciones', icon: 'clipboard-outline' },
     { path: 'scoring',   label: 'Scoring',   icon: 'calculator-outline' },
     { path: 'audit',     label: 'Audit',     icon: 'document-text-outline' },
   ];

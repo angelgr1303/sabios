@@ -188,6 +188,13 @@ export const appRoutes: Routes = [
           import('@app/ui/admin/scoring/admin-scoring.page').then((m) => m.AdminScoringPage),
       },
       {
+        path: 'resolve',
+        loadComponent: () =>
+          import('@app/ui/admin/resolve/admin-resolve-matches.page').then(
+            (m) => m.AdminResolveMatchesPage,
+          ),
+      },
+      {
         path: 'audit',
         loadComponent: () =>
           import('@app/ui/admin/audit/admin-audit.page').then((m) => m.AdminAuditPage),

@@ -86,6 +86,12 @@ public class Match extends AggregateRoot {
     @Column(name = "winner_team_id", length = 36)
     private String winnerTeamId;
 
+    @Column(name = "total_cards")
+    private Integer totalCards;
+
+    @Column(name = "motm_player_id", length = 36)
+    private String motmPlayerId;
+
     protected Match() {
         // Hibernate requires a no-arg ctor.
     }
@@ -168,6 +174,23 @@ public class Match extends AggregateRoot {
         DomainEventPublisher.publish(new MatchPostponed(command));
     }
 
+    /**
+     * Admin-only resolution: sets post-match data (total cards and/or MOTM)
+     * that the API provider does not supply. Only allowed on finished matches.
+     */
+    public void resolve(Integer totalCards, String motmPlayerId) {
+        if (!this.status.isFinished()) {
+            throw new IllegalStateException("Can only resolve a finished match.");
+        }
+        if (totalCards != null) {
+            this.totalCards = totalCards;
+        }
+        if (motmPlayerId != null && !motmPlayerId.isBlank()) {
+            this.motmPlayerId = motmPlayerId;
+        }
+        touch();
+    }
+
     public void rescheduleKickoff(LocalDateTime newKickoffAt) {
         if (newKickoffAt == null || newKickoffAt.equals(this.kickoffAt)) {
             return;
@@ -188,4 +211,6 @@ public class Match extends AggregateRoot {
     public LocalDateTime kickoffAt() { return kickoffAt; }
     public MatchStatus status()      { return status; }
     public String winnerTeamId()     { return winnerTeamId; }
+    public Integer totalCards()      { return totalCards; }
+    public String motmPlayerId()     { return motmPlayerId; }
 }

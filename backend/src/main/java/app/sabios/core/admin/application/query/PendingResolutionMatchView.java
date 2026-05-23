@@ -1,0 +1,47 @@
+package app.sabios.core.admin.application.query;
+
+import app.sabios.core.tournament.domain.model.match.Match;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+/**
+ * Read model for matches pending admin resolution. Includes team names
+ * so the frontend does not need a separate lookup.
+ */
+public class PendingResolutionMatchView {
+
+    public String id;
+    public String matchday;
+    public String stage;
+    public String homeTeamId;
+    public String awayTeamId;
+    public String homeTeamName;
+    public String awayTeamName;
+    public Integer homeGoals;
+    public Integer awayGoals;
+    public Instant kickoffAt;
+    public Integer totalCards;
+    public String motmPlayerId;
+
+    public PendingResolutionMatchView() {
+        // For frameworks needing a no-arg ctor.
+    }
+
+    public PendingResolutionMatchView(Match match, String homeTeamName, String awayTeamName) {
+        this.id = match.id();
+        this.matchday = match.matchday();
+        this.stage = match.stage().value();
+        this.homeTeamId = match.homeTeamId();
+        this.awayTeamId = match.awayTeamId();
+        this.homeTeamName = homeTeamName;
+        this.awayTeamName = awayTeamName;
+        this.homeGoals = match.homeGoals();
+        this.awayGoals = match.awayGoals();
+        this.kickoffAt = match.kickoffAt() != null
+            ? match.kickoffAt().toInstant(ZoneOffset.UTC)
+            : null;
+        this.totalCards = match.totalCards();
+        this.motmPlayerId = match.motmPlayerId();
+    }
+}

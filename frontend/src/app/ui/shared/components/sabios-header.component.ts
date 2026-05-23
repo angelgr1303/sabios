@@ -32,49 +32,52 @@ import { Router } from '@domain/ionic/router';
   imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border sabios-header"
-                [class.sabios-header--floating]="transparent">
-      <ion-toolbar [style.--background]="transparent ? 'transparent' : null"
-                   [style.--border-width]="'0px'">
-        <ion-buttons slot="start">
-          <button
-            type="button"
-            (click)="goBack()"
-            class="sabios-back-btn"
-            [class.sabios-back-btn--on-dark]="transparent"
-            aria-label="Atrás">
-            <ion-icon name="chevron-back" class="sabios-back-btn__icon"></ion-icon>
-          </button>
-        </ion-buttons>
+    <div class="sabios-fixed-header">
+      <div class="sabios-hdr-inner">
+        <button
+          type="button"
+          (click)="goBack()"
+          class="sabios-back-btn"
+          [class.sabios-back-btn--on-dark]="transparent"
+          aria-label="Atrás">
+          <ion-icon name="chevron-back" class="sabios-back-btn__icon"></ion-icon>
+        </button>
 
-        <div class="sabios-header__titles">
-          <div class="sabios-header__title font-display">{{ title }}</div>
-          @if (subtitle) {
-            <div class="sabios-header__subtitle">{{ subtitle }}</div>
-          }
-        </div>
+        @if (title) {
+          <div class="sabios-header__titles">
+            <div class="sabios-header__title font-display">{{ title }}</div>
+            @if (subtitle) {
+              <div class="sabios-header__subtitle">{{ subtitle }}</div>
+            }
+          </div>
+        }
 
-        <ion-buttons slot="end" class="sabios-header__trailing">
+        <div class="sabios-header__trailing">
           <ng-content select="[trailing]"></ng-content>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+        </div>
+      </div>
+    </div>
   `,
   styles: [`
-    :host {
-      display: block;
-      position: fixed;
+    .sabios-fixed-header {
+      position: fixed !important;
       top: 0;
       left: 0;
       right: 0;
-      z-index: 100;
+      z-index: 9999;
       padding-top: env(safe-area-inset-top);
       pointer-events: none;
+      -webkit-transform: translateZ(0);
     }
-    :host ion-toolbar,
-    :host button,
-    :host ion-buttons { pointer-events: auto; }
-    .sabios-header { z-index: 100; }
+    .sabios-hdr-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 0 8px;
+      pointer-events: none;
+    }
+    .sabios-hdr-inner > * { pointer-events: auto; }
     ion-toolbar {
       --min-height: 56px;
     }

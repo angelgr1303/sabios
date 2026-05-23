@@ -1,0 +1,600 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { IonicModule } from '@ionic/angular';
+
+import {
+  AdminApi,
+  MatchPlayerOption,
+  PendingResolutionMatch,
+  TournamentAwardRow,
+} from '@domain/service/api/admin.api';
+import { BasePage } from '@app/ui/shared/base/base.page';
+import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header.component';
+import { firstValueFrom } from 'rxjs';
+import { defer } from '@domain/function/promise.helper';
+import { defaultError } from '@domain/function/bus.helper';
+import { TeamStore } from '@domain/store/team.store';
+import { PlayerStore } from '@domain/store/player.store';
+import { Team } from '@domain/model/team.model';
+import { Player } from '@domain/model/player.model';
+
+type Tab = 'matches' | 'awards';
+
+interface MatchForm {
+  match: PendingResolutionMatch;
+  totalCards: number | null;
+  motmPlayerId: string;
+  players: MatchPlayerOption[];
+  loadingPlayers: boolean;
+  saving: boolean;
+  saved: boolean;
+}
+
+/**
+ * Admin Match Resolution panel.
+ *
+ * Two tabs:
+ *  1. **Partidos**: finished matches pending resolution (totalCards / MOTM).
+ *  2. **Premios**: end-of-tournament awards (Balon de Oro, Silver Ball, etc.).
+ */
+@Component({
+  selector: 'app-admin-resolve-matches',
+  standalone: true,
+  imports: [CommonModule, FormsModule, IonicModule, AdminPageHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-admin-page-header
+      title="Resoluciones"
+      subtitle="Datos post-partido y premios del torneo que la API no proporciona.">
+      <button
+        type="button"
+        class="admin-btn admin-btn--ghost"
+        (click)="onRefresh()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        <span>Refrescar</span>
+      </button>
+    </app-admin-page-header>
+
+    <!-- Tab strip -->
+    <div class="tab-strip">
+      <button
+        type="button"
+        class="tab-strip__btn"
+        [class.tab-strip__btn--active]="activeTab === 'matches'"
+        (click)="activeTab = 'matches'">
+        <ion-icon name="football-outline"></ion-icon>
+        Partidos
+        <span *ngIf="forms.length" class="tab-strip__badge">{{ forms.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="tab-strip__btn"
+        [class.tab-strip__btn--active]="activeTab === 'awards'"
+        (click)="switchToAwards()">
+        <ion-icon name="medal-outline"></ion-icon>
+        Premios del torneo
+      </button>
+    </div>
+
+    <!-- =============== TAB: MATCHES =============== -->
+    <ng-container *ngIf="activeTab === 'matches'">
+      <div *ngIf="busy" class="admin-card admin-empty">Cargando partidos pendientes...</div>
+
+      <div *ngIf="!busy && forms.length === 0" class="admin-card admin-empty">
+        Todos los partidos finalizados han sido resueltos.
+      </div>
+
+      <div class="match-grid" *ngIf="!busy && forms.length > 0">
+        <div class="match-resolve-card" *ngFor="let f of forms; trackBy: trackByMatchId">
+          <!-- Header -->
+          <div class="match-resolve-card__header">
+            <div class="match-resolve-card__teams">
+              <span class="match-resolve-card__team">{{ f.match.homeTeamName }}</span>
+              <span class="match-resolve-card__score">
+                {{ f.match.homeGoals }} - {{ f.match.awayGoals }}
+              </span>
+              <span class="match-resolve-card__team">{{ f.match.awayTeamName }}</span>
+            </div>
+            <div class="match-resolve-card__meta">
+              {{ f.match.kickoffAt | date:'medium' }} · {{ f.match.stage }}
+            </div>
+          </div>
+
+          <!-- Resolution form -->
+          <div class="match-resolve-card__body">
+            <div class="resolve-field">
+              <label>Tarjetas totales</label>
+              <input
+                type="number"
+                min="0"
+                max="20"
+                placeholder="0-20"
+                [(ngModel)]="f.totalCards" />
+            </div>
+
+            <div class="resolve-field">
+              <label>MVP del partido</label>
+              <div *ngIf="f.loadingPlayers" class="resolve-field__loading">Cargando jugadores...</div>
+              <select
+                *ngIf="!f.loadingPlayers && f.players.length > 0"
+                [(ngModel)]="f.motmPlayerId">
+                <option value="">-- Seleccionar jugador --</option>
+                <option *ngFor="let p of f.players" [value]="p.id">
+                  {{ p.name }} ({{ p.teamName }})
+                </option>
+              </select>
+              <input
+                *ngIf="!f.loadingPlayers && f.players.length === 0"
+                type="text"
+                placeholder="ID del jugador (sin datos de plantilla)"
+                [(ngModel)]="f.motmPlayerId" />
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="match-resolve-card__footer">
+            <span *ngIf="f.saved" class="resolve-ok">
+              <ion-icon name="checkmark-circle"></ion-icon> Guardado
+            </span>
+            <button
+              type="button"
+              class="admin-btn admin-btn--primary"
+              [disabled]="f.saving"
+              (click)="onSaveMatch(f)">
+              {{ f.saving ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- =============== TAB: AWARDS =============== -->
+    <ng-container *ngIf="activeTab === 'awards'">
+      <div *ngIf="awardsBusy" class="admin-card admin-empty">Cargando premios...</div>
+
+      <div class="admin-card awards-card" *ngIf="!awardsBusy">
+        <h2 class="awards-card__title">Premios del Mundial 2026</h2>
+
+        <div class="awards-grid">
+          <div class="resolve-field">
+            <label>Balon de Oro (MVP)</label>
+            <select [(ngModel)]="awards.mvpPlayerId">
+              <option value="">-- Seleccionar --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Balon de Plata</label>
+            <select [(ngModel)]="awards.silverBallPlayerId">
+              <option value="">-- Seleccionar --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Mejor jugador joven</label>
+            <select [(ngModel)]="awards.bestYoungPlayerId">
+              <option value="">-- Seleccionar --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Guante de Oro</label>
+            <select [(ngModel)]="awards.goldenGlovePlayerId">
+              <option value="">-- Seleccionar --</option>
+              <option *ngFor="let p of goalkeepers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Tercer puesto</label>
+            <select [(ngModel)]="awards.thirdPlaceTeamId">
+              <option value="">-- Seleccionar --</option>
+              <option *ngFor="let t of allTeams" [value]="t.id">
+                {{ t.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="awards-card__footer">
+          <span *ngIf="awardsSaved" class="resolve-ok">
+            <ion-icon name="checkmark-circle"></ion-icon> Guardado
+          </span>
+          <button
+            type="button"
+            class="admin-btn admin-btn--primary"
+            [disabled]="awardsSaving"
+            (click)="onSaveAwards()">
+            {{ awardsSaving ? 'Guardando...' : 'Guardar premios' }}
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  `,
+  styleUrls: ['../shared/admin-table.styles.css'],
+  styles: [`
+    /* Tab strip */
+    .tab-strip {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+    .tab-strip__btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #64748b;
+      background: rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+      transition: all 160ms;
+    }
+    .tab-strip__btn:hover { background: rgba(15, 23, 42, 0.08); }
+    .tab-strip__btn--active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      box-shadow: 0 4px 12px rgba(244, 201, 93, 0.3);
+    }
+    :host-context(.dark) .tab-strip__btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: #94a3b8;
+    }
+    :host-context(.dark) .tab-strip__btn--active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+    }
+    .tab-strip__badge {
+      background: rgba(239, 68, 68, 0.18);
+      color: #dc2626;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+
+    /* Match card grid */
+    .match-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 520px) {
+      .match-grid { grid-template-columns: 1fr; }
+    }
+
+    .match-resolve-card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    :host-context(.dark) .match-resolve-card {
+      background: #1e293b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .match-resolve-card__header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    :host-context(.dark) .match-resolve-card__header { border-bottom-color: #334155; }
+
+    .match-resolve-card__teams {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .match-resolve-card__team {
+      font-weight: 700;
+      font-size: 15px;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .match-resolve-card__team { color: #e2e8f0; }
+    .match-resolve-card__score {
+      font-family: var(--sabios-font-display, inherit);
+      font-weight: 900;
+      font-size: 22px;
+      color: #0b1d3a;
+      letter-spacing: -0.02em;
+    }
+    :host-context(.dark) .match-resolve-card__score { color: #f4c95d; }
+
+    .match-resolve-card__meta {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .match-resolve-card__body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .match-resolve-card__footer {
+      padding: 10px 16px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Shared field styles */
+    .resolve-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .resolve-field label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+    :host-context(.dark) .resolve-field label { color: #94a3b8; }
+
+    .resolve-field input,
+    .resolve-field select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0b1d3a;
+      outline: none;
+    }
+    .resolve-field input:focus,
+    .resolve-field select:focus {
+      border-color: #f4c95d;
+      box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.25);
+    }
+    :host-context(.dark) .resolve-field input,
+    :host-context(.dark) .resolve-field select {
+      background: #0f172a;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    .resolve-field__loading {
+      font-size: 12px;
+      color: #94a3b8;
+      padding: 8px 0;
+    }
+
+    .resolve-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #15803d;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Awards */
+    .awards-card {
+      padding: 20px;
+    }
+    .awards-card__title {
+      font-family: var(--sabios-font-display, inherit);
+      font-weight: 800;
+      font-size: 20px;
+      margin: 0 0 18px;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .awards-card__title { color: #e2e8f0; }
+
+    .awards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .awards-card__footer {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .admin-card { background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
+    :host-context(.dark) .admin-card { background: #1e293b; }
+    .admin-empty { padding: 26px 14px; text-align: center; color: #64748b; }
+  `],
+})
+export class AdminResolveMatchesPage extends BasePage implements OnInit {
+  private readonly admin = inject(AdminApi);
+  private readonly teamStore = inject(TeamStore);
+  private readonly playerStore = inject(PlayerStore);
+
+  public activeTab: Tab = 'matches';
+  public busy = true;
+  public forms: MatchForm[] = [];
+
+  // Awards tab
+  public awardsBusy = false;
+  public awardsSaving = false;
+  public awardsSaved = false;
+  public awards: TournamentAwardRow = {
+    mvpPlayerId: '',
+    silverBallPlayerId: '',
+    bestYoungPlayerId: '',
+    goldenGlovePlayerId: '',
+    thirdPlaceTeamId: '',
+  };
+
+  // Cached lookups for the awards tab
+  public allPlayers: Player[] = [];
+  public goalkeepers: Player[] = [];
+  public allTeams: Team[] = [];
+  private teamMap = new Map<string, string>();
+
+  public ngOnInit(): void {
+    defer(async () => this.loadMatches());
+  }
+
+  protected async onRefresh(): Promise<void> {
+    if (this.activeTab === 'matches') {
+      await this.loadMatches();
+    } else {
+      await this.loadAwards();
+    }
+  }
+
+  protected switchToAwards(): void {
+    this.activeTab = 'awards';
+    if (!this.awards.tournamentId) {
+      defer(async () => this.loadAwards());
+    }
+  }
+
+  protected trackByMatchId(_idx: number, f: MatchForm): string {
+    return f.match.id;
+  }
+
+  protected getTeamName(teamId: string): string {
+    return this.teamMap.get(teamId) ?? '?';
+  }
+
+  // --- Match resolution -------------------------------------------------------
+
+  protected async onSaveMatch(f: MatchForm): Promise<void> {
+    f.saving = true;
+    f.saved = false;
+    this.cdr.markForCheck();
+    try {
+      await this.admin.resolveMatch(f.match.id, {
+        totalCards: f.totalCards,
+        motmPlayerId: f.motmPlayerId || null,
+      });
+      f.saved = true;
+      // Remove from list after short delay so admin sees confirmation
+      setTimeout(() => {
+        this.forms = this.forms.filter((item) => item.match.id !== f.match.id);
+        this.cdr.markForCheck();
+      }, 1500);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      f.saving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadMatches(): Promise<void> {
+    this.busy = true;
+    this.cdr.markForCheck();
+    try {
+      const matches = await this.admin.pendingResolutionMatches();
+      this.forms = matches.map((m) => ({
+        match: m,
+        totalCards: m.totalCards ?? null,
+        motmPlayerId: m.motmPlayerId ?? '',
+        players: [],
+        loadingPlayers: true,
+        saving: false,
+        saved: false,
+      }));
+      // Load players for each match in parallel
+      await Promise.all(this.forms.map((f) => this.loadPlayersForMatch(f)));
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadPlayersForMatch(f: MatchForm): Promise<void> {
+    try {
+      f.players = await this.admin.matchPlayers(f.match.id);
+    } catch {
+      f.players = [];
+    } finally {
+      f.loadingPlayers = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  // --- Awards -----------------------------------------------------------------
+
+  protected async onSaveAwards(): Promise<void> {
+    this.awardsSaving = true;
+    this.awardsSaved = false;
+    this.cdr.markForCheck();
+    try {
+      await this.admin.saveTournamentAwards({
+        mvpPlayerId: this.awards.mvpPlayerId || undefined,
+        silverBallPlayerId: this.awards.silverBallPlayerId || undefined,
+        bestYoungPlayerId: this.awards.bestYoungPlayerId || undefined,
+        goldenGlovePlayerId: this.awards.goldenGlovePlayerId || undefined,
+        thirdPlaceTeamId: this.awards.thirdPlaceTeamId || undefined,
+      });
+      this.awardsSaved = true;
+      await this.toast.show('Premios guardados', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.awardsSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadAwards(): Promise<void> {
+    this.awardsBusy = true;
+    this.cdr.markForCheck();
+    try {
+      // Load awards, players and teams in parallel
+      const [awardsData] = await Promise.all([
+        this.admin.getTournamentAwards(),
+      ]);
+
+      this.awards = {
+        tournamentId: awardsData.tournamentId ?? '',
+        mvpPlayerId: awardsData.mvpPlayerId ?? '',
+        silverBallPlayerId: awardsData.silverBallPlayerId ?? '',
+        bestYoungPlayerId: awardsData.bestYoungPlayerId ?? '',
+        goldenGlovePlayerId: awardsData.goldenGlovePlayerId ?? '',
+        thirdPlaceTeamId: awardsData.thirdPlaceTeamId ?? '',
+      };
+
+      // Use store snapshots for player/team dropdowns
+      this.allPlayers = (await firstValueFrom(this.playerStore.players$))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name));
+      this.goalkeepers = this.allPlayers.filter(
+        (p) => p.position?.toLowerCase().includes('goalkeeper'),
+      );
+      // If no goalkeepers found in data, show all players as fallback
+      if (this.goalkeepers.length === 0) {
+        this.goalkeepers = this.allPlayers;
+      }
+
+      this.allTeams = (await firstValueFrom(this.teamStore.teams$))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      this.teamMap = new Map(this.allTeams.map((t) => [t.id, t.name]));
+    } finally {
+      this.awardsBusy = false;
+      this.cdr.markForCheck();
+    }
+  }
+}

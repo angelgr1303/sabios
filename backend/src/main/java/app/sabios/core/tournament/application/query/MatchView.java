@@ -29,6 +29,8 @@ public class MatchView {
     public Instant kickoffAt;
     public String status;
     public String winnerTeamId;
+    public Integer totalCards;
+    public String motmPlayerId;
 
     public MatchView() {
         // For frameworks needing a no-arg ctor.
@@ -72,5 +74,7 @@ public class MatchView {
             match.status().value(),
             match.winnerTeamId()
         );
+        this.totalCards = match.totalCards();
+        this.motmPlayerId = match.motmPlayerId();
     }
 }

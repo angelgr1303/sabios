@@ -34,5 +34,11 @@ public interface MatchRepository {
      */
     List<Match> liveOrScheduledTilNowPlus(Duration window);
 
+    /**
+     * Returns finished matches that still need admin resolution (totalCards
+     * or motmPlayerId is null), ordered by kickoff descending.
+     */
+    List<Match> findPendingResolution();
+
     List<Match> all();
 }

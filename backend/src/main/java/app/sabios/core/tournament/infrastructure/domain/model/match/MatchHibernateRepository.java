@@ -79,6 +79,17 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
             .getResultList();
     }
 
+    @Override
+    public List<Match> findPendingResolution() {
+        return em.createQuery(
+                "SELECT m FROM Match m" +
+                    " WHERE m.status.value = 'finished'" +
+                    "   AND (m.totalCards IS NULL OR m.motmPlayerId IS NULL)" +
+                    " ORDER BY m.kickoffAt DESC",
+                Match.class)
+            .getResultList();
+    }
+
     @Cacheable(cacheNames = CacheConfig.PUBLIC_MATCHES, key = "'all'")
     public List<MatchView> allAsView() {
         return hql(matchViewSelect() + " ORDER BY m.kickoffAt ASC", MatchView.class);
