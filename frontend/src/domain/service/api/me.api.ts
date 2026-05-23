@@ -75,7 +75,10 @@ export class MeApi {
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'ngsw-bypass': 'true',
+      },
       body,
     });
 
