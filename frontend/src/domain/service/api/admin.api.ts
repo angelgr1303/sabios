@@ -74,10 +74,10 @@ export interface AdminSyncStatus {
 }
 
 /**
- * Wrapper for all {@code /api/v1/admin/*} HTTP calls. The {@link ApiClient}
- * already prefixes the role segment based on the caller's JWT roles, so
- * passing {@code '/stats'} resolves to {@code /api/v1/admin/stats} for
- * admins.
+ * Wrapper for all {@code /api/v1/admin/*} HTTP calls. Routes carry an
+ * explicit {@code /admin/} prefix so the {@link RouteGenerator} bypasses
+ * its role-based default (which routes both users and admins to
+ * {@code /api/v1/user/...} so admins can use the regular UI as users).
  */
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -86,25 +86,25 @@ export class AdminApi {
   // --- Dashboard ------------------------------------------------------------
 
   public stats(): Promise<AdminStats> {
-    return this.api.get<AdminStats>('/stats');
+    return this.api.get<AdminStats>('/admin/stats');
   }
 
   // --- Users ----------------------------------------------------------------
 
   public users(params: { q?: string; page?: number; size?: number } = {}): Promise<AdminPage<AdminUserRow>> {
-    return this.api.get<AdminPage<AdminUserRow>>('/users', this.cleanParams(params));
+    return this.api.get<AdminPage<AdminUserRow>>('/admin/users', this.cleanParams(params));
   }
 
   public grantAdmin(userId: string): Promise<void> {
-    return this.api.post<void>(`/users/${userId}/grant-admin`, {});
+    return this.api.post<void>(`/admin/users/${userId}/grant-admin`, {});
   }
 
   public revokeAdmin(userId: string): Promise<void> {
-    return this.api.post<void>(`/users/${userId}/revoke-admin`, {});
+    return this.api.post<void>(`/admin/users/${userId}/revoke-admin`, {});
   }
 
   public anonymizeUser(userId: string): Promise<void> {
-    return this.api.post<void>(`/users/${userId}/anonymize`, {});
+    return this.api.post<void>(`/admin/users/${userId}/anonymize`, {});
   }
 
   // --- Leagues --------------------------------------------------------------
@@ -112,15 +112,15 @@ export class AdminApi {
   public leagues(
     params: { q?: string; tier?: string; page?: number; size?: number } = {},
   ): Promise<AdminPage<AdminLeagueRow>> {
-    return this.api.get<AdminPage<AdminLeagueRow>>('/leagues', this.cleanParams(params));
+    return this.api.get<AdminPage<AdminLeagueRow>>('/admin/leagues', this.cleanParams(params));
   }
 
   public forceDeleteLeague(leagueId: string): Promise<void> {
-    return this.api.post<void>(`/leagues/${leagueId}/force-delete`, {});
+    return this.api.post<void>(`/admin/leagues/${leagueId}/force-delete`, {});
   }
 
   public setLeagueTier(leagueId: string, tier: 'free' | 'pro' | 'platinum'): Promise<void> {
-    return this.api.post<void>(`/leagues/${leagueId}/set-tier`, { tier });
+    return this.api.post<void>(`/admin/leagues/${leagueId}/set-tier`, { tier });
   }
 
   // --- Payments -------------------------------------------------------------
@@ -128,31 +128,31 @@ export class AdminApi {
   public payments(
     params: { status?: string; page?: number; size?: number } = {},
   ): Promise<AdminPage<AdminCheckoutSessionRow>> {
-    return this.api.get<AdminPage<AdminCheckoutSessionRow>>('/checkout-sessions', this.cleanParams(params));
+    return this.api.get<AdminPage<AdminCheckoutSessionRow>>('/admin/checkout-sessions', this.cleanParams(params));
   }
 
   public forceCompleteCheckout(checkoutSessionId: string): Promise<void> {
-    return this.api.post<void>(`/checkout-sessions/${checkoutSessionId}/mark-completed`, {});
+    return this.api.post<void>(`/admin/checkout-sessions/${checkoutSessionId}/mark-completed`, {});
   }
 
   // --- Sync -----------------------------------------------------------------
 
   public triggerSync(): Promise<{ success: boolean; competitionCode: string; syncedAt: string }> {
     return this.api.post<{ success: boolean; competitionCode: string; syncedAt: string }>(
-      '/tournament/sync',
+      '/admin/tournament/sync',
       {},
     );
   }
 
   public syncStatus(): Promise<AdminSyncStatus> {
-    return this.api.get<AdminSyncStatus>('/tournament/sync-status');
+    return this.api.get<AdminSyncStatus>('/admin/tournament/sync-status');
   }
 
   // --- Scoring --------------------------------------------------------------
 
   public recomputeScoring(leagueId: string): Promise<{ success: boolean; recomputed: number; leagueId: string }> {
     return this.api.post<{ success: boolean; recomputed: number; leagueId: string }>(
-      `/scoring/recompute/${leagueId}`,
+      `/admin/scoring/recompute/${leagueId}`,
       {},
     );
   }
@@ -160,7 +160,7 @@ export class AdminApi {
   // --- Audit (placeholder until security agent lands the table) ------------
 
   public auditLog(params: { page?: number; size?: number } = {}): Promise<AdminPage<Record<string, unknown>>> {
-    return this.api.get<AdminPage<Record<string, unknown>>>('/audit-log', this.cleanParams(params));
+    return this.api.get<AdminPage<Record<string, unknown>>>('/admin/audit-log', this.cleanParams(params));
   }
 
   private cleanParams<T extends Record<string, unknown>>(input: T): Record<string, unknown> {
