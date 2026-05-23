@@ -1,21 +1,14 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
-
-// TODO(merge): real model + api.
-// import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
-// import { LeaderboardEntry } from '@domain/model/leaderboard/leaderboard-entry.model';
-interface LeaderboardEntryLike {
-  userId: string;
-  displayName: string;
-  points: number;
-  position: number;
-  lastDelta?: number;
-}
+import { BaseComponent } from '@app/ui/shared/base/base.component';
+import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
+import { LeaderboardEntry } from '@domain/model/leaderboard.model';
+import { defer } from '@domain/function/promise.helper';
 
 /**
  * Leaderboard view with a 3-podium hero at the top (gold/silver/bronze) and
@@ -195,9 +188,11 @@ interface LeaderboardEntryLike {
     }
   `,
 })
-export class LeaderboardSegmentComponent implements OnChanges {
+export class LeaderboardSegmentComponent extends BaseComponent implements OnInit, OnChanges {
   @Input() public leagueId: string | null = null;
-  public entries: LeaderboardEntryLike[] = [];
+  public entries: LeaderboardEntry[] = [];
+
+  private readonly leaderboardApi = inject(LeaderboardApi);
 
   /** Pixel height of one virtualized row — keep in sync with the row template. */
   protected readonly ROW_HEIGHT_PX = 64;
@@ -205,19 +200,40 @@ export class LeaderboardSegmentComponent implements OnChanges {
   /** Once the rest-of-league list exceeds this size, switch to virtual scroll. */
   protected readonly VIRTUAL_THRESHOLD = 50;
 
-  public ngOnChanges(): void {
-    // TODO(merge): if (this.leagueId) this.leaderboardApi.fetchForLeague(this.leagueId);
+  public ngOnInit(): void {
+    if (this.leagueId) {
+      this.wireLeague(this.leagueId);
+    }
   }
 
-  protected podium(): LeaderboardEntryLike[] {
+  public ngOnChanges(): void {
+    if (this.leagueId) {
+      this.wireLeague(this.leagueId);
+    }
+  }
+
+  private wireLeague(leagueId: string): void {
+    this.subscribe(this.leaderboardApi.byLeague$(leagueId), (rows) => {
+      this.entries = rows;
+    });
+    defer(async () => {
+      try {
+        await this.leaderboardApi.fetchForLeague(leagueId);
+      } catch {
+        // store-sub hydrates when data lands
+      }
+    });
+  }
+
+  protected podium(): LeaderboardEntry[] {
     return this.entries.slice(0, 3);
   }
 
-  protected rest(): LeaderboardEntryLike[] {
+  protected rest(): LeaderboardEntry[] {
     return this.entries.slice(3);
   }
 
-  protected trackByUserId(_: number, entry: LeaderboardEntryLike): string {
+  protected trackByUserId(_: number, entry: LeaderboardEntry): string {
     return entry.userId;
   }
 }

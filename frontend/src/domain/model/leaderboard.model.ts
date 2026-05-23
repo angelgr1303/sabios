@@ -13,6 +13,8 @@ export interface LeaderboardEntry {
   displayName: string;
   points: number;
   position: number;
+  /** Points delta from the last matchday (optional — only present after 2+ matchdays). */
+  lastDelta?: number;
 }
 
 export function emptyLeaderboardEntry(): LeaderboardEntry {

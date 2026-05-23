@@ -49,6 +49,11 @@ export const appRoutes: Routes = [
       import('@app/ui/auth/reset-password.page').then((m) => m.ResetPasswordPage),
   },
   {
+    path: 'auth/check-inbox',
+    loadComponent: () =>
+      import('@app/ui/auth/check-inbox.page').then((m) => m.CheckInboxPage),
+  },
+  {
     path: 'auth/verify-email',
     loadComponent: () =>
       import('@app/ui/auth/verify-email.page').then((m) => m.VerifyEmailPage),

@@ -213,7 +213,9 @@ export class RegisterPage extends BasePage implements OnInit {
         throw new Error('Sign-up no disponible en esta build.');
       }
       await this.loading.wrap(this.authApi.register(value), 'Creando cuenta...');
-      await this.router.navigate(['/home']);
+      await this.router.navigate(['/auth/check-inbox'], {
+        queryParams: { email: value.email },
+      });
     } catch (err) {
       // ApiClient already shows "Sin conexión con el servidor" for status=0;
       // suppress this follow-up to avoid two stacked modals.

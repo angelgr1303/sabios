@@ -1,0 +1,135 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { IonicModule } from '@ionic/angular';
+
+import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { AuthApi } from '@domain/service/api/auth.api';
+import { AuthStore } from '@domain/store/auth/auth.store';
+import { defaultError, isNetworkError } from '@domain/function/bus.helper';
+
+/**
+ * Post-registration interstitial: tells the user to check their inbox for
+ * the verification email. Offers a resend button and a "continue to login"
+ * escape hatch.
+ *
+ * The user's email is read from:
+ *  1. The `email` query-param (set by the register page), or
+ *  2. The auth store (the user is authenticated after register).
+ */
+@Component({
+  selector: 'app-check-inbox-page',
+  standalone: true,
+  imports: [CommonModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ion-content class="ion-no-padding" [scrollY]="true">
+      <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
+        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
+
+        <app-sabios-header title="" backHref="/auth/login" [transparent]="true"></app-sabios-header>
+
+        <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20"
+             style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
+          <app-sabios-logo [size]="92"></app-sabios-logo>
+
+          <div class="mt-6 w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6 text-center">
+            <div class="text-5xl mb-3" aria-hidden="true">✉️</div>
+            <h1 class="font-display text-2xl font-extrabold mb-2">¡Cuenta creada!</h1>
+            <p class="text-sm text-white/70 mb-5">
+              Te hemos enviado un email a
+              <span class="font-semibold text-white">{{ email }}</span>.
+              Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace para activar tu cuenta.
+            </p>
+
+            <button
+              type="button"
+              (click)="resend()"
+              [disabled]="resending || resendCooldown"
+              class="w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
+                     font-bold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+              @if (resending) {
+                Enviando...
+              } @else if (resendCooldown) {
+                Reenviado ✓
+              } @else {
+                Reenviar email de verificación
+              }
+            </button>
+
+            <button
+              type="button"
+              (click)="goLogin()"
+              class="mt-3 w-full py-3 rounded-xl bg-white/10 text-white
+                     font-semibold tracking-wide ring-1 ring-white/15
+                     hover:bg-white/15 active:scale-[0.98] transition-all">
+              Ya lo verifiqué, continuar
+            </button>
+
+            <p class="mt-4 text-xs text-white/40">
+              ¿Email incorrecto? Contacta a
+              <span class="text-white/60">angel13almansa&#64;gmail.com</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </ion-content>
+  `,
+  styles: [`
+    :host { --ion-background-color: #04102a; }
+    ion-content { --background: #04102a; }
+  `],
+})
+export class CheckInboxPage extends BasePage implements OnInit {
+  private readonly authApi = inject(AuthApi);
+  private readonly authStore = inject(AuthStore);
+
+  public email = '';
+  public resending = false;
+  public resendCooldown = false;
+
+  public ngOnInit(): void {
+    // Prefer the query-param; fall back to the auth store user.
+    const qp = this.route.snapshot.queryParamMap.get('email');
+    if (qp) {
+      this.email = qp;
+    } else {
+      const user = this.authStore.syncUser();
+      this.email = user?.email ?? '';
+    }
+  }
+
+  protected async resend(): Promise<void> {
+    if (this.resending || this.resendCooldown) return;
+    this.resending = true;
+    this.cdr.markForCheck();
+    try {
+      await this.authApi.resendVerification();
+      this.resending = false;
+      this.resendCooldown = true;
+      this.cdr.markForCheck();
+      // Allow re-sending after 30 seconds.
+      setTimeout(() => {
+        this.resendCooldown = false;
+        this.cdr.markForCheck();
+      }, 30_000);
+    } catch (err) {
+      this.resending = false;
+      this.cdr.markForCheck();
+      if (isNetworkError(err)) return;
+      await this.alert.show({
+        header: 'Error',
+        message: defaultError(err, 'No se pudo reenviar el email.'),
+        buttons: ['OK'],
+      });
+    }
+  }
+
+  protected async goLogin(): Promise<void> {
+    await this.router.navigate(['/auth/login']);
+  }
+}

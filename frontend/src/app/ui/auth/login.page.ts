@@ -10,7 +10,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 import { AuthApi } from '@domain/service/api/auth.api';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { Login, emptyLogin } from '@domain/command/auth/login.command';
-import { defaultError, isNetworkError } from '@domain/function/bus.helper';
+import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/function/bus.helper';
 
 /**
  * Email + password login. Glassmorphic card layered over the Sabios hero
@@ -80,6 +80,17 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
                 </app-password-input>
               </div>
 
+              @if (showEmailNotVerified) {
+                <div class="rounded-xl bg-amber-500/15 ring-1 ring-amber-400/30 p-4 text-center">
+                  <p class="text-sm text-amber-200 mb-2">
+                    Tu email aún no está verificado. Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace de activación.
+                  </p>
+                  <p class="text-xs text-amber-200/60">
+                    ¿No lo encuentras? Regístrate de nuevo para recibir otro enlace.
+                  </p>
+                </div>
+              }
+
               <button
                 type="submit"
                 [disabled]="form.invalid"
@@ -130,6 +141,8 @@ export class LoginPage extends BasePage implements OnInit {
   public form!: FormGroup;
   private command: Login = emptyLogin();
 
+  public showEmailNotVerified = false;
+
   public ngOnInit(): void {
     this.form = this.formBuilder.build(this.command as unknown as Record<string, unknown>, [
       { key: 'email', validators: [Validators.required, Validators.email] },
@@ -139,13 +152,17 @@ export class LoginPage extends BasePage implements OnInit {
 
   public async onSubmit(): Promise<void> {
     if (this.form.invalid) return;
+    this.showEmailNotVerified = false;
     try {
       await this.loading.wrap(this.authApi.login(this.form.getRawValue()), 'Entrando...');
       await this.router.navigate(['/home']);
     } catch (err) {
-      // ApiClient already shows "Sin conexión con el servidor" for status=0;
-      // suppress this follow-up to avoid two stacked modals.
       if (isNetworkError(err)) return;
+      if (this.isEmailNotVerifiedError(err)) {
+        this.showEmailNotVerified = true;
+        this.cdr.markForCheck();
+        return;
+      }
       await this.alert.show({
         header: 'No se pudo iniciar sesión',
         message: defaultError(err, 'Credenciales inválidas'),
@@ -160,5 +177,10 @@ export class LoginPage extends BasePage implements OnInit {
 
   protected async goForgot(): Promise<void> {
     await this.router.navigate(['/auth/forgot-password']);
+  }
+
+  private isEmailNotVerifiedError(err: unknown): boolean {
+    if (!isHttpBusErrorResponse(err)) return false;
+    return err.error.errors.some((e) => e.code === 'EMAIL_NOT_VERIFIED');
   }
 }
