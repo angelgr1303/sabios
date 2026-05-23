@@ -187,8 +187,9 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (leagues: League[]) => {
-      // Show ads only when the user has leagues but NONE are PRO/PLATINUM.
-      this.hasFreeOnly = leagues.length > 0 && leagues.every((l) => !leagueIsPro(l));
+      // Show ads when the user does NOT own/belong to any PRO/PLATINUM league.
+      // Includes users with zero leagues (the most "free" of all).
+      this.hasFreeOnly = !leagues.some((l) => leagueIsPro(l));
       this.recompute();
     });
 
