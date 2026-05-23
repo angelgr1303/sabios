@@ -129,7 +129,9 @@ export class AuthApi {
    * `/user/me` (or rely on the next login) to refresh the local user.
    */
   public async verifyEmail(token: string): Promise<void> {
-    await this.api.get(`/auth/verify-email?token=${encodeURIComponent(token)}`);
+    // POST so email-client link scanners can't consume the single-use token
+    // by pre-fetching the verify URL. See backend AuthController.verifyEmail.
+    await this.api.post(`/auth/verify-email?token=${encodeURIComponent(token)}`);
   }
 
   /**

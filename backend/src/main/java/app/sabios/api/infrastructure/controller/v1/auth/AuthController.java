@@ -210,8 +210,14 @@ public class AuthController {
     /**
      * Consumes an email-verification token. Public — the caller is the magic
      * link in the email so there's no JWT.
+     *
+     * <p>POST (not GET) so email-client link scanners (Gmail/iOS Mail safe-
+     * browsing pre-fetch, anti-phishing crawlers) can't accidentally consume
+     * the single-use token by GET-ing the URL. The frontend page at
+     * {@code /auth/verify-email?token=...} renders a manual button that
+     * POSTs here on user click.</p>
      */
-    @GetMapping("/verify-email")
+    @PostMapping("/verify-email")
     public Map<String, Object> verifyEmail(@RequestParam("token") String token) {
         bus.handle(new ConsumeEmailVerificationToken(token));
         return Map.of("success", true);

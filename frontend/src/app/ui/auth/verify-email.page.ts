@@ -9,14 +9,15 @@ import { AuthApi } from '@domain/service/api/auth.api';
 import { MeApi } from '@domain/service/api/me.api';
 import { defaultError } from '@domain/function/bus.helper';
 
-type VerifyState = 'pending' | 'success' | 'error';
+type VerifyState = 'idle' | 'pending' | 'success' | 'error';
 
 /**
  * Public landing for the {@code /auth/verify-email?token=...} magic link.
  *
- * <p>On init: GETs the verify endpoint, shows a success state with a CTA back
- * to login (or home, when already signed in). Errors show the failure with a
- * resend-from-app affordance.</p>
+ * <p>Shows a "Verificar mi email" button — the click is what POSTs to the
+ * backend. We don't auto-verify on init: email-client link scanners
+ * (Gmail/iOS Mail safe-browsing) would otherwise consume the single-use
+ * token before the user had a chance to confirm.</p>
  */
 @Component({
   selector: 'app-verify-email-page',
@@ -36,6 +37,22 @@ type VerifyState = 'pending' | 'success' | 'error';
 
           <div class="mt-6 w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6 text-center">
             @switch (state) {
+              @case ('idle') {
+                <div class="text-5xl mb-3">✉️</div>
+                <h1 class="font-display text-2xl font-extrabold mb-2">Confirma tu correo</h1>
+                <p class="text-sm text-white/70 mb-5">
+                  Pulsa el botón para activar tu cuenta.
+                </p>
+                <button
+                  type="button"
+                  (click)="verify()"
+                  [disabled]="!token"
+                  class="w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
+                         font-bold tracking-wide shadow-sabios-glow
+                         disabled:opacity-50 disabled:cursor-not-allowed">
+                  Verificar mi email
+                </button>
+              }
               @case ('pending') {
                 <div class="text-5xl mb-3">⏳</div>
                 <h1 class="font-display text-2xl font-extrabold mb-2">Verificando…</h1>
@@ -80,19 +97,25 @@ export class VerifyEmailPage extends BasePage implements OnInit {
   private readonly authApi = inject(AuthApi);
   private readonly meApi = inject(MeApi);
 
-  public state: VerifyState = 'pending';
+  public state: VerifyState = 'idle';
   public errorMessage = '';
+  public token: string | null = null;
 
-  public async ngOnInit(): Promise<void> {
-    const token = this.route.snapshot.queryParamMap.get('token');
-    if (!token) {
+  public ngOnInit(): void {
+    this.token = this.route.snapshot.queryParamMap.get('token');
+    if (!this.token) {
       this.state = 'error';
       this.errorMessage = 'Falta el token en el enlace.';
       this.cdr.markForCheck();
-      return;
     }
+  }
+
+  protected async verify(): Promise<void> {
+    if (!this.token) return;
+    this.state = 'pending';
+    this.cdr.markForCheck();
     try {
-      await this.authApi.verifyEmail(token);
+      await this.authApi.verifyEmail(this.token);
       // Refresh /me so the cached user picks up emailVerified=true if logged in.
       try { await this.meApi.fetchMe(); } catch { /* anonymous — ignore */ }
       this.state = 'success';
