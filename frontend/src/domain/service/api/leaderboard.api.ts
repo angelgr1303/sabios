@@ -29,10 +29,12 @@ export class LeaderboardApi {
   }
 
   public async fetchForLeague(leagueId: string): Promise<void> {
-    const rows = await this.api.get<LeaderboardEntry[]>(
+    // The backend returns a paginated shape { rows, total, page, size }.
+    const response = await this.api.get<{ rows: LeaderboardEntry[] } | LeaderboardEntry[]>(
       `/predictions/leaderboard/${leagueId}`,
     );
-    const entries = rows.map((r) => (r.id ? r : withLeaderboardId(r)));
+    const raw = Array.isArray(response) ? response : (response.rows ?? []);
+    const entries = raw.map((r) => (r.id ? r : withLeaderboardId(r)));
     this.store.replaceForLeague({ leagueId, entries });
     this.store.snapshot();
   }
