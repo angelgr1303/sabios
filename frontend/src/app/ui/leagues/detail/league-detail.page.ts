@@ -269,7 +269,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     };
     await this.alert.show({
       header: '¿Borrar esta liga?',
-      message: `Esta acción no se puede deshacer. Se borrarán todas las predicciones y miembros de <b>${name}</b>.`,
+      message: `Esta acción no se puede deshacer. Se borrarán todas las predicciones y miembros de "${name}".`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         { text: 'Sí, borrar', role: 'destructive', handler: () => { void doDelete(); } },

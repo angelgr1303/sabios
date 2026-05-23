@@ -66,7 +66,7 @@ import { Router } from '@domain/ionic/router';
        It must reserve the iOS notch / status-bar area via safe-area-inset-top,
        otherwise the back button and title get hidden under the notch. */
     .sabios-header--floating {
-      position: absolute;
+      position: fixed;
       top: 0;
       left: 0;
       right: 0;

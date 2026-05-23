@@ -60,7 +60,7 @@ interface MatchLike {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header title="Partido" backHref="/home/matches" [transparent]="true"></app-sabios-header>
+    <app-sabios-header backHref="/home/matches" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
         <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
