@@ -4,6 +4,7 @@ import app.sabios.core.security.domain.model.LoginAttempt;
 import app.sabios.core.security.domain.model.LoginAttemptRepository;
 import app.sabios.core.user.domain.command.LoginUser;
 import app.sabios.core.user.domain.exception.AccountTemporarilyLockedException;
+import app.sabios.core.user.domain.exception.EmailNotVerifiedException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
@@ -83,6 +84,12 @@ public class LoginUserHandler implements CommandHandler<LoginUser> {
 
         if (!ok) {
             throw new InvalidCredentialsException();
+        }
+        // Block login (after credentials are confirmed correct, so we don't
+        // leak email existence) when the account hasn't verified its email.
+        // The FE catches EMAIL_NOT_VERIFIED and surfaces a resend-link flow.
+        if (!user.emailVerified()) {
+            throw new EmailNotVerifiedException();
         }
         return user;
     }
