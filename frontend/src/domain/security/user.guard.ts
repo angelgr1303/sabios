@@ -9,8 +9,16 @@ export class UserGuard implements CanActivate {
   private readonly router = inject(Router);
 
   public canActivate(): boolean | UrlTree {
-    return this.authStore.syncHasRole('ROLE_USER') || this.authStore.syncHasRole('ROLE_ADMIN')
-      ? true
-      : this.router.createUrlTree(['/auth/login']);
+    const hasRole = this.authStore.syncHasRole('ROLE_USER') || this.authStore.syncHasRole('ROLE_ADMIN');
+    if (!hasRole) {
+      return this.router.createUrlTree(['/auth/login']);
+    }
+    const user = this.authStore.syncUser();
+    if (user && !user.emailVerified) {
+      return this.router.createUrlTree(['/auth/check-inbox'], {
+        queryParams: { email: user.email },
+      });
+    }
+    return true;
   }
 }
