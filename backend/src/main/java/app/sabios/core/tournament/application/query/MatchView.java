@@ -2,10 +2,19 @@ package app.sabios.core.tournament.application.query;
 
 import app.sabios.core.tournament.domain.model.match.Match;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 /**
  * Read model for {@code Match}.
+ *
+ * {@code kickoffAt} is serialized as a UTC {@link Instant} (ISO-8601 with a
+ * trailing {@code Z}) so JS {@code new Date(...)} can parse it into the
+ * correct moment regardless of the client's timezone. The domain still
+ * holds it as a {@link LocalDateTime} (we know it's UTC because MySQL is
+ * configured with {@code serverTimezone=UTC}), and we convert at the API
+ * boundary.
  */
 public class MatchView {
 
@@ -17,7 +26,7 @@ public class MatchView {
     public String awayTeamId;
     public Integer homeGoals;
     public Integer awayGoals;
-    public LocalDateTime kickoffAt;
+    public Instant kickoffAt;
     public String status;
     public String winnerTeamId;
 
@@ -44,7 +53,7 @@ public class MatchView {
         this.awayTeamId = awayTeamId;
         this.homeGoals = homeGoals;
         this.awayGoals = awayGoals;
-        this.kickoffAt = kickoffAt;
+        this.kickoffAt = kickoffAt != null ? kickoffAt.toInstant(ZoneOffset.UTC) : null;
         this.status = status;
         this.winnerTeamId = winnerTeamId;
     }
