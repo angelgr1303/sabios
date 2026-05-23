@@ -6,7 +6,9 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
+import { MeApi } from '@domain/service/api/me.api';
 import { AuthStore } from '@domain/store/auth/auth.store';
+import { SabiosBootstrap } from '@domain/service/bootstrap/bootstrap';
 import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
 /**
@@ -63,11 +65,13 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
             <button
               type="button"
-              (click)="goLogin()"
+              (click)="checkVerified()"
+              [disabled]="checking"
               class="mt-3 w-full py-3 rounded-xl bg-white/10 text-white
                      font-semibold tracking-wide ring-1 ring-white/15
-                     hover:bg-white/15 active:scale-[0.98] transition-all">
-              Ya lo verifiqué, continuar
+                     hover:bg-white/15 active:scale-[0.98] transition-all
+                     disabled:opacity-50">
+              {{ checking ? 'Comprobando...' : 'Ya lo verifiqué, continuar' }}
             </button>
 
             <p class="mt-4 text-xs text-white/40">
@@ -129,7 +133,26 @@ export class CheckInboxPage extends BasePage implements OnInit {
     }
   }
 
-  protected async goLogin(): Promise<void> {
-    await this.router.navigate(['/auth/login']);
+  private readonly meApi = inject(MeApi);
+  private readonly bootstrap = inject(SabiosBootstrap);
+  protected checking = false;
+
+  protected async checkVerified(): Promise<void> {
+    this.checking = true;
+    this.cdr.markForCheck();
+    try {
+      await this.meApi.fetchMe();
+      const user = this.meApi.syncMe();
+      if (user?.emailVerified) {
+        await this.router.navigate(['/home']);
+      } else {
+        await this.toast.show('Todavía no has verificado tu email. Revisa tu bandeja.', 'warning');
+      }
+    } catch {
+      this.bootstrap.resetAllStores();
+      await this.router.navigate(['/auth/login']);
+    }
+    this.checking = false;
+    this.cdr.markForCheck();
   }
 }
