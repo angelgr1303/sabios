@@ -83,13 +83,12 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           @if (league?.inviteCode) {
             <button
               type="button"
-              (click)="shareInvite()"
+              (click)="copyInviteCode()"
               class="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full
                      bg-sabios-glass backdrop-blur-md ring-1 ring-white/20
                      text-xs font-semibold hover:bg-white/15 active:scale-95 transition-all">
-              <ion-icon name="key-outline" class="text-sabios-accent"></ion-icon>
-              <span class="font-mono tracking-[0.3em]">{{ league!.inviteCode }}</span>
-              <ion-icon name="copy-outline" class="opacity-70"></ion-icon>
+              <ion-icon [name]="codeCopied ? 'checkmark-circle' : 'key-outline'" [class.text-sabios-accent]="!codeCopied" [class.text-green-400]="codeCopied"></ion-icon>
+              <span class="font-mono tracking-[0.3em]">{{ codeCopied ? 'Copiado' : league!.inviteCode }}</span>
             </button>
           }
         </div>
@@ -275,6 +274,20 @@ export class LeagueDetailPage extends BasePage implements OnInit {
         { text: 'Sí, borrar', role: 'destructive', handler: () => { void doDelete(); } },
       ],
     });
+  }
+
+  protected codeCopied = false;
+
+  protected async copyInviteCode(): Promise<void> {
+    if (!this.league?.inviteCode) return;
+    try {
+      await navigator.clipboard.writeText(this.league.inviteCode);
+      this.codeCopied = true;
+      this.cdr.markForCheck();
+      setTimeout(() => { this.codeCopied = false; this.cdr.markForCheck(); }, 2000);
+    } catch {
+      await this.shareInvite();
+    }
   }
 
   protected async shareInvite(): Promise<void> {

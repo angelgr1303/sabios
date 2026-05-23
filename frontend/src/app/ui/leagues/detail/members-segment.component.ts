@@ -100,11 +100,10 @@ import { Toast } from '@domain/ionic/toast.ionic';
           <button type="button" (click)="copyCode()"
             class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                    bg-sabios-bg ring-1 ring-black/5 hover:bg-white transition-all">
-            <ion-icon name="key-outline" class="text-sabios-accent"></ion-icon>
-            <span class="font-mono text-base tracking-[0.3em] font-bold text-sabios-primary">
-              {{ league!.inviteCode }}
+            <ion-icon [name]="codeCopied ? 'checkmark-circle' : 'key-outline'" [class.text-sabios-accent]="!codeCopied" [class.text-green-500]="codeCopied"></ion-icon>
+            <span class="font-mono text-base tracking-[0.3em] font-bold" [class.text-sabios-primary]="!codeCopied" [class.text-green-600]="codeCopied">
+              {{ codeCopied ? 'Copiado' : league!.inviteCode }}
             </span>
-            <ion-icon name="copy-outline" class="text-sabios-muted"></ion-icon>
           </button>
           <button type="button" (click)="shareInvite()"
             class="px-4 py-2 rounded-xl bg-sabios-gold text-sabios-primary font-extrabold
@@ -202,10 +201,15 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
     return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
+  protected codeCopied = false;
+
   protected async copyCode(): Promise<void> {
     if (!this.league?.inviteCode) return;
     try {
       await navigator.clipboard.writeText(this.league.inviteCode);
+      this.codeCopied = true;
+      this.cdr.markForCheck();
+      setTimeout(() => { this.codeCopied = false; this.cdr.markForCheck(); }, 2000);
     } catch {
       /* clipboard blocked — ignore */
     }

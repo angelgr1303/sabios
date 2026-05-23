@@ -61,6 +61,7 @@ import { Router } from '@domain/ionic/router';
     </ion-header>
   `,
   styles: [`
+    :host { display: contents; }
     .sabios-header { z-index: 30; }
     /* The floating variant sits ABOVE ion-content (over the hero banner).
        It must reserve the iOS notch / status-bar area via safe-area-inset-top,
