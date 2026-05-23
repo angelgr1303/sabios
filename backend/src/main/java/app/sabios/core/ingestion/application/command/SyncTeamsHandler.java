@@ -2,7 +2,10 @@ package app.sabios.core.ingestion.application.command;
 
 import app.sabios.core.ingestion.domain.FootballDataProvider;
 import app.sabios.core.ingestion.domain.command.SyncTeams;
+import app.sabios.core.ingestion.domain.dto.FootballDataPlayer;
 import app.sabios.core.ingestion.domain.dto.FootballDataTeam;
+import app.sabios.core.tournament.domain.model.player.Player;
+import app.sabios.core.tournament.domain.model.player.PlayerRepository;
 import app.sabios.core.tournament.domain.model.team.Team;
 import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.core.tournament.domain.model.tournament.Tournament;
@@ -30,13 +33,16 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
 
     private final FootballDataProvider provider;
     private final TeamRepository teams;
+    private final PlayerRepository players;
     private final TournamentRepository tournaments;
 
     public SyncTeamsHandler(FootballDataProvider provider,
                             TeamRepository teams,
+                            PlayerRepository players,
                             TournamentRepository tournaments) {
         this.provider = provider;
         this.teams = teams;
+        this.players = players;
         this.tournaments = tournaments;
     }
 
@@ -57,23 +63,51 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
         }
 
         List<FootballDataTeam> upstream = provider.fetchTeams(code);
+        int playersSynced = 0;
+
         for (FootballDataTeam t : upstream) {
-            teams.findByExternalId(t.externalId()).ifPresentOrElse(
-                existing -> existing.updateProfile(t.code(), t.name(), t.crestUrl(), t.groupKey()),
-                () -> {
-                    Team created = new Team(
-                        UUID.randomUUID().toString(),
-                        t.externalId(),
-                        t.code(),
-                        t.name(),
-                        t.crestUrl(),
-                        t.groupKey(),
-                        tournament.id()
+            Team team = teams.findByExternalId(t.externalId()).orElse(null);
+            if (team != null) {
+                team.updateProfile(t.code(), t.name(), t.crestUrl(), t.groupKey());
+            } else {
+                team = new Team(
+                    UUID.randomUUID().toString(),
+                    t.externalId(),
+                    t.code(),
+                    t.name(),
+                    t.crestUrl(),
+                    t.groupKey(),
+                    tournament.id()
+                );
+                teams.save(team);
+            }
+
+            // Sync squad members for this team
+            if (t.squad() != null) {
+                for (FootballDataPlayer p : t.squad()) {
+                    if (p.externalId() == null) continue;
+
+                    final String teamId = team.id();
+                    players.findByExternalId(p.externalId()).ifPresentOrElse(
+                        existing -> existing.updateProfile(p.name(), p.position(), teamId),
+                        () -> {
+                            Player created = new Player(
+                                UUID.randomUUID().toString(),
+                                p.externalId(),
+                                p.name(),
+                                p.position(),
+                                teamId
+                            );
+                            players.save(created);
+                        }
                     );
-                    teams.save(created);
+                    playersSynced++;
                 }
-            );
+            }
         }
+
+        log.info("Team sync for '{}': {} teams, {} squad members processed.",
+            code, upstream.size(), playersSynced);
         return null;
     }
 }

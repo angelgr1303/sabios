@@ -3,6 +3,7 @@ package app.sabios.core.ingestion.infrastructure;
 import app.sabios.core.ingestion.domain.FootballDataProvider;
 import app.sabios.core.ingestion.domain.dto.FootballDataMatch;
 import app.sabios.core.ingestion.domain.dto.FootballDataScorer;
+import app.sabios.core.ingestion.domain.dto.FootballDataPlayer;
 import app.sabios.core.ingestion.domain.dto.FootballDataTeam;
 import app.sabios.core.ingestion.domain.dto.FootballDataTournament;
 import app.sabios.core.tournament.domain.model.match.MatchStage;
@@ -78,12 +79,24 @@ public class FootballDataHttpClient implements FootballDataProvider {
 
         JsonNode teams = root.path("teams");
         for (JsonNode t : teams) {
+            List<FootballDataPlayer> squad = new ArrayList<>();
+            JsonNode squadNode = t.path("squad");
+            if (squadNode.isArray()) {
+                for (JsonNode p : squadNode) {
+                    squad.add(new FootballDataPlayer(
+                        p.path("id").isInt() ? p.path("id").asInt() : null,
+                        p.path("name").asText(null),
+                        p.path("position").asText(null)
+                    ));
+                }
+            }
             out.add(new FootballDataTeam(
                 t.path("id").isInt() ? t.path("id").asInt() : null,
                 t.path("tla").asText(null),
                 t.path("name").asText(null),
                 t.path("crest").asText(null),
-                null // group key is not exposed directly; ingestion may enrich later from standings
+                null, // group key is not exposed directly; ingestion may enrich later from standings
+                squad
             ));
         }
         return out;
