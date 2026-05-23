@@ -91,6 +91,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("success", false, "errors", errors));
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleResponseStatus(org.springframework.web.server.ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode())
+            .body(error(ex.getReason() != null ? "FORBIDDEN" : "ERROR", ex.getReason()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegal(IllegalArgumentException ex) {
         return ResponseEntity.badRequest().body(error("BAD_REQUEST", ex.getMessage()));
@@ -98,8 +104,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
+        // Never expose internal exception details to the client — log them for ops.
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)
+            .error("[unhandled] {}: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(error("INTERNAL_ERROR", ex.getMessage()));
+            .body(error("INTERNAL_ERROR", "Error interno del servidor."));
     }
 
     private Map<String, Object> error(String code, String message) {

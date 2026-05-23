@@ -141,7 +141,20 @@ public class UserLeaguesController {
     }
 
     @GetMapping("/{id}")
-    public LeagueDetailResponse detail(@PathVariable String id) {
+    public LeagueDetailResponse detail(@PathVariable String id, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        // Ownership check: only active members may see league details + invite code.
+        // Without this gate, any authenticated user could enumerate league IDs and
+        // retrieve invite codes, enabling unauthorized joins (IDOR).
+        boolean isMember = membershipRepository.findByLeagueAndUser(id, me.id())
+            .filter(m -> "active".equals(m.status().value()))
+            .isPresent();
+        if (!isMember) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN,
+                "No eres miembro de esta liga."
+            );
+        }
         LeagueSummaryView summary = leagueRepository.findSummary(id);
         List<MemberView> members = membershipRepository.findMembersForLeague(id);
         return new LeagueDetailResponse(summary, members, summary.inviteCode);

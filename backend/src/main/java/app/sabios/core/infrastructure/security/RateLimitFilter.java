@@ -54,12 +54,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final Policy PREDICTION_POLICY = new Policy("prediction", 60, Duration.ofMinutes(1));
     private static final Policy ADMIN_POLICY = new Policy("admin", 100, Duration.ofMinutes(1));
 
+    /**
+     * Stricter policy for endpoints that trigger email sends (anti-spam).
+     * 3 requests per minute — enough for legitimate users, tight enough to
+     * stop abuse.
+     */
+    private static final Policy EMAIL_TRIGGER_POLICY = new Policy("email", 3, Duration.ofMinutes(1));
+
     /** Paths matched literally. */
     private static final Map<String, Policy> EXACT_AUTH_PATHS = Map.of(
         "/api/v1/auth/login", AUTH_POLICY,
         "/api/v1/auth/register", AUTH_POLICY,
-        "/api/v1/auth/forgot-password", AUTH_POLICY,
-        "/api/v1/auth/reset-password", AUTH_POLICY
+        "/api/v1/auth/forgot-password", EMAIL_TRIGGER_POLICY,
+        "/api/v1/auth/reset-password", AUTH_POLICY,
+        "/api/v1/auth/resend-verification", EMAIL_TRIGGER_POLICY,
+        "/api/v1/auth/refresh", AUTH_POLICY,
+        "/api/v1/auth/verify-email", AUTH_POLICY
     );
 
     /** Paths matched literally for non-auth surfaces. */
@@ -80,6 +90,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         "/api/v1/webhook/",
         "/api/v1/stripe/webhook"
     );
+
+    /**
+     * Maximum number of tracked IPs. Beyond this, the map is fully cleared
+     * to prevent memory exhaustion under distributed credential-stuffing.
+     */
+    private static final int MAX_BUCKETS = 50_000;
 
     /** Keyed by "policyName:ip". */
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
@@ -111,6 +127,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String ip = ClientIpResolver.resolve(request);
         String key = policy.name() + ":" + (ip == null ? "unknown" : ip);
+
+        // Evict all buckets if the map grows beyond the safety cap — this is a
+        // blunt but effective defence against distributed credential-stuffing that
+        // tries to exhaust the JVM heap by rotating source IPs.
+        if (buckets.size() > MAX_BUCKETS) {
+            log.warn("[rate-limit] bucket map exceeded {} entries — evicting all", MAX_BUCKETS);
+            buckets.clear();
+        }
+
         Bucket bucket = buckets.computeIfAbsent(key, k -> Bucket.builder().addLimit(policy.toBandwidth()).build());
 
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
