@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
+import { environment } from '@env/environment';
 import { LeagueStore } from '@domain/store/league.store';
 import { League } from '@domain/model/league.model';
 import {
@@ -92,6 +93,15 @@ export class LeagueApi {
     };
     this.store.save(item);
     this.store.snapshot();
+    // Absolutize member avatar URLs (backend returns relative /uploads/... paths).
+    if (detail.members) {
+      const base = (environment as Record<string, unknown>)['apiBase'] as string || '';
+      for (const m of detail.members) {
+        if (m.avatarUrl && !m.avatarUrl.startsWith('http')) {
+          m.avatarUrl = `${base}${m.avatarUrl}`;
+        }
+      }
+    }
     return detail;
   }
 

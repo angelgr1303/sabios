@@ -17,6 +17,7 @@ public class MemberView {
 
     public String userId;
     public String displayName;
+    public String avatarUrl;
     public String role;
     public String status;
     public LocalDateTime joinedAt;
@@ -24,12 +25,14 @@ public class MemberView {
     public MemberView(
         String userId,
         String displayName,
+        String avatarUrl,
         String role,
         String status,
         LocalDateTime joinedAt
     ) {
         this.userId = userId;
         this.displayName = displayName;
+        this.avatarUrl = avatarUrl;
         this.role = role;
         this.status = status;
         this.joinedAt = joinedAt;

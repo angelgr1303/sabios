@@ -66,7 +66,7 @@ public class MembershipHibernateRepository
     public List<MemberView> findMembersForLeague(String leagueId) {
         return em.createQuery(
                 "SELECT new app.sabios.core.league.application.query.MemberView(" +
-                "  m.userId, u.displayName, m.role.value, m.status.value, m.joinedAt" +
+                "  m.userId, u.displayName, u.avatarUrl, m.role.value, m.status.value, m.joinedAt" +
                 ") " +
                 "FROM Membership m, app.sabios.core.user.domain.model.User u " +
                 "WHERE m.leagueId = :leagueId " +

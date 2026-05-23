@@ -306,13 +306,17 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     });
   }
 
+  private interstitialChecked = false;
+
   private checkInterstitial(): void {
     const raw = parseInt(localStorage.getItem(INTERSTITIAL_KEY) ?? '0', 10);
     const count = (isNaN(raw) ? 0 : raw) + 1;
     localStorage.setItem(INTERSTITIAL_KEY, String(count));
     if (count % 3 !== 0) return;
-    // Defer check until leagues are loaded so we can detect any PRO league.
     this.subscribe(this.leagueApi.all$(), (leagues) => {
+      if (this.interstitialChecked) return;
+      if (leagues.length === 0) return;
+      this.interstitialChecked = true;
       if (leagues.some((l) => leagueIsPro(l))) return;
       this.showInterstitial = true;
       this.cdr.markForCheck();

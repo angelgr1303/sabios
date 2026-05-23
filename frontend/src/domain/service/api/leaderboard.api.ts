@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../network/api.client';
 import { LeaderboardStore } from '@domain/store/leaderboard.store';
 import { LeaderboardEntry, withLeaderboardId } from '@domain/model/leaderboard.model';
+import { environment } from '@env/environment';
 
 /**
  * `/user/predictions/leaderboard/{leagueId}` API service.
@@ -34,7 +35,13 @@ export class LeaderboardApi {
       `/predictions/leaderboard/${leagueId}`,
     );
     const raw = Array.isArray(response) ? response : (response.rows ?? []);
-    const entries = raw.map((r) => (r.id ? r : withLeaderboardId(r)));
+    const entries = raw.map((r) => {
+      const entry = r.id ? r : withLeaderboardId(r);
+      if (entry.avatarUrl && !entry.avatarUrl.startsWith('http')) {
+        entry.avatarUrl = `${environment.apiBase}${entry.avatarUrl}`;
+      }
+      return entry;
+    });
     this.store.replaceForLeague({ leagueId, entries });
     this.store.snapshot();
   }
