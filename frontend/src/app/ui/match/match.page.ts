@@ -343,6 +343,50 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public editHome: number | null = null;
   public editAway: number | null = null;
 
+  private livePollingId: ReturnType<typeof setInterval> | null = null;
+  private visibilityHandler = () => this.onVisibilityChange();
+
+  public ionViewDidEnter(): void {
+    this.startLivePolling();
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  public ionViewDidLeave(): void {
+    this.stopLivePolling();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    this.stopLivePolling();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  private startLivePolling(): void {
+    this.stopLivePolling();
+    if (!this.matchId) return;
+    const id = this.matchId;
+    this.livePollingId = setInterval(() => {
+      this.matchApi.fetchById(id).catch(() => {});
+    }, 30_000);
+  }
+
+  private stopLivePolling(): void {
+    if (this.livePollingId !== null) {
+      clearInterval(this.livePollingId);
+      this.livePollingId = null;
+    }
+  }
+
+  private onVisibilityChange(): void {
+    if (document.visibilityState === 'visible' && this.matchId) {
+      this.matchApi.fetchById(this.matchId).catch(() => {});
+      this.startLivePolling();
+    } else {
+      this.stopLivePolling();
+    }
+  }
+
   public ngOnInit(): void {
     this.matchId = this.paramOrNull('id');
     if (!this.matchId) return;

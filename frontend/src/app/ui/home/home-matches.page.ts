@@ -232,6 +232,8 @@ function matchdayTitle(md: string): string {
   `],
 })
 export class HomeMatchesPage extends BasePage implements OnInit {
+  private livePollingId: ReturnType<typeof setInterval> | null = null;
+  private visibilityHandler = () => this.onVisibilityChange();
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
 
@@ -266,6 +268,45 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     defer(async () => {
       try { await this.tournamentApi.fetchMatches(); } catch { /* ignore */ }
     });
+  }
+
+  public ionViewDidEnter(): void {
+    this.startLivePolling();
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  public ionViewDidLeave(): void {
+    this.stopLivePolling();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    this.stopLivePolling();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  private startLivePolling(): void {
+    this.stopLivePolling();
+    this.livePollingId = setInterval(() => {
+      this.tournamentApi.fetchMatches().catch(() => {});
+    }, 30_000);
+  }
+
+  private stopLivePolling(): void {
+    if (this.livePollingId !== null) {
+      clearInterval(this.livePollingId);
+      this.livePollingId = null;
+    }
+  }
+
+  private onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') {
+      this.tournamentApi.fetchMatches().catch(() => {});
+      this.startLivePolling();
+    } else {
+      this.stopLivePolling();
+    }
   }
 
   protected setFilter(value: Filter | null): void {
