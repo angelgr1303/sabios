@@ -388,7 +388,7 @@ export class HomeMePage extends BasePage implements OnInit {
           { text: 'Más tarde', role: 'cancel' },
           {
             text: 'Ver planes',
-            handler: () => { void this.router.navigate(['/home/leagues']); },
+            handler: () => { void this.router.navigate(['/premium/upgrade']); },
           },
         ],
       });
@@ -436,7 +436,7 @@ export class HomeMePage extends BasePage implements OnInit {
             { text: 'Cerrar', role: 'cancel' },
             {
               text: 'Ver planes',
-              handler: () => { void this.router.navigate(['/home/leagues']); },
+              handler: () => { void this.router.navigate(['/premium/upgrade']); },
             },
           ],
         });

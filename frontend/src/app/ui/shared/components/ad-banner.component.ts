@@ -46,7 +46,7 @@ const ROTATE_INTERVAL_MS = 12_000;
   imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible && !dismissedThisSession) {
+    @if (visible && !dismissed) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
         <!-- AdSense slot — empty until the ad-unit script is pasted in. -->
         <div id="sabios-ad-slot" class="ad-banner__adsense"></div>
@@ -174,7 +174,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   /** Whether the component logic wants to show the banner. */
   public visible = false;
   /** Session-scoped dismiss — resets on next app launch / full reload. */
-  public dismissedThisSession = false;
+  public dismissed = false;
 
   public currentAd: HouseAd = HOUSE_ADS[0];
   private adIndex = 0;
@@ -229,7 +229,12 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   // ── dismiss ──────────────────────────────────────────────────────
 
   protected dismiss(): void {
-    this.dismissedThisSession = true;
+    this.dismissed = true;
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.dismissed = false;
+      this.cdr.markForCheck();
+    }, 5 * 60 * 1000);
   }
 
   // ── house-ad rotation ────────────────────────────────────────────
