@@ -147,7 +147,7 @@ export class MeApi {
    */
   public async deletePushSubscription(endpoint: string): Promise<void> {
     if (!endpoint) return;
-    await this.api.delete('/me/push-subscription', { endpoint } as Record<string, unknown>);
+    await this.api.delete('/me/push-subscription', { endpoint });
   }
 
   /**

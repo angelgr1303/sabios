@@ -331,10 +331,10 @@ public class MeController {
     @DeleteMapping("/push-subscription")
     public Object deletePushSubscription(
         HttpServletRequest request,
-        @Valid @RequestBody DeletePushSubscriptionRequest body
+        @RequestParam("endpoint") String endpoint
     ) {
         SessionUser me = session.me(request);
-        bus.handle(new DeletePushSubscription(me.id(), body.endpoint()));
+        bus.handle(new DeletePushSubscription(me.id(), endpoint));
         return Map.of("success", true);
     }
 
@@ -374,10 +374,6 @@ public class MeController {
         @NotBlank String endpoint,
         @NotBlank @Size(max = 512) String p256dh,
         @NotBlank @Size(max = 512) String auth
-    ) {}
-
-    public record DeletePushSubscriptionRequest(
-        @NotBlank String endpoint
     ) {}
 
 }
