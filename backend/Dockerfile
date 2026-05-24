@@ -19,7 +19,7 @@ FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S sabios && adduser -S sabios -G sabios
 WORKDIR /app
 COPY --from=build /workspace/build/libs/sabios.jar /app/sabios.jar
-RUN chown -R sabios:sabios /app
+RUN mkdir -p /app/uploads && chown -R sabios:sabios /app
 USER sabios
 EXPOSE 8085
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
