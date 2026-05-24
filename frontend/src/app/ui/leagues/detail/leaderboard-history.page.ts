@@ -114,8 +114,7 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
           stepSize: 1,
           precision: 0,
         },
-        min: 1,
-        grace: '10%',
+        min: 0.5,
       },
       x: {
         title: {
