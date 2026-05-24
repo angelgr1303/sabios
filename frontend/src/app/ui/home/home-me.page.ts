@@ -96,10 +96,10 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             </div>
             <div class="flex-1">
               <div class="font-bold text-sabios-primary text-sm">
-                Quieres recibir notificaciones de goles y resultados?
+                ¿Quieres recibir notificaciones?
               </div>
               <div class="text-xs text-sabios-muted mt-0.5">
-                Te avisaremos de goles en directo, resultados y cuando alguien se una a tu liga.
+                Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.
               </div>
               <div class="flex gap-2 mt-3">
                 <button
@@ -223,7 +223,7 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
             </div>
             <div class="flex-1">
               <div class="font-bold text-sabios-primary">Notificaciones push</div>
-              <div class="text-xs text-sabios-muted">Recordatorios y resultados en tu móvil.</div>
+              <div class="text-xs text-sabios-muted">Avisos de tu liga y puntuaciones en tu móvil.</div>
             </div>
             <ion-toggle
               [(ngModel)]="pushNotifications"
