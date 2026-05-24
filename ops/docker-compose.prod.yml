@@ -72,6 +72,8 @@ services:
       EMAIL_ENABLED: ${EMAIL_ENABLED}
       FCM_SERVICE_ACCOUNT_PATH: ${FCM_SERVICE_ACCOUNT_PATH}
       FCM_ENABLED: ${FCM_ENABLED}
+    volumes:
+      - uploads-data:/app/uploads
     # No external port — nginx fronts the backend over the docker network.
     expose:
       - "8085"
@@ -116,5 +118,6 @@ networks:
 
 volumes:
   mysql-data:
+  uploads-data:
   letsencrypt-certs:
   letsencrypt-www:

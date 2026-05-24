@@ -400,7 +400,7 @@ interface MatchLike {
                             backdrop-blur-[1px]"></div>
                 <div class="relative px-5 py-5">
                   <div class="flex items-center gap-2 mb-4">
-                    <ion-icon name="diamond" class="text-xl text-amber-400"></ion-icon>
+                    <span class="text-xl">👑</span>
                     <h3 class="font-display font-extrabold text-white text-base tracking-tight">
                       Predicciones PLATINUM
                     </h3>
