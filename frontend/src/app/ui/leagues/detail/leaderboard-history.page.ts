@@ -5,7 +5,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { Chart, registerables, ChartConfiguration } from 'chart.js';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
-import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
 import { LeaderboardHistory } from '@domain/model/leaderboard-history.model';
@@ -37,17 +37,19 @@ const LINE_COLORS: string[] = [
 @Component({
   selector: 'app-leaderboard-history-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosHeaderComponent, EmptyStateComponent, BaseChartDirective],
+  imports: [CommonModule, IonicModule, EmptyStateComponent, BaseChartDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header
-      title="Evolución"
-      [backHref]="backHref"
-      [transparent]="false">
-    </app-sabios-header>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-back-button [defaultHref]="backHref" text=""></ion-back-button>
+        </ion-buttons>
+        <ion-title>Evolución</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
     <ion-content class="ion-padding">
-      <div style="height: calc(56px + env(safe-area-inset-top))"></div>
       @if (isLoading) {
         <div class="flex items-center justify-center h-64">
           <ion-spinner name="crescent" color="primary"></ion-spinner>

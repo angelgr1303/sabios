@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
-import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AchievementApi } from '@domain/service/api/achievement.api';
 import { Achievement, AchievementTier } from '@domain/model/achievement.model';
 import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
@@ -11,17 +10,19 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
 @Component({
   selector: 'app-achievements-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header
-      title="Logros y estadísticas"
-      backHref="/home/me"
-      [transparent]="false">
-    </app-sabios-header>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-back-button defaultHref="/home/me" text=""></ion-back-button>
+        </ion-buttons>
+        <ion-title>Logros y estadísticas</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
     <ion-content class="ion-padding">
-      <div style="height: calc(56px + env(safe-area-inset-top))"></div>
       <!-- Loading -->
       @if (isLoading) {
         <div class="flex items-center justify-center py-12">
@@ -87,11 +88,11 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
                   }
                 </div>
                 <div class="font-bold text-xs leading-tight"
-                     [class]="ach.unlockedAt ? 'text-sabios-primary dark:text-white' : 'text-slate-400'">
+                     [class]="ach.unlockedAt ? 'text-sabios-primary' : 'text-slate-400 dark:text-slate-500'">
                   {{ ach.name }}
                 </div>
                 <div class="text-[10px] leading-tight"
-                     [class]="ach.unlockedAt ? 'text-sabios-muted dark:text-slate-300' : 'text-slate-300 dark:text-slate-500'">
+                     [class]="ach.unlockedAt ? 'text-slate-600' : 'text-slate-300 dark:text-slate-600'">
                   {{ ach.description }}
                 </div>
               </div>
