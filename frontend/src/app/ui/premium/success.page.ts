@@ -62,7 +62,7 @@ import { defer } from '@domain/function/promise.helper';
               </li>
               <li class="flex items-start gap-2">
                 <ion-icon name="people" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>Invita a más amigos: ahora caben hasta {{ tier === 'platinum' ? 'ilimitados' : '30' }}.</span>
+                <span>Invita a más amigos: ahora caben hasta {{ tier === 'platinum' ? 'ilimitados' : '10' }}.</span>
               </li>
             </ul>
           </div>

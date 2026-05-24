@@ -10,7 +10,7 @@ export const LEAGUE_TIER = {
 };
 
 export const FREE_TIER_MAX_MEMBERS = 5;
-export const PRO_TIER_MAX_MEMBERS = 30;
+export const PRO_TIER_MAX_MEMBERS = 10;
 export const PLATINUM_TIER_MAX_MEMBERS = 99999;
 
 /**
