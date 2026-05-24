@@ -17,4 +17,9 @@ public interface PushSubscriptionRepository {
     void deleteByUserAndEndpoint(String userId, String endpoint);
 
     void deleteByEndpoint(String endpoint);
+
+    /**
+     * Returns all active push subscriptions. Used for admin broadcast.
+     */
+    List<PushSubscription> findAll();
 }

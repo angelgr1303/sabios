@@ -59,4 +59,10 @@ public class PushSubscriptionHibernateRepository
             .setParameter("ep", endpoint)
             .executeUpdate();
     }
+
+    @Override
+    public List<PushSubscription> findAll() {
+        return em.createQuery("SELECT s FROM PushSubscription s", PushSubscription.class)
+            .getResultList();
+    }
 }

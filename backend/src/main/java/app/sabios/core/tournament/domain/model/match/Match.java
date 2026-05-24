@@ -92,6 +92,12 @@ public class Match extends AggregateRoot {
     @Column(name = "motm_player_id", length = 36)
     private String motmPlayerId;
 
+    @Column(name = "kickoff_notified_at")
+    private LocalDateTime kickoffNotifiedAt;
+
+    @Column(name = "predictable_notified_at")
+    private LocalDateTime predictableNotifiedAt;
+
     protected Match() {
         // Hibernate requires a no-arg ctor.
     }
@@ -213,4 +219,16 @@ public class Match extends AggregateRoot {
     public String winnerTeamId()     { return winnerTeamId; }
     public Integer totalCards()      { return totalCards; }
     public String motmPlayerId()     { return motmPlayerId; }
+    public LocalDateTime kickoffNotifiedAt()      { return kickoffNotifiedAt; }
+    public LocalDateTime predictableNotifiedAt()  { return predictableNotifiedAt; }
+
+    public void markKickoffNotified() {
+        this.kickoffNotifiedAt = LocalDateTime.now();
+        touch();
+    }
+
+    public void markPredictableNotified() {
+        this.predictableNotifiedAt = LocalDateTime.now();
+        touch();
+    }
 }

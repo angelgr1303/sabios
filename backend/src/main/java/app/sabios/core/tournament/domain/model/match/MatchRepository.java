@@ -40,5 +40,17 @@ public interface MatchRepository {
      */
     List<Match> findPendingResolution();
 
+    /**
+     * Returns scheduled matches whose kickoff falls in the window
+     * [{@code from}, {@code to}) and whose {@code kickoffNotifiedAt} is still null.
+     */
+    List<Match> findScheduledKickoffBetweenNotNotified(java.time.LocalDateTime from, java.time.LocalDateTime to);
+
+    /**
+     * Returns matches that have both teams assigned but whose
+     * {@code predictableNotifiedAt} is still null — i.e. newly predictable fixtures.
+     */
+    List<Match> findNewlyPredictable();
+
     List<Match> all();
 }

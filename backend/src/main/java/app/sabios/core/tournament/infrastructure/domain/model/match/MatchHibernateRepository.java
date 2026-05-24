@@ -90,6 +90,34 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
             .getResultList();
     }
 
+    @Override
+    public List<Match> findScheduledKickoffBetweenNotNotified(LocalDateTime from, LocalDateTime to) {
+        return em.createQuery(
+                "SELECT m FROM Match m" +
+                    " WHERE m.status.value = 'scheduled'" +
+                    "   AND m.kickoffAt >= :from" +
+                    "   AND m.kickoffAt < :to" +
+                    "   AND m.kickoffNotifiedAt IS NULL" +
+                    " ORDER BY m.kickoffAt ASC",
+                Match.class)
+            .setParameter("from", from)
+            .setParameter("to", to)
+            .getResultList();
+    }
+
+    @Override
+    public List<Match> findNewlyPredictable() {
+        return em.createQuery(
+                "SELECT m FROM Match m" +
+                    " WHERE m.homeTeamId IS NOT NULL" +
+                    "   AND m.awayTeamId IS NOT NULL" +
+                    "   AND m.predictableNotifiedAt IS NULL" +
+                    "   AND m.status.value = 'scheduled'" +
+                    " ORDER BY m.kickoffAt ASC",
+                Match.class)
+            .getResultList();
+    }
+
     @Cacheable(cacheNames = CacheConfig.PUBLIC_MATCHES, key = "'all'")
     public List<MatchView> allAsView() {
         return hql(matchViewSelect() + " ORDER BY m.kickoffAt ASC", MatchView.class);

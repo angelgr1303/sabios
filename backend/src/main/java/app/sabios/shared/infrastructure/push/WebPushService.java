@@ -161,6 +161,27 @@ public class WebPushService {
         }
     }
 
+    /**
+     * Sends a web push to ALL active subscriptions in the database.
+     * Used for admin broadcast.
+     *
+     * @return the number of subscriptions the push was attempted on
+     */
+    public int sendToAll(String title, String body, String url) {
+        if (!ready) {
+            log.debug("[webpush] sendToAll skipped (not ready)");
+            return 0;
+        }
+        List<PushSubscription> subs = subscriptionRepository.findAll();
+        if (subs.isEmpty()) return 0;
+
+        String payload = buildPayload(title, body, url);
+        for (PushSubscription sub : subs) {
+            sendToSubscription(sub, payload, sub.userId());
+        }
+        return subs.size();
+    }
+
     private void sendToSubscription(PushSubscription sub, String payload, String userId) {
         try {
             Notification notification = new Notification(
