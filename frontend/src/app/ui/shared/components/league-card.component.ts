@@ -11,6 +11,7 @@ interface LeagueLike {
   name?: string;
   crestEmoji?: string;
   bannerColor?: string;
+  crestImageUrl?: string;
   tier?: 'free' | 'pro' | 'platinum';
   memberCount?: number;
   inviteCode?: string;
@@ -51,7 +52,11 @@ interface LeagueSummary {
           <div class="relative w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md
                       ring-1 ring-white/25 flex items-center justify-center
                       text-4xl leading-none shadow-sabios-card">
-            {{ league?.crestEmoji || '⚽' }}
+            @if (league?.crestImageUrl) {
+              <img [src]="league!.crestImageUrl" class="w-16 h-16 rounded-2xl object-cover ring-2 ring-white/30" alt="" />
+            } @else {
+              {{ league?.crestEmoji || '⚽' }}
+            }
           </div>
         </div>
 

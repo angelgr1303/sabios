@@ -80,6 +80,9 @@ public class League extends AggregateRoot {
     @Column(name = "motto", length = 80)
     private String motto;
 
+    @Column(name = "crest_image_url", length = 255)
+    private String crestImageUrl;
+
     protected League() {
         // Hibernate requires a no-arg ctor.
     }
@@ -189,4 +192,21 @@ public class League extends AggregateRoot {
     public String crestEmoji()     { return crestEmoji; }
     public String bannerColor()    { return bannerColor; }
     public String motto()          { return motto; }
+    public String crestImageUrl()  { return crestImageUrl; }
+
+    /**
+     * Updates the league's custom crest image URL. Only PLATINUM leagues
+     * may have a custom image; the caller must enforce this precondition
+     * before invoking.
+     */
+    public void updateCrestImage(String requesterUserId, String imageUrl) {
+        if (!ownerUserId.equals(requesterUserId)) {
+            throw new NotLeagueOwnerException(id, requesterUserId);
+        }
+        if (!tier.isPlatinum()) {
+            throw new app.sabios.core.league.domain.exception.LeagueRequiresPlatinumException(id);
+        }
+        this.crestImageUrl = imageUrl;
+        touch();
+    }
 }

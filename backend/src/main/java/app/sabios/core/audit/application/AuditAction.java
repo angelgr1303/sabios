@@ -20,6 +20,7 @@ public final class AuditAction {
     public static final String USER_ANONYMIZED               = "USER_ANONYMIZED";
     public static final String AVATAR_UPDATED                = "AVATAR_UPDATED";
     public static final String LEAGUE_DELETED                = "LEAGUE_DELETED";
+    public static final String LEAGUE_CREST_IMAGE_UPDATED   = "LEAGUE_CREST_IMAGE_UPDATED";
     public static final String LEAGUE_UPGRADED_PRO           = "LEAGUE_UPGRADED_PRO";
     public static final String LEAGUE_UPGRADED_PLATINUM      = "LEAGUE_UPGRADED_PLATINUM";
     public static final String STRIPE_WEBHOOK_RECEIVED       = "STRIPE_WEBHOOK_RECEIVED";

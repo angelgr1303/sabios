@@ -18,6 +18,7 @@ public class LeagueSummaryView {
     public String bannerColor;
     public String motto;
     public String inviteCode;
+    public String crestImageUrl;
 
     public LeagueSummaryView(
         String id,
@@ -28,7 +29,8 @@ public class LeagueSummaryView {
         String crestEmoji,
         String bannerColor,
         String motto,
-        String inviteCode
+        String inviteCode,
+        String crestImageUrl
     ) {
         this.id = id;
         this.name = name;
@@ -39,5 +41,6 @@ public class LeagueSummaryView {
         this.bannerColor = bannerColor;
         this.motto = motto;
         this.inviteCode = inviteCode;
+        this.crestImageUrl = crestImageUrl;
     }
 }

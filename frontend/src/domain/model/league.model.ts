@@ -28,6 +28,7 @@ export interface League {
   crestEmoji?: string;
   bannerColor?: string;
   motto?: string;
+  crestImageUrl?: string;
 }
 
 export function emptyLeague(): League {

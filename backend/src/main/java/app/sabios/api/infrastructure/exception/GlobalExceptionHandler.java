@@ -1,6 +1,7 @@
 package app.sabios.api.infrastructure.exception;
 
 import app.sabios.core.user.domain.exception.AccountTemporarilyLockedException;
+import app.sabios.core.league.domain.exception.LeagueRequiresPlatinumException;
 import app.sabios.core.user.domain.exception.AvatarRequiresPaidTierException;
 import app.sabios.core.user.domain.exception.EmailNotVerifiedException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
@@ -61,6 +62,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AvatarRequiresPaidTierException.class)
     public ResponseEntity<Map<String, Object>> handlePaymentRequired(AvatarRequiresPaidTierException ex) {
         return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(LeagueRequiresPlatinumException.class)
+    public ResponseEntity<Map<String, Object>> handlePlatinumRequired(LeagueRequiresPlatinumException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+            .body(error(ex.code(), "La imagen personalizada requiere Liga PLATINUM"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

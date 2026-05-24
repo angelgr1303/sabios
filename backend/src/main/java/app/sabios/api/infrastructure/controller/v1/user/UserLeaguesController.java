@@ -11,6 +11,7 @@ import app.sabios.core.league.domain.command.JoinLeague;
 import app.sabios.core.league.domain.command.KickMember;
 import app.sabios.core.league.domain.command.LeaveLeague;
 import app.sabios.core.league.domain.command.RenameLeague;
+import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.infrastructure.domain.model.LeagueHibernateRepository;
 import app.sabios.core.league.infrastructure.domain.model.MembershipHibernateRepository;
 import app.sabios.core.infrastructure.security.session.Session;
@@ -18,19 +19,38 @@ import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.shared.ddd.CommandBus;
 
+import com.drew.imaging.ImageMetadataReader;
+import com.drew.metadata.Metadata;
+import com.drew.metadata.exif.ExifIFD0Directory;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -47,12 +67,18 @@ import java.util.UUID;
 @RequestMapping("/api/v1/user/leagues")
 public class UserLeaguesController {
 
+    private static final Set<String> ALLOWED_IMAGE_TYPES =
+        Set.of("image/jpeg", "image/jpg", "image/png", "image/webp");
+    private static final int CREST_MAX_DIMENSION = 256;
+    private static final long CREST_MAX_BYTES = 5L * 1024 * 1024;
+
     private final CommandBus bus;
     private final Session session;
     private final LeagueHibernateRepository leagueRepository;
     private final MembershipHibernateRepository membershipRepository;
     private final EmailVerificationGuard emailVerification;
     private final AuditLog auditLog;
+    private final String uploadPath;
 
     public UserLeaguesController(
         CommandBus bus,
@@ -60,7 +86,8 @@ public class UserLeaguesController {
         LeagueHibernateRepository leagueRepository,
         MembershipHibernateRepository membershipRepository,
         EmailVerificationGuard emailVerification,
-        AuditLog auditLog
+        AuditLog auditLog,
+        @Value("${app.upload.path:./uploads}") String uploadPath
     ) {
         this.bus = bus;
         this.session = session;
@@ -68,6 +95,7 @@ public class UserLeaguesController {
         this.membershipRepository = membershipRepository;
         this.emailVerification = emailVerification;
         this.auditLog = auditLog;
+        this.uploadPath = uploadPath;
     }
 
     @GetMapping
@@ -127,7 +155,7 @@ public class UserLeaguesController {
         SessionUser me = session.me(request);
         bus.handle(new DeleteLeague(id, me.id()));
         auditLog.record(AuditAction.LEAGUE_DELETED, "league:" + id, null, request);
-        return java.util.Map.of("success", true);
+        return Map.of("success", true);
     }
 
     @PostMapping("/{id}/kick/{memberId}")
@@ -158,6 +186,150 @@ public class UserLeaguesController {
         LeagueSummaryView summary = leagueRepository.findSummary(id);
         List<MemberView> members = membershipRepository.findMembersForLeague(id);
         return new LeagueDetailResponse(summary, members, summary.inviteCode);
+    }
+
+    /**
+     * Upload a custom crest image for a PLATINUM league. Only the league owner
+     * may upload. Security pipeline mirrors the avatar upload in MeController:
+     * content-type whitelist, magic-byte validation, EXIF rotation, ImageIO
+     * re-encode, UUID filename.
+     */
+    @PostMapping("/{id}/crest-image")
+    public Object uploadCrestImage(
+        @PathVariable String id,
+        @RequestParam("file") MultipartFile file,
+        HttpServletRequest request
+    ) throws IOException {
+        SessionUser me = session.me(request);
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Crest image file is required.");
+        }
+        if (file.getSize() > CREST_MAX_BYTES) {
+            throw new IllegalArgumentException("Crest image exceeds the 5MB limit.");
+        }
+
+        // (1) Content-type whitelist.
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
+            throw new IllegalArgumentException(
+                "Unsupported image type: " + contentType + ". Allowed: image/jpeg, image/png, image/webp."
+            );
+        }
+
+        byte[] bytes = file.getBytes();
+
+        // (2) Magic-number validation.
+        if (!looksLikeImage(bytes)) {
+            throw new IllegalArgumentException("File contents do not match a supported image format.");
+        }
+
+        // (3) Read EXIF orientation before decoding pixels.
+        int exifOrientation = 1;
+        try (ByteArrayInputStream exifIn = new ByteArrayInputStream(bytes)) {
+            Metadata exifMeta = ImageMetadataReader.readMetadata(exifIn);
+            ExifIFD0Directory dir = exifMeta.getFirstDirectoryOfType(ExifIFD0Directory.class);
+            if (dir != null && dir.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
+                exifOrientation = dir.getInt(ExifIFD0Directory.TAG_ORIENTATION);
+            }
+        } catch (Exception ignored) { /* no EXIF -> default orientation */ }
+
+        // (4) Re-encode through ImageIO to strip metadata.
+        BufferedImage src;
+        try (ByteArrayInputStream in = new ByteArrayInputStream(bytes)) {
+            src = ImageIO.read(in);
+        }
+        if (src == null) {
+            throw new IllegalArgumentException("Image could not be decoded.");
+        }
+        src = applyExifOrientation(src, exifOrientation);
+        BufferedImage scaled = scaleToFit(src);
+
+        // (5) Save with UUID filename.
+        Path leaguesDir = Paths.get(uploadPath, "leagues").toAbsolutePath().normalize();
+        Files.createDirectories(leaguesDir);
+        String filename = id + "-" + UUID.randomUUID() + ".jpg";
+        Path target = leaguesDir.resolve(filename);
+
+        if (!target.startsWith(leaguesDir)) {
+            throw new IllegalArgumentException("Invalid crest destination path.");
+        }
+
+        boolean written = ImageIO.write(scaled, "jpg", target.toFile());
+        if (!written) {
+            throw new IllegalStateException("Failed to write crest image JPEG.");
+        }
+
+        // (6) Update domain aggregate (owner + PLATINUM checks happen inside).
+        String crestImageUrl = "/uploads/leagues/" + filename;
+        League league = leagueRepository.find(id);
+        league.updateCrestImage(me.id(), crestImageUrl);
+        leagueRepository.save(league);
+
+        auditLog.record(AuditAction.LEAGUE_CREST_IMAGE_UPDATED, "league:" + id, "url=" + crestImageUrl, request);
+        return Map.of("success", true, "crestImageUrl", crestImageUrl);
+    }
+
+    // --- Image processing helpers (same pipeline as MeController avatar) ------
+
+    private static boolean looksLikeImage(byte[] b) {
+        if (b == null || b.length < 12) return false;
+        // JPEG
+        if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return true;
+        // PNG
+        if ((b[0] & 0xFF) == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+            && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) return true;
+        // WebP
+        if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+            && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return true;
+        return false;
+    }
+
+    private static BufferedImage applyExifOrientation(BufferedImage img, int orientation) {
+        if (orientation <= 1 || orientation > 8) return img;
+        int w = img.getWidth();
+        int h = img.getHeight();
+        AffineTransform t = new AffineTransform();
+        boolean swap = false;
+        switch (orientation) {
+            case 2 -> t.scale(-1, 1);
+            case 3 -> { t.translate(w, h); t.rotate(Math.PI); }
+            case 4 -> t.scale(1, -1);
+            case 5 -> { t.rotate(Math.PI / 2); t.scale(1, -1); swap = true; }
+            case 6 -> { t.translate(h, 0); t.rotate(Math.PI / 2); swap = true; }
+            case 7 -> { t.scale(-1, 1); t.translate(-h, 0); t.rotate(Math.PI / 2); swap = true; }
+            case 8 -> { t.translate(0, w); t.rotate(-Math.PI / 2); swap = true; }
+        }
+        int outW = swap ? h : w;
+        int outH = swap ? w : h;
+        BufferedImage out = new BufferedImage(outW, outH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.setTransform(t);
+            g.drawImage(img, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
+        return out;
+    }
+
+    private static BufferedImage scaleToFit(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        double scale = Math.min(1.0, (double) CREST_MAX_DIMENSION / Math.max(w, h));
+        int newW = Math.max(1, (int) Math.round(w * scale));
+        int newH = Math.max(1, (int) Math.round(h * scale));
+        BufferedImage scaled = new BufferedImage(newW, newH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = scaled.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING,
+                RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(src, 0, 0, newW, newH, null);
+        } finally {
+            g.dispose();
+        }
+        return scaled;
     }
 
     // --- Request DTOs ----------------------------------------------------------

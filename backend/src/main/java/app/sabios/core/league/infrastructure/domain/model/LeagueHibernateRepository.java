@@ -73,7 +73,7 @@ public class LeagueHibernateRepository
                 "  l.id, l.name, l.tier.value, " +
                 "  (SELECT COUNT(m.id) FROM Membership m " +
                 "     WHERE m.leagueId = l.id AND m.status.value = :active), " +
-                "  l.ownerUserId, l.crestEmoji, l.bannerColor, l.motto, l.inviteCode" +
+                "  l.ownerUserId, l.crestEmoji, l.bannerColor, l.motto, l.inviteCode, l.crestImageUrl" +
                 ") " +
                 "FROM League l " +
                 "WHERE EXISTS (" +
@@ -211,7 +211,7 @@ public class LeagueHibernateRepository
                 "  l.id, l.name, l.tier.value, " +
                 "  (SELECT COUNT(m.id) FROM Membership m " +
                 "     WHERE m.leagueId = l.id AND m.status.value = :active), " +
-                "  l.ownerUserId, l.crestEmoji, l.bannerColor, l.motto, l.inviteCode" +
+                "  l.ownerUserId, l.crestEmoji, l.bannerColor, l.motto, l.inviteCode, l.crestImageUrl" +
                 ") " +
                 "FROM League l WHERE l.id = :id",
                 LeagueSummaryView.class)

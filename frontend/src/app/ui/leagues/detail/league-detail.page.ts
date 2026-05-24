@@ -69,7 +69,11 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         <div class="relative flex flex-col items-center text-center gap-3">
           <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
                       flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
-            {{ league?.crestEmoji || '⚽' }}
+            @if (league?.crestImageUrl) {
+              <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" alt="Escudo de liga" />
+            } @else {
+              {{ league?.crestEmoji || '⚽' }}
+            }
           </div>
           <div class="flex items-center gap-2">
             <h1 class="font-display text-3xl font-extrabold tracking-tight">

@@ -2,7 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
+import { RouteGenerator } from '../network/route-generator.service';
 import { environment } from '@env/environment';
+import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueStore } from '@domain/store/league.store';
 import { League } from '@domain/model/league.model';
 import {
@@ -48,6 +50,7 @@ export interface LeagueMember {
 export class LeagueApi {
   private readonly api = inject(ApiClient);
   private readonly store = inject(LeagueStore);
+  private readonly authStore = inject(AuthStore);
 
   // --- Selectors ------------------------------------------------------------
 
@@ -67,6 +70,10 @@ export class LeagueApi {
 
   public async fetchAll(): Promise<void> {
     const items = await this.api.get<League[]>('/leagues');
+    // Absolutize crestImageUrl for all leagues.
+    for (const l of items) {
+      l.crestImageUrl = this.absolutize(l.crestImageUrl);
+    }
     // Authoritative "all my leagues" list — RESET first so leagues from a
     // previously-logged-in user (still in IndexedDB snapshot) get evicted.
     this.store.reset();
@@ -79,6 +86,7 @@ export class LeagueApi {
     const item: League = {
       ...detail.summary,
       inviteCode: detail.inviteCode ?? detail.summary.inviteCode,
+      crestImageUrl: this.absolutize(detail.summary.crestImageUrl),
     };
     this.store.save(item);
     this.store.snapshot();
@@ -90,6 +98,7 @@ export class LeagueApi {
     const item: League = {
       ...detail.summary,
       inviteCode: detail.inviteCode ?? detail.summary.inviteCode,
+      crestImageUrl: this.absolutize(detail.summary.crestImageUrl),
     };
     this.store.save(item);
     this.store.snapshot();
@@ -163,5 +172,62 @@ export class LeagueApi {
     }
     this.store.remove(id);
     this.store.snapshot();
+  }
+
+  /**
+   * Upload a custom crest image for a PLATINUM league (owner-only). Uses raw
+   * `fetch` because `ApiClient.post` serializes JSON; multipart needs the
+   * FormData body to pass through untouched.
+   *
+   * Returns the absolute crest image URL. Throws `Error` with status 402 when
+   * the league is not PLATINUM.
+   */
+  public async uploadCrestImage(leagueId: string, file: File): Promise<string> {
+    const token = this.authStore.syncAccessToken();
+    if (!token) throw new Error('No autenticado.');
+
+    const url = `${RouteGenerator.host()}/api/v1/user/leagues/${leagueId}/crest-image`;
+    const body = new FormData();
+    body.append('file', file, file.name);
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'ngsw-bypass': 'true',
+      },
+      body,
+    });
+
+    if (response.status === 402) {
+      throw Object.assign(
+        new Error('La imagen personalizada requiere Liga PLATINUM.'),
+        { status: 402 },
+      );
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw Object.assign(new Error(text || `Error ${response.status}`), { status: response.status });
+    }
+
+    const payload = (await response.json()) as { crestImageUrl: string };
+    const relative = payload.crestImageUrl ?? '';
+    const absolute = this.absolutize(relative) ?? relative;
+
+    // Patch the locally-cached league so the UI re-renders immediately.
+    const cached = this.store.syncById(leagueId);
+    if (cached) {
+      this.store.save({ ...cached, crestImageUrl: absolute });
+      this.store.snapshot();
+    }
+    return absolute;
+  }
+
+  // --- Helpers ---------------------------------------------------------------
+
+  private absolutize(url?: string | null): string | undefined {
+    if (!url) return undefined;
+    if (url.startsWith('http')) return url;
+    return `${environment.apiBase}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 }

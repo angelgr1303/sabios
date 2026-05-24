@@ -4,8 +4,9 @@ import { IonicModule } from '@ionic/angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
+import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
 import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
-import { League } from '@domain/model/league.model';
+import { League, isPlatinum } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
@@ -15,7 +16,7 @@ import { Toast } from '@domain/ionic/toast.ionic';
 @Component({
   selector: 'app-members-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, ScrollingModule, AvatarComponent],
+  imports: [CommonModule, IonicModule, ScrollingModule, AvatarComponent, ProBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members.length === 0) {
@@ -114,6 +115,43 @@ import { Toast } from '@domain/ionic/toast.ionic';
           </button>
         </div>
       }
+    }
+
+    <!-- Owner-only: custom crest image upload (PLATINUM) -->
+    @if (isOwner) {
+      <div class="mx-2 mt-6 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            @if (league?.crestImageUrl) {
+              <img [src]="league!.crestImageUrl" class="w-12 h-12 rounded-xl object-cover ring-1 ring-black/10" alt="" />
+            } @else {
+              <div class="w-12 h-12 rounded-xl bg-sabios-bg ring-1 ring-black/5 flex items-center justify-center text-2xl">
+                {{ league?.crestEmoji || '⚽' }}
+              </div>
+            }
+            <div>
+              <p class="font-bold text-sabios-primary text-sm">Icono de la liga</p>
+              <p class="text-xs text-sabios-muted">Sube una imagen personalizada</p>
+            </div>
+          </div>
+          @if (isPlatinumLeague()) {
+            <label
+              class="px-3 py-2 rounded-xl bg-sabios-gold text-sabios-primary font-bold text-sm
+                     shadow-sabios-glow active:scale-95 transition-all cursor-pointer
+                     inline-flex items-center gap-1.5">
+              <ion-icon name="image-outline"></ion-icon>
+              Cambiar
+              <input type="file" accept="image/*" class="hidden"
+                     (change)="onCrestFileSelected($event)" />
+            </label>
+          } @else {
+            <div class="flex items-center gap-2">
+              <app-pro-badge tier="platinum"></app-pro-badge>
+              <span class="text-xs text-sabios-muted">Requerido</span>
+            </div>
+          }
+        </div>
+      </div>
     }
 
     <!-- Owner-only destructive action lives ONLY inside the Members tab. -->
@@ -233,5 +271,42 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
     // Fallback: open WhatsApp web/app with the prefilled message.
     const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(wa, '_blank');
+  }
+
+  protected isPlatinumLeague(): boolean {
+    return isPlatinum(this.league);
+  }
+
+  protected async onCrestFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file || !this.leagueId) return;
+    // Reset input so re-selecting the same file triggers change.
+    input.value = '';
+
+    try {
+      const absoluteUrl = await this.leagueApi.uploadCrestImage(this.leagueId, file);
+      // Patch the local league reference so the UI updates immediately.
+      if (this.league) {
+        this.league = { ...this.league, crestImageUrl: absoluteUrl };
+      }
+      this.cdr.markForCheck();
+      await this.toast.show('Icono actualizado', 'success');
+    } catch (err: unknown) {
+      const status = (err as { status?: number }).status;
+      if (status === 402) {
+        await this.alert.show({
+          header: 'PLATINUM requerido',
+          message: 'La imagen personalizada requiere Liga PLATINUM.',
+          buttons: ['OK'],
+        });
+      } else {
+        await this.alert.show({
+          header: 'Error',
+          message: defaultError(err),
+          buttons: ['OK'],
+        });
+      }
+    }
   }
 }
