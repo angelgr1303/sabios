@@ -2,16 +2,21 @@ package app.sabios.api.infrastructure.controller.v1.user;
 
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.league.application.MembershipGuard;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.application.query.PredictionView;
 import app.sabios.core.prediction.domain.command.MarkJokerOnPrediction;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshot;
+import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshotRepository;
 import app.sabios.core.prediction.infrastructure.domain.model.PredictionHibernateRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.core.user.application.EmailVerificationGuard;
+import app.sabios.core.user.domain.model.User;
+import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -25,7 +30,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * User-facing predictions controller.
@@ -49,6 +58,9 @@ public class UserPredictionsController {
     private final MatchRepository matches;
     private final Session session;
     private final EmailVerificationGuard emailVerification;
+    private final MembershipGuard membershipGuard;
+    private final LeaderboardSnapshotRepository snapshotRepository;
+    private final UserRepository userRepository;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -56,7 +68,10 @@ public class UserPredictionsController {
         PredictionHibernateRepository predictionsImpl,
         MatchRepository matches,
         Session session,
-        EmailVerificationGuard emailVerification
+        EmailVerificationGuard emailVerification,
+        MembershipGuard membershipGuard,
+        LeaderboardSnapshotRepository snapshotRepository,
+        UserRepository userRepository
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -64,11 +79,15 @@ public class UserPredictionsController {
         this.matches = matches;
         this.session = session;
         this.emailVerification = emailVerification;
+        this.membershipGuard = membershipGuard;
+        this.snapshotRepository = snapshotRepository;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/{leagueId}")
     public List<PredictionView> myPredictions(@PathVariable String leagueId, HttpServletRequest request) {
         SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
         return repository.findByUserAndLeague(me.id(), leagueId).stream()
             .map(PredictionView::new)
             .toList();
@@ -78,6 +97,7 @@ public class UserPredictionsController {
     public java.util.Map<String, Object> place(@Valid @RequestBody PlacePredictionRequest request, HttpServletRequest http) {
         SessionUser me = session.me(http);
         emailVerification.requireVerified(me.id());
+        membershipGuard.requireActiveMember(request.leagueId(), me.id());
         Object result = bus.handle(request.toCommand(me.id()));
         return java.util.Map.of("success", true, "id", result == null ? request.id() : result.toString());
     }
@@ -88,9 +108,8 @@ public class UserPredictionsController {
         @PathVariable String predictionId,
         HttpServletRequest http
     ) {
-        // TODO(merge): gate this endpoint on Liga PRO entitlement
-        //              (the entitlement context belongs to another agent).
         SessionUser me = session.me(http);
+        membershipGuard.requireActiveMember(leagueId, me.id());
         bus.handle(new MarkJokerOnPrediction(predictionId, me.id(), leagueId));
         return java.util.Map.of("success", true);
     }
@@ -107,6 +126,7 @@ public class UserPredictionsController {
         HttpServletRequest request
     ) {
         SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
         Match match = matches.find(matchId);
         boolean locked = match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
 
@@ -135,8 +155,11 @@ public class UserPredictionsController {
     public java.util.Map<String, Object> leaderboard(
         @PathVariable String leagueId,
         @RequestParam(name = "page", required = false, defaultValue = "0") int page,
-        @RequestParam(name = "size", required = false, defaultValue = "50") int size
+        @RequestParam(name = "size", required = false, defaultValue = "50") int size,
+        HttpServletRequest request
     ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
         int safeSize = Math.min(Math.max(1, size), 200);
         int safePage = Math.max(0, page);
 
@@ -167,6 +190,83 @@ public class UserPredictionsController {
             "page", safePage,
             "size", safeSize
         );
+    }
+
+    /**
+     * Leaderboard history: returns all snapshots for a league, structured
+     * as a chart-ready response with matchdays and per-member position/point arrays.
+     */
+    @GetMapping("/leaderboard/{leagueId}/history")
+    public Map<String, Object> leaderboardHistory(@PathVariable String leagueId, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+        List<LeaderboardSnapshot> snapshots = snapshotRepository.findByLeague(leagueId);
+
+        if (snapshots.isEmpty()) {
+            return Map.of("matchdays", List.of(), "members", List.of());
+        }
+
+        // Collect ordered matchdays (preserve insertion order).
+        Set<String> matchdaySet = new LinkedHashSet<>();
+        for (LeaderboardSnapshot s : snapshots) {
+            matchdaySet.add(s.matchday());
+        }
+        List<String> matchdays = new ArrayList<>(matchdaySet);
+
+        // Build per-user data indexed by matchday.
+        Map<String, MemberHistoryBuilder> builders = new LinkedHashMap<>();
+        for (LeaderboardSnapshot s : snapshots) {
+            builders.computeIfAbsent(s.userId(), uid -> new MemberHistoryBuilder(uid, matchdays.size()));
+            MemberHistoryBuilder b = builders.get(s.userId());
+            int idx = matchdays.indexOf(s.matchday());
+            if (idx >= 0) {
+                b.positions[idx] = s.position();
+                b.points[idx] = s.points();
+            }
+        }
+
+        // Resolve display names.
+        List<Map<String, Object>> members = new ArrayList<>();
+        for (MemberHistoryBuilder b : builders.values()) {
+            String displayName = userRepository.findBy(b.userId)
+                .map(User::displayName)
+                .orElse("Jugador");
+            Map<String, Object> member = new LinkedHashMap<>();
+            member.put("userId", b.userId);
+            member.put("displayName", displayName);
+            member.put("positions", b.positionsAsList());
+            member.put("points", b.pointsAsList());
+            members.add(member);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matchdays", matchdays);
+        result.put("members", members);
+        return result;
+    }
+
+    private static class MemberHistoryBuilder {
+        final String userId;
+        final int[] positions;
+        final long[] points;
+
+        MemberHistoryBuilder(String userId, int size) {
+            this.userId = userId;
+            this.positions = new int[size];
+            this.points = new long[size];
+        }
+
+        List<Integer> positionsAsList() {
+            List<Integer> list = new ArrayList<>(positions.length);
+            for (int p : positions) list.add(p);
+            return list;
+        }
+
+        List<Long> pointsAsList() {
+            List<Long> list = new ArrayList<>(points.length);
+            for (long p : points) list.add(p);
+            return list;
+        }
     }
 
     // --- Request DTOs ----------------------------------------------------------

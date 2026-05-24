@@ -8,6 +8,8 @@ import app.sabios.core.prediction.domain.model.LeagueScoringRuleRepository;
 import app.sabios.core.prediction.domain.model.ScoringRule;
 import app.sabios.core.prediction.domain.model.ScoringRuleRepository;
 import app.sabios.core.infrastructure.security.session.Session;
+import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.league.application.MembershipGuard;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -38,21 +40,26 @@ public class UserLeagueScoringController {
     private final LeagueScoringRuleRepository overrides;
     private final CommandBus bus;
     private final Session session;
+    private final MembershipGuard membershipGuard;
 
     public UserLeagueScoringController(
         ScoringRuleRepository defaults,
         LeagueScoringRuleRepository overrides,
         CommandBus bus,
-        Session session
+        Session session,
+        MembershipGuard membershipGuard
     ) {
         this.defaults = defaults;
         this.overrides = overrides;
         this.bus = bus;
         this.session = session;
+        this.membershipGuard = membershipGuard;
     }
 
     @GetMapping("/rules")
-    public List<ScoringRuleView> rules(@PathVariable String leagueId) {
+    public List<ScoringRuleView> rules(@PathVariable String leagueId, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
         Map<String, Integer> base = defaults.all().stream()
             .collect(Collectors.toMap(ScoringRule::ruleKey, ScoringRule::points));
         Map<String, Integer> overlay = overrides.findByLeague(leagueId).stream()

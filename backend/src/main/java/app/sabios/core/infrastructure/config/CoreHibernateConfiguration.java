@@ -51,6 +51,8 @@ public class CoreHibernateConfiguration {
             "app.sabios.core.league.domain.model",
             "app.sabios.core.entitlement.domain.model",
             "app.sabios.core.prediction.domain.model",
+            "app.sabios.core.prediction.domain.model.reaction",
+            "app.sabios.core.achievement.domain.model",
             "app.sabios.core.audit.domain.model",
             "app.sabios.core.security.domain.model",
             "app.sabios.notification.domain.model",

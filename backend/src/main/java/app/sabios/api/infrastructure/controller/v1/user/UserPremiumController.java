@@ -84,6 +84,7 @@ public class UserPremiumController {
      */
     @PostMapping("/complete")
     public Map<String, Object> complete(@RequestBody CompleteRequest body, HttpServletRequest request) {
+        session.me(request);
         if (body == null || body.sessionId() == null || body.sessionId().isBlank()) {
             return Map.of("success", false, "error", "MISSING_SESSION_ID");
         }
@@ -95,9 +96,9 @@ public class UserPremiumController {
 
     public record CompleteRequest(String sessionId) {}
 
-    // TODO(merge): integrate with entitlement read repo from sibling context.
     @GetMapping("/entitlement/{leagueId}")
-    public ResponseEntity<Map<String, Object>> entitlement(@PathVariable String leagueId) {
+    public ResponseEntity<Map<String, Object>> entitlement(@PathVariable String leagueId, HttpServletRequest request) {
+        session.me(request);
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
             "success", false,
             "errors", java.util.List.of(Map.of(
