@@ -21,6 +21,16 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://sabiosporra.com/mundial/grupos</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/mundial/calendario</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://sabiosporra.com/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

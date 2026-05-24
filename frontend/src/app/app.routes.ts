@@ -32,6 +32,18 @@ export const appRoutes: Routes = [
       import('@app/ui/legal/privacy.page').then((m) => m.PrivacyPage),
   },
 
+  // SEO content pages — public, no auth required
+  {
+    path: 'mundial/grupos',
+    loadComponent: () =>
+      import('@app/ui/seo/grupos-mundial.page').then((m) => m.GruposMundialPage),
+  },
+  {
+    path: 'mundial/calendario',
+    loadComponent: () =>
+      import('@app/ui/seo/calendario-mundial.page').then((m) => m.CalendarioMundialPage),
+  },
+
   {
     path: 'auth/login',
     canActivate: [unauthOnlyGuard],

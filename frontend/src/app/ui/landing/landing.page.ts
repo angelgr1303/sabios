@@ -351,6 +351,195 @@ interface BeforeInstallPromptEvent extends Event {
             </div>
           </div>
 
+          <!-- Cómo funciona — step-by-step SEO section -->
+          <section class="mt-8">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
+              Cómo funciona Sabios: tu porra del Mundial 2026 en 4 pasos
+            </h2>
+            <p class="text-xs text-white/55 mb-4">
+              Crear una porra entre amigos para el Mundial nunca fue tan fácil. Sigue estos pasos y empieza a competir hoy.
+            </p>
+
+            <div class="space-y-3">
+              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">1</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Crea tu liga</h3>
+                  <p class="text-xs text-white/65 leading-snug mt-0.5">
+                    Regístrate gratis y abre una liga privada en 30 segundos. Elige entre FREE, PRO o PLATINUM según el tamaño de tu grupo.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">2</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Invita a tu peña</h3>
+                  <p class="text-xs text-white/65 leading-snug mt-0.5">
+                    Comparte el código de invitación con tus amigos por WhatsApp, Telegram o donde quieras. Se unen en un toque.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">3</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Haz tus predicciones</h3>
+                  <p class="text-xs text-white/65 leading-snug mt-0.5">
+                    Predice marcadores exactos, ganadores de grupo, Pichichi, Balón de Oro y mucho más antes de cada partido del Mundial 2026.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">4</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Sigue el ranking en vivo</h3>
+                  <p class="text-xs text-white/65 leading-snug mt-0.5">
+                    Los puntos se calculan automáticamente con cada gol. Sigue tu posición en tiempo real y descubre quién es el verdadero sabio de tu peña.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 16 tipos de predicciones — keyword-rich feature list -->
+          <section class="mt-8">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
+              16 tipos de predicciones del Mundial 2026
+            </h2>
+            <p class="text-xs text-white/55 mb-4">
+              Sabios no es una quiniela simple. Ofrecemos la porra más completa del Mundial con 16 categorías de pronóstico diferentes.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">🎯</span>
+                  <h3 class="font-bold text-white text-xs">Marcador exacto</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Acierta el resultado exacto del partido. La predicción que más puntos da: 5 pts.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">✅</span>
+                  <h3 class="font-bold text-white text-xs">Ganador del partido</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Predice quién gana o si empatan. Puntos seguros si conoces el fútbol: 2 pts.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">🏅</span>
+                  <h3 class="font-bold text-white text-xs">Ganador del grupo</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Elige qué selección terminará primera en cada uno de los 12 grupos del Mundial.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">🏆</span>
+                  <h3 class="font-bold text-white text-xs">Campeón del torneo</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">La apuesta reina: elige qué selección levantará la copa del Mundial 2026.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">👟</span>
+                  <h3 class="font-bold text-white text-xs">Pichichi</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Predice quién será el máximo goleador del Mundial 2026. Haaland, Mbappé, Vini Jr...</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">⭐</span>
+                  <h3 class="font-bold text-white text-xs">Balón de Oro</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">El mejor jugador del torneo. No siempre coincide con el Pichichi.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">🥈</span>
+                  <h3 class="font-bold text-white text-xs">Subcampeón</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Adivina qué selección llegará a la final pero se quedará sin el título.</p>
+              </div>
+              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base">📊</span>
+                  <h3 class="font-bold text-white text-xs">Marcador de la final</h3>
+                </div>
+                <p class="text-[10px] text-white/55 leading-snug">Predice el resultado exacto de la gran final del Mundial. Máxima puntuación.</p>
+              </div>
+            </div>
+            <p class="text-[10px] text-white/40 mt-3 text-center">
+              Y más: clasificados de octavos, cuartos, semifinales, tercer puesto, selección revelación, fase de grupos con más goles...
+            </p>
+          </section>
+
+          <!-- ¿Por qué Sabios? — trust / differentiator section -->
+          <section class="mt-8">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
+              ¿Por qué elegir Sabios para tu porra del Mundial?
+            </h2>
+            <p class="text-xs text-white/55 mb-4">
+              Sabios es la app de porras del Mundial 2026 diseñada para grupos de amigos, peñas y compañeros de trabajo.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="text-2xl mb-2">🚫</div>
+                <h3 class="font-bold text-white text-sm">Sin apuestas</h3>
+                <p class="text-xs text-white/65 leading-snug mt-1">
+                  No es una casa de apuestas. Es una porra entre amigos para el Mundial 2026. El premio lo decide tu peña: una cena, una camiseta o simplemente el honor.
+                </p>
+              </div>
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="text-2xl mb-2">📡</div>
+                <h3 class="font-bold text-white text-sm">Datos en tiempo real</h3>
+                <p class="text-xs text-white/65 leading-snug mt-1">
+                  Los resultados se actualizan automáticamente cada 5 minutos con datos oficiales. Los puntos y el ranking de tu liga se recalculan con cada gol.
+                </p>
+              </div>
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="text-2xl mb-2">⚙️</div>
+                <h3 class="font-bold text-white text-sm">Tu peña, tus reglas</h3>
+                <p class="text-xs text-white/65 leading-snug mt-1">
+                  Con la liga PLATINUM puedes personalizar las puntuaciones de cada tipo de predicción. Crea el sistema de puntos perfecto para tu grupo.
+                </p>
+              </div>
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                <div class="text-2xl mb-2">💚</div>
+                <h3 class="font-bold text-white text-sm">Gratis para siempre</h3>
+                <p class="text-xs text-white/65 leading-snug mt-1">
+                  La liga FREE no caduca ni tiene límite de tiempo. Hasta 5 miembros y 2 ligas sin pagar nada. Ideal para probar Sabios con tu grupo más cercano.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Internal links — SEO crawlable anchors -->
+          <section class="mt-8">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-3">
+              Información del Mundial 2026
+            </h2>
+            <div class="space-y-2">
+              <a routerLink="/mundial/grupos"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌍</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Ver los grupos del Mundial 2026</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">Las 48 selecciones clasificadas, repartidas en 12 grupos.</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
+              <a routerLink="/mundial/calendario"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">📅</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Consulta el calendario completo</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">Fechas, horarios y sedes de los 104 partidos del Mundial.</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
+            </div>
+          </section>
+
           <!-- FAQ section — keyword-rich, crawlable -->
           <section class="mt-8">
             <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-4">
@@ -367,6 +556,8 @@ interface BeforeInstallPromptEvent extends Event {
                   Una porra del Mundial es un juego de predicciones entre amigos donde cada participante
                   pronostica resultados de partidos, ganadores de grupo, el Pichichi y más. Con Sabios
                   puedes crear tu porra del Mundial 2026 gratis y competir en ligas privadas con tu peña.
+                  Consulta los <a routerLink="/mundial/grupos" class="text-sabios-accent underline">grupos del Mundial 2026</a>
+                  y el <a routerLink="/mundial/calendario" class="text-sabios-accent underline">calendario completo</a>.
                 </div>
               </details>
 
