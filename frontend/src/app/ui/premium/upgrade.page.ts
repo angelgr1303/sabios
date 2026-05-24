@@ -274,7 +274,7 @@ export class UpgradePage extends BasePage implements OnInit {
         });
         return;
       }
-      await Browser.open({ url: session.checkoutUrl });
+      window.location.href = session.checkoutUrl;
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
