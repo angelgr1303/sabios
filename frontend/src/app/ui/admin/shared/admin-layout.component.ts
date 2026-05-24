@@ -185,5 +185,6 @@ export class AdminLayoutComponent {
     { path: 'resolve',   label: 'Resoluciones', icon: 'clipboard-outline' },
     { path: 'scoring',   label: 'Scoring',   icon: 'calculator-outline' },
     { path: 'audit',     label: 'Audit',     icon: 'document-text-outline' },
+    { path: 'push',      label: 'Push',      icon: 'notifications-outline' },
   ];
 }
