@@ -28,4 +28,6 @@ public final class AuditAction {
     public static final String ADMIN_ROLE_GRANTED            = "ADMIN_ROLE_GRANTED";
     public static final String ADMIN_ROLE_REVOKED            = "ADMIN_ROLE_REVOKED";
     public static final String REFRESH_TOKEN_REUSE_DETECTED  = "REFRESH_TOKEN_REUSE_DETECTED";
+    public static final String GOOGLE_LOGIN                 = "GOOGLE_LOGIN";
+    public static final String GOOGLE_REGISTER              = "GOOGLE_REGISTER";
 }

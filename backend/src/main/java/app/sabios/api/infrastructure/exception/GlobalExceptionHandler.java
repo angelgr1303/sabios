@@ -4,7 +4,9 @@ import app.sabios.core.user.domain.exception.AccountTemporarilyLockedException;
 import app.sabios.core.league.domain.exception.LeagueRequiresPlatinumException;
 import app.sabios.core.user.domain.exception.AvatarRequiresPaidTierException;
 import app.sabios.core.user.domain.exception.EmailNotVerifiedException;
+import app.sabios.core.user.domain.exception.GoogleAccountHasNoPasswordException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
+import app.sabios.core.user.domain.exception.InvalidGoogleTokenException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.core.user.domain.exception.WeakPasswordException;
 import app.sabios.payment.domain.InvalidStripeSignatureException;
@@ -47,6 +49,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ResponseEntity<Map<String, Object>> handleEmailNotVerified(EmailNotVerifiedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(GoogleAccountHasNoPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleGoogleNoPassword(GoogleAccountHasNoPasswordException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidGoogleTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidGoogleToken(InvalidGoogleTokenException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
     }
 
     @ExceptionHandler(WeakPasswordException.class)

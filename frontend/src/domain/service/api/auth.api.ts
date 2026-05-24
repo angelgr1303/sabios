@@ -82,6 +82,11 @@ export class AuthApi {
     this.persist(response);
   }
 
+  public async loginWithGoogle(idToken: string): Promise<void> {
+    const response = await this.api.post<AuthResponse>('/auth/google', { idToken });
+    this.persist(response);
+  }
+
   public async refresh(): Promise<string> {
     const refreshToken = this.store.syncRefreshToken();
     if (!refreshToken) throw new Error('No refresh token');

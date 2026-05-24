@@ -18,4 +18,6 @@ export const environment = {
     'pk_test_51S4JRvIu0bCDbpHEM7rOzdLbonu1p9Q15MoU5acBigSMJoN80VqZIIix9jgUawr4yJgaVVzBE3VbUWhxOYTIccUF00zS0ItS6F',
   // PLACEHOLDER — replace with real VAPID public key from `npx web-push generate-vapid-keys`.
   vapidPublicKey: 'PLACEHOLDER_VAPID_PUBLIC_KEY_REPLACE_ME',
+  // Google OAuth Client ID — create at https://console.cloud.google.com
+  googleClientId: '',
 };

@@ -21,6 +21,10 @@ export function emptyLoginUser(): LoginUser {
   return { email: '', password: '' };
 }
 
+export interface GoogleLogin {
+  idToken: string;
+}
+
 export interface RefreshAccessToken {
   refreshToken: string;
 }

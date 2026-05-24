@@ -72,6 +72,13 @@ public class User extends AggregateRoot {
     @Column(name = "role", nullable = false, length = 40)
     private List<String> roles = new ArrayList<>();
 
+    @Column(name = "google_id", length = 255)
+    private String googleId;
+
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    @ColumnDefault("'email'")
+    private String authProvider = "email";
+
     @Column(name = "email_verified", nullable = false)
     @ColumnDefault("false")
     private boolean emailVerified = false;
@@ -105,6 +112,8 @@ public class User extends AggregateRoot {
         this.passwordHash = hashedPassword;
         this.displayName = command.displayName();
         this.avatarUrl = null;
+        this.googleId = null;
+        this.authProvider = "email";
         this.roles = new ArrayList<>(List.of("ROLE_USER"));
         this.emailVerified = false;
         this.emailNotificationsEnabled = true;
@@ -112,6 +121,46 @@ public class User extends AggregateRoot {
         this.displayLocale = "es";
 
         DomainEventPublisher.publish(new UserRegistered(command));
+    }
+
+    /**
+     * Creates a user from a Google OAuth sign-in. No password is set — password-
+     * based login is disabled for these accounts unless they later set one.
+     * Email is pre-verified by Google so the verification flow is skipped.
+     */
+    public static User fromGoogle(String id, String email, String displayName,
+                                  String avatarUrl, String googleId) {
+        User user = new User();
+        user.id = id;
+        user.createdAt = java.time.LocalDateTime.now();
+        user.updatedAt = user.createdAt;
+        user.email = normalizeEmail(email);
+        user.passwordHash = "";
+        user.displayName = displayName;
+        user.avatarUrl = avatarUrl;
+        user.googleId = googleId;
+        user.authProvider = "google";
+        user.roles = new ArrayList<>(List.of("ROLE_USER"));
+        user.emailVerified = true;
+        user.emailNotificationsEnabled = true;
+        user.pushNotificationsEnabled = false;
+        user.displayLocale = "es";
+        return user;
+    }
+
+    /**
+     * Links a Google account to an existing email-registered user. Preserves
+     * the existing password so the user can still log in with email + password.
+     */
+    public void linkGoogle(String googleId) {
+        this.googleId = googleId;
+        if ("email".equals(this.authProvider)) {
+            this.authProvider = "email";
+        }
+        if (!this.emailVerified) {
+            this.emailVerified = true;
+        }
+        touch();
     }
 
     /**
@@ -228,9 +277,16 @@ public class User extends AggregateRoot {
     public String passwordHash() { return passwordHash; }
     public String displayName() { return displayName; }
     public String avatarUrl() { return avatarUrl; }
+    public String googleId() { return googleId; }
+    public String authProvider() { return authProvider; }
     public List<String> roles() { return List.copyOf(roles); }
     public boolean emailVerified() { return emailVerified; }
     public boolean emailNotificationsEnabled() { return emailNotificationsEnabled; }
     public boolean pushNotificationsEnabled() { return pushNotificationsEnabled; }
     public String displayLocale() { return displayLocale; }
+
+    /** Returns true when this user was created via Google and has no password set. */
+    public boolean isGoogleOnlyAccount() {
+        return "google".equals(this.authProvider) && (this.passwordHash == null || this.passwordHash.isEmpty());
+    }
 }

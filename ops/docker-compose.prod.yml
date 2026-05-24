@@ -75,6 +75,7 @@ services:
       PUSH_ENABLED: ${PUSH_ENABLED}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
     volumes:
       - uploads-data:/app/uploads
     # No external port — nginx fronts the backend over the docker network.

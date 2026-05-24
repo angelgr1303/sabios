@@ -12,6 +12,7 @@ import app.sabios.core.user.application.query.UserView;
 import app.sabios.core.user.domain.command.ConsumeEmailVerificationToken;
 import app.sabios.core.user.domain.command.IssueEmailVerificationToken;
 import app.sabios.core.user.domain.command.LoginUser;
+import app.sabios.core.user.domain.command.LoginWithGoogle;
 import app.sabios.core.user.domain.command.RegisterUser;
 import app.sabios.core.user.domain.command.RequestPasswordReset;
 import app.sabios.core.user.domain.command.ResetPassword;
@@ -114,6 +115,17 @@ public class AuthController {
         } finally {
             LoginAttemptContext.clear();
         }
+    }
+
+    @PostMapping("/google")
+    public AuthResponse googleLogin(@Valid @RequestBody GoogleLoginRequest request, HttpServletRequest http) {
+        User user = (User) bus.handle(new LoginWithGoogle(request.idToken()));
+        boolean isNew = user.createdAt() != null
+            && user.createdAt().isAfter(LocalDateTime.now().minusSeconds(5));
+        String action = isNew ? AuditAction.GOOGLE_REGISTER : AuditAction.GOOGLE_LOGIN;
+        auditLog.recordAs(user.id(), action, "user:" + user.id(),
+            "email=" + maskEmail(user.email()), http);
+        return issueTokens(user);
     }
 
     /**
@@ -278,6 +290,9 @@ public class AuthController {
         public LoginUser toCommand() {
             return new LoginUser(email, password);
         }
+    }
+
+    public record GoogleLoginRequest(@NotBlank String idToken) {
     }
 
     public record RefreshRequest(@NotBlank String refreshToken) {
