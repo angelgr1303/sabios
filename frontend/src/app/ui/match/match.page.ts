@@ -409,8 +409,9 @@ interface MatchLike {
                   <div class="space-y-3 mb-5">
                     <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl
                                 bg-white/[0.07] backdrop-blur-sm">
-                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center
-                                   text-lg" aria-hidden="true"><span class="inline-block w-4 h-6 rounded-sm bg-yellow-400 border border-yellow-500"></span></span>
+                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center text-lg text-amber-400">
+                        <ion-icon name="card-outline"></ion-icon>
+                      </span>
                       <div>
                         <p class="text-sm font-bold text-white/90">Tarjetas del partido</p>
                         <p class="text-xs text-white/50">Predice las tarjetas del partido</p>

@@ -117,43 +117,6 @@ import { Toast } from '@domain/ionic/toast.ionic';
       }
     }
 
-    <!-- Owner-only: custom crest image upload (PLATINUM) -->
-    @if (isOwner) {
-      <div class="mx-2 mt-6 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            @if (league?.crestImageUrl) {
-              <img [src]="league!.crestImageUrl" class="w-12 h-12 rounded-xl object-cover ring-1 ring-black/10" alt="" />
-            } @else {
-              <div class="w-12 h-12 rounded-xl bg-sabios-bg ring-1 ring-black/5 flex items-center justify-center text-2xl">
-                {{ league?.crestEmoji || '⚽' }}
-              </div>
-            }
-            <div>
-              <p class="font-bold text-sabios-primary text-sm">Icono de la liga</p>
-              <p class="text-xs text-sabios-muted">Sube una imagen personalizada</p>
-            </div>
-          </div>
-          @if (isPlatinumLeague()) {
-            <label
-              class="px-3 py-2 rounded-xl bg-sabios-gold text-sabios-primary font-bold text-sm
-                     shadow-sabios-glow active:scale-95 transition-all cursor-pointer
-                     inline-flex items-center gap-1.5">
-              <ion-icon name="image-outline"></ion-icon>
-              Cambiar
-              <input type="file" accept="image/*" class="hidden"
-                     (change)="onCrestFileSelected($event)" />
-            </label>
-          } @else {
-            <div class="flex items-center gap-2">
-              <app-pro-badge tier="platinum"></app-pro-badge>
-              <span class="text-xs text-sabios-muted">Requerido</span>
-            </div>
-          }
-        </div>
-      </div>
-    }
-
     <!-- Owner-only destructive action lives ONLY inside the Members tab. -->
     @if (isOwner) {
       <div class="mx-2 mt-8 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5

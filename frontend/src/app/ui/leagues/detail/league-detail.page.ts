@@ -76,17 +76,28 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
                 {{ league?.crestEmoji || '⚽' }}
               }
             </div>
-            @if (isOwner() && league?.tier === 'platinum') {
-              <label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full
-                            bg-sabios-gold text-sabios-primary
-                            flex items-center justify-center
-                            shadow-sabios-glow cursor-pointer
-                            ring-2 ring-white/30
-                            active:scale-90 transition-transform">
-                <ion-icon name="pencil" class="text-sm"></ion-icon>
-                <input type="file" accept="image/*" class="hidden"
-                       #crestInput (change)="onCrestFileSelected($event)" />
-              </label>
+            @if (isOwner()) {
+              @if (league?.tier === 'platinum') {
+                <label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full
+                              bg-sabios-gold text-sabios-primary
+                              flex items-center justify-center
+                              shadow-sabios-glow cursor-pointer
+                              ring-2 ring-white/30
+                              active:scale-90 transition-transform">
+                  <ion-icon name="pencil" class="text-sm"></ion-icon>
+                  <input type="file" accept="image/*" class="hidden"
+                         #crestInput (change)="onCrestFileSelected($event)" />
+                </label>
+              } @else {
+                <button type="button" (click)="goUpgrade()"
+                  class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full
+                         bg-white/30 text-white/60
+                         flex items-center justify-center
+                         ring-2 ring-white/20
+                         active:scale-90 transition-transform">
+                  <ion-icon name="lock-closed" class="text-xs"></ion-icon>
+                </button>
+              }
             }
           </div>
           <div class="flex items-center gap-2">

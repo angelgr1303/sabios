@@ -14,6 +14,7 @@ import { SessionUser } from '@domain/model/auth/session-user.model';
 import { isPro } from '@domain/model/league.model';
 import { defaultError } from '@domain/function/bus.helper';
 import { ThemeService, ThemePreference } from '@domain/service/theme/theme.service';
+import { VERSION } from '../../../version';
 
 /**
  * Profile tab. Inline-editable display name, logout, and a small "Sobre Sabios"
@@ -494,7 +495,8 @@ export class HomeMePage extends BasePage implements OnInit {
       message:
         'Sabios — Porra del Mundial 2026.\n\n' +
         'Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios.\n\n' +
-        'Desarrollado con ❤️ por la peña — Mundial 2026 edition.',
+        'Desarrollado con ❤️ por la peña — Mundial 2026 edition.\n\n' +
+        `Versión ${VERSION}`,
       buttons: ['Cerrar'],
       cssClass: 'sabios-alert-preline',
     });
