@@ -81,8 +81,8 @@ public class User extends AggregateRoot {
     private boolean emailNotificationsEnabled = true;
 
     @Column(name = "push_notifications_enabled", nullable = false)
-    @ColumnDefault("true")
-    private boolean pushNotificationsEnabled = true;
+    @ColumnDefault("false")
+    private boolean pushNotificationsEnabled = false;
 
     @Column(name = "display_locale", length = 8, nullable = false)
     @ColumnDefault("'es'")
@@ -108,7 +108,7 @@ public class User extends AggregateRoot {
         this.roles = new ArrayList<>(List.of("ROLE_USER"));
         this.emailVerified = false;
         this.emailNotificationsEnabled = true;
-        this.pushNotificationsEnabled = true;
+        this.pushNotificationsEnabled = false;
         this.displayLocale = "es";
 
         DomainEventPublisher.publish(new UserRegistered(command));

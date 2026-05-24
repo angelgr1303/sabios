@@ -229,4 +229,10 @@ export class AdminApi {
     });
     return out;
   }
+
+  // --- Push Broadcast --------------------------------------------------------
+
+  public broadcastPush(body: { title: string; body: string; url: string }): Promise<{ success: boolean; sent: number }> {
+    return this.api.post<{ success: boolean; sent: number }>('/admin/push/broadcast', body);
+  }
 }

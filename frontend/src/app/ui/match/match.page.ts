@@ -296,7 +296,7 @@ interface MatchLike {
             <div class="px-4 mt-6">
               <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
                          inline-flex items-center gap-2 text-sabios-primary">
-                <span class="text-amber-500">&#x1F451;</span>
+                <ion-icon name="trophy" class="text-amber-500 text-base"></ion-icon>
                 Predicciones PLATINUM
               </h2>
 
