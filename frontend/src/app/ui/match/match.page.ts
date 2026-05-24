@@ -10,6 +10,8 @@ import { AppFooterComponent } from '@app/ui/shared/components/app-footer.compone
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
+import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
+import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { uuid } from '@domain/function/uuid.helper';
@@ -62,6 +64,7 @@ interface MatchLike {
     CommonModule, FormsModule, IonicModule,
     EmptyStateComponent,
     AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent, FlagPipe,
+    ReactionBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -255,7 +258,7 @@ interface MatchLike {
             } @else {
               <ion-list inset="true" class="sabios-card">
                 @for (p of othersPredictions; track p.userId) {
-                  <ion-item lines="full">
+                  <ion-item lines="full" class="reaction-item">
                     <div slot="start">
                       <app-avatar
                         [displayName]="p.displayName"
@@ -268,6 +271,13 @@ interface MatchLike {
                       @if (p.isJoker) {
                         <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">Joker ×2</p>
                       }
+                      <app-reaction-bar
+                        [predictionId]="p.predictionId"
+                        [leagueId]="selectedLeagueId!"
+                        [matchId]="matchId!"
+                        [matchStatus]="match?.status ?? 'scheduled'"
+                        [predictionOwnerId]="p.userId">
+                      </app-reaction-bar>
                     </ion-label>
                     <div slot="end" class="flex items-center gap-2">
                       @if (p.pointsAwarded > 0) {
@@ -494,6 +504,7 @@ interface MatchLike {
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .reaction-item ion-label { overflow: visible !important; }
   `],
 })
 export class MatchDetailPage extends BasePage implements OnInit {
@@ -503,6 +514,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly playerStore = inject(PlayerStore);
   private readonly leagueApi = inject(LeagueApi);
   private readonly predictionApi = inject(PredictionApi);
+  private readonly reactionApi = inject(ReactionApi);
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
@@ -663,7 +675,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.reloadLeagueData();
   }
 
-  /** Fetch predictions + match-in-league picks for the selected league. */
+  /** Fetch predictions + match-in-league picks + reactions for the selected league. */
   private reloadLeagueData(): void {
     const leagueId = this.selectedLeagueId;
     const matchId = this.matchId;
@@ -673,6 +685,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         await Promise.all([
           this.predictionApi.fetchForLeague(leagueId),
           this.fetchMatchInLeague(leagueId, matchId),
+          this.reactionApi.fetchForMatch(leagueId, matchId),
         ]);
       } catch {
         // Silent.
