@@ -104,7 +104,7 @@ export class ApiClient {
         message:
           'No se pudo contactar con Sabios. Comprueba tu conexión a internet ' +
           'o vuelve a intentarlo en unos minutos.\n\n' +
-          'Si el problema continúa, escríbeme a angel13almansa@gmail.com.',
+          'Si el problema continúa, escríbenos a contacto@sabiosporra.com.',
         buttons: ['OK'],
         cssClass: 'sabios-alert-preline',
       });

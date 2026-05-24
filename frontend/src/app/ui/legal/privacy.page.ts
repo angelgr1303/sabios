@@ -20,7 +20,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
           <strong>Sabios</strong> ("la App") es un servicio de entretenimiento que permite a los usuarios
           crear porras de fútbol entre amigos. La App es operada por Angel Garcia
           (en adelante, "nosotros" o "el Responsable"), con domicilio fiscal en España.
-          Email de contacto: <strong>angel13almansa&#64;gmail.com</strong>.
+          Email de contacto: <strong>contacto&#64;sabiosporra.com</strong>.
         </p>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">1. Datos que recogemos</h2>
@@ -97,7 +97,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
         </ul>
         <p class="mb-4">
           Para ejercer cualquier derecho, escribe a
-          <strong>angel13almansa&#64;gmail.com</strong>.
+          <strong>contacto&#64;sabiosporra.com</strong>.
           Responderemos en un plazo máximo de 30 días. Si no quedas satisfecho, puedes presentar
           una reclamación ante la
           <a href="https://www.aepd.es" target="_blank" rel="noopener"
@@ -120,7 +120,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 
         <div class="mt-10 pt-6 border-t border-slate-200 text-center text-sabios-muted text-xs">
           <p>Sabios — Porra del Mundial 2026</p>
-          <p class="mt-1">Contacto: angel13almansa&#64;gmail.com</p>
+          <p class="mt-1">Contacto: contacto&#64;sabiosporra.com</p>
         </div>
       </div>
     </ion-content>
