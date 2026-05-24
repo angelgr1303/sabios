@@ -12,20 +12,19 @@
 
 name = "sabios"
 compatibility_date = "2025-01-15"
+main = "src/index.ts"
 # Keep the legacy .workers.dev URL alive so PWAs installed before the
 # custom-domain switch still resolve to PROD. Safe to flip off later.
 workers_dev = true
 
-# Production custom domains. Routes go BEFORE [build]/[assets] sections
-# so they live at the top level of the TOML document (TOML sections own
-# every key declared after their header until the next section).
+# Production custom domains.
 [[routes]]
 pattern = "sabiosporra.com"
 custom_domain = true
 
 [[routes]]
-pattern = "www.sabiosporra.com"
-custom_domain = true
+pattern = "www.sabiosporra.com/*"
+zone_name = "sabiosporra.com"
 
 [build]
 command = "cd frontend && npm install && npm run build"
@@ -33,6 +32,7 @@ command = "cd frontend && npm install && npm run build"
 [assets]
 directory = "./frontend/www/browser"
 not_found_handling = "single-page-application"
+binding = "ASSETS"
 
 # ---------------------------------------------------------------------------
 # DEV environment — separate worker `sabios-dev`. Inherits the root

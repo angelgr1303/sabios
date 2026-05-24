@@ -113,6 +113,7 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
         ticks: {
           stepSize: 1,
           precision: 0,
+          callback: (value: string | number) => Number.isInteger(Number(value)) ? value : null,
         },
         min: 0.5,
       },
