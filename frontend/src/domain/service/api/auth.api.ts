@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
+import { RouteGenerator } from '../network/route-generator.service';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueStore } from '@domain/store/league.store';
 import { MembershipStore } from '@domain/store/membership.store';
@@ -162,8 +163,7 @@ export class AuthApi {
     this.store.saveTokens({ accessToken, refreshToken: response.refreshToken });
     if (newUser) {
       if (newUser.avatarUrl && !newUser.avatarUrl.startsWith('http')) {
-        const base = (await import('@env/environment')).environment.apiBase || '';
-        newUser.avatarUrl = `${base}${newUser.avatarUrl}`;
+        newUser.avatarUrl = `${RouteGenerator.host()}${newUser.avatarUrl}`;
       }
       this.store.saveUser(newUser);
     }
