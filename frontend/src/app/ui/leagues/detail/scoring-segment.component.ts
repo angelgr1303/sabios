@@ -65,6 +65,8 @@ interface ScoringRuleView {
             <app-points-pill [value]="r.points"></app-points-pill>
             @if (canEdit()) {
               <ion-icon name="create-outline" class="text-sabios-muted text-sm ml-1"></ion-icon>
+            } @else {
+              <ion-icon name="lock-closed" class="text-sabios-muted/40 text-sm ml-1"></ion-icon>
             }
           </button>
         }
