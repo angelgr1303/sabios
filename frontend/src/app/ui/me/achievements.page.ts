@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AchievementApi } from '@domain/service/api/achievement.api';
 import { Achievement, AchievementTier } from '@domain/model/achievement.model';
 import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
@@ -10,17 +11,14 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
 @Component({
   selector: 'app-achievements-page',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [CommonModule, IonicModule, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar style="--background: transparent; --border-width: 0;">
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home/me" text="" icon="chevron-back"></ion-back-button>
-        </ion-buttons>
-        <ion-title>Logros y estadísticas</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header
+      title="Logros y estadísticas"
+      backHref="/home/me"
+      [transparent]="true">
+    </app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-padding">
       <!-- Loading -->
