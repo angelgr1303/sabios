@@ -12,6 +12,8 @@ import { SessionUser } from '@domain/model/auth/session-user.model';
 import { defer } from '@domain/function/promise.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
+import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
+import { AlertController } from '@ionic/angular';
 
 interface SummaryLike { points?: number; position?: number; totalMembers?: number }
 
@@ -127,12 +129,48 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
   public summaries: Record<string, SummaryLike | undefined> = {};
   public me: SessionUser | null = null;
 
+  private readonly push = inject(PushNotificationsService);
+  private readonly alertCtrl = inject(AlertController);
+
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
-    this.subscribe(this.authApi.me$(), (m) => (this.me = m));
+    this.subscribe(this.authApi.me$(), (m) => {
+      this.me = m;
+      if (m) this.maybeShowPushPrompt(m.id);
+    });
     defer(async () => {
       await this.leagueApi.fetchAll();
     });
+  }
+
+  private async maybeShowPushPrompt(userId: string): Promise<void> {
+    const key = `sabios_push_onboarded_${userId}`;
+    if (localStorage.getItem(key)) return;
+    if (!this.push.isSupported()) return;
+    if (Notification.permission !== 'default') {
+      localStorage.setItem(key, '1');
+      return;
+    }
+
+    localStorage.setItem(key, '1');
+
+    const alert = await this.alertCtrl.create({
+      header: '🔔 ¿Activar notificaciones?',
+      message: 'Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.',
+      cssClass: 'sabios-alert-preline',
+      buttons: [
+        { text: 'Más tarde', role: 'cancel' },
+        {
+          text: 'Sí, activar',
+          handler: () => {
+            defer(async () => {
+              try { await this.push.activate(); } catch { /* denied or failed */ }
+            });
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   public ionViewWillEnter(): void {

@@ -86,41 +86,6 @@ import { ThemeService, ThemePreference } from '@domain/service/theme/theme.servi
         </div>
       </div>
 
-      <!-- Web Push soft prompt -->
-      @if (showPushPrompt) {
-        <div class="mx-4 -mt-3 mb-0 relative z-20 rounded-2xl bg-gradient-to-r from-sabios-accent/10 to-yellow-100
-                    ring-1 ring-sabios-accent/30 p-4 shadow-sabios-card">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sabios-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <ion-icon name="notifications" class="text-xl text-sabios-accent"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <div class="font-bold text-sabios-primary text-sm">
-                ¿Quieres recibir notificaciones?
-              </div>
-              <div class="text-xs text-sabios-muted mt-0.5">
-                Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.
-              </div>
-              <div class="flex gap-2 mt-3">
-                <button
-                  type="button"
-                  (click)="dismissPushPrompt()"
-                  class="px-4 py-2 rounded-xl bg-sabios-bg text-sabios-muted text-xs font-semibold">
-                  Mas tarde
-                </button>
-                <button
-                  type="button"
-                  (click)="acceptPushPrompt()"
-                  class="px-4 py-2 rounded-xl bg-sabios-gold text-sabios-primary text-xs font-extrabold
-                         shadow-sabios-glow">
-                  Si, activar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-
       <!-- Content -->
       <div class="-mt-6 px-4 pb-24 relative z-10 flex flex-col gap-4">
         <!-- Editable display name -->
