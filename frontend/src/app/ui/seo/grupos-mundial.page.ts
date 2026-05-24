@@ -161,114 +161,78 @@ export class GruposMundialPage implements OnInit {
   private readonly meta = inject(Meta);
 
   public readonly groups: Group[] = [
-    {
-      letter: 'A',
-      teams: [
-        { flag: '\u{1F1FA}\u{1F1F8}', name: 'Estados Unidos' },
-        { flag: '\u{1F1E8}\u{1F1ED}', name: 'Suiza' },
-        { flag: '\u{1F1E8}\u{1F1F4}', name: 'Colombia' },
-        { flag: '\u{1F1F3}\u{1F1EC}', name: 'Nigeria' },
-      ],
-    },
-    {
-      letter: 'B',
-      teams: [
-        { flag: '\u{1F1E6}\u{1F1F7}', name: 'Argentina' },
-        { flag: '\u{1F1E6}\u{1F1FA}', name: 'Australia' },
-        { flag: '\u{1F1E9}\u{1F1F0}', name: 'Dinamarca' },
-        { flag: '\u{1F1FA}\u{1F1FF}', name: 'Uzbekistan' },
-      ],
-    },
-    {
-      letter: 'C',
-      teams: [
-        { flag: '\u{1F1F2}\u{1F1FD}', name: 'Mexico' },
-        { flag: '\u{1F1EA}\u{1F1E8}', name: 'Ecuador' },
-        { flag: '\u{1F1EF}\u{1F1F5}', name: 'Japon' },
-        { flag: '\u{1F1E8}\u{1F1F2}', name: 'Camerun' },
-      ],
-    },
-    {
-      letter: 'D',
-      teams: [
-        { flag: '\u{1F1E7}\u{1F1F7}', name: 'Brasil' },
-        { flag: '\u{1F1F9}\u{1F1F7}', name: 'Turquia' },
-        { flag: '\u{1F1F5}\u{1F1FE}', name: 'Paraguay' },
-        { flag: '\u{1F1F3}\u{1F1FF}', name: 'Nueva Zelanda' },
-      ],
-    },
-    {
-      letter: 'E',
-      teams: [
-        { flag: '\u{1F1EB}\u{1F1F7}', name: 'Francia' },
-        { flag: '\u{1F1FA}\u{1F1FE}', name: 'Uruguay' },
-        { flag: '\u{1F1F0}\u{1F1F7}', name: 'Corea del Sur' },
-        { flag: '\u{1F1EE}\u{1F1F6}', name: 'Irak' },
-      ],
-    },
-    {
-      letter: 'F',
-      teams: [
-        { flag: '\u{1F1EA}\u{1F1F8}', name: 'Espana' },
-        { flag: '\u{1F1ED}\u{1F1F7}', name: 'Croacia' },
-        { flag: '\u{1F1E8}\u{1F1F1}', name: 'Chile' },
-        { flag: '\u{1F1F8}\u{1F1E6}', name: 'Arabia Saudi' },
-      ],
-    },
-    {
-      letter: 'G',
-      teams: [
-        { flag: '\u{1F1EC}\u{1F1E7}', name: 'Inglaterra' },
-        { flag: '\u{1F1F8}\u{1F1F3}', name: 'Senegal' },
-        { flag: '\u{1F1F5}\u{1F1EA}', name: 'Peru' },
-        { flag: '\u{1F1EF}\u{1F1F2}', name: 'Jamaica' },
-      ],
-    },
-    {
-      letter: 'H',
-      teams: [
-        { flag: '\u{1F1F5}\u{1F1F9}', name: 'Portugal' },
-        { flag: '\u{1F1F3}\u{1F1F1}', name: 'Paises Bajos' },
-        { flag: '\u{1F1EE}\u{1F1F7}', name: 'Iran' },
-        { flag: '\u{1F1E8}\u{1F1E6}', name: 'Canada' },
-      ],
-    },
-    {
-      letter: 'I',
-      teams: [
-        { flag: '\u{1F1E9}\u{1F1EA}', name: 'Alemania' },
-        { flag: '\u{1F1FA}\u{1F1E6}', name: 'Ucrania' },
-        { flag: '\u{1F1EC}\u{1F1ED}', name: 'Ghana' },
-        { flag: '\u{1F1F5}\u{1F1E6}', name: 'Panama' },
-      ],
-    },
-    {
-      letter: 'J',
-      teams: [
-        { flag: '\u{1F1EE}\u{1F1F9}', name: 'Italia' },
-        { flag: '\u{1F1F8}\u{1F1EA}', name: 'Suecia' },
-        { flag: '\u{1F1E8}\u{1F1F7}', name: 'Costa Rica' },
-        { flag: '\u{1F1F2}\u{1F1E6}', name: 'Marruecos' },
-      ],
-    },
-    {
-      letter: 'K',
-      teams: [
-        { flag: '\u{1F1E7}\u{1F1EA}', name: 'Belgica' },
-        { flag: '\u{1F1F7}\u{1F1F8}', name: 'Serbia' },
-        { flag: '\u{1F1E6}\u{1F1F9}', name: 'Austria' },
-        { flag: '\u{1F1E8}\u{1F1EE}', name: 'Costa de Marfil' },
-      ],
-    },
-    {
-      letter: 'L',
-      teams: [
-        { flag: '\u{1F1F5}\u{1F1F1}', name: 'Polonia' },
-        { flag: '\u{1F1EA}\u{1F1EC}', name: 'Egipto' },
-        { flag: '\u{1F1F9}\u{1F1F3}', name: 'Tunez' },
-        { flag: '\u{1F1ED}\u{1F1F3}', name: 'Honduras' },
-      ],
-    },
+    { letter: 'A', teams: [
+      { flag: '\u{1F1E8}\u{1F1FF}', name: 'Chequia' },
+      { flag: '\u{1F1F2}\u{1F1FD}', name: 'México' },
+      { flag: '\u{1F1FF}\u{1F1E6}', name: 'Sudáfrica' },
+      { flag: '\u{1F1F0}\u{1F1F7}', name: 'Corea del Sur' },
+    ]},
+    { letter: 'B', teams: [
+      { flag: '\u{1F1E7}\u{1F1E6}', name: 'Bosnia y Herzegovina' },
+      { flag: '\u{1F1E8}\u{1F1E6}', name: 'Canadá' },
+      { flag: '\u{1F1F6}\u{1F1E6}', name: 'Catar' },
+      { flag: '\u{1F1E8}\u{1F1ED}', name: 'Suiza' },
+    ]},
+    { letter: 'C', teams: [
+      { flag: '\u{1F1E7}\u{1F1F7}', name: 'Brasil' },
+      { flag: '\u{1F1F2}\u{1F1E6}', name: 'Marruecos' },
+      { flag: '\u{1F1ED}\u{1F1F9}', name: 'Haití' },
+      { flag: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', name: 'Escocia' },
+    ]},
+    { letter: 'D', teams: [
+      { flag: '\u{1F1F9}\u{1F1F7}', name: 'Turquía' },
+      { flag: '\u{1F1FA}\u{1F1F8}', name: 'Estados Unidos' },
+      { flag: '\u{1F1F5}\u{1F1FE}', name: 'Paraguay' },
+      { flag: '\u{1F1E6}\u{1F1FA}', name: 'Australia' },
+    ]},
+    { letter: 'E', teams: [
+      { flag: '\u{1F1E9}\u{1F1EA}', name: 'Alemania' },
+      { flag: '\u{1F1E8}\u{1F1FC}', name: 'Curazao' },
+      { flag: '\u{1F1E8}\u{1F1EE}', name: 'Costa de Marfil' },
+      { flag: '\u{1F1EA}\u{1F1E8}', name: 'Ecuador' },
+    ]},
+    { letter: 'F', teams: [
+      { flag: '\u{1F1F8}\u{1F1EA}', name: 'Suecia' },
+      { flag: '\u{1F1F3}\u{1F1F1}', name: 'Países Bajos' },
+      { flag: '\u{1F1EF}\u{1F1F5}', name: 'Japón' },
+      { flag: '\u{1F1F9}\u{1F1F3}', name: 'Túnez' },
+    ]},
+    { letter: 'G', teams: [
+      { flag: '\u{1F1E7}\u{1F1EA}', name: 'Bélgica' },
+      { flag: '\u{1F1EA}\u{1F1EC}', name: 'Egipto' },
+      { flag: '\u{1F1EE}\u{1F1F7}', name: 'Irán' },
+      { flag: '\u{1F1F3}\u{1F1FF}', name: 'Nueva Zelanda' },
+    ]},
+    { letter: 'H', teams: [
+      { flag: '\u{1F1EA}\u{1F1F8}', name: 'España' },
+      { flag: '\u{1F1E8}\u{1F1FB}', name: 'Cabo Verde' },
+      { flag: '\u{1F1F8}\u{1F1E6}', name: 'Arabia Saudí' },
+      { flag: '\u{1F1FA}\u{1F1FE}', name: 'Uruguay' },
+    ]},
+    { letter: 'I', teams: [
+      { flag: '\u{1F1EE}\u{1F1F6}', name: 'Irak' },
+      { flag: '\u{1F1EB}\u{1F1F7}', name: 'Francia' },
+      { flag: '\u{1F1F8}\u{1F1F3}', name: 'Senegal' },
+      { flag: '\u{1F1F3}\u{1F1F4}', name: 'Noruega' },
+    ]},
+    { letter: 'J', teams: [
+      { flag: '\u{1F1E6}\u{1F1F7}', name: 'Argentina' },
+      { flag: '\u{1F1E9}\u{1F1FF}', name: 'Argelia' },
+      { flag: '\u{1F1E6}\u{1F1F9}', name: 'Austria' },
+      { flag: '\u{1F1EF}\u{1F1F4}', name: 'Jordania' },
+    ]},
+    { letter: 'K', teams: [
+      { flag: '\u{1F1E8}\u{1F1E9}', name: 'R.D. Congo' },
+      { flag: '\u{1F1F5}\u{1F1F9}', name: 'Portugal' },
+      { flag: '\u{1F1FA}\u{1F1FF}', name: 'Uzbekistán' },
+      { flag: '\u{1F1E8}\u{1F1F4}', name: 'Colombia' },
+    ]},
+    { letter: 'L', teams: [
+      { flag: '\u{1F1EC}\u{1F1E7}', name: 'Inglaterra' },
+      { flag: '\u{1F1ED}\u{1F1F7}', name: 'Croacia' },
+      { flag: '\u{1F1EC}\u{1F1ED}', name: 'Ghana' },
+      { flag: '\u{1F1F5}\u{1F1E6}', name: 'Panamá' },
+    ]},
   ];
 
   public ngOnInit(): void {
