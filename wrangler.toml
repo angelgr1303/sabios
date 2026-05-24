@@ -17,13 +17,9 @@ main = "src/index.ts"
 # custom-domain switch still resolve to PROD. Safe to flip off later.
 workers_dev = true
 
-# Production custom domains. Worker handles www→non-www redirect.
+# Production custom domain. www→non-www handled by Page Rule.
 [[routes]]
 pattern = "sabiosporra.com"
-custom_domain = true
-
-[[routes]]
-pattern = "www.sabiosporra.com"
 custom_domain = true
 
 [build]
