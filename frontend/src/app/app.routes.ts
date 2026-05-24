@@ -106,6 +106,16 @@ export const appRoutes: Routes = [
   },
 
   // -------------------------------------------------------------------------
+  // User profile sub-pages
+  // -------------------------------------------------------------------------
+  {
+    path: 'me/achievements',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/me/achievements.page').then((m) => m.AchievementsPage),
+  },
+
+  // -------------------------------------------------------------------------
   // Leagues
   // -------------------------------------------------------------------------
   {
@@ -119,6 +129,12 @@ export const appRoutes: Routes = [
     canActivate: [UserGuard],
     loadComponent: () =>
       import('@app/ui/leagues/join/join-league.page').then((m) => m.JoinLeaguePage),
+  },
+  {
+    path: 'leagues/:id/leaderboard/history',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/detail/leaderboard-history.page').then((m) => m.LeaderboardHistoryPage),
   },
   {
     path: 'leagues/:id',

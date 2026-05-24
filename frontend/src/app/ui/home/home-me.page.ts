@@ -136,6 +136,22 @@ import { VERSION } from '../../../version';
           }
         </div>
 
+        <!-- Logros y estadísticas -->
+        <button
+          type="button"
+          (click)="openAchievements()"
+          class="w-full rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
+                 flex items-center gap-4 hover:bg-sabios-bg transition-colors text-left">
+          <div class="w-10 h-10 rounded-xl bg-sabios-accent/15 flex items-center justify-center">
+            <ion-icon name="trophy" class="text-xl text-sabios-accent"></ion-icon>
+          </div>
+          <div class="flex-1">
+            <div class="font-bold text-sabios-primary">Logros y estadísticas</div>
+            <div class="text-xs text-sabios-muted">Tus hitos y rendimiento</div>
+          </div>
+          <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+        </button>
+
         <!-- Theme picker -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
           <div class="flex items-center gap-3 mb-3">
@@ -483,6 +499,10 @@ export class HomeMePage extends BasePage implements OnInit {
         buttons: ['OK'],
       });
     }
+  }
+
+  protected async openAchievements(): Promise<void> {
+    await this.router.navigate(['/me/achievements']);
   }
 
   protected async openAdmin(): Promise<void> {

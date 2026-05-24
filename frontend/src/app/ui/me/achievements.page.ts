@@ -1,0 +1,202 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { IonicModule } from '@ionic/angular';
+
+import { BasePage } from '@app/ui/shared/base/base.page';
+import { AchievementApi } from '@domain/service/api/achievement.api';
+import { Achievement, AchievementTier } from '@domain/model/achievement.model';
+import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
+
+@Component({
+  selector: 'app-achievements-page',
+  standalone: true,
+  imports: [CommonModule, IonicModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ion-header class="ion-no-border">
+      <ion-toolbar style="--background: transparent; --border-width: 0;">
+        <ion-buttons slot="start">
+          <ion-back-button defaultHref="/home/me" text="" icon="chevron-back"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Logros y estadísticas</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content [fullscreen]="true" class="ion-padding">
+      <!-- Loading -->
+      @if (isLoading) {
+        <div class="flex items-center justify-center py-12">
+          <ion-spinner name="crescent" color="warning"></ion-spinner>
+        </div>
+      }
+
+      @if (!isLoading) {
+        <!-- Estadísticas globales -->
+        @if (globalStats) {
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5 mb-5">
+            <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-4">
+              Estadísticas globales
+            </h2>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.totalPredictions }}</div>
+                <div class="text-xs text-sabios-muted">Predicciones</div>
+              </div>
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.hitRate }}%</div>
+                <div class="text-xs text-sabios-muted">Aciertos</div>
+              </div>
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.totalPoints }}</div>
+                <div class="text-xs text-sabios-muted">Puntos totales</div>
+              </div>
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-primary">
+                  {{ globalStats.bestPosition ? '#' + globalStats.bestPosition : '-' }}
+                </div>
+                <div class="text-xs text-sabios-muted">Mejor posición</div>
+              </div>
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-accent">{{ globalStats.currentStreak }}</div>
+                <div class="text-xs text-sabios-muted">Racha actual</div>
+              </div>
+              <div class="text-center">
+                <div class="text-2xl font-extrabold text-sabios-accent">{{ globalStats.longestStreak }}</div>
+                <div class="text-xs text-sabios-muted">Mejor racha</div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Mis logros -->
+        <div class="mb-5">
+          <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-3 px-1">
+            Mis logros ({{ unlockedCount }}/{{ achievements.length }})
+          </h2>
+          <div class="grid grid-cols-3 gap-3">
+            @for (ach of achievements; track ach.key) {
+              <div
+                class="rounded-2xl p-3 flex flex-col items-center text-center gap-1.5 transition-all"
+                [class]="ach.unlockedAt ? tierCardClass(ach.tier) : 'bg-slate-100 opacity-50 ring-1 ring-slate-200'">
+                <div
+                  class="w-10 h-10 rounded-full flex items-center justify-center"
+                  [class]="ach.unlockedAt ? tierIconBg(ach.tier) : 'bg-slate-200'">
+                  @if (ach.unlockedAt) {
+                    <ion-icon [name]="ach.icon" class="text-lg" [class]="tierIconColor(ach.tier)"></ion-icon>
+                  } @else {
+                    <ion-icon name="lock-closed" class="text-lg text-slate-400"></ion-icon>
+                  }
+                </div>
+                <div class="font-bold text-xs leading-tight"
+                     [class]="ach.unlockedAt ? 'text-sabios-primary' : 'text-slate-400'">
+                  {{ ach.name }}
+                </div>
+                <div class="text-[10px] leading-tight"
+                     [class]="ach.unlockedAt ? 'text-sabios-muted' : 'text-slate-300'">
+                  {{ ach.description }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Por liga -->
+        @if (leagueStats.length > 0) {
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100">
+              <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
+                Por liga
+              </h2>
+            </div>
+            @for (ls of leagueStats; track ls.leagueId) {
+              <div class="px-4 py-3 border-b border-slate-50 last:border-b-0">
+                <div class="font-bold text-sabios-primary text-sm mb-2">{{ ls.leagueName }}</div>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <div>
+                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.points }}</div>
+                    <div class="text-[10px] text-sabios-muted">Puntos</div>
+                  </div>
+                  <div>
+                    <div class="text-lg font-extrabold text-sabios-primary">
+                      {{ ls.position > 0 ? '#' + ls.position : '-' }}
+                    </div>
+                    <div class="text-[10px] text-sabios-muted">Posición</div>
+                  </div>
+                  <div>
+                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.predictions }}</div>
+                    <div class="text-[10px] text-sabios-muted">Predicciones</div>
+                  </div>
+                  <div>
+                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.hitRate }}%</div>
+                    <div class="text-[10px] text-sabios-muted">Aciertos</div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </ion-content>
+  `,
+  styles: [`
+    ion-content { --background: var(--sabios-bg); }
+  `],
+})
+export class AchievementsPage extends BasePage implements OnInit {
+  private readonly achievementApi = inject(AchievementApi);
+
+  public achievements: Achievement[] = [];
+  public globalStats: UserStats | null = null;
+  public leagueStats: UserLeagueStats[] = [];
+  public isLoading = true;
+  public unlockedCount = 0;
+
+  public ngOnInit(): void {
+    this.subscribe(this.achievementApi.achievements$(), (a) => {
+      this.achievements = a;
+      this.unlockedCount = a.filter((x) => x.unlockedAt !== null).length;
+    });
+    this.subscribe(this.achievementApi.globalStats$(), (s) => {
+      this.globalStats = s;
+    });
+    this.subscribe(this.achievementApi.leagueStats$(), (ls) => {
+      this.leagueStats = ls;
+    });
+    this.subscribe(this.achievementApi.loading$(), (l) => {
+      this.isLoading = l;
+    });
+
+    void this.loadData();
+  }
+
+  private async loadData(): Promise<void> {
+    await Promise.all([
+      this.achievementApi.fetchAchievements(),
+      this.achievementApi.fetchStats(),
+    ]);
+  }
+
+  public tierCardClass(tier: AchievementTier): string {
+    switch (tier) {
+      case 'bronze': return 'bg-amber-50 ring-2 ring-amber-600/30 shadow-sm';
+      case 'silver': return 'bg-slate-50 ring-2 ring-slate-400/40 shadow-sm';
+      case 'gold':   return 'bg-yellow-50 ring-2 ring-yellow-500/50 shadow-md';
+    }
+  }
+
+  public tierIconBg(tier: AchievementTier): string {
+    switch (tier) {
+      case 'bronze': return 'bg-amber-100';
+      case 'silver': return 'bg-slate-200';
+      case 'gold':   return 'bg-yellow-100';
+    }
+  }
+
+  public tierIconColor(tier: AchievementTier): string {
+    switch (tier) {
+      case 'bronze': return 'text-amber-700';
+      case 'silver': return 'text-slate-600';
+      case 'gold':   return 'text-yellow-600';
+    }
+  }
+}
