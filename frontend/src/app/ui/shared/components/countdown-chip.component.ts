@@ -17,7 +17,8 @@ import { IonicModule } from '@ionic/angular';
     <span
       class="inline-flex items-center gap-2 rounded-full px-3 py-1.5
              bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
-             text-white text-xs font-semibold tracking-wide shadow-sabios-card">
+             text-white text-xs font-semibold tracking-wide shadow-sabios-card
+             leading-[1.25rem]">
       <ion-icon name="time-outline" class="text-sabios-accent text-base"></ion-icon>
       @if (days > 0) {
         <span class="opacity-90">{{ label }}</span>

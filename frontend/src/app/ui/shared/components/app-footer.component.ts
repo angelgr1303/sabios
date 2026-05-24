@@ -51,11 +51,9 @@ interface NavItem { key: NavKey; label: string; icon: string; route: string }
       backdrop-filter: blur(18px) saturate(140%);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
       box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
-      border-top: 1px solid rgba(11, 29, 58, 0.06);
     }
     :host-context(.dark) .app-footer {
       background: rgba(14, 30, 52, 0.85);
-      border-top-color: rgba(255, 255, 255, 0.06);
     }
     .app-footer__btn {
       position: relative;

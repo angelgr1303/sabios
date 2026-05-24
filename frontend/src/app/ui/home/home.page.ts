@@ -47,7 +47,6 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
       box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
       backdrop-filter: blur(18px) saturate(140%);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
-      border-top: 1px solid rgba(11, 29, 58, 0.06);
       height: 72px;
       padding-top: 8px;
       padding-bottom: max(8px, env(safe-area-inset-bottom));
@@ -56,7 +55,6 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
       --background: rgba(14, 30, 52, 0.85);
       --color: #7a8aa3;
       --color-selected: #f5f7fb;
-      border-top-color: rgba(255, 255, 255, 0.06);
     }
     .sabios-tab-bar ion-tab-button {
       --color: #94a3b8;

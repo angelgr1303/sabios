@@ -427,3 +427,11 @@ h1, h2, h3, h4 {
   padding: 2px 10px;
   border-radius: 9999px;
 }
+
+/* Seamless tab bar — remove all visible borders (top and bottom) so
+   the bar blends with the page surface in both light and dark mode. */
+ion-tab-bar {
+  --border: none;
+  border-top: none !important;
+  border-bottom: none !important;
+}

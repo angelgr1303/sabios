@@ -291,7 +291,7 @@ interface MatchLike {
 
         <!-- PLATINUM match predictions OR locked teaser -->
         @if (selectedLeagueId) {
-          @if (hasPlatinumLeague) {
+          @if (selectedLeague?.tier === 'platinum') {
             <!-- PLATINUM user: prediction inputs for match_cards + match_mvp -->
             <div class="px-4 mt-6">
               <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
@@ -525,6 +525,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** True when the user belongs to at least one PLATINUM league. */
   public hasPlatinumLeague = false;
+
+  /** The currently selected league object (derived from the pill strip). */
+  protected get selectedLeague(): League | null {
+    return this.leagues.find(l => l.id === this.selectedLeagueId) ?? null;
+  }
 
   /** MOTM player name resolved from the player store. */
   public motmPlayerName: string | null = null;

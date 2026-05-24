@@ -62,14 +62,15 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
           </div>
         </div>
 
-        <div class="relative mt-4 flex items-center gap-2">
+        <div class="relative mt-4 flex flex-nowrap items-center gap-2">
           <app-countdown-chip
             targetDate="2026-06-11"
             label="Mundial 11 jun – 19 jul ·">
           </app-countdown-chip>
           <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5
                        bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
-                       text-white text-xs font-semibold tracking-wide shadow-sabios-card">
+                       text-white text-xs font-semibold tracking-wide shadow-sabios-card
+                       leading-[1.25rem]">
             <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-pulse"></span>
             {{ leagues.length }} {{ leagues.length === 1 ? 'liga' : 'ligas' }}
           </span>
