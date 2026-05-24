@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
@@ -23,7 +24,7 @@ interface BeforeInstallPromptEvent extends Event {
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosLogoComponent],
+  imports: [CommonModule, RouterLink, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="ion-no-padding" [scrollY]="true">
@@ -333,10 +334,13 @@ interface BeforeInstallPromptEvent extends Event {
             </div>
           </div>
 
-          <!-- Subtle version footer. Bumps via package.json on each deploy. -->
-          <p class="mt-4 text-center text-[10px] uppercase tracking-[0.22em] text-white/30 select-none">
-            Sabios · v{{ version }}
-          </p>
+          <!-- Footer -->
+          <div class="mt-4 text-center text-[10px] text-white/30 select-none space-y-1">
+            <p class="uppercase tracking-[0.22em]">Sabios · v{{ version }}</p>
+            <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">
+              Política de privacidad
+            </a>
+          </div>
         </div>
       </div>
     </ion-content>

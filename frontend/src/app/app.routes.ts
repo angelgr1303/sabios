@@ -27,6 +27,12 @@ export const appRoutes: Routes = [
   },
 
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('@app/ui/legal/privacy.page').then((m) => m.PrivacyPage),
+  },
+
+  {
     path: 'auth/login',
     canActivate: [unauthOnlyGuard],
     loadComponent: () =>
