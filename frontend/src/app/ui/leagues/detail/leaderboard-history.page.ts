@@ -46,7 +46,7 @@ const LINE_COLORS: string[] = [
       [transparent]="false">
     </app-sabios-header>
 
-    <ion-content class="ion-padding">
+    <ion-content class="ion-padding" style="--padding-top: calc(56px + env(safe-area-inset-top));">
       @if (isLoading) {
         <div class="flex items-center justify-center h-64">
           <ion-spinner name="crescent" color="primary"></ion-spinner>
