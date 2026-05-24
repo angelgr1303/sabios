@@ -67,12 +67,26 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         </div>
 
         <div class="relative flex flex-col items-center text-center gap-3">
-          <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
-                      flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
-            @if (league?.crestImageUrl) {
-              <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" alt="Escudo de liga" />
-            } @else {
-              {{ league?.crestEmoji || '⚽' }}
+          <div class="relative">
+            <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
+                        flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
+              @if (league?.crestImageUrl) {
+                <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" alt="Escudo de liga" />
+              } @else {
+                {{ league?.crestEmoji || '⚽' }}
+              }
+            </div>
+            @if (isOwner() && league?.tier === 'platinum') {
+              <label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full
+                            bg-sabios-gold text-sabios-primary
+                            flex items-center justify-center
+                            shadow-sabios-glow cursor-pointer
+                            ring-2 ring-white/30
+                            active:scale-90 transition-transform">
+                <ion-icon name="pencil" class="text-sm"></ion-icon>
+                <input type="file" accept="image/*" class="hidden"
+                       #crestInput (change)="onCrestFileSelected($event)" />
+              </label>
             }
           </div>
           <div class="flex items-center gap-2">
@@ -336,6 +350,31 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     this.showInterstitial = false;
     this.cdr.markForCheck();
     await this.router.navigate(['/premium', 'upgrade']);
+  }
+
+  protected async onCrestFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file || !this.leagueId) return;
+    input.value = '';
+    try {
+      const url = await this.loading.wrap(
+        this.leagueApi.uploadCrestImage(this.leagueId, file),
+        'Subiendo icono...',
+      );
+      if (this.league) {
+        this.league = { ...this.league, crestImageUrl: url };
+        this.cdr.markForCheck();
+      }
+      await this.toast.show('Icono actualizado', 'success');
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      if (status === 402) {
+        await this.toast.show('La imagen personalizada requiere Liga PLATINUM', 'warning');
+      } else {
+        await this.toast.show('No se pudo subir la imagen', 'error');
+      }
+    }
   }
 
   protected codeCopied = false;
