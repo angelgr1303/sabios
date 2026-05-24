@@ -32,25 +32,25 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
       @if (!isLoading) {
         <!-- Estadísticas globales -->
         @if (globalStats) {
-          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5 mb-5">
+          <div class="rounded-2xl bg-white dark:bg-white/10 shadow-sabios-card ring-1 ring-black/5 dark:ring-white/10 p-5 mb-5">
             <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-4">
               Estadísticas globales
             </h2>
             <div class="grid grid-cols-2 gap-4">
               <div class="text-center">
-                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.totalPredictions }}</div>
+                <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.totalPredictions }}</div>
                 <div class="text-xs text-sabios-muted">Predicciones</div>
               </div>
               <div class="text-center">
-                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.hitRate }}%</div>
+                <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.hitRate }}%</div>
                 <div class="text-xs text-sabios-muted">Aciertos</div>
               </div>
               <div class="text-center">
-                <div class="text-2xl font-extrabold text-sabios-primary">{{ globalStats.totalPoints }}</div>
+                <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.totalPoints }}</div>
                 <div class="text-xs text-sabios-muted">Puntos totales</div>
               </div>
               <div class="text-center">
-                <div class="text-2xl font-extrabold text-sabios-primary">
+                <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">
                   {{ globalStats.bestPosition ? '#' + globalStats.bestPosition : '-' }}
                 </div>
                 <div class="text-xs text-sabios-muted">Mejor posición</div>
@@ -76,7 +76,7 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
             @for (ach of achievements; track ach.key) {
               <div
                 class="rounded-2xl p-3 flex flex-col items-center text-center gap-1.5 transition-all"
-                [class]="ach.unlockedAt ? tierCardClass(ach.tier) : 'bg-slate-100 opacity-50 ring-1 ring-slate-200'">
+                [class]="ach.unlockedAt ? tierCardClass(ach.tier) : 'bg-slate-100 dark:bg-white/5 opacity-50 ring-1 ring-slate-200 dark:ring-white/10'">
                 <div
                   class="w-10 h-10 rounded-full flex items-center justify-center"
                   [class]="ach.unlockedAt ? tierIconBg(ach.tier) : 'bg-slate-200'">
@@ -87,11 +87,11 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
                   }
                 </div>
                 <div class="font-bold text-xs leading-tight"
-                     [class]="ach.unlockedAt ? 'text-sabios-primary' : 'text-slate-400'">
+                     [class]="ach.unlockedAt ? 'text-sabios-primary dark:text-white' : 'text-slate-400'">
                   {{ ach.name }}
                 </div>
                 <div class="text-[10px] leading-tight"
-                     [class]="ach.unlockedAt ? 'text-sabios-muted' : 'text-slate-300'">
+                     [class]="ach.unlockedAt ? 'text-sabios-muted dark:text-slate-300' : 'text-slate-300 dark:text-slate-500'">
                   {{ ach.description }}
                 </div>
               </div>
@@ -101,32 +101,32 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
 
         <!-- Por liga -->
         @if (leagueStats.length > 0) {
-          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100">
+          <div class="rounded-2xl bg-white dark:bg-white/10 shadow-sabios-card ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 dark:border-white/10">
               <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
                 Por liga
               </h2>
             </div>
             @for (ls of leagueStats; track ls.leagueId) {
-              <div class="px-4 py-3 border-b border-slate-50 last:border-b-0">
-                <div class="font-bold text-sabios-primary text-sm mb-2">{{ ls.leagueName }}</div>
+              <div class="px-4 py-3 border-b border-slate-50 dark:border-white/5 last:border-b-0">
+                <div class="font-bold text-sabios-primary dark:text-white text-sm mb-2">{{ ls.leagueName }}</div>
                 <div class="grid grid-cols-4 gap-2 text-center">
                   <div>
-                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.points }}</div>
+                    <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.points }}</div>
                     <div class="text-[10px] text-sabios-muted">Puntos</div>
                   </div>
                   <div>
-                    <div class="text-lg font-extrabold text-sabios-primary">
+                    <div class="text-lg font-extrabold text-sabios-primary dark:text-white">
                       {{ ls.position > 0 ? '#' + ls.position : '-' }}
                     </div>
                     <div class="text-[10px] text-sabios-muted">Posición</div>
                   </div>
                   <div>
-                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.predictions }}</div>
+                    <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.predictions }}</div>
                     <div class="text-[10px] text-sabios-muted">Predicciones</div>
                   </div>
                   <div>
-                    <div class="text-lg font-extrabold text-sabios-primary">{{ ls.hitRate }}%</div>
+                    <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.hitRate }}%</div>
                     <div class="text-[10px] text-sabios-muted">Aciertos</div>
                   </div>
                 </div>
