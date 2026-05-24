@@ -17,14 +17,11 @@ main = "src/index.ts"
 # custom-domain switch still resolve to PROD. Safe to flip off later.
 workers_dev = true
 
-# Production custom domains.
+# Production custom domain. www→non-www redirect handled by
+# Cloudflare Redirect Rule (Rules → Redirect Rules in dashboard).
 [[routes]]
 pattern = "sabiosporra.com"
 custom_domain = true
-
-[[routes]]
-pattern = "www.sabiosporra.com/*"
-zone_name = "sabiosporra.com"
 
 [build]
 command = "cd frontend && npm install && npm run build"
