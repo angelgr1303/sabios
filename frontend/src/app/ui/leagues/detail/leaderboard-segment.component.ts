@@ -8,6 +8,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
 import { LeaderboardEntry } from '@domain/model/leaderboard.model';
+import { Router } from '@domain/ionic/router';
 import { defer } from '@domain/function/promise.helper';
 
 /**
@@ -190,6 +191,18 @@ import { defer } from '@domain/function/promise.helper';
           }
         </div>
       }
+
+      <!-- Evolution chart button -->
+      <div class="mt-4 px-4 pb-4">
+        <button type="button" (click)="openHistory()"
+          class="w-full flex items-center justify-center gap-2 py-3 rounded-xl
+                 bg-sabios-primary/5 ring-1 ring-sabios-primary/10
+                 text-sm font-bold text-sabios-primary
+                 hover:bg-sabios-primary/10 active:scale-[0.98] transition-all">
+          <ion-icon name="trending-up"></ion-icon>
+          Ver evolución
+        </button>
+      </div>
     }
   `,
 })
@@ -198,6 +211,7 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   public entries: LeaderboardEntry[] = [];
 
   private readonly leaderboardApi = inject(LeaderboardApi);
+  private readonly router = inject(Router);
 
   /** Pixel height of one virtualized row — keep in sync with the row template. */
   protected readonly ROW_HEIGHT_PX = 64;
@@ -240,5 +254,11 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
 
   protected trackByUserId(_: number, entry: LeaderboardEntry): string {
     return entry.userId;
+  }
+
+  protected openHistory(): void {
+    if (this.leagueId) {
+      this.router.navigate(['/leagues', this.leagueId, 'leaderboard', 'history']);
+    }
   }
 }

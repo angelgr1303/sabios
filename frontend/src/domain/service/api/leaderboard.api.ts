@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../network/api.client';
 import { LeaderboardStore } from '@domain/store/leaderboard.store';
 import { LeaderboardEntry, withLeaderboardId } from '@domain/model/leaderboard.model';
+import { LeaderboardHistory } from '@domain/model/leaderboard-history.model';
 import { environment } from '@env/environment';
 
 /**
@@ -44,5 +45,9 @@ export class LeaderboardApi {
     });
     this.store.replaceForLeague({ leagueId, entries });
     this.store.snapshot();
+  }
+
+  public async fetchHistory(leagueId: string): Promise<LeaderboardHistory> {
+    return this.api.get<LeaderboardHistory>(`/predictions/leaderboard/${leagueId}/history`);
   }
 }
