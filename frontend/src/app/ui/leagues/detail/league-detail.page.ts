@@ -269,8 +269,11 @@ export class LeagueDetailPage extends BasePage implements OnInit {
       defer(async () => {
         try {
           await this.leagueApi.fetchById(this.leagueId!);
-        } catch {
-          // fall back to whatever's in the store
+        } catch (err: unknown) {
+          const status = (err as { status?: number })?.status;
+          if (status === 403 || status === 404) {
+            await this.router.navigate(['/home/leagues']);
+          }
         }
       });
     }

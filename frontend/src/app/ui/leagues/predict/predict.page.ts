@@ -1112,6 +1112,16 @@ export class PredictPage extends BasePage implements OnInit {
         this.myPredictions = preds;
         this.hydrateFromPredictions();
       });
+      defer(async () => {
+        try {
+          await this.leagueApi.fetchById(this.leagueId!);
+        } catch (err: unknown) {
+          const status = (err as { status?: number })?.status;
+          if (status === 403 || status === 404) {
+            await this.router.navigate(['/home/leagues']);
+          }
+        }
+      });
     }
 
     this.subscribe(this.tournamentApi.teams$(), (teams) => {
