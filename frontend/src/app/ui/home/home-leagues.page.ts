@@ -148,12 +148,15 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
     const key = `sabios_push_onboarded_${userId}`;
     if (localStorage.getItem(key)) return;
     if (!this.push.isSupported()) return;
-    if (Notification.permission !== 'default') {
-      localStorage.setItem(key, '1');
+    localStorage.setItem(key, '1');
+
+    if (Notification.permission === 'granted') {
+      defer(async () => {
+        try { await this.push.activate(); } catch { /* swallow */ }
+      });
       return;
     }
-
-    localStorage.setItem(key, '1');
+    if (Notification.permission === 'denied') return;
 
     const alert = await this.alertCtrl.create({
       header: '🔔 ¿Activar notificaciones?',
