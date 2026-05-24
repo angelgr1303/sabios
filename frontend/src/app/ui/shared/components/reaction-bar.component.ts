@@ -108,7 +108,7 @@ export class ReactionBarComponent implements OnChanges, OnDestroy {
     const me = this.authStore.syncMe();
     this.myUserId = me?.id ?? '';
 
-    // Reactions are PLATINUM-only. Show as locked for other tiers.
+    // Reactions are PLATINUM-only.
     this.isLocked = this.leagueTier !== 'platinum';
 
     // Can only react to others' predictions on live/finished matches in PLATINUM leagues.

@@ -276,7 +276,8 @@ interface MatchLike {
                         [leagueId]="selectedLeagueId!"
                         [matchId]="matchId!"
                         [matchStatus]="match?.status ?? 'scheduled'"
-                        [predictionOwnerId]="p.userId">
+                        [predictionOwnerId]="p.userId"
+                        [leagueTier]="selectedLeague?.tier ?? 'free'">
                       </app-reaction-bar>
                     </ion-label>
                     <div slot="end" class="flex items-center gap-2">
