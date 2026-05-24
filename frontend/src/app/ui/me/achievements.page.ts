@@ -17,10 +17,10 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
     <app-sabios-header
       title="Logros y estadísticas"
       backHref="/home/me"
-      [transparent]="true">
+      [transparent]="false">
     </app-sabios-header>
 
-    <ion-content [fullscreen]="true" class="ion-padding">
+    <ion-content class="ion-padding">
       <!-- Loading -->
       @if (isLoading) {
         <div class="flex items-center justify-center py-12">
