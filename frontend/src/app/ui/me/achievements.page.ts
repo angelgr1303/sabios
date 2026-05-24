@@ -20,7 +20,8 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
       [transparent]="false">
     </app-sabios-header>
 
-    <ion-content class="ion-padding" style="--padding-top: calc(56px + env(safe-area-inset-top));">
+    <ion-content class="ion-padding">
+      <div style="height: calc(56px + env(safe-area-inset-top))"></div>
       <!-- Loading -->
       @if (isLoading) {
         <div class="flex items-center justify-center py-12">
