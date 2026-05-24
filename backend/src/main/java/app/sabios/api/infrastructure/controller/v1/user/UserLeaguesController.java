@@ -195,6 +195,7 @@ public class UserLeaguesController {
      * re-encode, UUID filename.
      */
     @PostMapping("/{id}/crest-image")
+    @org.springframework.transaction.annotation.Transactional
     public Object uploadCrestImage(
         @PathVariable String id,
         @RequestParam("file") MultipartFile file,
