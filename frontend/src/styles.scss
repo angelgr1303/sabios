@@ -429,9 +429,17 @@ h1, h2, h3, h4 {
 }
 
 /* Seamless tab bar — remove all visible borders (top and bottom) so
-   the bar blends with the page surface in both light and dark mode. */
+   the bar blends with the page surface in both light and dark mode.
+   Ionic's shadow DOM can add ::before borders — nuke everything. */
 ion-tab-bar {
-  --border: none;
+  --border: none !important;
+  border: none !important;
   border-top: none !important;
   border-bottom: none !important;
+  outline: none !important;
+  box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
+}
+ion-tab-bar::before,
+ion-tab-bar::after {
+  display: none !important;
 }
