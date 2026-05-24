@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
+import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AchievementApi } from '@domain/service/api/achievement.api';
 import { Achievement, AchievementTier } from '@domain/model/achievement.model';
 import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
@@ -10,19 +11,17 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
 @Component({
   selector: 'app-achievements-page',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [CommonModule, IonicModule, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home/me" text=""></ion-back-button>
-        </ion-buttons>
-        <ion-title>Logros y estadísticas</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-sabios-header
+      title="Logros y estadísticas"
+      backHref="/home/me"
+      [transparent]="true">
+    </app-sabios-header>
 
-    <ion-content class="ion-padding">
+    <ion-content [fullscreen]="true" class="ion-padding" style="--padding-top: 0;">
+      <div style="height: calc(60px + env(safe-area-inset-top, 0px));"></div>
       <!-- Loading -->
       @if (isLoading) {
         <div class="flex items-center justify-center py-12">
@@ -87,12 +86,14 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
                     <ion-icon name="lock-closed" class="text-lg text-slate-400"></ion-icon>
                   }
                 </div>
-                <div class="font-bold text-xs leading-tight"
-                     [class]="ach.unlockedAt ? 'text-sabios-primary' : 'text-slate-400 dark:text-slate-500'">
+                <div class="font-bold text-xs leading-tight text-gray-800"
+                     [class.text-gray-800]="ach.unlockedAt"
+                     [class.text-slate-400]="!ach.unlockedAt">
                   {{ ach.name }}
                 </div>
                 <div class="text-[10px] leading-tight"
-                     [class]="ach.unlockedAt ? 'text-slate-600' : 'text-slate-300 dark:text-slate-600'">
+                     [class.text-gray-600]="ach.unlockedAt"
+                     [class.text-slate-300]="!ach.unlockedAt">
                   {{ ach.description }}
                 </div>
               </div>

@@ -4,7 +4,15 @@ export default {
 
     if (url.hostname === 'www.sabiosporra.com') {
       url.hostname = 'sabiosporra.com';
-      return Response.redirect(url.toString(), 301);
+      return new Response(`Redirecting to ${url.toString()}`, {
+        status: 301,
+        headers: {
+          'Location': url.toString(),
+          'Cache-Control': 'no-store',
+          'CDN-Cache-Control': 'no-store',
+          'Cloudflare-CDN-Cache-Control': 'no-store',
+        },
+      });
     }
 
     return env.ASSETS.fetch(request);
