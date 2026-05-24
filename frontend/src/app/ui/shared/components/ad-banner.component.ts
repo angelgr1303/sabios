@@ -220,6 +220,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     if (/^\/leagues\/[\w-]+/.test(url)) return true;       // league detail + predict + upgrade
     if (url.startsWith('/auth/')) return true;             // login / register / forgot / reset / verify
     if (url.startsWith('/landing')) return true;           // public landing
+    if (url.startsWith('/privacy')) return true;           // privacy policy
     if (url.startsWith('/premium/')) return true;          // Stripe success / cancel
     if (url.startsWith('/admin')) return true;             // admin panel
     if (url === '/' || url === '') return true;
