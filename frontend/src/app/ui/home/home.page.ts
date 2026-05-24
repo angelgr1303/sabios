@@ -40,7 +40,7 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
   `,
   styles: [`
     .sabios-tab-bar {
-      --background: rgba(255, 255, 255, 0.82);
+      --background: #ffffff;
       --color: #94a3b8;
       --color-selected: #0b1d3a;
       --border: 0;
@@ -52,7 +52,7 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
       padding-bottom: max(8px, env(safe-area-inset-bottom));
     }
     :host-context(.dark) .sabios-tab-bar {
-      --background: rgba(14, 30, 52, 0.85);
+      --background: #0e1e34;
       --color: #7a8aa3;
       --color-selected: #f5f7fb;
     }
