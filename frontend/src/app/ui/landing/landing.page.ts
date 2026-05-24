@@ -282,7 +282,7 @@ interface BeforeInstallPromptEvent extends Event {
             <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
               <div class="text-2xl">🎯</div>
               <div>
-                <h4 class="font-bold text-white">16 tipos de predicciones</h4>
+                <h4 class="font-bold text-white">Más de 100 predicciones</h4>
                 <p class="text-xs text-white/65 leading-snug mt-0.5">
                   Marcadores, ganadores de grupo, Pichichi, Balón de Oro, marcador exacto de la final…
                 </p>
@@ -322,10 +322,10 @@ interface BeforeInstallPromptEvent extends Event {
                 <div class="text-[10px] text-white/60 mt-1 leading-tight">5 miembros<br>2 ligas</div>
                 <div class="font-display text-base font-extrabold text-white mt-2">0€</div>
               </div>
-              <div class="rounded-xl py-3 px-1 ring-2 ring-sabios-accent bg-sabios-accent/15">
-                <div class="font-display text-[15px] font-extrabold text-sabios-accent tracking-tight">PRO</div>
-                <div class="text-[10px] text-white/70 mt-1 leading-tight">10 miembros<br>sin ads</div>
-                <div class="font-display text-base font-extrabold text-sabios-accent mt-2">10€</div>
+              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
+                <div class="font-display text-[15px] font-extrabold text-white tracking-tight">PRO</div>
+                <div class="text-[10px] text-white/60 mt-1 leading-tight">10 miembros<br>sin ads</div>
+                <div class="font-display text-base font-extrabold text-white mt-2">10€</div>
               </div>
               <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
                 <div class="font-display text-[13px] font-extrabold text-white tracking-tight whitespace-nowrap">PLATINUM</div>
@@ -400,10 +400,10 @@ interface BeforeInstallPromptEvent extends Event {
             </div>
           </section>
 
-          <!-- 16 tipos de predicciones — keyword-rich feature list -->
+          <!-- Más de 100 predicciones — keyword-rich feature list -->
           <section class="mt-8">
             <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              16 tipos de predicciones del Mundial 2026
+              Más de 100 predicciones del Mundial 2026
             </h2>
             <p class="text-xs text-white/55 mb-4">
               Sabios no es una quiniela simple. Ofrecemos la porra más completa del Mundial con 16 categorías de pronóstico diferentes.
@@ -591,7 +591,7 @@ interface BeforeInstallPromptEvent extends Event {
                   <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
                 </summary>
                 <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  Sabios ofrece 16 tipos de predicciones: marcadores de partidos, ganadores de grupo,
+                  Sabios ofrece Más de 100 predicciones: marcadores de partidos, ganadores de grupo,
                   clasificados de octavos a la final, Pichichi, Balón de Oro, marcador exacto de la final y más.
                   No es solo una quiniela: es la porra más completa del Mundial 2026.
                 </div>

@@ -167,7 +167,7 @@ interface Venue {
               </h2>
               <p class="text-sm text-white/70 mb-4">
                 Crea tu porra gratis en Sabios, invita a tus amigos y compite prediciendo los
-                104 partidos del Mundial 2026. Ranking en vivo, 16 tipos de predicciones.
+                104 partidos del Mundial 2026. Ranking en vivo, más de 100 predicciones.
               </p>
               <a routerLink="/auth/register"
                  class="inline-block w-full py-4 rounded-2xl bg-sabios-gold text-sabios-primary
