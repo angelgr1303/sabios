@@ -45,7 +45,7 @@ public class SecurityConfiguration {
 
     private static final String CSP =
         "default-src 'self'; "
-        + "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; "
+        + "script-src 'self' https://accounts.google.com https://pagead2.googlesyndication.com; "
         + "style-src 'self' 'unsafe-inline' https://accounts.google.com; "
         + "img-src 'self' data: https://crests.football-data.org https:; "
         + "connect-src 'self' https://api.sabiosporra.com https://*.stripe.com https://accounts.google.com https://oauth2.googleapis.com; "

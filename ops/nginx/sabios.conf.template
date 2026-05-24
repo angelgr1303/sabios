@@ -9,6 +9,12 @@
 # temporarily comment out the 443 block.
 
 # ---------------------------------------------------------------------------
+# Rate limiting zones.
+# ---------------------------------------------------------------------------
+limit_req_zone $binary_remote_addr zone=api_general:10m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=api_auth:10m rate=5r/m;
+
+# ---------------------------------------------------------------------------
 # HTTP — serves ACME challenges and redirects everything else to HTTPS.
 # ---------------------------------------------------------------------------
 server {
@@ -38,6 +44,7 @@ server {
     listen [::]:443 ssl;
     http2 on;
     server_name ${DOMAIN};
+    server_tokens off;
 
     ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
@@ -55,6 +62,8 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com https://pagead2.googlesyndication.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https: blob:; font-src 'self'; connect-src 'self' https://api.sabiosporra.com https://accounts.google.com https://pagead2.googlesyndication.com; frame-src https://accounts.google.com https://js.stripe.com; object-src 'none'; base-uri 'self';" always;
 
     client_max_body_size 10M;
 
@@ -81,8 +90,15 @@ server {
     proxy_read_timeout 60s;
     proxy_send_timeout 60s;
 
-    # Sabios REST API.
+    # Auth endpoints — stricter rate limit to prevent brute-force.
+    location /api/v1/auth/ {
+        limit_req zone=api_auth burst=10 nodelay;
+        proxy_pass http://backend:8085/api/v1/auth/;
+    }
+
+    # Sabios REST API — general rate limit.
     location /api/ {
+        limit_req zone=api_general burst=50 nodelay;
         proxy_pass http://backend:8085/api/;
     }
 

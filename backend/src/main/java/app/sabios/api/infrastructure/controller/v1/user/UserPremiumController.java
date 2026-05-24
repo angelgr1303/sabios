@@ -4,6 +4,7 @@ import app.sabios.core.audit.application.AuditAction;
 import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.league.application.MembershipGuard;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.payment.domain.command.CompleteCheckoutFromClient;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
@@ -39,17 +40,20 @@ public class UserPremiumController {
     private final CommandBus bus;
     private final Session session;
     private final EmailVerificationGuard emailVerification;
+    private final MembershipGuard membershipGuard;
     private final AuditLog auditLog;
 
     public UserPremiumController(
         CommandBus bus,
         Session session,
         EmailVerificationGuard emailVerification,
+        MembershipGuard membershipGuard,
         AuditLog auditLog
     ) {
         this.bus = bus;
         this.session = session;
         this.emailVerification = emailVerification;
+        this.membershipGuard = membershipGuard;
         this.auditLog = auditLog;
     }
 
@@ -60,6 +64,7 @@ public class UserPremiumController {
                                         HttpServletRequest request) {
         SessionUser me = session.me(request);
         emailVerification.requireVerified(me.id());
+        membershipGuard.requireActiveMember(leagueId, me.id());
         String tier = resolveTier(tierQuery, body);
         String url = (String) bus.handle(new CreateCheckoutSession(
             UUID.randomUUID().toString(), leagueId, me.id(), tier
@@ -84,11 +89,11 @@ public class UserPremiumController {
      */
     @PostMapping("/complete")
     public Map<String, Object> complete(@RequestBody CompleteRequest body, HttpServletRequest request) {
-        session.me(request);
+        SessionUser me = session.me(request);
         if (body == null || body.sessionId() == null || body.sessionId().isBlank()) {
             return Map.of("success", false, "error", "MISSING_SESSION_ID");
         }
-        bus.handle(new CompleteCheckoutFromClient(body.sessionId()));
+        bus.handle(new CompleteCheckoutFromClient(body.sessionId(), me.id()));
         auditLog.record(AuditAction.STRIPE_CHECKOUT_COMPLETED,
             "stripeSession:" + body.sessionId(), null, request);
         return Map.of("success", true);

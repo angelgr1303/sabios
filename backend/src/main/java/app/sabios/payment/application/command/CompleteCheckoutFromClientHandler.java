@@ -59,6 +59,13 @@ public class CompleteCheckoutFromClientHandler implements CommandHandler<Complet
         }
 
         CheckoutSession aggregate = maybe.get();
+
+        // Verify the calling user owns this checkout session
+        if (command.userId() != null && !aggregate.userId().equals(command.userId())) {
+            throw new IllegalStateException(
+                "Checkout session " + command.stripeSessionId() + " does not belong to user " + command.userId());
+        }
+
         if (aggregate.status().isCompleted()) {
             log.info("CompleteCheckoutFromClient idempotent no-op for already-completed session {}",
                 stripeSession.getId());

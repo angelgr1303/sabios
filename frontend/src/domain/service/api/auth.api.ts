@@ -103,12 +103,23 @@ export class AuthApi {
 
   public async logout(): Promise<void> {
     try {
-      await this.api.post('/auth/logout', {});
+      const refreshToken = this.store.syncRefreshToken();
+      await this.api.post('/auth/logout', refreshToken ? { refreshToken } : {});
     } catch {
       // best-effort — the local reset still happens.
     }
     this.store.reset();
     this.store.snapshot();
+
+    // Clear ngsw caches to prevent stale authenticated data on shared devices.
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => k.startsWith('ngsw')).map(k => caches.delete(k)));
+      } catch {
+        // best-effort — cache API may be unavailable.
+      }
+    }
   }
 
   /**
@@ -135,9 +146,9 @@ export class AuthApi {
    * `/user/me` (or rely on the next login) to refresh the local user.
    */
   public async verifyEmail(token: string): Promise<void> {
-    // POST so email-client link scanners can't consume the single-use token
-    // by pre-fetching the verify URL. See backend AuthController.verifyEmail.
-    await this.api.post(`/auth/verify-email?token=${encodeURIComponent(token)}`);
+    // POST with token in body (not query param) so it doesn't leak into proxy
+    // access logs. See backend AuthController.verifyEmail.
+    await this.api.post('/auth/verify-email', { token });
   }
 
   /**

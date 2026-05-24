@@ -13,5 +13,5 @@ import app.sabios.shared.ddd.Command;
  * downstream events (Entitlement upgrade → League upgrade) cascade exactly
  * the same way as the webhook path.
  */
-public record CompleteCheckoutFromClient(String stripeSessionId) implements Command {
+public record CompleteCheckoutFromClient(String stripeSessionId, String userId) implements Command {
 }

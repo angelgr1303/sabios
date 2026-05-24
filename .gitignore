@@ -45,9 +45,9 @@ Thumbs.db
 
 # Env
 .env
-.env.local
-.env.*.local
-*.local
+.env.*
+!.env.example
+!.env.prod.example
 
 # Uploads
 backend/uploads/

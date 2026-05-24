@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpErrorResponse } from '@angular/common/http';
-import { from, Observable, throwError } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, from, Observable, throwError } from 'rxjs';
+import { catchError, filter, switchMap, take } from 'rxjs/operators';
 
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { AuthApi } from '@domain/service/api/auth.api';
@@ -12,11 +12,18 @@ import { AuthApi } from '@domain/service/api/auth.api';
  *
  * On 401/403 with body containing `TOKEN_EXPIRED` (or the legacy `"Token
  * expired"`), attempts a refresh and retries the original request once.
+ *
+ * Uses a mutex pattern: concurrent 401s are queued while the first one
+ * performs the refresh, then all queued requests are replayed with the new
+ * token.
  */
 @Injectable({ providedIn: 'root' })
 export class JwtInterceptor implements HttpInterceptor {
   private readonly authStore = inject(AuthStore);
   private readonly authApi = inject(AuthApi);
+
+  private refreshing = false;
+  private refreshSubject = new BehaviorSubject<string | null>(null);
 
   public intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     if (this.isPublicEndpoint(request.url)) return next.handle(request);
@@ -27,11 +34,37 @@ export class JwtInterceptor implements HttpInterceptor {
     return next.handle(authRequest).pipe(
       catchError((error: HttpErrorResponse) => {
         if (this.isTokenExpired(error)) {
-          return from(this.authApi.refreshToken()).pipe(
-            switchMap((newToken) => next.handle(this.addToken(request, newToken))),
-          );
+          return this.handleTokenRefresh(request, next);
         }
         return throwError(() => error);
+      }),
+    );
+  }
+
+  private handleTokenRefresh(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (this.refreshing) {
+      // A refresh is already in progress — wait for it to complete and replay.
+      return this.refreshSubject.pipe(
+        filter((token): token is string => token !== null),
+        take(1),
+        switchMap(token => next.handle(this.addToken(request, token))),
+      );
+    }
+
+    // First 401 — start the refresh.
+    this.refreshing = true;
+    this.refreshSubject.next(null);
+
+    return from(this.authApi.refreshToken()).pipe(
+      switchMap((newToken) => {
+        this.refreshing = false;
+        this.refreshSubject.next(newToken);
+        return next.handle(this.addToken(request, newToken));
+      }),
+      catchError((refreshError) => {
+        this.refreshing = false;
+        this.refreshSubject.next(null);
+        return throwError(() => refreshError);
       }),
     );
   }

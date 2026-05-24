@@ -1,5 +1,7 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.league.domain.model.League;
+import app.sabios.core.league.domain.model.LeagueRepository;
 import app.sabios.core.prediction.domain.command.MarkJokerOnPrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
@@ -10,22 +12,27 @@ import org.springframework.stereotype.Component;
 /**
  * Sets the joker flag on a single prediction.
  *
- * <p><strong>TODO(merge):</strong> the entitlement (Liga PRO) check is not
- * wired here because the entitlement bounded context is built by a different
- * agent. The leader is expected to add a guard that rejects the command if
- * the league is not on the PRO tier.
+ * <p>Only PRO or PLATINUM leagues allow the joker multiplier. Free leagues
+ * will be rejected with an {@link IllegalStateException}.</p>
  */
 @Component
 public class MarkJokerOnPredictionHandler implements CommandHandler<MarkJokerOnPrediction> {
 
     private final PredictionRepository repository;
+    private final LeagueRepository leagueRepository;
 
-    public MarkJokerOnPredictionHandler(PredictionRepository repository) {
+    public MarkJokerOnPredictionHandler(PredictionRepository repository, LeagueRepository leagueRepository) {
         this.repository = repository;
+        this.leagueRepository = leagueRepository;
     }
 
     @Override
     public Object handle(MarkJokerOnPrediction command) {
+        League league = leagueRepository.find(command.leagueId());
+        if (!league.tier().isPro() && !league.tier().isPlatinum()) {
+            throw new IllegalStateException("Joker is only available for PRO or PLATINUM leagues.");
+        }
+
         Prediction prediction = repository.find(command.predictionId());
         if (!prediction.userId().equals(command.userId()) || !prediction.leagueId().equals(command.leagueId())) {
             throw new JokerNotOwnedException(command.predictionId());

@@ -33,11 +33,9 @@ import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -186,8 +184,13 @@ public class AuthController {
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout() {
-        // Stateless JWT — nothing to invalidate server-side. Clients should drop their tokens.
+    public void logout(@RequestBody(required = false) LogoutRequest body) {
+        if (body == null || body.refreshToken() == null || body.refreshToken().isBlank()) {
+            log.warn("[auth] Logout called without refresh token — cannot revoke server-side.");
+            return;
+        }
+        Optional<RefreshToken> maybe = refreshTokenService.findByRawToken(body.refreshToken());
+        maybe.ifPresent(token -> refreshTokenService.rotate(token));
     }
 
     /**
@@ -226,12 +229,13 @@ public class AuthController {
      * <p>POST (not GET) so email-client link scanners (Gmail/iOS Mail safe-
      * browsing pre-fetch, anti-phishing crawlers) can't accidentally consume
      * the single-use token by GET-ing the URL. The frontend page at
-     * {@code /auth/verify-email?token=...} renders a manual button that
-     * POSTs here on user click.</p>
+     * {@code /auth/verify-email} renders a manual button that POSTs here on
+     * user click with the token in the request body (not a query param) so it
+     * doesn't leak into proxy access logs.</p>
      */
     @PostMapping("/verify-email")
-    public Map<String, Object> verifyEmail(@RequestParam("token") String token) {
-        bus.handle(new ConsumeEmailVerificationToken(token));
+    public Map<String, Object> verifyEmail(@Valid @RequestBody VerifyEmailRequest body) {
+        bus.handle(new ConsumeEmailVerificationToken(body.token()));
         return Map.of("success", true);
     }
 
@@ -298,6 +302,9 @@ public class AuthController {
     public record RefreshRequest(@NotBlank String refreshToken) {
     }
 
+    public record LogoutRequest(String refreshToken) {
+    }
+
     public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 255) String email) {
     }
 
@@ -305,6 +312,9 @@ public class AuthController {
         @NotBlank String token,
         @NotBlank @Size(min = 8, max = 100) String newPassword
     ) {
+    }
+
+    public record VerifyEmailRequest(@NotBlank String token) {
     }
 
     // --- Response DTOs ---------------------------------------------------------

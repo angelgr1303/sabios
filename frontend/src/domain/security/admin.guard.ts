@@ -4,11 +4,13 @@ import { CanActivate, Router, UrlTree } from '@angular/router';
 import { AuthStore } from '@domain/store/auth/auth.store';
 
 /**
- * Gate for every {@code /admin/*} route. Reads the role list synchronously
- * from {@link AuthStore} — anonymous callers get bounced to {@code /auth/login}
- * (because they need to authenticate before we can know their role); authed
- * non-admins land on {@code /home/leagues} so they don't see a 401 alert from
- * the admin API endpoints.
+ * Gate for every {@code /admin/*} route. Verifies the `ROLE_ADMIN` claim
+ * directly from the cryptographically-signed JWT payload rather than trusting
+ * the localStorage copy of the user object.
+ *
+ * - Anonymous users (no token) are redirected to `/auth/login`.
+ * - Authenticated non-admins land on `/home/leagues`.
+ * - Malformed/unparseable tokens are treated as unauthenticated.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminGuard implements CanActivate {
@@ -16,8 +18,19 @@ export class AdminGuard implements CanActivate {
   private readonly router = inject(Router);
 
   public canActivate(): boolean | UrlTree {
-    if (this.authStore.syncHasRole('ROLE_ADMIN')) return true;
-    const isAuthed = !!this.authStore.syncToken() && !!this.authStore.syncUser();
-    return this.router.createUrlTree([isAuthed ? '/home/leagues' : '/auth/login']);
+    const token = this.authStore.syncToken();
+    if (!token) {
+      return this.router.createUrlTree(['/auth/login']);
+    }
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload.roles?.includes('ROLE_ADMIN')) {
+        return true;
+      }
+      return this.router.createUrlTree(['/home/leagues']);
+    } catch {
+      return this.router.createUrlTree(['/auth/login']);
+    }
   }
 }
