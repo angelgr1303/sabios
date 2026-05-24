@@ -321,7 +321,7 @@ interface MatchLike {
                       </button>
                     }
                   </div>
-                  @if (selectedCardsRange && !myCardsPrediction) {
+                  @if (selectedCardsRange && (!myCardsPrediction || myCardsPrediction.range !== selectedCardsRange)) {
                     <button
                       type="button"
                       (click)="submitCardsPrediction()"
@@ -364,7 +364,7 @@ interface MatchLike {
                       <option [value]="p.id">{{ p.name }} ({{ playerTeamCode(p) }})</option>
                     }
                   </select>
-                  @if (selectedMvpPlayerId && !myMvpPrediction) {
+                  @if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
                     <button
                       type="button"
                       (click)="submitMvpPrediction()"
