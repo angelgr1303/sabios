@@ -205,6 +205,11 @@ export const appRoutes: Routes = [
         loadComponent: () =>
           import('@app/ui/admin/audit/admin-audit.page').then((m) => m.AdminAuditPage),
       },
+      {
+        path: 'push',
+        loadComponent: () =>
+          import('@app/ui/admin/push/admin-push.page').then((m) => m.AdminPushPage),
+      },
     ],
   },
 
