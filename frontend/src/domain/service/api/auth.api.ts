@@ -160,7 +160,13 @@ export class AuthApi {
       this.resetPerUserStores();
     }
     this.store.saveTokens({ accessToken, refreshToken: response.refreshToken });
-    if (newUser) this.store.saveUser(newUser);
+    if (newUser) {
+      if (newUser.avatarUrl && !newUser.avatarUrl.startsWith('http')) {
+        const base = (await import('@env/environment')).environment.apiBase || '';
+        newUser.avatarUrl = `${base}${newUser.avatarUrl}`;
+      }
+      this.store.saveUser(newUser);
+    }
     this.store.markReady();
     this.store.snapshot();
   }
