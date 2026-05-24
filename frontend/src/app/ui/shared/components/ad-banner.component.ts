@@ -27,18 +27,15 @@ const HOUSE_ADS: HouseAd[] = [
 /** Interval between house-ad rotations (ms). */
 const ROTATE_INTERVAL_MS = 12_000;
 
+const ADSENSE_CLIENT = 'ca-pub-7167111924143466';
+const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+
 /**
- * Slim banner shown only to FREE users (at least one league, all FREE).
+ * Slim banner shown only to FREE users on content-rich pages.
  *
- * **House ads** rotate three upsell messages until real AdSense is wired up.
- * When AdSense is approved, paste the ad-unit snippet inside the
- * `<div id="sabios-ad-slot">` and the house ads will be replaced
- * automatically (the div is always rendered when the banner is visible).
- *
- * Design constraints:
- *  - 56 px tall, fixed above the tab bar
- *  - Dismissable per session (X button)
- *  - Hidden on auth, landing, league-detail, upgrade, admin, premium pages
+ * The AdSense script is loaded lazily (NOT from index.html) so it never
+ * runs on login, register, landing, or other non-content screens —
+ * required by AdSense policy.
  */
 @Component({
   selector: 'app-ad-banner',
@@ -181,27 +178,24 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private rotateTimer: ReturnType<typeof setInterval> | null = null;
 
   private hasFreeOnly = false;
-  private onUpgradeContext = false;
+  private onBlockedRoute = false;
+  private adsenseLoaded = false;
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (leagues: League[]) => {
-      // Show ads when the user does NOT own/belong to any PRO/PLATINUM league.
-      // Includes users with zero leagues (the most "free" of all).
       this.hasFreeOnly = !leagues.some((l) => leagueIsPro(l));
       this.recompute();
     });
 
-    // Evaluate the current route immediately, then track navigations.
-    this.onUpgradeContext = this.matchesUpgradeRoute(this.angularRouter.url);
+    this.onBlockedRoute = this.isNonContentRoute(this.angularRouter.url);
     this.subscribe(
       this.angularRouter.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
       (e: NavigationEnd) => {
-        this.onUpgradeContext = this.matchesUpgradeRoute(e.urlAfterRedirects || e.url);
+        this.onBlockedRoute = this.isNonContentRoute(e.urlAfterRedirects || e.url);
         this.recompute();
       },
     );
 
-    // Start rotating house ads.
     this.startRotation();
   }
 
@@ -213,18 +207,46 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   // ── visibility logic ─────────────────────────────────────────────
 
   private recompute(): void {
-    this.visible = this.hasFreeOnly && !this.onUpgradeContext;
+    const wasVisible = this.visible;
+    this.visible = this.hasFreeOnly && !this.onBlockedRoute;
+    if (this.visible && !wasVisible) {
+      this.loadAdsenseScript();
+    }
   }
 
-  private matchesUpgradeRoute(url: string): boolean {
-    if (/^\/leagues\/[\w-]+/.test(url)) return true;       // league detail + predict + upgrade
-    if (url.startsWith('/auth/')) return true;             // login / register / forgot / reset / verify
-    if (url.startsWith('/landing')) return true;           // public landing
-    if (url.startsWith('/privacy')) return true;           // privacy policy
-    if (url.startsWith('/premium/')) return true;          // Stripe success / cancel
-    if (url.startsWith('/admin')) return true;             // admin panel
-    if (url === '/' || url === '') return true;
+  /**
+   * Routes where ads MUST NOT appear (AdSense policy: no ads on screens
+   * without publisher content, editing screens, or navigation-only screens).
+   */
+  private isNonContentRoute(url: string): boolean {
+    const path = url.split('?')[0];
+    if (path === '/' || path === '') return true;
+    if (path.startsWith('/landing')) return true;
+    if (path.startsWith('/auth/')) return true;
+    if (path.startsWith('/privacy')) return true;
+    if (path.startsWith('/premium/')) return true;
+    if (path.startsWith('/admin')) return true;
+    if (path.startsWith('/me/')) return true;
+    if (/\/predict\//.test(path)) return true;
+    if (/\/upgrade$/.test(path)) return true;
+    if (/\/leaderboard\/history$/.test(path)) return true;
+    if (/\/leagues\/create/.test(path)) return true;
+    if (/\/leagues\/join/.test(path)) return true;
     return false;
+  }
+
+  private loadAdsenseScript(): void {
+    if (this.adsenseLoaded) return;
+    if (document.querySelector(`script[src*="adsbygoogle"]`)) {
+      this.adsenseLoaded = true;
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = ADSENSE_SRC;
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    document.head.appendChild(script);
+    this.adsenseLoaded = true;
   }
 
   // ── dismiss ──────────────────────────────────────────────────────
