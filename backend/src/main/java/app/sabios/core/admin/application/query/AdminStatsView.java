@@ -9,6 +9,7 @@ package app.sabios.core.admin.application.query;
  */
 public record AdminStatsView(
     long totalUsers,
+    long deletedUsers,
     long verifiedUsers,
     long paidUsers,
     long totalLeagues,

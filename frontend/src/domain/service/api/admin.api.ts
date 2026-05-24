@@ -7,6 +7,7 @@ import { ApiClient } from '../network/api.client';
  */
 export interface AdminStats {
   totalUsers: number;
+  deletedUsers: number;
   verifiedUsers: number;
   paidUsers: number;
   totalLeagues: number;

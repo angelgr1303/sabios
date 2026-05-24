@@ -48,7 +48,8 @@ public class AdminStatsService {
     public AdminStatsView compute() {
         LocalDateTime weekAgo = LocalDateTime.now().minusDays(7);
 
-        long totalUsers = userRepository.count();
+        long totalUsers = userRepository.countActive();
+        long deletedUsers = userRepository.countAnonymized();
         long verifiedUsers = userRepository.countVerified();
         long paidUsers = leagueRepository.countDistinctOwnersWithPaidLeague();
         long last7DaysSignups = userRepository.countCreatedSince(weekAgo);
@@ -64,12 +65,13 @@ public class AdminStatsService {
         long completedCheckouts = checkoutSessionRepository.countByStatus(CheckoutStatus.COMPLETED);
         long last7DaysPaidConversions = checkoutSessionRepository.countCompletedSince(weekAgo);
 
-        long totalRevenueEur =
-            (proLeagues * (long) tierConfig.proPriceEur())
-                + (platinumLeagues * (long) tierConfig.platinumPriceEur());
+        long totalRevenueEur = checkoutSessionRepository.sumRevenueFromCompleted(
+            tierConfig.proPriceEur(), tierConfig.platinumPriceEur()
+        );
 
         return new AdminStatsView(
             totalUsers,
+            deletedUsers,
             verifiedUsers,
             paidUsers,
             totalLeagues,

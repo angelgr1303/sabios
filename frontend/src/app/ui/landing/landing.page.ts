@@ -92,6 +92,7 @@ interface BeforeInstallPromptEvent extends Event {
                          bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">
                 SABIOS
               </h1>
+              <p class="sr-only">Sabios: la app para crear tu porra del Mundial 2026 entre amigos. Predicciones de resultados, quiniela de grupos y ranking en vivo.</p>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full
                           bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
                           text-[11px] font-semibold tracking-[0.2em] uppercase text-sabios-accent">
@@ -334,8 +335,93 @@ interface BeforeInstallPromptEvent extends Event {
             </div>
           </div>
 
+          <!-- Social proof — stats -->
+          <div class="mt-6 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+              <div class="font-display text-2xl font-extrabold text-sabios-accent">30s</div>
+              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Crear tu liga</p>
+            </div>
+            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+              <div class="font-display text-2xl font-extrabold text-sabios-accent">16</div>
+              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Predicciones</p>
+            </div>
+            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+              <div class="font-display text-2xl font-extrabold text-sabios-accent">0€</div>
+              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Para empezar</p>
+            </div>
+          </div>
+
+          <!-- FAQ section — keyword-rich, crawlable -->
+          <section class="mt-8">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-4">
+              Preguntas frecuentes sobre la porra del Mundial 2026
+            </h2>
+
+            <div class="space-y-3">
+              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
+                  <span>¿Qué es una porra del Mundial?</span>
+                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
+                </summary>
+                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
+                  Una porra del Mundial es un juego de predicciones entre amigos donde cada participante
+                  pronostica resultados de partidos, ganadores de grupo, el Pichichi y más. Con Sabios
+                  puedes crear tu porra del Mundial 2026 gratis y competir en ligas privadas con tu peña.
+                </div>
+              </details>
+
+              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
+                  <span>¿Cómo funciona Sabios?</span>
+                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
+                </summary>
+                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
+                  Creas una cuenta gratuita, abres una liga privada y compartes el código de invitación con tus amigos.
+                  Cada miembro hace sus predicciones antes de que empiece cada partido del Mundial 2026.
+                  Los puntos se calculan automáticamente y el ranking se actualiza en vivo con cada gol.
+                </div>
+              </details>
+
+              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
+                  <span>¿Es gratis crear una porra entre amigos?</span>
+                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
+                </summary>
+                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
+                  Sí. La liga FREE permite hasta 5 miembros y 2 ligas sin coste alguno. Para grupos más grandes
+                  existen los planes PRO (10 miembros, 10 €) y Platinum (ilimitado, 15 €). Es un pago único por liga,
+                  no una suscripción.
+                </div>
+              </details>
+
+              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
+                  <span>¿Cuántos tipos de predicciones hay?</span>
+                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
+                </summary>
+                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
+                  Sabios ofrece 16 tipos de predicciones: marcadores de partidos, ganadores de grupo,
+                  clasificados de octavos a la final, Pichichi, Balón de Oro, marcador exacto de la final y más.
+                  No es solo una quiniela: es la porra más completa del Mundial 2026.
+                </div>
+              </details>
+
+              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
+                  <span>¿Se apuesta dinero real?</span>
+                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
+                </summary>
+                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
+                  No. Sabios no es una casa de apuestas. Es una porra entre amigos para el Mundial 2026.
+                  El premio (si lo hay) lo decide tu peña: una cena, una camiseta, derechos de presumir...
+                  lo que queráis.
+                </div>
+              </details>
+            </div>
+          </section>
+
           <!-- Footer -->
-          <div class="mt-4 text-center text-[10px] text-white/30 select-none space-y-1">
+          <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-1">
             <p class="uppercase tracking-[0.22em]">Sabios · v{{ version }}</p>
             <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">
               Política de privacidad

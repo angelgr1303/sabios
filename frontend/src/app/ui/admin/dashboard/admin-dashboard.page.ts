@@ -37,9 +37,9 @@ import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header
             <ion-icon name="people-outline"></ion-icon>
           </div>
           <div class="kpi-card__value">{{ s.totalUsers | number }}</div>
-          <div class="kpi-card__label">Usuarios totales</div>
+          <div class="kpi-card__label">Usuarios activos</div>
           <div class="kpi-card__delta">
-            +{{ s.last7DaysSignups | number }} en 7 días
+            +{{ s.last7DaysSignups | number }} en 7 días · {{ s.deletedUsers }} borrados
           </div>
         </div>
 
@@ -70,7 +70,7 @@ import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header
             <ion-icon name="cash-outline"></ion-icon>
           </div>
           <div class="kpi-card__value">€{{ s.totalRevenueEur | number }}</div>
-          <div class="kpi-card__label">Ingresos estimados</div>
+          <div class="kpi-card__label">Ingresos Stripe</div>
           <div class="kpi-card__delta kpi-card__delta--muted">
             Bruto, antes de comisiones
           </div>

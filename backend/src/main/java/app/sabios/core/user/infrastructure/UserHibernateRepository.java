@@ -54,6 +54,18 @@ public class UserHibernateRepository extends HibernateRepository<User> implement
     }
 
     @Override
+    public long countActive() {
+        Long n = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.email NOT LIKE '%@sabios.deleted'", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
+    public long countAnonymized() {
+        Long n = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.email LIKE '%@sabios.deleted'", Long.class).getSingleResult();
+        return n == null ? 0L : n;
+    }
+
+    @Override
     public long countVerified() {
         Long n = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.emailVerified = true", Long.class)
             .getSingleResult();

@@ -29,6 +29,12 @@ public interface UserRepository {
      */
     long count();
 
+    /** Active users (excluding anonymized @sabios.deleted accounts). */
+    long countActive();
+
+    /** Anonymized/deleted users. */
+    long countAnonymized();
+
     /**
      * Count of users with {@code emailVerified = true} (admin stats).
      */
