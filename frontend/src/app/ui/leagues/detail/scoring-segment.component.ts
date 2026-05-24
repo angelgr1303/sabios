@@ -41,6 +41,29 @@ interface ScoringRuleView {
         subtitle="Aún no se han cargado las reglas de puntuación.">
       </app-empty-state>
     } @else {
+      @if (!canEdit()) {
+        <div class="mx-2 mt-3 mb-3 rounded-2xl bg-gradient-to-br from-sabios-primary to-sabios-mid
+                    text-white p-5 ring-1 ring-white/10 shadow-sabios-card">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xl">👑</span>
+            <h4 class="font-display text-base font-extrabold">Personaliza tu liga</h4>
+          </div>
+          <p class="text-sm text-white/80 leading-snug">
+            Activa <span class="font-bold text-sabios-accent">Liga PLATINUM</span> para
+            personalizar los puntos de cada regla.
+          </p>
+          <button
+            type="button"
+            (click)="goUpgrade()"
+            class="mt-3 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl
+                   bg-sabios-gold text-sabios-primary font-extrabold tracking-wide
+                   shadow-sabios-glow hover:brightness-105 active:scale-[0.98] transition-all">
+            <ion-icon name="sparkles"></ion-icon>
+            Mejorar a PLATINUM
+          </button>
+        </div>
+      }
+
       <div class="mx-2 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
         @for (r of rules; track r.ruleKey) {
           <button
@@ -72,28 +95,6 @@ interface ScoringRuleView {
         }
       </div>
 
-      @if (!canEdit()) {
-        <div class="mx-2 mt-4 rounded-2xl bg-gradient-to-br from-sabios-primary to-sabios-mid
-                    text-white p-5 ring-1 ring-white/10 shadow-sabios-card">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-xl">⭐</span>
-            <h4 class="font-display text-base font-extrabold">Personaliza tu liga</h4>
-          </div>
-          <p class="text-sm text-white/80 leading-snug">
-            Activa <span class="font-bold text-sabios-accent">Liga PLATINUM</span> para
-            personalizar los puntos de cada regla.
-          </p>
-          <button
-            type="button"
-            (click)="goUpgrade()"
-            class="mt-3 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl
-                   bg-sabios-gold text-sabios-primary font-extrabold tracking-wide
-                   shadow-sabios-glow hover:brightness-105 active:scale-[0.98] transition-all">
-            <ion-icon name="sparkles"></ion-icon>
-            Mejorar a PLATINUM
-          </button>
-        </div>
-      }
     }
 
     <!-- Custom score editor overlay (PLATINUM only) — slides from the bottom.
