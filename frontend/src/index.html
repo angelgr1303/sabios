@@ -212,5 +212,22 @@
 </head>
 <body>
   <app-root></app-root>
+  <div id="_boot" style="display:none;position:fixed;inset:0;z-index:99999;
+       background:#0b1d3a;color:#f5f7fb;font-family:Inter,system-ui,sans-serif;
+       flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:2rem;">
+    <div style="font-size:2.5rem;">⚽</div>
+    <div style="font-size:1.1rem;font-weight:700;">Cargando Sabios...</div>
+    <button onclick="location.reload()" style="margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
+            background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;font-weight:800;font-size:0.95rem;
+            cursor:pointer;">Recargar</button>
+  </div>
+  <script>
+  setTimeout(function() {
+    var r = document.querySelector('app-root');
+    if (r && r.children.length === 0) {
+      document.getElementById('_boot').style.display = 'flex';
+    }
+  }, 3000);
+  </script>
 </body>
 </html>
