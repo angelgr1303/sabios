@@ -23,19 +23,35 @@
   <meta name="apple-mobile-web-app-title" content="Sabios">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <!-- PWA self-healing: if iOS purged the SW cache overnight, unregister + reload -->
+  <!-- PWA self-healing: nuke broken SW + caches and reload -->
   <script>
   (function() {
-    if (!window.navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches) return;
+    var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+    if (!standalone) return;
     if (sessionStorage.getItem('_sh')) return;
-    if (!('caches' in window) || !('serviceWorker' in navigator)) return;
-    caches.keys().then(function(keys) {
-      if (keys.some(function(k) { return k.startsWith('ngsw:'); })) return;
+    function heal() {
       sessionStorage.setItem('_sh', '1');
-      navigator.serviceWorker.getRegistrations().then(function(regs) {
-        return Promise.all(regs.map(function(r) { return r.unregister(); }));
+      var p = ('serviceWorker' in navigator)
+        ? navigator.serviceWorker.getRegistrations().then(function(r) {
+            return Promise.all(r.map(function(s) { return s.unregister(); }));
+          }) : Promise.resolve();
+      p.then(function() {
+        return ('caches' in window)
+          ? caches.keys().then(function(ks) {
+              return Promise.all(ks.map(function(k) { return caches.delete(k); }));
+            }) : Promise.resolve();
       }).then(function() { location.reload(); });
-    });
+    }
+    if ('caches' in window) {
+      caches.keys().then(function(keys) {
+        if (!keys.some(function(k) { return k.startsWith('ngsw:'); })) heal();
+      });
+    }
+    setTimeout(function() {
+      if (sessionStorage.getItem('_sh')) return;
+      var r = document.querySelector('app-root');
+      if (r && r.children.length === 0) heal();
+    }, 3000);
   })();
   </script>
 
