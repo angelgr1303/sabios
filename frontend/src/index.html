@@ -222,12 +222,22 @@
             cursor:pointer;">Recargar</button>
   </div>
   <script>
-  setTimeout(function() {
-    var r = document.querySelector('app-root');
-    if (r && r.children.length === 0) {
-      document.getElementById('_boot').style.display = 'flex';
+  (function() {
+    function check() {
+      var r = document.querySelector('app-root');
+      if (r && r.children.length === 0) {
+        document.getElementById('_boot').style.display = 'flex';
+        location.reload();
+      }
     }
-  }, 3000);
+    setTimeout(check, 3000);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') setTimeout(check, 500);
+    });
+    window.addEventListener('pageshow', function(e) {
+      if (e.persisted) location.reload();
+    });
+  })();
   </script>
 </body>
 </html>
