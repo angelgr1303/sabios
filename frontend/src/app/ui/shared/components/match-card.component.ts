@@ -32,6 +32,16 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
   standalone: true,
   imports: [CommonModule, IonicModule, LockedTagComponent, LiveDotComponent, FlagPipe, TeamNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    :host-context(.dark) .bg-white { background-color: #0e1e34 !important; color: #f5f7fb; }
+    :host-context(.dark) .text-sabios-primary { color: #f5f7fb !important; }
+    :host-context(.dark) .text-sabios-muted { color: #7a8aa3 !important; }
+    :host-context(.dark) .text-sabios-primary\/70 { color: rgba(245, 247, 251, 0.7) !important; }
+    :host-context(.dark) .border-slate-100 { border-color: rgba(255, 255, 255, 0.08) !important; }
+    :host-context(.dark) .ring-black\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
+    :host-context(.dark) .from-sabios-bg { --tw-gradient-from: #06121e !important; }
+    :host-context(.dark) .to-white { --tw-gradient-to: #0e1e34 !important; }
+  `],
   template: `
     <div
       class="relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/5
