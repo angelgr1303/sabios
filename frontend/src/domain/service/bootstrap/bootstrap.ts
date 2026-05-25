@@ -83,7 +83,9 @@ export class SabiosBootstrap {
       this.leaderboardStore.restore(),
     ]);
 
-    // Token-bearing follow-ups are deferred so the initial paint isn't blocked.
+    const boot = document.getElementById('_boot');
+    if (boot) boot.style.display = 'none';
+
     if (this.authStore.syncToken()) {
       defer(async () => await this.refreshSession());
     }
