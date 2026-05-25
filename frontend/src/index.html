@@ -23,35 +23,24 @@
   <meta name="apple-mobile-web-app-title" content="Sabios">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <!-- PWA self-healing: nuke broken SW + caches and reload -->
+  <!-- iOS: nuke any leftover SW on first load, then never re-register -->
   <script>
   (function() {
-    var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
-    if (!standalone) return;
-    if (sessionStorage.getItem('_sh')) return;
-    function heal() {
-      sessionStorage.setItem('_sh', '1');
-      var p = ('serviceWorker' in navigator)
-        ? navigator.serviceWorker.getRegistrations().then(function(r) {
-            return Promise.all(r.map(function(s) { return s.unregister(); }));
-          }) : Promise.resolve();
-      p.then(function() {
-        return ('caches' in window)
-          ? caches.keys().then(function(ks) {
+    if (!('serviceWorker' in navigator)) return;
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (isIOS && !sessionStorage.getItem('_sw_clean')) {
+      sessionStorage.setItem('_sw_clean', '1');
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        if (regs.length === 0) return;
+        Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+          if ('caches' in window) {
+            caches.keys().then(function(ks) {
               return Promise.all(ks.map(function(k) { return caches.delete(k); }));
-            }) : Promise.resolve();
-      }).then(function() { location.reload(); });
-    }
-    if ('caches' in window) {
-      caches.keys().then(function(keys) {
-        if (!keys.some(function(k) { return k.startsWith('ngsw:'); })) heal();
+            }).then(function() { location.reload(); });
+          } else { location.reload(); }
+        });
       });
     }
-    setTimeout(function() {
-      if (sessionStorage.getItem('_sh')) return;
-      var r = document.querySelector('app-root');
-      if (r && r.children.length === 0) heal();
-    }, 3000);
   })();
   </script>
 

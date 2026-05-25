@@ -55,11 +55,8 @@ export const appConfig: ApplicationConfig = {
       deps: [Bootstrap],
       multi: true,
     },
-    // Register the PWA service worker — only in production builds. The dev
-    // server doesn't compile ngsw-worker.js anyway. The 30s registration
-    // delay gives the app a chance to bootstrap before SW takes over.
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      enabled: !isDevMode() && !/iPhone|iPad|iPod/.test(navigator.userAgent),
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
