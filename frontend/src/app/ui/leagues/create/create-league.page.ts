@@ -43,6 +43,7 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
   template: `
     <app-sabios-header title="Crear liga" backHref="/home/leagues"></app-sabios-header>
     <ion-content class="ion-padding">
+      <div style="height: calc(60px + env(safe-area-inset-top, 0px));"></div>
       <div class="max-w-md mx-auto flex flex-col gap-5">
         <!-- Step indicator -->
         <div class="flex items-center gap-2 mt-1">

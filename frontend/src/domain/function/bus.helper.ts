@@ -34,7 +34,7 @@ export function isHttpBusErrorResponse(err: unknown): err is HttpBusErrorRespons
 }
 
 /** Extracts a user-facing error message from any thrown error. */
-export function defaultError(err: unknown, fallback = 'Unexpected error'): string {
+export function defaultError(err: unknown, fallback = 'Error inesperado'): string {
   if (isHttpBusErrorResponse(err)) {
     return err.error.errors.map((e) => e.message).join('\n');
   }

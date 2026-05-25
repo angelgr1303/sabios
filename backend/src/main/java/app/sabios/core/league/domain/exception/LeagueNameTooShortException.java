@@ -6,6 +6,6 @@ public class LeagueNameTooShortException extends DomainException {
 
     public LeagueNameTooShortException(String name) {
         super("LEAGUE_NAME_INVALID",
-            "League name must be 3-30 characters: \"" + name + "\".");
+            "El nombre de la liga debe tener entre 3 y 30 caracteres.");
     }
 }

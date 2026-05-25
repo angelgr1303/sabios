@@ -515,7 +515,7 @@ export class HomeMePage extends BasePage implements OnInit {
       message:
         'Sabios — Porra del Mundial 2026.\n\n' +
         'Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios.\n\n' +
-        'Desarrollado con ❤️ por la peña — Mundial 2026 edition.\n\n' +
+        'Hecho con ❤️ — Mundial 2026 edition.\n\n' +
         `Versión ${VERSION}`,
       buttons: ['Cerrar'],
       cssClass: 'sabios-alert-preline',

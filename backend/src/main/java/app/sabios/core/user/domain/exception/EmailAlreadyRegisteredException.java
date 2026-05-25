@@ -9,6 +9,6 @@ import app.sabios.shared.ddd.DomainException;
 public class EmailAlreadyRegisteredException extends DomainException {
 
     public EmailAlreadyRegisteredException(String email) {
-        super("EMAIL_ALREADY_REGISTERED", "Email already registered: " + email);
+        super("EMAIL_ALREADY_REGISTERED", "Este email ya está registrado.");
     }
 }

@@ -87,7 +87,7 @@ public abstract class HibernateRepository<T> {
 
     public static class EntityNotFoundException extends RuntimeException {
         public EntityNotFoundException(String type, String id) {
-            super(type + " not found: " + id);
+            super("No se encontró el recurso solicitado.");
         }
     }
 }

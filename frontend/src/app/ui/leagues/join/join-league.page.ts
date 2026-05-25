@@ -22,7 +22,8 @@ import { LeagueApi } from '@domain/service/api/league.api';
     <app-sabios-header title="Unirse a una liga" backHref="/home/leagues"></app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-padding">
-      <div class="max-w-md mx-auto flex flex-col gap-7 pt-4">
+      <div style="height: calc(60px + env(safe-area-inset-top, 0px));"></div>
+      <div class="max-w-md mx-auto flex flex-col gap-7">
         <div class="text-center flex flex-col items-center gap-3">
           <div class="relative">
             <div class="absolute inset-0 rounded-full bg-sabios-accent/30 blur-2xl animate-glow"></div>

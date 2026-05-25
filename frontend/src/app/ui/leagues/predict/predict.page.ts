@@ -1004,6 +1004,9 @@ function matchdayLabel(md: string): string {
     }
     .sabios-search {
       --background: #ffffff;
+      --color: #0b1d3a;
+      --placeholder-color: #7a8aa3;
+      --icon-color: #7a8aa3;
       --border-radius: 16px;
       --box-shadow: 0 8px 24px rgba(11, 29, 58, 0.10);
       padding: 0;

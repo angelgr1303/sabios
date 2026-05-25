@@ -5,6 +5,6 @@ import app.sabios.shared.ddd.DomainException;
 public class InvalidResetTokenException extends DomainException {
 
     public InvalidResetTokenException() {
-        super("invalid_reset_token", "Reset link is invalid or has expired.");
+        super("invalid_reset_token", "El enlace para restablecer la contraseña no es válido o ha expirado.");
     }
 }

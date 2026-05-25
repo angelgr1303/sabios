@@ -6,6 +6,6 @@ public class LeagueFullException extends DomainException {
 
     public LeagueFullException(String leagueId, int maxMembers) {
         super("LEAGUE_FULL",
-            "League " + leagueId + " is full (" + maxMembers + " active members).");
+            "La liga está llena (máximo " + maxMembers + " miembros).");
     }
 }

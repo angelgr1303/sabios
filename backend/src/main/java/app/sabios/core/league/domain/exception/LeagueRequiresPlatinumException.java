@@ -9,7 +9,6 @@ import app.sabios.shared.ddd.DomainException;
 public class LeagueRequiresPlatinumException extends DomainException {
 
     public LeagueRequiresPlatinumException(String leagueId) {
-        super("LEAGUE_REQUIRES_PLATINUM",
-            "League " + leagueId + " must be upgraded to PLATINUM to perform this action.");
+        super("LEAGUE_REQUIRES_PLATINUM", "Esta acción requiere Liga PLATINUM.");
     }
 }

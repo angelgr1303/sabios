@@ -9,6 +9,6 @@ import app.sabios.shared.ddd.DomainException;
 public class PredictionLockedException extends DomainException {
 
     public PredictionLockedException(String predictionId) {
-        super("PREDICTION_LOCKED", "Prediction is locked and cannot be modified: " + predictionId);
+        super("PREDICTION_LOCKED", "Esta predicción está bloqueada y no se puede modificar.");
     }
 }

@@ -12,7 +12,7 @@ public class MaxLeaguesReachedException extends DomainException {
 
     public MaxLeaguesReachedException(String ownerUserId, int cap) {
         super("MAX_LEAGUES_REACHED",
-            "User " + ownerUserId + " has reached the cap of " + cap
-                + " owned leagues for their tier. Upgrade to PRO or PLATINUM to create more.");
+            "Has alcanzado el límite de " + cap
+                + " ligas. Mejora a PRO o PLATINUM para crear más.");
     }
 }

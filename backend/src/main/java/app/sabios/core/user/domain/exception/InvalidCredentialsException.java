@@ -10,6 +10,6 @@ import app.sabios.shared.ddd.DomainException;
 public class InvalidCredentialsException extends DomainException {
 
     public InvalidCredentialsException() {
-        super("INVALID_CREDENTIALS", "Invalid email or password.");
+        super("INVALID_CREDENTIALS", "Email o contraseña incorrectos.");
     }
 }

@@ -23,6 +23,22 @@
   <meta name="apple-mobile-web-app-title" content="Sabios">
   <meta name="mobile-web-app-capable" content="yes">
 
+  <!-- PWA self-healing: if iOS purged the SW cache overnight, unregister + reload -->
+  <script>
+  (function() {
+    if (!window.navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches) return;
+    if (sessionStorage.getItem('_sh')) return;
+    if (!('caches' in window) || !('serviceWorker' in navigator)) return;
+    caches.keys().then(function(keys) {
+      if (keys.some(function(k) { return k.startsWith('ngsw:'); })) return;
+      sessionStorage.setItem('_sh', '1');
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        return Promise.all(regs.map(function(r) { return r.unregister(); }));
+      }).then(function() { location.reload(); });
+    });
+  })();
+  </script>
+
   <!-- Google Identity Services (OAuth "Login with Google") -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 

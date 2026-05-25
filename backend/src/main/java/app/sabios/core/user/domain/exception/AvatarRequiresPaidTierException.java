@@ -11,6 +11,6 @@ public class AvatarRequiresPaidTierException extends DomainException {
 
     public AvatarRequiresPaidTierException(String userId) {
         super("AVATAR_REQUIRES_PAID_TIER",
-            "User " + userId + " must own at least one PRO or PLATINUM league to set a custom avatar.");
+            "Necesitas al menos una liga PRO o PLATINUM para usar avatar personalizado.");
     }
 }

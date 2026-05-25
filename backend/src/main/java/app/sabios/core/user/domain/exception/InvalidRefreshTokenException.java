@@ -9,6 +9,6 @@ import app.sabios.shared.ddd.DomainException;
 public class InvalidRefreshTokenException extends DomainException {
 
     public InvalidRefreshTokenException() {
-        super("INVALID_REFRESH_TOKEN", "Refresh token is invalid or expired.");
+        super("INVALID_REFRESH_TOKEN", "La sesión ha expirado. Vuelve a iniciar sesión.");
     }
 }
