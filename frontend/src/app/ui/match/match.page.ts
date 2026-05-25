@@ -160,7 +160,7 @@ interface MatchLike {
             </h2>
 
             @if (myPrediction && !editing) {
-              <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
+              <div class="bg-white dark:bg-white/10 rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-4 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                   <span class="font-display font-extrabold text-sabios-primary text-3xl leading-none">
@@ -190,7 +190,7 @@ interface MatchLike {
                 </div>
               </div>
             } @else if (editing || (!myPrediction && !isLockedYet())) {
-              <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
+              <div class="bg-white dark:bg-white/10 rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-5">
                 <p class="text-center text-sm font-bold text-sabios-primary mb-3">
                   Acierta el marcador exacto para llevarte
@@ -230,7 +230,7 @@ interface MatchLike {
                 </div>
               </div>
             } @else {
-              <div class="bg-white rounded-2xl ring-1 ring-black/5 px-4 py-4
+              <div class="bg-white dark:bg-white/10 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 px-4 py-4
                           text-sabios-muted text-sm text-center">
                 No predijiste este partido.
               </div>
@@ -312,7 +312,7 @@ interface MatchLike {
               </h2>
 
               <!-- match_cards -->
-              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
+              <div class="bg-white dark:bg-white/10 rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
                           px-4 py-4 mb-3">
                 <p class="text-sm font-bold text-sabios-primary mb-3">
                   <span aria-hidden="true" class="inline-block w-3.5 h-5 rounded-sm bg-yellow-400 border border-yellow-500 mr-1"></span>
@@ -358,7 +358,7 @@ interface MatchLike {
               </div>
 
               <!-- match_mvp -->
-              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
+              <div class="bg-white dark:bg-white/10 rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
                           px-4 py-4">
                 <p class="text-sm font-bold text-sabios-primary mb-3">
                   <span aria-hidden="true" class="mr-1">&#x2B50;</span>
@@ -489,15 +489,15 @@ interface MatchLike {
       text-align: center;
       font-size: 26px;
       font-weight: 800;
-      color: #0b1d3a;
-      background: #f5f7fb;
+      color: var(--sabios-primary);
+      background: var(--sabios-bg, #f5f7fb);
       border: 2px solid transparent;
       border-radius: 12px;
       outline: none;
       transition: border-color 200ms, background 200ms;
       -moz-appearance: textfield;
     }
-    .sabios-score-input:focus { border-color: #f4c95d; background: #fff; }
+    .sabios-score-input:focus { border-color: #f4c95d; background: var(--sabios-card, #fff); }
     .sabios-score-input::-webkit-outer-spin-button,
     .sabios-score-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
