@@ -23,6 +23,11 @@
   <meta name="apple-mobile-web-app-title" content="Sabios">
   <meta name="mobile-web-app-capable" content="yes">
 
+  <!-- Auto-reload fallback: if Angular doesn't bootstrap and remove this
+       tag within 15s, the browser itself reloads the page. No JS needed.
+       WebKit cancels the timer when the element is removed from the DOM. -->
+  <meta http-equiv="refresh" content="15" id="_autoRefresh">
+
   <!-- iOS: nuke any leftover SW on first load, then never re-register -->
   <script>
   (function() {
@@ -217,9 +222,15 @@
        flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:2rem;">
     <div style="font-size:2.5rem;">⚽</div>
     <div style="font-size:1.1rem;font-weight:700;">Cargando Sabios...</div>
-    <a href="./?_boot=1" style="display:inline-block;margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
-       background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;font-weight:800;font-size:0.95rem;
-       text-decoration:none;-webkit-tap-highlight-color:rgba(0,0,0,0.1);touch-action:manipulation;">Recargar</a>
+    <!-- Form submit stays inside the PWA on iOS (unlike <a> which can open Safari) -->
+    <form action="/" method="GET" style="margin:0;padding:0;">
+      <button type="submit" style="margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
+              background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;font-weight:800;font-size:0.95rem;
+              cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0.1);touch-action:manipulation;">Recargar</button>
+    </form>
+    <div style="font-size:0.8rem;color:rgba(245,247,251,0.45);margin-top:4px;line-height:1.4;">
+      Si no responde, cierra Sabios desde el<br>selector de apps y vuelve a abrirla.
+    </div>
   </div>
   <script>
   (function() {
@@ -239,29 +250,6 @@
     window.addEventListener('pageshow', function(e) {
       if (e.persisted) location.reload();
     });
-
-    // Auto-reload if Angular fails to bootstrap within 10s.
-    // Circuit breaker: stop after 3 attempts to avoid infinite loop.
-    var attempts = parseInt(sessionStorage.getItem('_boot_attempts') || '0', 10);
-    if (attempts < 3) {
-      setTimeout(function() {
-        var b = document.getElementById('_boot');
-        if (b && b.style.display !== 'none') {
-          sessionStorage.setItem('_boot_attempts', String(attempts + 1));
-          location.reload();
-        }
-      }, 10000);
-    } else {
-      var b = document.getElementById('_boot');
-      if (b) {
-        var msg = document.createElement('div');
-        msg.style.cssText = 'font-size:0.85rem;color:rgba(245,247,251,0.6);margin-top:8px;';
-        msg.textContent = 'Si sigue sin cargar, cierra y vuelve a abrir Sabios.';
-        b.appendChild(msg);
-      }
-    }
-    // Reset the circuit breaker once Angular bootstraps successfully.
-    window.__bootOk = function() { sessionStorage.removeItem('_boot_attempts'); };
   })();
   </script>
 </body>
