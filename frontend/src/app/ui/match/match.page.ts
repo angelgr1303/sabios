@@ -22,7 +22,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
-import { League } from '@domain/model/league.model';
+import { League, isPro } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload,
@@ -189,6 +189,18 @@ interface MatchLike {
                   }
                 </div>
               </div>
+              @if (isPro(selectedLeague) && !isLockedYet()) {
+                <div class="flex justify-center mt-2">
+                  <button
+                    type="button"
+                    (click)="toggleJoker()"
+                    [class]="myPrediction.isJoker
+                      ? 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-sabios-gold text-sabios-primary shadow-sabios-glow'
+                      : 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-transparent text-sabios-muted ring-1 ring-sabios-muted/30 hover:ring-sabios-gold hover:text-sabios-primary'">
+                    {{ myPrediction.isJoker ? '🃏 Joker ×2 activo' : '🃏 Activar Joker' }}
+                  </button>
+                </div>
+              }
             } @else if (editing || (!myPrediction && !isLockedYet())) {
               <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-5">
@@ -758,6 +770,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   protected get myAwayGoals(): number {
     return this.myPrediction?.awayGoals ?? 0;
+  }
+
+  protected readonly isPro = isPro;
+
+  protected async toggleJoker(): Promise<void> {
+    if (!this.selectedLeagueId || !this.myPrediction) return;
+    try {
+      await this.predictionApi.joker(this.selectedLeagueId, this.myPrediction.id);
+      // Store refreshes automatically via fetchForLeague inside joker()
+    } catch (err) {
+      await this.alert.show({ header: 'Joker', message: defaultError(err), buttons: ['OK'] });
+    }
   }
 
   protected startEdit(): void {

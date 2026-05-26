@@ -43,7 +43,7 @@ public final class ScoringRuleCatalog {
         CATALOG.put("match_mvp",
             new String[] { "MVP del partido 👑", "PLATINUM — acertar el mejor jugador de cada eliminatoria." });
         CATALOG.put("joker_multiplier",
-            new String[] { "Joker ×2 👑", "PRO/PLATINUM — un comodín por jornada duplica los puntos de una predicción." });
+            new String[] { "Multiplicador Joker 👑", "Multiplicador aplicado al comodín joker. Ej: ×2 = el doble de puntos." });
         CATALOG.put("final_matchup_match",
             new String[] { "Finalistas del Mundial", "Acertar las dos selecciones que disputarán la final (sin importar el orden)." });
         CATALOG.put("top_scorer_team_match",
