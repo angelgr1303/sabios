@@ -4,10 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../network/api.client';
 import { PredictionStore } from '@domain/store/prediction.store';
 import { Prediction, PredictionType, MatchPredictionPick } from '@domain/model/prediction.model';
-import {
-  MarkJokerOnPrediction,
-  PlacePrediction,
-} from '@domain/command/prediction.command';
+import { PlacePrediction } from '@domain/command/prediction.command';
 
 /** Wire response shape for the league-scoped per-match picks endpoint. */
 export interface MatchPredictionsInLeague {
@@ -84,8 +81,7 @@ export class PredictionApi {
   }
 
   public async joker(leagueId: string, predictionId: string): Promise<void> {
-    const command: MarkJokerOnPrediction = { leagueId, predictionId };
-    await this.api.post(`/predictions/joker/${leagueId}`, { predictionId: command.predictionId });
+    await this.api.post(`/predictions/joker/${leagueId}/${predictionId}`, {});
     await this.fetchForLeague(leagueId);
   }
 }
