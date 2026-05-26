@@ -27,8 +27,8 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
               <h2 class="font-display text-lg font-bold">Email general</h2>
             </div>
             <p>Para cualquier consulta sobre la app, tu cuenta o tus ligas:</p>
-            <a href="mailto:hola@sabiosporra.com"
-               class="inline-block mt-2 font-bold text-sabios-accent underline">hola&#64;sabiosporra.com</a>
+            <a href="mailto:contacto@sabiosporra.com"
+               class="inline-block mt-2 font-bold text-sabios-accent underline">contacto&#64;sabiosporra.com</a>
           </div>
 
           <div class="p-5 rounded-2xl bg-sabios-bg">
@@ -47,8 +47,8 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
               <h2 class="font-display text-lg font-bold">Pagos y facturación</h2>
             </div>
             <p>Problemas con un pago, solicitudes de reembolso o preguntas sobre Liga PRO/PLATINUM:</p>
-            <a href="mailto:hola@sabiosporra.com"
-               class="inline-block mt-2 font-bold text-sabios-accent underline">hola&#64;sabiosporra.com</a>
+            <a href="mailto:contacto@sabiosporra.com"
+               class="inline-block mt-2 font-bold text-sabios-accent underline">contacto&#64;sabiosporra.com</a>
           </div>
         </div>
 

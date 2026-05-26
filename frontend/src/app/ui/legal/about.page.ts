@@ -55,7 +55,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 
         <div class="mt-10 p-4 rounded-xl bg-sabios-bg text-center">
           <p class="font-bold">¿Tienes alguna pregunta?</p>
-          <p class="text-sabios-muted mt-1">Escríbenos a <a href="mailto:hola@sabiosporra.com" class="text-sabios-accent underline">hola&#64;sabiosporra.com</a></p>
+          <p class="text-sabios-muted mt-1">Escríbenos a <a href="mailto:contacto@sabiosporra.com" class="text-sabios-accent underline">contacto&#64;sabiosporra.com</a></p>
         </div>
       </div>
     </ion-content>
