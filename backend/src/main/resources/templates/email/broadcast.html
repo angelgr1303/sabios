@@ -23,7 +23,7 @@
                             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px auto 0;">
                                 <tr>
                                     <td align="center">
-                                        <a th:href="${baseUrl + ctaUrl}" href="#"
+                                        <a th:href="${ctaUrl.startsWith('http') ? ctaUrl : baseUrl + ctaUrl}" href="#"
                                            style="display:inline-block;background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;text-decoration:none;font-weight:800;padding:14px 28px;border-radius:12px;font-size:15px;letter-spacing:0.02em;box-shadow:0 4px 14px rgba(244,201,93,0.45);"
                                            th:text="${ctaLabel != null and !ctaLabel.isEmpty() ? ctaLabel : 'Abrir Sabios'}">
                                             Abrir Sabios
