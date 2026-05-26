@@ -67,26 +67,29 @@ export class SabiosBootstrap {
     this.themeService.getPreference();
 
     try {
-      await this.storage.init();
-      await this.storageService.init();
-
-      await Promise.all([
-        this.userStore.restore(),
-        this.leagueStore.restore(),
-        this.membershipStore.restore(),
-        this.tournamentStore.restore(),
-        this.teamStore.restore(),
-        this.playerStore.restore(),
-        this.matchStore.restore(),
-        this.predictionStore.restore(),
-        this.entitlementStore.restore(),
-        this.leaderboardStore.restore(),
-      ]);
-    } catch (err) {
-      // Corrupted IndexedDB/storage — wipe and continue with empty state.
-      // The app will re-fetch everything from the API on next navigation.
+      const storageWork = async () => {
+        await this.storage.init();
+        await this.storageService.init();
+        await Promise.all([
+          this.userStore.restore(),
+          this.leagueStore.restore(),
+          this.membershipStore.restore(),
+          this.tournamentStore.restore(),
+          this.teamStore.restore(),
+          this.playerStore.restore(),
+          this.matchStore.restore(),
+          this.predictionStore.restore(),
+          this.entitlementStore.restore(),
+          this.leaderboardStore.restore(),
+        ]);
+      };
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Storage init timeout')), 5000),
+      );
+      await Promise.race([storageWork(), timeout]);
+    } catch {
       // eslint-disable-next-line no-console
-      console.warn('[bootstrap] storage init failed, continuing with empty state:', err);
+      console.warn('[bootstrap] storage init failed or timed out — continuing with empty state');
     }
 
     const boot = document.getElementById('_boot');
