@@ -28,6 +28,7 @@ const HOUSE_ADS: HouseAd[] = [
 const ROTATE_INTERVAL_MS = 12_000;
 
 const ADSENSE_CLIENT = 'ca-pub-7167111924143466';
+const ADSENSE_SLOT = '6446731685';
 const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
 
 /**
@@ -45,17 +46,26 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   template: `
     @if (visible && !dismissed) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
-        <!-- AdSense slot — empty until the ad-unit script is pasted in. -->
-        <div id="sabios-ad-slot" class="ad-banner__adsense"></div>
-
-        <!-- House ad (shown while AdSense slot is empty) -->
-        <span class="ad-banner__label">AD</span>
-        <div class="ad-banner__body" (click)="goUpgrade()">
-          <span class="ad-banner__text">{{ currentAd.text }}</span>
-          <button type="button" class="ad-banner__cta-btn">
-            {{ currentAd.cta }} &rarr;
-          </button>
-        </div>
+        @if (adFilled) {
+          <!-- Real AdSense ad -->
+          <div class="ad-banner__adsense">
+            <ins class="adsbygoogle"
+                 style="display:block"
+                 data-ad-client="ca-pub-7167111924143466"
+                 data-ad-slot="6446731685"
+                 data-ad-format="auto"
+                 data-full-width-responsive="true"></ins>
+          </div>
+        } @else {
+          <!-- House ad (upsell while no Google ad) -->
+          <span class="ad-banner__label">AD</span>
+          <div class="ad-banner__body" (click)="goUpgrade()">
+            <span class="ad-banner__text">{{ currentAd.text }}</span>
+            <button type="button" class="ad-banner__cta-btn">
+              {{ currentAd.cta }} &rarr;
+            </button>
+          </div>
+        }
         <button
           type="button"
           (click)="dismiss()"
@@ -91,20 +101,7 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       from { transform: translateY(100%); opacity: 0; }
       to   { transform: translateY(0);    opacity: 1; }
     }
-    /* AdSense container — hidden when empty, takes over the full
-       banner width when a real ad unit is injected. */
-    .ad-banner__adsense:empty { display: none; }
-    .ad-banner__adsense:not(:empty) {
-      flex: 1;
-      min-width: 0;
-      /* Hide the house-ad elements when AdSense is active.
-         The sibling selectors below handle it. */
-    }
-    .ad-banner__adsense:not(:empty) ~ .ad-banner__label,
-    .ad-banner__adsense:not(:empty) ~ .ad-banner__text,
-    .ad-banner__adsense:not(:empty) ~ .ad-banner__cta {
-      display: none;
-    }
+    .ad-banner__adsense { flex: 1; min-width: 0; }
     .ad-banner__label {
       flex-shrink: 0;
       padding: 2px 8px;
@@ -177,6 +174,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private adIndex = 0;
   private rotateTimer: ReturnType<typeof setInterval> | null = null;
 
+  public adFilled = false;
   private hasFreeOnly = false;
   private onBlockedRoute = false;
   private adsenseLoaded = false;
@@ -237,16 +235,36 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   private loadAdsenseScript(): void {
     if (this.adsenseLoaded) return;
-    if (document.querySelector(`script[src*="adsbygoogle"]`)) {
-      this.adsenseLoaded = true;
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = ADSENSE_SRC;
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    document.head.appendChild(script);
     this.adsenseLoaded = true;
+    const alreadyLoaded = !!document.querySelector(`script[src*="adsbygoogle"]`);
+    if (!alreadyLoaded) {
+      const script = document.createElement('script');
+      script.src = ADSENSE_SRC;
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => this.pushAd();
+      document.head.appendChild(script);
+    } else {
+      this.pushAd();
+    }
+  }
+
+  private adPushed = false;
+  private pushAd(): void {
+    if (this.adPushed) return;
+    this.adPushed = true;
+    try {
+      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
+    } catch { /* ad blocker or not ready */ }
+    setTimeout(() => this.checkAdFilled(), 2000);
+  }
+
+  private checkAdFilled(): void {
+    const ins = document.querySelector('.adsbygoogle[data-ad-status="filled"]');
+    if (ins) {
+      this.adFilled = true;
+      this.cdr.markForCheck();
+    }
   }
 
   // ── dismiss ──────────────────────────────────────────────────────
