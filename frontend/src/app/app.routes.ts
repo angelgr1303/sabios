@@ -238,6 +238,11 @@ export const appRoutes: Routes = [
         loadComponent: () =>
           import('@app/ui/admin/push/admin-push.page').then((m) => m.AdminPushPage),
       },
+      {
+        path: 'email',
+        loadComponent: () =>
+          import('@app/ui/admin/email/admin-email.page').then((m) => m.AdminEmailPage),
+      },
     ],
   },
 

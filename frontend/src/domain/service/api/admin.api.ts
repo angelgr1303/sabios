@@ -236,4 +236,10 @@ export class AdminApi {
   public broadcastPush(body: { title: string; body: string; url: string }): Promise<{ success: boolean; sent: number }> {
     return this.api.post<{ success: boolean; sent: number }>('/admin/push/broadcast', body);
   }
+
+  // --- Email Broadcast -------------------------------------------------------
+
+  public broadcastEmail(body: { subject: string; body: string; ctaUrl: string; ctaLabel: string }): Promise<{ success: boolean; sent: number }> {
+    return this.api.post<{ success: boolean; sent: number }>('/admin/email/broadcast', body);
+  }
 }

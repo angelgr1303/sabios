@@ -186,5 +186,6 @@ export class AdminLayoutComponent {
     { path: 'scoring',   label: 'Scoring',   icon: 'calculator-outline' },
     { path: 'audit',     label: 'Audit',     icon: 'document-text-outline' },
     { path: 'push',      label: 'Push',      icon: 'notifications-outline' },
+    { path: 'email',     label: 'Email',     icon: 'mail-outline' },
   ];
 }
