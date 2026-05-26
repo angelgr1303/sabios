@@ -65,44 +65,45 @@ export class SabiosBootstrap {
       if (typeof (window as any).__bootDiag === 'function') (window as any).__bootDiag(msg);
     };
 
+    // Hard escape hatch: if bootstrap takes >5s, force-hide the boot screen
+    // and let the app render with empty stores. This runs OUTSIDE the Promise
+    // chain — even if Promises are broken, raw setTimeout + DOM works.
+    const escapeTimer = setTimeout(() => {
+      diag('timeout — forzando arranque');
+      this.finishBoot();
+    }, 5000);
+
     diag('tema...');
     this.themeService.getPreference();
 
     diag('storage...');
     try {
-      const storageWork = async () => {
-        diag('indexedDB init...');
-        await this.storage.init();
-        diag('storageService init...');
-        await this.storageService.init();
-        diag('restaurando stores...');
-        await Promise.all([
-          this.userStore.restore(),
-          this.leagueStore.restore(),
-          this.membershipStore.restore(),
-          this.tournamentStore.restore(),
-          this.teamStore.restore(),
-          this.playerStore.restore(),
-          this.matchStore.restore(),
-          this.predictionStore.restore(),
-          this.entitlementStore.restore(),
-          this.leaderboardStore.restore(),
-        ]);
-      };
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Storage init timeout')), 5000),
-      );
-      await Promise.race([storageWork(), timeout]);
+      diag('indexedDB init...');
+      await this.storage.init();
+      diag('storageService init...');
+      await this.storageService.init();
+      diag('restaurando stores...');
+      await Promise.all([
+        this.userStore.restore(),
+        this.leagueStore.restore(),
+        this.membershipStore.restore(),
+        this.tournamentStore.restore(),
+        this.teamStore.restore(),
+        this.playerStore.restore(),
+        this.matchStore.restore(),
+        this.predictionStore.restore(),
+        this.entitlementStore.restore(),
+        this.leaderboardStore.restore(),
+      ]);
       diag('storage OK');
     } catch {
-      diag('storage timeout — continuando');
+      diag('storage error — continuando');
       // eslint-disable-next-line no-console
-      console.warn('[bootstrap] storage init failed or timed out — continuing with empty state');
+      console.warn('[bootstrap] storage init failed — continuing with empty state');
     }
 
-    const boot = document.getElementById('_boot');
-    if (boot) boot.style.display = 'none';
-    if (typeof (window as any).__bootOk === 'function') (window as any).__bootOk();
+    clearTimeout(escapeTimer);
+    this.finishBoot();
 
     if (this.authStore.syncToken()) {
       defer(async () => await this.refreshSession());
@@ -110,6 +111,16 @@ export class SabiosBootstrap {
 
     // Public, read-only data — fire and forget.
     defer(async () => await this.refreshPublicReadModels());
+  }
+
+  private bootFinished = false;
+
+  private finishBoot(): void {
+    if (this.bootFinished) return;
+    this.bootFinished = true;
+    const boot = document.getElementById('_boot');
+    if (boot) boot.style.display = 'none';
+    if (typeof (window as any).__bootOk === 'function') (window as any).__bootOk();
   }
 
   /** Loads `me` and re-fetches anything that depends on the session. */
