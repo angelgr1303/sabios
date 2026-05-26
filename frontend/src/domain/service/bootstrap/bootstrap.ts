@@ -61,15 +61,21 @@ export class SabiosBootstrap {
 
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
-    // Apply persisted theme as early as possible (no-op if already applied
-    // by the constructor — calling getPreference() is enough to ensure the
-    // service has been instantiated).
+    const diag = (msg: string) => {
+      if (typeof (window as any).__bootDiag === 'function') (window as any).__bootDiag(msg);
+    };
+
+    diag('tema...');
     this.themeService.getPreference();
 
+    diag('storage...');
     try {
       const storageWork = async () => {
+        diag('indexedDB init...');
         await this.storage.init();
+        diag('storageService init...');
         await this.storageService.init();
+        diag('restaurando stores...');
         await Promise.all([
           this.userStore.restore(),
           this.leagueStore.restore(),
@@ -87,7 +93,9 @@ export class SabiosBootstrap {
         setTimeout(() => reject(new Error('Storage init timeout')), 5000),
       );
       await Promise.race([storageWork(), timeout]);
+      diag('storage OK');
     } catch {
+      diag('storage timeout — continuando');
       // eslint-disable-next-line no-console
       console.warn('[bootstrap] storage init failed or timed out — continuing with empty state');
     }

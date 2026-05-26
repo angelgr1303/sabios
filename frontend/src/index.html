@@ -217,6 +217,7 @@
        flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:2rem;">
     <div style="font-size:2.5rem;">⚽</div>
     <div style="font-size:1.1rem;font-weight:700;">Cargando Sabios...</div>
+    <div id="_bootStatus" style="font-size:0.75rem;color:rgba(245,247,251,0.5);margin-top:4px;"></div>
     <!-- Form submit stays inside the PWA on iOS (unlike <a> which can open Safari) -->
     <form action="/" method="GET" style="margin:0;padding:0;">
       <button type="submit" style="margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
@@ -246,26 +247,54 @@
       if (e.persisted) location.reload();
     });
 
+    // Diagnostic: show a live counter so we can tell if JS is alive.
+    var status = document.getElementById('_bootStatus');
+    var t0 = Date.now();
+    var diag = setInterval(function() {
+      var el = document.getElementById('_bootStatus');
+      if (el) el.textContent = Math.round((Date.now() - t0) / 1000) + 's';
+    }, 1000);
+    window.__bootDiag = function(msg) {
+      if (status) status.textContent = msg;
+    };
+
     // Emergency storage wipe: if the app fails to bootstrap 2 times in a
     // row, corrupted IndexedDB/localStorage is the likely cause. Nuke all
     // client storage and reload — equivalent to a reinstall.
     var fails = parseInt(localStorage.getItem('_boot_fails') || '0', 10);
     localStorage.setItem('_boot_fails', String(fails + 1));
     if (fails >= 2) {
+      if (status) status.textContent = 'Reparando...';
       localStorage.clear();
+      var nukeJobs = [];
       if ('caches' in window) {
-        caches.keys().then(function(ks) {
-          return Promise.all(ks.map(function(k) { return caches.delete(k); }));
-        });
+        nukeJobs.push(
+          caches.keys().then(function(ks) {
+            return Promise.all(ks.map(function(k) { return caches.delete(k); }));
+          })
+        );
       }
-      if ('indexedDB' in window) {
-        indexedDB.databases().then(function(dbs) {
-          dbs.forEach(function(db) { indexedDB.deleteDatabase(db.name); });
-        }).catch(function() {});
+      if ('indexedDB' in window && indexedDB.databases) {
+        nukeJobs.push(
+          indexedDB.databases().then(function(dbs) {
+            return Promise.all(dbs.map(function(db) { return new Promise(function(ok) {
+              var req = indexedDB.deleteDatabase(db.name);
+              req.onsuccess = ok; req.onerror = ok; req.onblocked = ok;
+            }); }));
+          }).catch(function() {})
+        );
+      }
+      if (nukeJobs.length > 0) {
+        Promise.all(nukeJobs).then(function() { location.reload(); });
+      } else {
+        location.reload();
       }
     }
     // Reset counter on successful bootstrap (called from bootstrap.ts).
-    window.__bootOk = function() { localStorage.setItem('_boot_fails', '0'); };
+    window.__bootOk = function() {
+      clearInterval(diag);
+      try { localStorage.setItem('_boot_fails', '0'); } catch(e) {}
+    };
   })();
   </script>
 </body>
