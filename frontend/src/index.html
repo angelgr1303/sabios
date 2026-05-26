@@ -217,10 +217,9 @@
        flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:2rem;">
     <div style="font-size:2.5rem;">⚽</div>
     <div style="font-size:1.1rem;font-weight:700;">Cargando Sabios...</div>
-    <button onclick="this.textContent='Recargando…';this.disabled=true;window.location.href=window.location.href"
-            style="margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
-            background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;font-weight:800;font-size:0.95rem;
-            cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0.1);touch-action:manipulation;">Recargar</button>
+    <a href="./?_boot=1" style="display:inline-block;margin-top:12px;padding:12px 32px;border:none;border-radius:12px;
+       background:linear-gradient(135deg,#f4c95d,#d6a52e);color:#0b1d3a;font-weight:800;font-size:0.95rem;
+       text-decoration:none;-webkit-tap-highlight-color:rgba(0,0,0,0.1);touch-action:manipulation;">Recargar</a>
   </div>
   <script>
   (function() {
@@ -240,13 +239,29 @@
     window.addEventListener('pageshow', function(e) {
       if (e.persisted) location.reload();
     });
-    setTimeout(function() {
-      var r = document.querySelector('app-root');
+
+    // Auto-reload if Angular fails to bootstrap within 10s.
+    // Circuit breaker: stop after 3 attempts to avoid infinite loop.
+    var attempts = parseInt(sessionStorage.getItem('_boot_attempts') || '0', 10);
+    if (attempts < 3) {
+      setTimeout(function() {
+        var b = document.getElementById('_boot');
+        if (b && b.style.display !== 'none') {
+          sessionStorage.setItem('_boot_attempts', String(attempts + 1));
+          location.reload();
+        }
+      }, 10000);
+    } else {
       var b = document.getElementById('_boot');
-      if (r && r.children.length === 0 && b && b.style.display === 'none') {
-        b.style.display = 'flex';
+      if (b) {
+        var msg = document.createElement('div');
+        msg.style.cssText = 'font-size:0.85rem;color:rgba(245,247,251,0.6);margin-top:8px;';
+        msg.textContent = 'Si sigue sin cargar, cierra y vuelve a abrir Sabios.';
+        b.appendChild(msg);
       }
-    }, 3000);
+    }
+    // Reset the circuit breaker once Angular bootstraps successfully.
+    window.__bootOk = function() { sessionStorage.removeItem('_boot_attempts'); };
   })();
   </script>
 </body>

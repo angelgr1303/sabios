@@ -85,6 +85,7 @@ export class SabiosBootstrap {
 
     const boot = document.getElementById('_boot');
     if (boot) boot.style.display = 'none';
+    if (typeof (window as any).__bootOk === 'function') (window as any).__bootOk();
 
     if (this.authStore.syncToken()) {
       defer(async () => await this.refreshSession());
