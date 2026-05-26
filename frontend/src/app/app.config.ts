@@ -14,10 +14,7 @@ import { TranslocoHttpLoader } from './core/transloco.loader';
 import { appRoutes } from './app.routes';
 
 export function bootstrapFactory(bootstrap: Bootstrap): () => Promise<void> {
-  return () => Promise.race([
-    bootstrap.bootstrap(),
-    new Promise<void>((resolve) => setTimeout(resolve, 6000)),
-  ]);
+  return () => bootstrap.bootstrap();
 }
 
 export const appConfig: ApplicationConfig = {
