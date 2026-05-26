@@ -31,6 +31,16 @@ export const appRoutes: Routes = [
     loadComponent: () =>
       import('@app/ui/legal/privacy.page').then((m) => m.PrivacyPage),
   },
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('@app/ui/legal/about.page').then((m) => m.AboutPage),
+  },
+  {
+    path: 'contact',
+    loadComponent: () =>
+      import('@app/ui/legal/contact.page').then((m) => m.ContactPage),
+  },
 
   // SEO content pages — public, no auth required
   {

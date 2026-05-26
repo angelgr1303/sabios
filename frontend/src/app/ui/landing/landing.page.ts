@@ -612,11 +612,15 @@ interface BeforeInstallPromptEvent extends Event {
           </section>
 
           <!-- Footer -->
-          <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-1">
+          <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-2">
             <p class="uppercase tracking-[0.22em]">Sabios · v{{ version }}</p>
-            <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">
-              Política de privacidad
-            </a>
+            <div class="flex items-center justify-center gap-3 flex-wrap">
+              <a routerLink="/about" class="text-white/40 hover:text-white/60 underline cursor-pointer">Sobre nosotros</a>
+              <span class="text-white/20">·</span>
+              <a routerLink="/contact" class="text-white/40 hover:text-white/60 underline cursor-pointer">Contacto</a>
+              <span class="text-white/20">·</span>
+              <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">Privacidad</a>
+            </div>
           </div>
         </div>
       </div>
