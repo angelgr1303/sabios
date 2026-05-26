@@ -250,6 +250,27 @@
     window.addEventListener('pageshow', function(e) {
       if (e.persisted) location.reload();
     });
+
+    // Emergency storage wipe: if the app fails to bootstrap 2 times in a
+    // row, corrupted IndexedDB/localStorage is the likely cause. Nuke all
+    // client storage and reload — equivalent to a reinstall.
+    var fails = parseInt(localStorage.getItem('_boot_fails') || '0', 10);
+    localStorage.setItem('_boot_fails', String(fails + 1));
+    if (fails >= 2) {
+      localStorage.clear();
+      if ('caches' in window) {
+        caches.keys().then(function(ks) {
+          return Promise.all(ks.map(function(k) { return caches.delete(k); }));
+        });
+      }
+      if ('indexedDB' in window) {
+        indexedDB.databases().then(function(dbs) {
+          dbs.forEach(function(db) { indexedDB.deleteDatabase(db.name); });
+        }).catch(function() {});
+      }
+    }
+    // Reset counter on successful bootstrap (called from bootstrap.ts).
+    window.__bootOk = function() { localStorage.setItem('_boot_fails', '0'); };
   })();
   </script>
 </body>

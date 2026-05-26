@@ -66,27 +66,34 @@ export class SabiosBootstrap {
     // service has been instantiated).
     this.themeService.getPreference();
 
-    await this.storage.init();
-    await this.storageService.init();
+    try {
+      await this.storage.init();
+      await this.storageService.init();
 
-    // Restore cached state in parallel (non-blocking aside from awaits).
-    await Promise.all([
-      this.userStore.restore(),
-      this.leagueStore.restore(),
-      this.membershipStore.restore(),
-      this.tournamentStore.restore(),
-      this.teamStore.restore(),
-      this.playerStore.restore(),
-      this.matchStore.restore(),
-      this.predictionStore.restore(),
-      this.entitlementStore.restore(),
-      this.leaderboardStore.restore(),
-    ]);
+      await Promise.all([
+        this.userStore.restore(),
+        this.leagueStore.restore(),
+        this.membershipStore.restore(),
+        this.tournamentStore.restore(),
+        this.teamStore.restore(),
+        this.playerStore.restore(),
+        this.matchStore.restore(),
+        this.predictionStore.restore(),
+        this.entitlementStore.restore(),
+        this.leaderboardStore.restore(),
+      ]);
+    } catch (err) {
+      // Corrupted IndexedDB/storage — wipe and continue with empty state.
+      // The app will re-fetch everything from the API on next navigation.
+      // eslint-disable-next-line no-console
+      console.warn('[bootstrap] storage init failed, continuing with empty state:', err);
+    }
 
     const boot = document.getElementById('_boot');
     if (boot) boot.style.display = 'none';
     const autoRefresh = document.getElementById('_autoRefresh');
     if (autoRefresh) autoRefresh.remove();
+    if (typeof (window as any).__bootOk === 'function') (window as any).__bootOk();
 
     if (this.authStore.syncToken()) {
       defer(async () => await this.refreshSession());
