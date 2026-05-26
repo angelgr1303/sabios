@@ -189,16 +189,27 @@ interface MatchLike {
                   }
                 </div>
               </div>
-              @if (isPro(selectedLeague) && !isLockedYet()) {
+              @if (!isLockedYet()) {
                 <div class="flex justify-center mt-2">
-                  <button
-                    type="button"
-                    (click)="toggleJoker()"
-                    [class]="myPrediction.isJoker
-                      ? 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-sabios-gold text-sabios-primary shadow-sabios-glow'
-                      : 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-transparent text-sabios-muted ring-1 ring-sabios-muted/30 hover:ring-sabios-gold hover:text-sabios-primary'">
-                    {{ myPrediction.isJoker ? '🃏 Joker ×2 activo' : '🃏 Activar Joker' }}
-                  </button>
+                  @if (isPro(selectedLeague)) {
+                    <button
+                      type="button"
+                      (click)="toggleJoker()"
+                      [class]="myPrediction.isJoker
+                        ? 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-sabios-gold text-sabios-primary shadow-sabios-glow'
+                        : 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-transparent text-sabios-muted ring-1 ring-sabios-muted/30 hover:ring-sabios-gold hover:text-sabios-primary'">
+                      {{ myPrediction.isJoker ? '🃏 Joker ×2 activo' : '🃏 Activar Joker' }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="jokerUpsell()"
+                      class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider
+                             transition-all active:scale-95 bg-transparent text-sabios-muted/60
+                             ring-1 ring-sabios-muted/20">
+                      🔒 Joker ×2 <span class="text-sabios-accent ml-1">PRO</span>
+                    </button>
+                  }
                 </div>
               }
             } @else if (editing || (!myPrediction && !isLockedYet())) {
@@ -773,6 +784,19 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   protected readonly isPro = isPro;
+
+  protected async jokerUpsell(): Promise<void> {
+    const leagueId = this.selectedLeagueId ?? this.leagues[0]?.id;
+    if (!leagueId) return;
+    await this.alert.show({
+      header: 'Joker ×2',
+      message: 'Duplica los puntos de una predicción por jornada. Disponible con Liga PRO o PLATINUM.',
+      buttons: [
+        { text: 'Ahora no', role: 'cancel' },
+        { text: 'Ver planes', handler: () => { void this.router.navigate(['/leagues', leagueId, 'upgrade']); } },
+      ],
+    });
+  }
 
   protected async toggleJoker(): Promise<void> {
     if (!this.selectedLeagueId || !this.myPrediction) return;
