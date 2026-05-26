@@ -68,7 +68,9 @@ export class PushNotificationsService {
     }
 
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) return;
+
       let sub = await registration.pushManager.getSubscription();
 
       if (!sub) {
@@ -104,7 +106,9 @@ export class PushNotificationsService {
     try {
       if (!this.isSupported()) return;
 
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) return;
+
       const sub = await registration.pushManager.getSubscription();
 
       if (sub) {
