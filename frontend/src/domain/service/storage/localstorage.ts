@@ -23,43 +23,23 @@ export class Localstorage {
     await this.ready;
   }
 
-  // --- Async (IndexedDB) -----------------------------------------------------
+  // --- Async (IndexedDB) — disabled to avoid iOS corruption issues ----------
+  // Reads and writes are no-ops. Data loads from the API on each session.
+  // Auth state uses the sync (localStorage) methods below, unaffected.
 
-  public async set(key: string, value: string): Promise<void> {
-    await this.init();
-    await this.storage.set(key, value);
+  public async set(_key: string, _value: string): Promise<void> { }
+
+  public async setAny<T>(_key: string, _value: T): Promise<void> { }
+
+  public async get(_key: string): Promise<string | null> {
+    return null;
   }
 
-  public async setAny<T>(key: string, value: T): Promise<void> {
-    await this.init();
-    await this.storage.set(key, JSON.stringify(value));
-  }
+  public async getAny<T>(_key: string): Promise<T | null> { return null; }
 
-  public async get(key: string): Promise<string | null> {
-    await this.init();
-    return (await this.storage.get(key)) ?? null;
-  }
+  public async remove(_key: string): Promise<void> { }
 
-  public async getAny<T>(key: string): Promise<T | null> {
-    await this.init();
-    const raw = await this.storage.get(key);
-    if (raw === null || raw === undefined) return null;
-    try {
-      return JSON.parse(raw) as T;
-    } catch {
-      return null;
-    }
-  }
-
-  public async remove(key: string): Promise<void> {
-    await this.init();
-    await this.storage.remove(key);
-  }
-
-  public async clear(): Promise<void> {
-    await this.init();
-    await this.storage.clear();
-  }
+  public async clear(): Promise<void> { }
 
   // --- Sync (localStorage) ---------------------------------------------------
 
