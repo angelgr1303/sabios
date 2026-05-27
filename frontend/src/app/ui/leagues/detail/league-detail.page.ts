@@ -344,7 +344,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     const raw = parseInt(localStorage.getItem(INTERSTITIAL_KEY) ?? '0', 10);
     const count = (isNaN(raw) ? 0 : raw) + 1;
     localStorage.setItem(INTERSTITIAL_KEY, String(count));
-    if (count % 3 !== 0) return;
+    if (count % 5 !== 0) return;
     this.subscribe(this.leagueApi.all$(), (leagues) => {
       if (this.interstitialChecked) return;
       if (leagues.length === 0) return;
@@ -363,7 +363,9 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   protected async goProFromInterstitial(): Promise<void> {
     this.showInterstitial = false;
     this.cdr.markForCheck();
-    await this.router.navigate(['/premium', 'upgrade']);
+    if (this.leagueId) {
+      await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+    }
   }
 
   protected async onCrestFileSelected(event: Event): Promise<void> {
