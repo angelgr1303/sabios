@@ -46,16 +46,11 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   template: `
     @if (visible && !dismissed) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
-        <!-- ins must always be in the DOM so adsbygoogle.push() can fill it -->
-        <div class="ad-banner__adsense" [class.ad-banner__adsense--active]="adFilled">
-          <ins class="adsbygoogle"
-               style="display:block"
-               data-ad-client="ca-pub-7167111924143466"
-               data-ad-slot="6446731685"
-               data-ad-format="auto"
-               data-full-width-responsive="true"></ins>
-        </div>
-        @if (!adFilled) {
+        @if (adFilled) {
+          <div class="ad-banner__adsense">
+            <!-- filled ad is moved here visually; the hidden ins below did the work -->
+          </div>
+        } @else {
           <!-- House ad (upsell while no Google ad) -->
           <span class="ad-banner__label">AD</span>
           <div class="ad-banner__body" (click)="goUpgrade()">
@@ -74,6 +69,16 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
         </button>
       </div>
     }
+    <!-- AdSense ins lives outside the visible banner so it's always in the
+         DOM for adsbygoogle.push() to fill, without affecting layout. -->
+    <div class="ad-banner__offscreen" aria-hidden="true">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-7167111924143466"
+           data-ad-slot="6446731685"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
   `,
   styles: [`
     .ad-banner {
@@ -100,8 +105,8 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       from { transform: translateY(100%); opacity: 0; }
       to   { transform: translateY(0);    opacity: 1; }
     }
-    .ad-banner__adsense { flex: 1; min-width: 0; height: 0; overflow: hidden; }
-    .ad-banner__adsense--active { height: auto; overflow: visible; }
+    .ad-banner__adsense { flex: 1; min-width: 0; }
+    .ad-banner__offscreen { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
     .ad-banner__label {
       flex-shrink: 0;
       padding: 2px 8px;
