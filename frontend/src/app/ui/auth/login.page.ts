@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
@@ -25,12 +27,14 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
+    TranslocoModule,
     SabiosLogoComponent,
     SabiosHeaderComponent,
     PasswordInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <!-- decorative spotlights -->
@@ -45,8 +49,8 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
              style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
           <div class="w-full max-w-md flex flex-col items-center gap-4 mb-6 text-center">
             <app-sabios-logo [size]="92"></app-sabios-logo>
-            <h1 class="font-display text-3xl font-extrabold tracking-tight">Bienvenido de nuevo</h1>
-            <p class="text-sm text-white/70">Entra para ver tus ligas y predicciones.</p>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">{{ t('auth.login.title') }}</h1>
+            <p class="text-sm text-white/70">{{ t('auth.login.subtitle') }}</p>
           </div>
 
           <!-- Google sign-in -->
@@ -64,12 +68,12 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
-              Continuar con Google
+              {{ t('auth.login.google') }}
             </button>
 
             <div class="w-full flex items-center gap-3">
               <div class="flex-1 h-px bg-white/15"></div>
-              <span class="text-xs text-white/50 uppercase tracking-widest">o</span>
+              <span class="text-xs text-white/50 uppercase tracking-widest">{{ t('common.or') }}</span>
               <div class="flex-1 h-px bg-white/15"></div>
             </div>
           </div>
@@ -80,7 +84,7 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Correo electrónico
+                  {{ t('auth.login.emailLabel') }}
                 </span>
                 <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent
                             transition-all px-4">
@@ -89,7 +93,7 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
                     autocomplete="email"
                     inputmode="email"
                     formControlName="email"
-                    placeholder="tu@correo.com"
+                    [placeholder]="t('auth.login.emailPlaceholder')"
                     class="sabios-glass-input">
                   </ion-input>
                 </div>
@@ -97,7 +101,7 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
 
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Contraseña
+                  {{ t('auth.login.passwordLabel') }}
                 </span>
                 <app-password-input
                   controlName="password"
@@ -109,10 +113,10 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
               @if (showEmailNotVerified) {
                 <div class="rounded-xl bg-amber-500/15 ring-1 ring-amber-400/30 p-4 text-center">
                   <p class="text-sm text-amber-200 mb-2">
-                    Tu email aún no está verificado. Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace de activación.
+                    {{ t('auth.login.unverified') }}
                   </p>
                   <p class="text-xs text-amber-200/60">
-                    ¿No lo encuentras? Regístrate de nuevo para recibir otro enlace.
+                    {{ t('auth.login.unverifiedHint') }}
                   </p>
                 </div>
               }
@@ -124,26 +128,26 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
                        font-bold tracking-wide shadow-sabios-glow
                        hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
-                Entrar
+                {{ t('auth.login.submit') }}
               </button>
 
               <div class="text-center -mt-1">
                 <a class="text-xs text-white/70 hover:text-sabios-accent cursor-pointer" (click)="goForgot()">
-                  ¿Olvidaste tu contraseña?
+                  {{ t('auth.login.forgotPassword') }}
                 </a>
               </div>
             </form>
           </div>
 
           <div class="mt-5 text-center text-sm text-white/70">
-            ¿No tienes cuenta?
             <a class="text-sabios-accent font-semibold cursor-pointer hover:underline" (click)="goRegister()">
-              Crea una
+              {{ t('auth.login.noAccount') }}
             </a>
           </div>
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

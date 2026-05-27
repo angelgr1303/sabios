@@ -8,6 +8,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 import { LeagueApi } from '@domain/service/api/league.api';
 import { ApiClient } from '@domain/service/network/api.client';
 import { defer } from '@domain/function/promise.helper';
+import { TranslocoModule } from '@ngneat/transloco';
 
 /**
  * Landing page Stripe redirects to after a successful Checkout session.
@@ -19,9 +20,10 @@ import { defer } from '@domain/function/promise.helper';
 @Component({
   selector: 'app-premium-success-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header title="" backHref="/home/leagues" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <div class="relative min-h-full overflow-hidden bg-sabios-hero text-white px-6 pt-24 pb-12">
@@ -39,30 +41,30 @@ import { defer } from '@domain/function/promise.helper';
 
           <div class="space-y-1">
             <p class="text-[11px] uppercase tracking-[0.25em] font-bold text-sabios-accent">
-              Pago confirmado
+              {{ t('premium.success.title') }}
             </p>
             <h1 class="font-display text-3xl font-extrabold tracking-tight
                        bg-gradient-to-b from-white to-sabios-accent bg-clip-text text-transparent">
-              ¡Liga ahora es {{ tierLabel() }}!
+              {{ t('premium.success.subtitle', { tier: tierLabel() }) }}
             </h1>
             <p class="text-sm text-white/70 max-w-xs mx-auto mt-2">
-              Las nuevas funciones se han desbloqueado para todos los miembros.
+              {{ t('premium.success.unlocked') }}
             </p>
           </div>
 
           <div class="rounded-2xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
                       p-5 w-full max-w-sm text-left">
             <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-2">
-              ¿Qué hago ahora?
+              {{ t('premium.success.whatNow') }}
             </p>
             <ul class="space-y-2 text-sm text-white/85">
               <li class="flex items-start gap-2">
                 <ion-icon name="sparkles" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>Vuelve a tu liga y descubre las nuevas predicciones premium.</span>
+                <span>{{ t('premium.success.goBack') }}</span>
               </li>
               <li class="flex items-start gap-2">
                 <ion-icon name="people" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>Invita a más amigos: ahora caben hasta {{ tier === 'platinum' ? 'ilimitados' : '10' }}.</span>
+                <span>{{ t('premium.success.inviteMore', { limit: tier === 'platinum' ? 'ilimitados' : '10' }) }}</span>
               </li>
             </ul>
           </div>
@@ -75,13 +77,14 @@ import { defer } from '@domain/function/promise.helper';
                    hover:brightness-105 active:scale-[0.98] transition-all
                    inline-flex items-center justify-center gap-2">
             <ion-icon name="arrow-forward"></ion-icon>
-            Volver a la liga
+            {{ t('premium.success.cta') }}
           </button>
         </div>
       </div>
       <div class="h-24"></div>
     </ion-content>
     <app-footer active="leagues"></app-footer>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

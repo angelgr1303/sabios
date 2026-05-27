@@ -4,6 +4,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { TranslocoModule } from '@ngneat/transloco';
 import { AchievementApi } from '@domain/service/api/achievement.api';
 import { Achievement, AchievementTier } from '@domain/model/achievement.model';
 import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
@@ -11,11 +12,12 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
 @Component({
   selector: 'app-achievements-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header
-      title="Logros y estadísticas"
+      [title]="t('me.achievements.title')"
       backHref="/home/me"
       [transparent]="true">
     </app-sabios-header>
@@ -34,34 +36,34 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
         @if (globalStats) {
           <div class="rounded-2xl bg-white dark:bg-white/10 shadow-sabios-card ring-1 ring-black/5 dark:ring-white/10 p-5 mb-5">
             <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-4">
-              Estadísticas globales
+              {{ t('me.achievements.globalStats') }}
             </h2>
             <div class="grid grid-cols-2 gap-4">
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.totalPredictions }}</div>
-                <div class="text-xs text-sabios-muted">Predicciones</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.predictions') }}</div>
               </div>
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.hitRate }}%</div>
-                <div class="text-xs text-sabios-muted">Aciertos</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.correct') }}</div>
               </div>
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">{{ globalStats.totalPoints }}</div>
-                <div class="text-xs text-sabios-muted">Puntos totales</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.totalPoints') }}</div>
               </div>
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-primary dark:text-white">
                   {{ globalStats.bestPosition ? '#' + globalStats.bestPosition : '-' }}
                 </div>
-                <div class="text-xs text-sabios-muted">Mejor posición</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.bestPosition') }}</div>
               </div>
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-accent">{{ globalStats.currentStreak }}</div>
-                <div class="text-xs text-sabios-muted">Racha actual</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.currentStreak') }}</div>
               </div>
               <div class="text-center">
                 <div class="text-2xl font-extrabold text-sabios-accent">{{ globalStats.longestStreak }}</div>
-                <div class="text-xs text-sabios-muted">Mejor racha</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.achievements.bestStreak') }}</div>
               </div>
             </div>
           </div>
@@ -70,7 +72,7 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
         <!-- Mis logros -->
         <div class="mb-5">
           <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-3 px-1">
-            Mis logros ({{ unlockedCount }}/{{ achievements.length }})
+            {{ t('me.achievements.myAchievements') }} ({{ unlockedCount }}/{{ achievements.length }})
           </h2>
           <div class="grid grid-cols-3 gap-3">
             @for (ach of achievements; track ach.key) {
@@ -106,7 +108,7 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
           <div class="rounded-2xl bg-white dark:bg-white/10 shadow-sabios-card ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-100 dark:border-white/10">
               <h2 class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
-                Por liga
+                {{ t('me.achievements.byLeague') }}
               </h2>
             </div>
             @for (ls of leagueStats; track ls.leagueId) {
@@ -115,21 +117,21 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
                 <div class="grid grid-cols-4 gap-2 text-center">
                   <div>
                     <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.points }}</div>
-                    <div class="text-[10px] text-sabios-muted">Puntos</div>
+                    <div class="text-[10px] text-sabios-muted">{{ t('me.achievements.points') }}</div>
                   </div>
                   <div>
                     <div class="text-lg font-extrabold text-sabios-primary dark:text-white">
                       {{ ls.position > 0 ? '#' + ls.position : '-' }}
                     </div>
-                    <div class="text-[10px] text-sabios-muted">Posición</div>
+                    <div class="text-[10px] text-sabios-muted">{{ t('me.achievements.position') }}</div>
                   </div>
                   <div>
                     <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.predictions }}</div>
-                    <div class="text-[10px] text-sabios-muted">Predicciones</div>
+                    <div class="text-[10px] text-sabios-muted">{{ t('me.achievements.predictions') }}</div>
                   </div>
                   <div>
                     <div class="text-lg font-extrabold text-sabios-primary dark:text-white">{{ ls.hitRate }}%</div>
-                    <div class="text-[10px] text-sabios-muted">Aciertos</div>
+                    <div class="text-[10px] text-sabios-muted">{{ t('me.achievements.correct') }}</div>
                   </div>
                 </div>
               </div>
@@ -138,6 +140,7 @@ import { UserStats, UserLeagueStats } from '@domain/model/stats.model';
         }
       }
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     ion-content { --background: var(--sabios-bg); }

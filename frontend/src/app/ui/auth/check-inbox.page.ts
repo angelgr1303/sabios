@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
@@ -23,9 +25,10 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 @Component({
   selector: 'app-check-inbox-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, TranslocoModule, SabiosLogoComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
@@ -39,11 +42,11 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
           <div class="mt-6 w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6 text-center">
             <div class="text-5xl mb-3" aria-hidden="true">✉️</div>
-            <h1 class="font-display text-2xl font-extrabold mb-2">¡Cuenta creada!</h1>
+            <h1 class="font-display text-2xl font-extrabold mb-2">{{ t('auth.checkInbox.title') }}</h1>
             <p class="text-sm text-white/70 mb-5">
-              Te hemos enviado un email a
+              {{ t('auth.checkInbox.subtitle') }}
               <span class="font-semibold text-white">{{ email }}</span>.
-              Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace para activar tu cuenta.
+              {{ t('auth.checkInbox.instructions') }}
             </p>
 
             <button
@@ -55,11 +58,11 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
                      hover:brightness-105 active:scale-[0.98] transition-all
                      disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
               @if (resending) {
-                Enviando...
+                {{ t('auth.checkInbox.sending') }}
               } @else if (resendCooldown) {
-                Reenviado ✓
+                {{ t('auth.checkInbox.resent') }}
               } @else {
-                Reenviar email de verificación
+                {{ t('auth.checkInbox.resend') }}
               }
             </button>
 
@@ -71,17 +74,18 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
                      font-semibold tracking-wide ring-1 ring-white/15
                      hover:bg-white/15 active:scale-[0.98] transition-all
                      disabled:opacity-50">
-              {{ checking ? 'Comprobando...' : 'Ya lo verifiqué, continuar' }}
+              {{ checking ? t('auth.checkInbox.checking') : t('auth.checkInbox.continue') }}
             </button>
 
             <p class="mt-4 text-xs text-white/40">
-              ¿Email incorrecto? Contacta a
+              {{ t('auth.checkInbox.wrongEmail') }}
               <span class="text-white/60">angel13almansa&#64;gmail.com</span>
             </p>
           </div>
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

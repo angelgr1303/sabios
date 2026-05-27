@@ -11,6 +11,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
+import { TranslocoModule } from '@ngneat/transloco';
 import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -65,14 +66,16 @@ interface MatchLike {
     EmptyStateComponent,
     AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent, FlagPipe,
     ReactionBarComponent,
+    TranslocoModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header backHref="/home/matches" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
         <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
-          <p class="text-xs uppercase tracking-wider opacity-80">{{ match.stage || 'Fase de grupos' }}</p>
+          <p class="text-xs uppercase tracking-wider opacity-80">{{ match.stage || t('match.groupStage') }}</p>
 
           <div class="flex items-center justify-around mt-4 gap-3">
             <div class="flex-1 flex flex-col items-center gap-2">
@@ -84,7 +87,7 @@ interface MatchLike {
               @if (isFinishedOrLive()) {
                 {{ match.homeGoals ?? 0 }} : {{ match.awayGoals ?? 0 }}
               } @else {
-                vs
+                {{ t('match.vs') }}
               }
             </div>
 
@@ -96,9 +99,9 @@ interface MatchLike {
 
           <div class="mt-4 text-sm opacity-90">
             @if (match.status === 'live') {
-              <span class="px-2 py-1 rounded-full bg-sabios-danger font-semibold uppercase tracking-wider text-xs">En vivo</span>
+              <span class="px-2 py-1 rounded-full bg-sabios-danger font-semibold uppercase tracking-wider text-xs">{{ t('match.live') }}</span>
             } @else if (match.status === 'finished') {
-              <span>Finalizado</span>
+              <span>{{ t('match.finished') }}</span>
             } @else {
               <span>{{ kickoffLabel() }}</span>
             }
@@ -111,14 +114,14 @@ interface MatchLike {
                 <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full
                              bg-white/20 backdrop-blur-sm text-xs font-bold">
                   <span aria-hidden="true" class="inline-block w-3 h-4 rounded-sm bg-yellow-400 border border-yellow-500"></span>
-                  {{ match.totalCards }} tarjetas
+                  {{ match.totalCards }} {{ t('match.cards') }}
                 </span>
               }
               @if (motmPlayerName) {
                 <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full
                              bg-white/20 backdrop-blur-sm text-xs font-bold">
                   <span aria-hidden="true" class="text-sm">&#x2B50;</span>
-                  MVP: {{ motmPlayerName }}
+                  {{ t('match.mvp') }} {{ motmPlayerName }}
                 </span>
               }
             </div>
@@ -129,7 +132,7 @@ interface MatchLike {
         @if (leagues.length === 0) {
           <div class="px-4 mt-4">
             <div class="sabios-card px-4 py-5 text-center text-sabios-muted text-sm">
-              Únete o crea una liga para predecir.
+              {{ t('match.joinOrCreate') }}
             </div>
           </div>
         } @else {
@@ -156,7 +159,7 @@ interface MatchLike {
             <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
                        inline-flex items-center gap-2 text-sabios-primary">
               <span class="text-sabios-accent">⭐</span>
-              Tu predicción
+              {{ t('predictions.yourPrediction') }}
             </h2>
 
             @if (myPrediction && !editing) {
@@ -198,7 +201,7 @@ interface MatchLike {
                       [class]="myPrediction.isJoker
                         ? 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-sabios-gold text-sabios-primary shadow-sabios-glow'
                         : 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 bg-transparent text-sabios-muted ring-1 ring-sabios-muted/30 hover:ring-sabios-gold hover:text-sabios-primary'">
-                      {{ myPrediction.isJoker ? '🃏 Joker ×2 activo' : '🃏 Activar Joker' }}
+                      {{ myPrediction.isJoker ? t('predictions.jokerActive') : t('predictions.jokerActivate') }}
                     </button>
                   } @else {
                     <button
@@ -207,7 +210,7 @@ interface MatchLike {
                       class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider
                              transition-all active:scale-95 bg-transparent text-sabios-muted/60
                              ring-1 ring-sabios-muted/20">
-                      🔒 Joker ×2 <span class="text-sabios-accent ml-1">PRO</span>
+                      {{ t('predictions.jokerLocked') }} <span class="text-sabios-accent ml-1">{{ t('premium.pro.badge') }}</span>
                     </button>
                   }
                 </div>
@@ -216,8 +219,7 @@ interface MatchLike {
               <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-5">
                 <p class="text-center text-sm font-bold text-sabios-primary mb-3">
-                  Acierta el marcador exacto para llevarte
-                  <span class="text-sabios-accent">5 puntos</span>.
+                  {{ t('predictions.exactHint') }}
                 </p>
                 <div class="flex items-center justify-center gap-3">
                   <input
@@ -237,7 +239,7 @@ interface MatchLike {
                       (click)="cancelEdit()"
                       class="flex-1 py-2.5 rounded-xl bg-sabios-bg text-sabios-primary font-semibold
                              hover:brightness-95 active:scale-[0.98] transition-all">
-                      Cancelar
+                      {{ t('common.cancel') }}
                     </button>
                   }
                   <button
@@ -248,14 +250,14 @@ interface MatchLike {
                            font-extrabold tracking-wide shadow-sabios-glow
                            hover:brightness-105 active:scale-[0.98] transition-all
                            disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-                    Guardar
+                    {{ t('common.save') }}
                   </button>
                 </div>
               </div>
             } @else {
               <div class="bg-white rounded-2xl ring-1 ring-black/5 px-4 py-4
                           text-sabios-muted text-sm text-center">
-                No predijiste este partido.
+                {{ t('predictions.noPrediction') }}
               </div>
             }
           </div>
@@ -265,18 +267,18 @@ interface MatchLike {
         @if (selectedLeagueId) {
           <div class="px-4 mt-6">
             <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mb-2">
-              Quién acertó
+              {{ t('predictions.whoGotItRight') }}
             </h2>
             @if (!isLockedYet()) {
               <div class="sabios-card px-4 py-4 text-sabios-muted text-sm text-center flex items-center justify-center gap-2">
                 <ion-icon name="lock-closed-outline"></ion-icon>
-                Se desbloquea al inicio del partido
+                {{ t('predictions.lockedHint') }}
               </div>
             } @else if (othersPredictions.length === 0) {
               <app-empty-state
                 icon="people-outline"
-                title="Sin predicciones"
-                subtitle="Nadie de esta liga predijo este partido.">
+                [title]="t('predictions.noPredictions')"
+                [subtitle]="t('predictions.noPredictionsHint')">
               </app-empty-state>
             } @else {
               <ion-list inset="true" class="sabios-card">
@@ -292,7 +294,7 @@ interface MatchLike {
                     <ion-label>
                       <h3 class="font-semibold">{{ p.displayName }}</h3>
                       @if (p.isJoker) {
-                        <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">Joker ×2</p>
+                        <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">{{ t('predictions.jokerLabel') }}</p>
                       }
                       <app-reaction-bar
                         [predictionId]="p.predictionId"
@@ -362,7 +364,7 @@ interface MatchLike {
                       class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                              font-extrabold tracking-wide shadow-sabios-glow
                              hover:brightness-105 active:scale-[0.98] transition-all">
-                      Guardar
+                      {{ t('common.save') }}
                     </button>
                   }
                 } @else {
@@ -405,7 +407,7 @@ interface MatchLike {
                       class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                              font-extrabold tracking-wide shadow-sabios-glow
                              hover:brightness-105 active:scale-[0.98] transition-all">
-                      Guardar
+                      {{ t('common.save') }}
                     </button>
                   }
                 } @else {
@@ -486,6 +488,7 @@ interface MatchLike {
       }
     </ion-content>
     <app-footer active="matches"></app-footer>
+    </ng-container>
   `,
   styles: [`
     .sabios-league-chip {

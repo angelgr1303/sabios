@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
@@ -40,12 +42,14 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
+    TranslocoModule,
     SabiosLogoComponent,
     SabiosHeaderComponent,
     PasswordInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
@@ -56,41 +60,41 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
         <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
           <div class="w-full max-w-md flex flex-col items-center gap-4 mb-6 text-center">
             <app-sabios-logo [size]="84"></app-sabios-logo>
-            <h1 class="font-display text-3xl font-extrabold tracking-tight">Nueva contraseña</h1>
-            <p class="text-sm text-white/70">Elige una contraseña segura, de al menos 8 caracteres.</p>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">{{ t('auth.resetPassword.title') }}</h1>
+            <p class="text-sm text-white/70">{{ t('auth.resetPassword.subtitle') }}</p>
           </div>
 
           <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6">
             @if (!token) {
-              <p class="text-sm text-red-300 text-center">Enlace inválido. Pide uno nuevo desde "¿Olvidaste tu contraseña?".</p>
+              <p class="text-sm text-red-300 text-center">{{ t('auth.resetPassword.invalidLink') }}</p>
               <button
                 type="button"
                 (click)="goForgot()"
                 class="mt-4 w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                        font-bold tracking-wide shadow-sabios-glow">
-                Pedir nuevo enlace
+                {{ t('auth.resetPassword.requestNewLink') }}
               </button>
             } @else {
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-3.5">
                 <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                    Nueva contraseña
+                    {{ t('auth.resetPassword.newPasswordLabel') }}
                   </span>
                   <app-password-input
                     controlName="newPassword"
                     autocomplete="new-password"
-                    placeholder="Mínimo 8 caracteres">
+                    [placeholder]="t('auth.resetPassword.passwordHint')">
                   </app-password-input>
                   @if (form.get('newPassword')?.touched && form.get('newPassword')?.errors?.['minlength']) {
-                    <p class="text-xs text-red-300 px-1 mt-1">La contraseña debe tener al menos 8 caracteres.</p>
+                    <p class="text-xs text-red-300 px-1 mt-1">{{ t('auth.resetPassword.passwordMinError') }}</p>
                   }
                   @if (form.get('newPassword')?.touched && form.get('newPassword')?.errors?.['passwordComplexity']) {
-                    <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
+                    <p class="text-xs text-red-300 px-1 mt-1">{{ t('auth.resetPassword.passwordFormatHint') }}</p>
                   }
                 </div>
                 <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                    Confirmar contraseña
+                    {{ t('auth.resetPassword.confirmPasswordLabel') }}
                   </span>
                   <app-password-input
                     controlName="confirmPassword"
@@ -99,7 +103,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                   </app-password-input>
                 </div>
                 @if (form.errors?.['passwordsDontMatch'] && form.get('confirmPassword')?.touched) {
-                  <p class="text-xs text-red-300 px-1">Las contraseñas no coinciden.</p>
+                  <p class="text-xs text-red-300 px-1">{{ t('auth.resetPassword.passwordsMismatch') }}</p>
                 }
                 <button
                   type="submit"
@@ -108,7 +112,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                          font-bold tracking-wide shadow-sabios-glow
                          hover:brightness-105 active:scale-[0.98] transition-all
                          disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
-                  Cambiar contraseña
+                  {{ t('auth.resetPassword.submit') }}
                 </button>
               </form>
             }
@@ -116,6 +120,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

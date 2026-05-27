@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { defaultError } from '@domain/function/bus.helper';
@@ -16,10 +18,11 @@ import { LeagueApi } from '@domain/service/api/league.api';
 @Component({
   selector: 'app-join-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header title="Unirse a una liga" backHref="/home/leagues"></app-sabios-header>
+    <ng-container *transloco="let t">
+    <app-sabios-header [title]="t('leagues.join.title')" backHref="/home/leagues"></app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-padding">
       <div style="height: calc(60px + env(safe-area-inset-top, 0px));"></div>
@@ -33,10 +36,10 @@ import { LeagueApi } from '@domain/service/api/league.api';
             </div>
           </div>
           <h1 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">
-            Código de invitación
+            {{ t('leagues.join.codeLabel') }}
           </h1>
           <p class="text-sabios-muted max-w-xs">
-            Pídele el código de 6 caracteres al propietario de la liga.
+            {{ t('leagues.join.codeHint') }}
           </p>
         </div>
 
@@ -47,7 +50,7 @@ import { LeagueApi } from '@domain/service/api/league.api';
             (input)="upper()"
             maxlength="6"
             autocapitalize="characters"
-            placeholder="ABC123"
+            [placeholder]="t('leagues.join.codePlaceholder')"
             class="w-full py-5 px-4 rounded-2xl bg-white shadow-sabios-card
                    ring-1 ring-black/5 focus:ring-2 focus:ring-sabios-accent outline-none
                    font-mono text-4xl tracking-[0.5em] text-center
@@ -63,9 +66,8 @@ import { LeagueApi } from '@domain/service/api/league.api';
         </div>
 
         <div class="mt-2 rounded-2xl bg-sabios-bg p-4 text-xs text-sabios-muted">
-          <p class="font-bold text-sabios-primary mb-1">💡 Tip</p>
-          <p>El propietario puede compartir el código desde la pantalla de su liga.
-             También funciona el enlace mágico de invitación.</p>
+          <p class="font-bold text-sabios-primary mb-1">{{ t('leagues.join.tip') }}</p>
+          <p>{{ t('leagues.join.tipBody') }}</p>
         </div>
 
         <button
@@ -78,14 +80,16 @@ import { LeagueApi } from '@domain/service/api/league.api';
                  disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
                  inline-flex items-center justify-center gap-2">
           <ion-icon name="enter-outline" class="text-xl"></ion-icon>
-          Unirme
+          {{ t('leagues.join.submit') }}
         </button>
       </div>
     </ion-content>
+    </ng-container>
   `,
 })
 export class JoinLeaguePage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
+  private readonly transloco = inject(TranslocoService);
 
   public readonly codeControl = new FormControl<string>('', {
     nonNullable: true,
@@ -115,10 +119,10 @@ export class JoinLeaguePage extends BasePage implements OnInit {
         this.leagueApi.join({ inviteCode }),
         'Uniéndote...',
       );
-      await this.toast.show(`Te has unido a la liga ${inviteCode}`, 'success');
+      await this.toast.show(this.transloco.translate('leagues.join.successToast'), 'success');
       await this.router.navigate(['/home/leagues']);
     } catch (err) {
-      await this.alert.show({ header: 'No se pudo unir', message: defaultError(err), buttons: ['OK'] });
+      await this.alert.show({ header: this.transloco.translate('leagues.join.error'), message: defaultError(err), buttons: [this.transloco.translate('common.ok')] });
     }
   }
 }

@@ -10,6 +10,7 @@ import { PremiumApi, UpgradeTier } from '@domain/service/api/premium.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
+import { TranslocoModule } from '@ngneat/transloco';
 
 interface BenefitLine { icon: string; label: string }
 
@@ -46,9 +47,10 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
 @Component({
   selector: 'app-upgrade-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header
       title=""
       [backHref]="leagueId ? ('/leagues/' + leagueId) : '/home/leagues'"
@@ -73,14 +75,14 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
             </div>
             <div class="space-y-1">
               <p class="text-[11px] uppercase tracking-[0.25em] font-bold text-sabios-accent">
-                Sabios Premium
+                {{ t('premium.title') }}
               </p>
               <h1 class="font-display text-4xl font-extrabold tracking-tighter
                          bg-gradient-to-b from-white to-sabios-accent bg-clip-text text-transparent">
-                Sube de nivel
+                {{ t('premium.subtitle') }}
               </h1>
               <p class="text-sm text-white/70 max-w-xs mx-auto">
-                Elige el plan que mejor encaje con tu peña.
+                {{ t('premium.description') }}
               </p>
             </div>
           </div>
@@ -96,19 +98,19 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <p class="text-[10px] uppercase tracking-[0.18em] text-sabios-muted font-bold">
-                    Plan
+                    {{ t('premium.plan') }}
                   </p>
                   <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">
-                    Liga PRO
+                    {{ t('premium.pro.name') }}
                   </h2>
                 </div>
-                <span class="sabios-pro-pill">PRO</span>
+                <span class="sabios-pro-pill">{{ t('premium.pro.badge') }}</span>
               </div>
 
               <div class="flex items-baseline gap-1 mb-4">
                 <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">10</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
-                <span class="text-xs text-sabios-muted ml-2">/ pago único</span>
+                <span class="text-xs text-sabios-muted ml-2">{{ t('premium.pro.perPayment') }}</span>
               </div>
 
               <ul class="space-y-2 mb-4">
@@ -131,10 +133,10 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
                        inline-flex items-center justify-center gap-2">
                 @if (currentTier === 'pro' || currentTier === 'platinum') {
                   <ion-icon name="checkmark"></ion-icon>
-                  Activo
+                  {{ t('premium.pro.active') }}
                 } @else {
                   <ion-icon name="sparkles"></ion-icon>
-                  Activar PRO
+                  {{ t('premium.pro.cta') }}
                 }
               </button>
             </div>
@@ -153,19 +155,19 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <p class="text-[10px] uppercase tracking-[0.18em] text-sabios-muted font-bold">
-                    Plan
+                    {{ t('premium.plan') }}
                   </p>
                   <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">
-                    Liga PLATINUM
+                    {{ t('premium.platinum.name') }}
                   </h2>
                 </div>
-                <span class="sabios-pro-pill sabios-platinum-pill">PLATINUM</span>
+                <span class="sabios-pro-pill sabios-platinum-pill">{{ t('premium.platinum.badge') }}</span>
               </div>
 
               <div class="flex items-baseline gap-1 mb-4">
                 <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">15</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
-                <span class="text-xs text-sabios-muted ml-2">/ pago único</span>
+                <span class="text-xs text-sabios-muted ml-2">{{ t('premium.platinum.perPayment') }}</span>
               </div>
 
               <ul class="space-y-2 mb-4">
@@ -188,10 +190,10 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
                        inline-flex items-center justify-center gap-2">
                 @if (currentTier === 'platinum') {
                   <ion-icon name="checkmark"></ion-icon>
-                  Activo
+                  {{ t('premium.platinum.active') }}
                 } @else {
                   <ion-icon name="diamond"></ion-icon>
-                  Activar PLATINUM
+                  {{ t('premium.platinum.cta') }}
                 }
               </button>
             </div>
@@ -202,20 +204,21 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
         <div class="px-6 mt-6 space-y-3">
           <p class="text-center text-xs text-white/70">
             <ion-icon name="shield-checkmark" class="text-sabios-accent align-middle"></ion-icon>
-            Pago único por liga, sin suscripciones, sin renovación.
+            {{ t('premium.footer') }}
           </p>
           <div class="rounded-2xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-4 text-xs text-white/80 leading-snug">
-            <p class="font-bold text-sabios-accent mb-1">¿Puedo subir de PRO a PLATINUM después?</p>
-            <p>Sí, solo pagarás la diferencia. Sin doble cargo.</p>
+            <p class="font-bold text-sabios-accent mb-1">{{ t('premium.faqUpgrade') }}</p>
+            <p>{{ t('premium.faqUpgradeAnswer') }}</p>
           </div>
           <p class="text-center text-[10px] text-white/40 px-4">
-            Sabios no es una casa de apuestas. La Liga PRO/PLATINUM desbloquea funciones de la app, no premios.
+            {{ t('premium.disclaimer') }}
           </p>
         </div>
         <div class="h-24"></div>
       </div>
     </ion-content>
     <app-footer active="leagues"></app-footer>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

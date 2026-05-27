@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { TranslocoModule } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { EmailVerificationBannerComponent } from '@app/ui/shared/components/email-verification-banner.component';
@@ -17,26 +18,28 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, EmailVerificationBannerComponent],
+  imports: [CommonModule, IonicModule, TranslocoModule, EmailVerificationBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-email-verification-banner></app-email-verification-banner>
     <ion-tabs>
       <ion-tab-bar slot="bottom" class="sabios-tab-bar">
         <ion-tab-button tab="leagues">
           <ion-icon name="people"></ion-icon>
-          <ion-label>Mis ligas</ion-label>
+          <ion-label>{{ t('home.tabs.leagues') }}</ion-label>
         </ion-tab-button>
         <ion-tab-button tab="matches">
           <ion-icon name="football"></ion-icon>
-          <ion-label>Partidos</ion-label>
+          <ion-label>{{ t('home.tabs.matches') }}</ion-label>
         </ion-tab-button>
         <ion-tab-button tab="me">
           <ion-icon name="person"></ion-icon>
-          <ion-label>Yo</ion-label>
+          <ion-label>{{ t('home.tabs.me') }}</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
+    </ng-container>
   `,
   styles: [`
     .sabios-tab-bar {

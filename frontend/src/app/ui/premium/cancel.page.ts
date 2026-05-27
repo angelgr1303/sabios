@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { TranslocoModule } from '@ngneat/transloco';
 
 /**
  * Landing page Stripe redirects to when the user cancels the Checkout flow.
@@ -14,9 +15,10 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 @Component({
   selector: 'app-premium-cancel-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header title="" backHref="/home/leagues" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <div class="relative min-h-full overflow-hidden bg-sabios-hero text-white px-6 pt-24 pb-12">
@@ -30,13 +32,13 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 
           <div class="space-y-1">
             <p class="text-[11px] uppercase tracking-[0.25em] font-bold text-sabios-accent">
-              Cancelado
+              {{ t('premium.cancel.title') }}
             </p>
             <h1 class="font-display text-3xl font-extrabold tracking-tight">
-              Compra cancelada
+              {{ t('premium.cancel.subtitle') }}
             </h1>
             <p class="text-sm text-white/70 max-w-xs mx-auto mt-2">
-              No se ha realizado ningún cargo. Puedes volver a intentarlo cuando quieras.
+              {{ t('premium.cancel.body') }}
             </p>
           </div>
 
@@ -49,7 +51,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
                      hover:brightness-105 active:scale-[0.98] transition-all
                      inline-flex items-center justify-center gap-2">
               <ion-icon name="arrow-back"></ion-icon>
-              Volver a planes
+              {{ t('premium.cancel.ctaPlans') }}
             </button>
             <button
               type="button"
@@ -57,7 +59,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
               class="w-full py-3.5 rounded-2xl bg-sabios-glass backdrop-blur-md
                      ring-1 ring-white/20 text-white font-semibold
                      hover:bg-white/15 active:scale-[0.98] transition-all">
-              Ir a Mis ligas
+              {{ t('premium.cancel.ctaHome') }}
             </button>
           </div>
         </div>
@@ -65,6 +67,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
       <div class="h-24"></div>
     </ion-content>
     <app-footer active="leagues"></app-footer>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

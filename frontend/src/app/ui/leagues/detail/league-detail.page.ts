@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
@@ -32,6 +34,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
   imports: [
     CommonModule,
     IonicModule,
+    TranslocoModule,
     ProBadgeComponent,
     SabiosHeaderComponent,
     LeaderboardSegmentComponent,
@@ -43,6 +46,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <app-sabios-header
       title=""
       backHref="/home/leagues"
@@ -71,7 +75,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
             <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
                         flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
               @if (league?.crestImageUrl) {
-                <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" alt="Escudo de liga" />
+                <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" [alt]="t('leagues.detail.crestAlt')" />
               } @else {
                 {{ league?.crestEmoji || '⚽' }}
               }
@@ -119,7 +123,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
                      bg-sabios-glass backdrop-blur-md ring-1 ring-white/20
                      text-xs font-semibold hover:bg-white/15 active:scale-95 transition-all">
               <ion-icon [name]="codeCopied ? 'checkmark-circle' : 'key-outline'" [class.text-sabios-accent]="!codeCopied" [class.text-green-400]="codeCopied"></ion-icon>
-              <span class="font-mono tracking-[0.3em]">{{ codeCopied ? 'Copiado' : league!.inviteCode }}</span>
+              <span class="font-mono tracking-[0.3em]">{{ codeCopied ? t('leagues.detail.copied') : league!.inviteCode }}</span>
             </button>
           }
         </div>
@@ -130,16 +134,16 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
            outside the gold pill on narrow screens. -->
       <div class="-mt-8 px-3 mb-3 relative z-10">
         <div class="flex gap-1 p-1.5 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5">
-          @for (t of tabs; track t.key) {
+          @for (tab of tabs; track tab.key) {
             <button
               type="button"
-              (click)="setSegment(t.key)"
-              [class.sabios-chip-active]="segment === t.key"
+              (click)="setSegment(tab.key)"
+              [class.sabios-chip-active]="segment === tab.key"
               class="sabios-chip"
-              [attr.aria-label]="t.label">
-              <ion-icon [name]="t.icon" class="text-lg"></ion-icon>
-              @if (segment === t.key) {
-                <span class="text-[12px] font-semibold whitespace-nowrap">{{ t.label }}</span>
+              [attr.aria-label]="t('leagues.detail.tabs.' + tab.key)">
+              <ion-icon [name]="tab.icon" class="text-lg"></ion-icon>
+              @if (segment === tab.key) {
+                <span class="text-[12px] font-semibold whitespace-nowrap">{{ t('leagues.detail.tabs.' + tab.key) }}</span>
               }
             </button>
           }
@@ -195,28 +199,29 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
                       ring-1 ring-white/20 shadow-sabios-card p-8 text-center text-white"
                (click)="$event.stopPropagation()">
-            <h2 class="font-display text-2xl font-extrabold mb-4">⚡ Hazte PRO</h2>
+            <h2 class="font-display text-2xl font-extrabold mb-4">{{ t('leagues.interstitial.title') }}</h2>
             <ul class="text-left text-sm space-y-2 mb-6 text-white/90">
-              <li>✓ Sin anuncios</li>
-              <li>✓ 10 miembros por liga</li>
-              <li>✓ Predicciones avanzadas</li>
-              <li>✓ Joker x2</li>
+              <li>{{ t('leagues.interstitial.noAds') }}</li>
+              <li>{{ t('leagues.interstitial.moreMembers') }}</li>
+              <li>{{ t('leagues.interstitial.advancedPredictions') }}</li>
+              <li>{{ t('leagues.interstitial.joker') }}</li>
             </ul>
             <button type="button" (click)="goProFromInterstitial()"
               class="w-full py-3 rounded-2xl bg-sabios-gold text-sabios-primary
                      font-extrabold tracking-wide shadow-sabios-glow
                      hover:brightness-105 active:scale-[0.98] transition-all text-base">
-              Ver planes &rarr;
+              {{ t('leagues.interstitial.cta') }}
             </button>
             <button type="button" (click)="dismissInterstitial()"
               class="mt-3 text-xs text-white/50 hover:text-white/70 transition-colors">
-              Ahora no
+              {{ t('leagues.interstitial.dismiss') }}
             </button>
           </div>
         </div>
       }
     </ion-content>
     <app-footer active="leagues"></app-footer>
+    </ng-container>
   `,
   styles: [`
     .sabios-floating-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; }
@@ -248,6 +253,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
 export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly transloco = inject(TranslocoService);
 
   public leagueId: string | null = null;
   public league: League | null = null;
@@ -297,8 +303,8 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   }
 
   protected upgradeCtaLabel(): string {
-    if (this.league?.tier === 'pro') return 'Pasar a PLATINUM';
-    return 'Activar Liga PRO';
+    if (this.league?.tier === 'pro') return this.transloco.translate('leagues.detail.upgradeToPlat');
+    return this.transloco.translate('leagues.detail.activatePro');
   }
 
   protected async goUpgrade(): Promise<void> {
@@ -318,21 +324,21 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     const doDelete = async (): Promise<void> => {
       try {
         await this.loading.wrap(this.leagueApi.deleteLeague(id), 'Borrando...');
-        await this.toast.show('Liga borrada', 'success');
+        await this.toast.show(this.transloco.translate('leagues.detail.deleteToast'), 'success');
         await this.router.navigate(['/home/leagues']);
       } catch {
         await this.alert.show({
-          header: 'No se pudo borrar',
-          message: 'Inténtalo de nuevo en un momento.',
-          buttons: ['OK'],
+          header: this.transloco.translate('leagues.detail.deleteError'),
+          message: this.transloco.translate('common.retryLater'),
+          buttons: [this.transloco.translate('common.ok')],
         });
       }
     };
     await this.alert.show({
-      header: '¿Borrar esta liga?',
+      header: this.transloco.translate('leagues.detail.deleteConfirmTitle'),
       message: `Esta acción no se puede deshacer. Se borrarán todas las predicciones y miembros de "${name}".`,
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
+        { text: this.transloco.translate('common.cancel'), role: 'cancel' },
         { text: 'Sí, borrar', role: 'destructive', handler: () => { void doDelete(); } },
       ],
     });

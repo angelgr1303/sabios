@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { MatchCardComponent } from '@app/ui/shared/components/match-card.component';
@@ -59,12 +60,13 @@ function matchdayTitle(md: string): string {
 @Component({
   selector: 'app-home-matches-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, MatchCardComponent, EmptyStateComponent, LiveDotComponent],
+  imports: [CommonModule, IonicModule, TranslocoModule, MatchCardComponent, EmptyStateComponent, LiveDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-header class="ion-no-border">
       <ion-toolbar class="sabios-hero-toolbar">
-        <ion-title class="sabios-hero-title">Partidos</ion-title>
+        <ion-title class="sabios-hero-title">{{ t('matches.title') }}</ion-title>
       </ion-toolbar>
       <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--segment">
         <div class="px-3 pb-2">
@@ -73,16 +75,16 @@ function matchdayTitle(md: string): string {
             (ionChange)="setFilter($any($event.detail.value))"
             class="sabios-segment-glass">
             <ion-segment-button value="upcoming">
-              <ion-label>Próximos</ion-label>
+              <ion-label>{{ t('matches.upcoming') }}</ion-label>
             </ion-segment-button>
             <ion-segment-button value="live">
               <ion-label class="inline-flex items-center gap-1">
                 @if (liveCount() > 0) { <app-live-dot [size]="6"></app-live-dot> }
-                En vivo
+                {{ t('matches.live') }}
               </ion-label>
             </ion-segment-button>
             <ion-segment-button value="finished">
-              <ion-label>Final</ion-label>
+              <ion-label>{{ t('matches.finished') }}</ion-label>
             </ion-segment-button>
           </ion-segment>
         </div>
@@ -91,12 +93,12 @@ function matchdayTitle(md: string): string {
       <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--filters">
         <div class="px-3 pt-1 pb-2">
           <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mb-1.5">
-            Jornada
+            {{ t('matches.matchday') }}
           </div>
           <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
             <button type="button" (click)="setMatchdayFilter(null)"
               [class.sabios-filter-chip-active]="!matchdayFilter"
-              class="sabios-filter-chip">Todas</button>
+              class="sabios-filter-chip">{{ t('matches.allMatchdays') }}</button>
             @for (md of availableMatchdays(); track md) {
               <button type="button" (click)="setMatchdayFilter(md)"
                 [class.sabios-filter-chip-active]="matchdayFilter === md"
@@ -106,12 +108,12 @@ function matchdayTitle(md: string): string {
 
           @if (showGroupRow()) {
             <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mt-2 mb-1.5">
-              Grupo
+              {{ t('matches.group') }}
             </div>
             <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
               <button type="button" (click)="setGroupFilter(null)"
                 [class.sabios-filter-chip-active]="!groupFilter"
-                class="sabios-filter-chip">Todos</button>
+                class="sabios-filter-chip">{{ t('matches.allGroups') }}</button>
               @for (g of availableGroups(); track g) {
                 <button type="button" (click)="setGroupFilter(g)"
                   [class.sabios-filter-chip-active]="groupFilter === g"
@@ -128,8 +130,8 @@ function matchdayTitle(md: string): string {
         <div class="px-4 py-10">
           <app-empty-state
             icon="football-outline"
-            title="Sin partidos"
-            subtitle="Aún no hay partidos cargados para este filtro.">
+            [title]="t('matches.empty.title')"
+            [subtitle]="t('matches.empty.subtitle')">
           </app-empty-state>
         </div>
       } @else {
@@ -159,6 +161,7 @@ function matchdayTitle(md: string): string {
         <div class="h-6"></div>
       }
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     .sabios-hero-toolbar {
@@ -236,6 +239,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   private visibilityHandler = () => this.onVisibilityChange();
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly transloco = inject(TranslocoService);
 
   public matches: Match[] = [];
   public teams: Team[] = [];
@@ -318,7 +322,15 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   }
 
   protected matchdayTitle(md: string): string {
-    return matchdayTitle(md);
+    if (!md) return this.transloco.translate('matches.noMatchday');
+    const up = md.toUpperCase();
+    const m = up.match(/^MD(\d+)$/);
+    if (m) return `${this.transloco.translate('matches.matchday')} ${m[1]}`;
+    if (up.startsWith('R16')) return this.transloco.translate('matches.roundOf16');
+    if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinals');
+    if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinals');
+    if (up === 'FINAL') return this.transloco.translate('matches.final');
+    return md;
   }
 
   protected grouped(): Record<string, MatchVm[]> {
@@ -428,11 +440,11 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const up = md.toUpperCase();
     const m = up.match(/^MD(\d+)$/);
     if (m) return `J${m[1]}`;
-    if (up === 'R16' || up.startsWith('R16')) return 'Octavos';
-    if (up.startsWith('QF')) return 'Cuartos';
-    if (up.startsWith('SF')) return 'Semis';
-    if (up === 'FINAL') return 'Final';
-    if (up.startsWith('3RD')) return '3er puesto';
+    if (up === 'R16' || up.startsWith('R16')) return this.transloco.translate('matches.roundOf16Short');
+    if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinalsShort');
+    if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinalsShort');
+    if (up === 'FINAL') return this.transloco.translate('matches.final');
+    if (up.startsWith('3RD')) return this.transloco.translate('matches.thirdPlace');
     return md;
   }
 
@@ -450,7 +462,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const proLeague = this.leagues.find((l) => leagueIsPro(l));
     const targetLeague = proLeague ?? this.leagues[0];
     if (!targetLeague) {
-      await this.toast.show('Crea o únete a una liga primero', 'info');
+      await this.toast.show(this.transloco.translate('matches.createOrJoinFirst'), 'info');
       return;
     }
     await this.router.navigate(

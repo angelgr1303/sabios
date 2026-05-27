@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { FormBuilderService } from '@domain/service/form/form.builder';
@@ -38,10 +40,11 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
 @Component({
   selector: 'app-create-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header title="Crear liga" backHref="/home/leagues"></app-sabios-header>
+    <ng-container *transloco="let t">
+    <app-sabios-header [title]="t('leagues.create.title')" backHref="/home/leagues"></app-sabios-header>
     <ion-content class="ion-padding">
       <div style="height: calc(60px + env(safe-area-inset-top, 0px));"></div>
       <div class="max-w-md mx-auto flex flex-col gap-5">
@@ -57,9 +60,9 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
 
         @if (step === 1) {
           <div>
-            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">Paso 1 / 2</p>
-            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">Detalles</h2>
-            <p class="text-sm text-sabios-muted mt-1">Ponle nombre, emoji y color a tu liga.</p>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ t('leagues.create.step1') }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.step1Title') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.step1Subtitle') }}</p>
           </div>
 
           <!-- Live preview card -->
@@ -71,9 +74,9 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
                 {{ form.value.crestEmoji || '⚽' }}
               </div>
               <div class="flex-1 min-w-0">
-                <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">Tu liga</p>
+                <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">{{ t('leagues.create.yourLeague') }}</p>
                 <h3 class="font-display text-xl font-extrabold truncate">
-                  {{ form.value.name || 'Sin nombre' }}
+                  {{ form.value.name || t('leagues.create.noName') }}
                 </h3>
               </div>
             </div>
@@ -83,11 +86,11 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
             <!-- Name -->
             <label class="block">
               <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
-                Nombre
+                {{ t('leagues.create.nameLabel') }}
               </span>
               <input
                 formControlName="name"
-                placeholder="Mi peña del Mundial"
+                [placeholder]="t('leagues.create.namePlaceholder')"
                 class="w-full px-4 py-3 rounded-xl bg-white ring-1 ring-slate-200
                        focus:ring-2 focus:ring-sabios-accent outline-none
                        font-semibold text-sabios-primary transition-all" />
@@ -96,7 +99,7 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
             <!-- Emoji -->
             <div>
               <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
-                Escudo (emoji)
+                {{ t('leagues.create.emojiLabel') }}
               </span>
               <div class="flex items-center gap-3">
                 <input
@@ -121,7 +124,7 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
             <!-- Banner colour -->
             <div>
               <span class="block text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted mb-1.5">
-                Color del banner
+                {{ t('leagues.create.colorLabel') }}
               </span>
               <div class="grid grid-cols-4 gap-3">
                 @for (preset of presets; track preset.key) {
@@ -154,16 +157,16 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
                    hover:brightness-105 active:scale-[0.98] transition-all
                    disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
                    inline-flex items-center justify-center gap-2">
-            Siguiente
+            {{ t('common.next') }}
             <ion-icon name="arrow-forward"></ion-icon>
           </button>
         }
 
         @if (step === 2) {
           <div>
-            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">Paso 2 / 2</p>
-            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">Confirma</h2>
-            <p class="text-sm text-sabios-muted mt-1">Repasa y crea tu liga.</p>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ t('leagues.create.step2') }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.step2Title') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.step2Subtitle') }}</p>
           </div>
 
           <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5">
@@ -172,14 +175,13 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
               <div class="relative flex flex-col items-center text-center gap-3">
                 <div class="text-6xl">{{ form.value.crestEmoji }}</div>
                 <div>
-                  <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">Tu liga</p>
+                  <p class="text-[10px] uppercase tracking-[0.15em] opacity-70">{{ t('leagues.create.yourLeague') }}</p>
                   <h3 class="font-display text-2xl font-extrabold">{{ form.value.name }}</h3>
                 </div>
               </div>
             </div>
             <div class="px-5 py-4 bg-white text-sm text-sabios-muted">
-              Como propietario, podrás compartir el código de invitación tras la creación
-              e invitar a tu peña.
+              {{ t('leagues.create.ownerNote') }}
             </div>
           </div>
 
@@ -189,7 +191,7 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
               (click)="back()"
               class="flex-1 py-3.5 rounded-2xl bg-white ring-1 ring-slate-200 text-sabios-primary
                      font-bold hover:bg-sabios-bg active:scale-[0.98] transition-all">
-              Atrás
+              {{ t('common.back') }}
             </button>
             <button
               type="button"
@@ -197,17 +199,19 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
               class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
                      font-extrabold tracking-wide shadow-sabios-glow
                      hover:brightness-105 active:scale-[0.98] transition-all">
-              Crear liga
+              {{ t('leagues.create.submit') }}
             </button>
           </div>
         }
       </div>
     </ion-content>
+    </ng-container>
   `,
 })
 export class CreateLeaguePage extends BasePage implements OnInit {
   private readonly formBuilder = inject(FormBuilderService);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly transloco = inject(TranslocoService);
 
   public readonly presets = BANNER_PRESETS;
   public readonly emojis = EMOJI_SUGGESTIONS;
@@ -272,7 +276,7 @@ export class CreateLeaguePage extends BasePage implements OnInit {
         }),
         'Creando liga...',
       );
-      await this.toast.show('Liga creada. ¡A predecir!', 'success', 4000);
+      await this.toast.show(this.transloco.translate('leagues.create.createdToast'), 'success', 4000);
       await this.router.navigate(['/leagues', value.id]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });

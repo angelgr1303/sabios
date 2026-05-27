@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
@@ -22,9 +24,10 @@ type VerifyState = 'idle' | 'pending' | 'success' | 'error';
 @Component({
   selector: 'app-verify-email-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, TranslocoModule, SabiosLogoComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
@@ -39,9 +42,9 @@ type VerifyState = 'idle' | 'pending' | 'success' | 'error';
             @switch (state) {
               @case ('idle') {
                 <div class="text-5xl mb-3">✉️</div>
-                <h1 class="font-display text-2xl font-extrabold mb-2">Confirma tu correo</h1>
+                <h1 class="font-display text-2xl font-extrabold mb-2">{{ t('auth.verifyEmail.title') }}</h1>
                 <p class="text-sm text-white/70 mb-5">
-                  Pulsa el botón para activar tu cuenta.
+                  {{ t('auth.verifyEmail.subtitle') }}
                 </p>
                 <button
                   type="button"
@@ -50,36 +53,36 @@ type VerifyState = 'idle' | 'pending' | 'success' | 'error';
                   class="w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                          font-bold tracking-wide shadow-sabios-glow
                          disabled:opacity-50 disabled:cursor-not-allowed">
-                  Verificar mi email
+                  {{ t('auth.verifyEmail.submit') }}
                 </button>
               }
               @case ('pending') {
                 <div class="text-5xl mb-3">⏳</div>
-                <h1 class="font-display text-2xl font-extrabold mb-2">Verificando…</h1>
+                <h1 class="font-display text-2xl font-extrabold mb-2">{{ t('auth.verifyEmail.verifying') }}</h1>
                 <p class="text-sm text-white/70">Un momento, por favor.</p>
               }
               @case ('success') {
                 <div class="text-5xl mb-3">🏆</div>
-                <h1 class="font-display text-2xl font-extrabold mb-2">¡Cuenta verificada!</h1>
-                <p class="text-sm text-white/70 mb-5">Ya puedes empezar a competir con tus amigos.</p>
+                <h1 class="font-display text-2xl font-extrabold mb-2">{{ t('auth.verifyEmail.successTitle') }}</h1>
+                <p class="text-sm text-white/70 mb-5">{{ t('auth.verifyEmail.successSubtitle') }}</p>
                 <button
                   type="button"
                   (click)="goNext()"
                   class="w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                          font-bold tracking-wide shadow-sabios-glow">
-                  Continuar
+                  {{ t('auth.verifyEmail.continue') }}
                 </button>
               }
               @case ('error') {
                 <div class="text-5xl mb-3">⚠️</div>
-                <h1 class="font-display text-2xl font-extrabold mb-2">Enlace inválido</h1>
-                <p class="text-sm text-white/70 mb-5">{{ errorMessage || 'Este enlace ha caducado o ya se usó.' }}</p>
+                <h1 class="font-display text-2xl font-extrabold mb-2">{{ t('auth.verifyEmail.invalidTitle') }}</h1>
+                <p class="text-sm text-white/70 mb-5">{{ errorMessage || t('auth.verifyEmail.invalidSubtitle') }}</p>
                 <button
                   type="button"
                   (click)="goLogin()"
                   class="w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                          font-bold tracking-wide shadow-sabios-glow">
-                  Volver al inicio
+                  {{ t('auth.verifyEmail.backHome') }}
                 </button>
               }
             }
@@ -87,6 +90,7 @@ type VerifyState = 'idle' | 'pending' | 'success' | 'error';
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

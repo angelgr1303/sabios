@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
@@ -19,9 +21,10 @@ import { defaultError } from '@domain/function/bus.helper';
 @Component({
   selector: 'app-forgot-password-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosLogoComponent, SabiosHeaderComponent],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslocoModule, SabiosLogoComponent, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
@@ -32,8 +35,8 @@ import { defaultError } from '@domain/function/bus.helper';
         <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
           <div class="w-full max-w-md flex flex-col items-center gap-4 mb-6 text-center">
             <app-sabios-logo [size]="84"></app-sabios-logo>
-            <h1 class="font-display text-3xl font-extrabold tracking-tight">¿Olvidaste tu contraseña?</h1>
-            <p class="text-sm text-white/70">Te enviaremos un enlace para crear una nueva.</p>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">{{ t('auth.forgotPassword.title') }}</h1>
+            <p class="text-sm text-white/70">{{ t('auth.forgotPassword.subtitle') }}</p>
           </div>
 
           <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-6">
@@ -41,7 +44,7 @@ import { defaultError } from '@domain/function/bus.helper';
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
                 <div class="block">
                   <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                    Correo electrónico
+                    {{ t('auth.forgotPassword.emailLabel') }}
                   </span>
                   <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
                     <ion-input
@@ -49,7 +52,7 @@ import { defaultError } from '@domain/function/bus.helper';
                       autocomplete="email"
                       inputmode="email"
                       formControlName="email"
-                      placeholder="tu@correo.com"
+                      [placeholder]="t('auth.forgotPassword.emailPlaceholder')"
                       class="sabios-glass-input">
                     </ion-input>
                   </div>
@@ -61,21 +64,21 @@ import { defaultError } from '@domain/function/bus.helper';
                          font-bold tracking-wide shadow-sabios-glow
                          hover:brightness-105 active:scale-[0.98] transition-all
                          disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
-                  Enviar enlace
+                  {{ t('auth.forgotPassword.submit') }}
                 </button>
               </form>
             } @else {
               <div class="text-center text-white/90 flex flex-col items-center gap-3">
                 <div class="text-4xl">📬</div>
                 <p class="text-sm leading-relaxed">
-                  Si tu email está registrado, recibirás un enlace en breve. Revisa tu bandeja de entrada y la carpeta de spam.
+                  {{ t('auth.forgotPassword.success') }}
                 </p>
                 <button
                   type="button"
                   (click)="goLogin()"
                   class="mt-2 w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                          font-bold tracking-wide shadow-sabios-glow">
-                  Volver al inicio
+                  {{ t('auth.forgotPassword.backHome') }}
                 </button>
               </div>
             }
@@ -83,12 +86,13 @@ import { defaultError } from '@domain/function/bus.helper';
 
           <div class="mt-5 text-center text-sm text-white/70">
             <a class="text-sabios-accent font-semibold cursor-pointer hover:underline" (click)="goLogin()">
-              Volver a iniciar sesión
+              {{ t('auth.forgotPassword.backLogin') }}
             </a>
           </div>
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }

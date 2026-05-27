@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inje
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -23,12 +24,13 @@ import { VERSION } from '../../../version';
 @Component({
   selector: 'app-home-me-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, IonicModule, AvatarComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IonicModule, TranslocoModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-header class="ion-no-border">
       <ion-toolbar style="--background: transparent; --border-width: 0;">
-        <ion-title style="--color: transparent;">Yo</ion-title>
+        <ion-title style="--color: transparent;">{{ t('home.tabs.me') }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -51,7 +53,7 @@ import { VERSION } from '../../../version';
           </div>
           <div>
             <h1 class="font-display text-2xl font-extrabold tracking-tight">
-              {{ me?.displayName ?? me?.email ?? 'Sabio anónimo' }}
+              {{ me?.displayName ?? me?.email ?? t('me.avatar.anonymous') }}
             </h1>
             <p class="text-sm text-white/70">{{ me?.email }}</p>
           </div>
@@ -66,16 +68,16 @@ import { VERSION } from '../../../version';
             [class.opacity-80]="!hasProLeague">
             @if (hasProLeague) {
               <ion-icon name="camera" class="text-sabios-accent"></ion-icon>
-              <span>Cambiar foto</span>
+              <span>{{ t('me.avatar.change') }}</span>
             } @else {
               <span aria-hidden="true">🔒</span>
-              <span>Cambiar foto</span>
+              <span>{{ t('me.avatar.change') }}</span>
               <span class="text-[10px] text-sabios-accent ml-0.5">PRO</span>
             }
           </button>
           @if (!hasProLeague) {
             <p class="text-[11px] text-white/55 mt-0.5">
-              Disponible con Liga PRO o PLATINUM
+              {{ t('me.avatar.proRequired') }}
             </p>
           }
           <input
@@ -93,7 +95,7 @@ import { VERSION } from '../../../version';
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
-              Nombre visible
+              {{ t('me.nameLabel') }}
             </span>
             @if (!editingName) {
               <button
@@ -101,7 +103,7 @@ import { VERSION } from '../../../version';
                 (click)="startEditingName()"
                 class="text-xs font-bold text-sabios-primary inline-flex items-center gap-1">
                 <ion-icon name="create-outline"></ion-icon>
-                Editar
+                {{ t('me.editName') }}
               </button>
             }
           </div>
@@ -111,13 +113,13 @@ import { VERSION } from '../../../version';
                 [formControl]="nameControl"
                 class="w-full px-4 py-3 rounded-xl bg-sabios-bg ring-2 ring-sabios-accent
                        font-semibold text-sabios-primary text-base outline-none"
-                placeholder="Tu nombre" />
+                [placeholder]="t('me.namePlaceholder')" />
               <div class="flex gap-2">
                 <button
                   type="button"
                   (click)="cancelName()"
                   class="flex-1 py-2.5 rounded-xl bg-sabios-bg text-sabios-muted font-semibold">
-                  Cancelar
+                  {{ t('common.cancel') }}
                 </button>
                 <button
                   type="button"
@@ -125,7 +127,7 @@ import { VERSION } from '../../../version';
                   [disabled]="nameControl.invalid"
                   class="flex-1 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary font-extrabold
                          shadow-sabios-glow disabled:opacity-50 disabled:shadow-none">
-                  Guardar
+                  {{ t('common.save') }}
                 </button>
               </div>
             </div>
@@ -146,8 +148,8 @@ import { VERSION } from '../../../version';
             <ion-icon name="trophy" class="text-xl text-sabios-accent"></ion-icon>
           </div>
           <div class="flex-1">
-            <div class="font-bold text-sabios-primary">Logros y estadísticas</div>
-            <div class="text-xs text-sabios-muted">Tus hitos y rendimiento</div>
+            <div class="font-bold text-sabios-primary">{{ t('me.achievements.title') }}</div>
+            <div class="text-xs text-sabios-muted">{{ t('me.achievements.subtitle') }}</div>
           </div>
           <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
         </button>
@@ -159,8 +161,8 @@ import { VERSION } from '../../../version';
               <ion-icon name="contrast" class="text-xl text-sabios-primary"></ion-icon>
             </div>
             <div class="flex-1">
-              <div class="font-bold text-sabios-primary">Apariencia</div>
-              <div class="text-xs text-sabios-muted">Cambia entre claro y oscuro.</div>
+              <div class="font-bold text-sabios-primary">{{ t('me.appearance.title') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.appearance.subtitle') }}</div>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
@@ -171,7 +173,7 @@ import { VERSION } from '../../../version';
                 [class.sabios-theme-btn-active]="theme === opt.value"
                 class="sabios-theme-btn">
                 <ion-icon [name]="opt.icon" class="text-base"></ion-icon>
-                <span class="text-xs font-semibold mt-1">{{ opt.label }}</span>
+                <span class="text-xs font-semibold mt-1">{{ t(opt.labelKey) }}</span>
               </button>
             }
           </div>
@@ -181,7 +183,7 @@ import { VERSION } from '../../../version';
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100">
             <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
-              Notificaciones
+              {{ t('me.notifications.title') }}
             </div>
           </div>
           <div class="flex items-center gap-4 px-4 py-3">
@@ -189,8 +191,8 @@ import { VERSION } from '../../../version';
               <ion-icon name="mail-outline" class="text-xl text-sabios-primary"></ion-icon>
             </div>
             <div class="flex-1">
-              <div class="font-bold text-sabios-primary">Notificaciones por email</div>
-              <div class="text-xs text-sabios-muted">Recibe avisos importantes en tu bandeja.</div>
+              <div class="font-bold text-sabios-primary">{{ t('me.notifications.emailLabel') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.notifications.emailHint') }}</div>
             </div>
             <ion-toggle
               [(ngModel)]="emailNotifications"
@@ -204,8 +206,8 @@ import { VERSION } from '../../../version';
               <ion-icon name="notifications-outline" class="text-xl text-sabios-primary"></ion-icon>
             </div>
             <div class="flex-1">
-              <div class="font-bold text-sabios-primary">Notificaciones push</div>
-              <div class="text-xs text-sabios-muted">Avisos de tu liga y puntuaciones en tu móvil.</div>
+              <div class="font-bold text-sabios-primary">{{ t('me.notifications.pushLabel') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.notifications.pushHint') }}</div>
             </div>
             <ion-toggle
               [(ngModel)]="pushNotifications"
@@ -219,7 +221,7 @@ import { VERSION } from '../../../version';
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100">
             <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-sabios-muted">
-              Cuenta
+              {{ t('me.account.title') }}
             </div>
           </div>
 
@@ -235,8 +237,8 @@ import { VERSION } from '../../../version';
                 <ion-icon name="shield-checkmark" class="text-xl text-sabios-accent"></ion-icon>
               </div>
               <div class="flex-1 text-left">
-                <div class="font-bold text-sabios-primary">Panel admin</div>
-                <div class="text-xs text-sabios-muted">Solo para administradores.</div>
+                <div class="font-bold text-sabios-primary">{{ t('me.account.admin') }}</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.account.adminHint') }}</div>
               </div>
               <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
             </button>
@@ -252,8 +254,8 @@ import { VERSION } from '../../../version';
               <ion-icon name="information-circle" class="text-xl text-sabios-primary"></ion-icon>
             </div>
             <div class="flex-1 text-left">
-              <div class="font-bold text-sabios-primary">Sobre Sabios</div>
-              <div class="text-xs text-sabios-muted">Versión, créditos, agradecimientos.</div>
+              <div class="font-bold text-sabios-primary">{{ t('me.account.about') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.account.aboutHint') }}</div>
             </div>
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
           </button>
@@ -268,8 +270,8 @@ import { VERSION } from '../../../version';
               <ion-icon name="log-out-outline" class="text-xl text-sabios-danger"></ion-icon>
             </div>
             <div class="flex-1 text-left">
-              <div class="font-bold text-sabios-danger">Cerrar sesión</div>
-              <div class="text-xs text-sabios-muted">Hasta la próxima, sabio.</div>
+              <div class="font-bold text-sabios-danger">{{ t('me.account.logout') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.account.logoutHint') }}</div>
             </div>
           </button>
 
@@ -283,19 +285,20 @@ import { VERSION } from '../../../version';
               <ion-icon name="trash-outline" class="text-xl text-sabios-danger"></ion-icon>
             </div>
             <div class="flex-1 text-left">
-              <div class="font-bold text-sabios-danger">Borrar cuenta</div>
-              <div class="text-xs text-sabios-muted">Acción irreversible. Anonimiza tus datos.</div>
+              <div class="font-bold text-sabios-danger">{{ t('me.account.deleteAccount') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.account.deleteHint') }}</div>
             </div>
           </button>
         </div>
 
         <!-- Footer tagline -->
         <div class="text-center text-[11px] text-sabios-muted mt-4 px-6">
-          <p class="font-semibold tracking-wide">Sabios · Porra del Mundial 2026</p>
-          <p>Demuestra quién es el sabio del fútbol.</p>
+          <p class="font-semibold tracking-wide">{{ t('me.footer') }}</p>
+          <p>{{ t('me.footerSubtitle') }}</p>
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     ion-content { --background: var(--sabios-bg); }
@@ -326,6 +329,7 @@ export class HomeMePage extends BasePage implements OnInit {
   private readonly bootstrap = inject(Bootstrap);
   private readonly themeService = inject(ThemeService);
   private readonly push = inject(PushNotificationsService);
+  private readonly transloco = inject(TranslocoService);
 
   @ViewChild('avatarInput') private readonly avatarInput?: ElementRef<HTMLInputElement>;
 
@@ -337,10 +341,10 @@ export class HomeMePage extends BasePage implements OnInit {
   public pushNotifications = true;
   public showPushPrompt = false;
   public theme: ThemePreference = 'system';
-  public readonly themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
-    { value: 'light',  label: 'Claro',  icon: 'sunny' },
-    { value: 'dark',   label: 'Oscuro', icon: 'moon' },
-    { value: 'system', label: 'Auto',   icon: 'phone-portrait' },
+  public readonly themeOptions: { value: ThemePreference; labelKey: string; icon: string }[] = [
+    { value: 'light',  labelKey: 'me.appearance.light',  icon: 'sunny' },
+    { value: 'dark',   labelKey: 'me.appearance.dark', icon: 'moon' },
+    { value: 'system', labelKey: 'me.appearance.auto',   icon: 'phone-portrait' },
   ];
   public readonly nameControl = new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] });
 
@@ -385,7 +389,7 @@ export class HomeMePage extends BasePage implements OnInit {
       if (Notification.permission === 'granted') {
         this.pushNotifications = true;
         await this.meApi.updateNotificationPreferences(this.emailNotifications, true);
-        await this.toast.show('Notificaciones activadas', 'success');
+        await this.toast.show(this.transloco.translate('me.notifications.enabledToast'), 'success');
       }
     } catch {
       // Non-fatal — the backend preference is already on.
@@ -416,9 +420,9 @@ export class HomeMePage extends BasePage implements OnInit {
     if (!newName) return;
     try {
       // TODO(merge): swap to `await this.meApi.updateDisplayName({ displayName: newName });`.
-      await this.loading.wrap(Promise.resolve(), 'Guardando...');
+      await this.loading.wrap(Promise.resolve(), this.transloco.translate('common.loading'));
       this.editingName = false;
-      await this.toast.show('Nombre actualizado', 'success');
+      await this.toast.show(this.transloco.translate('me.saveNameToast'), 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
@@ -433,12 +437,12 @@ export class HomeMePage extends BasePage implements OnInit {
   protected async onChangePhotoClick(): Promise<void> {
     if (!this.hasProLeague) {
       await this.alert.show({
-        header: 'Disponible con Liga PRO',
-        message: 'La foto de perfil personalizada es una ventaja de Liga PRO o PLATINUM.',
+        header: this.transloco.translate('me.avatar.proOnlyRequired'),
+        message: this.transloco.translate('me.avatar.proHint'),
         buttons: [
-          { text: 'Más tarde', role: 'cancel' },
+          { text: this.transloco.translate('home.pushPrompt.later'), role: 'cancel' },
           {
-            text: 'Ver planes',
+            text: this.transloco.translate('me.avatar.viewPlans'),
             handler: () => { void this.router.navigate(['/premium/upgrade']); },
           },
         ],
@@ -457,36 +461,36 @@ export class HomeMePage extends BasePage implements OnInit {
 
     if (!file.type.startsWith('image/')) {
       await this.alert.show({
-        header: 'Archivo no válido',
-        message: 'Selecciona una imagen (JPG, PNG o WebP).',
-        buttons: ['OK'],
+        header: this.transloco.translate('me.avatar.invalidFile'),
+        message: this.transloco.translate('me.avatar.invalidFileHint'),
+        buttons: [this.transloco.translate('common.ok')],
       });
       return;
     }
     const maxBytes = 5 * 1024 * 1024;
     if (file.size > maxBytes) {
       await this.alert.show({
-        header: 'Imagen demasiado grande',
-        message: 'La foto debe pesar menos de 5 MB.',
-        buttons: ['OK'],
+        header: this.transloco.translate('me.avatar.tooLarge'),
+        message: this.transloco.translate('me.avatar.tooLargeHint'),
+        buttons: [this.transloco.translate('common.ok')],
       });
       return;
     }
 
     try {
-      await this.loading.wrap(this.meApi.uploadAvatar(file), 'Subiendo foto...');
-      await this.toast.show('Foto actualizada', 'success');
+      await this.loading.wrap(this.meApi.uploadAvatar(file), this.transloco.translate('common.loading'));
+      await this.toast.show(this.transloco.translate('me.avatar.updated'), 'success');
       this.cdr.markForCheck();
     } catch (err) {
       const status = (err as { status?: number })?.status;
       if (status === 402) {
         await this.alert.show({
-          header: 'Función PRO',
-          message: 'La foto de perfil personalizada requiere Liga PRO o PLATINUM.',
+          header: this.transloco.translate('me.avatar.proFeature'),
+          message: this.transloco.translate('me.avatar.proFeatureHint'),
           buttons: [
-            { text: 'Cerrar', role: 'cancel' },
+            { text: this.transloco.translate('common.close'), role: 'cancel' },
             {
-              text: 'Ver planes',
+              text: this.transloco.translate('me.avatar.viewPlans'),
               handler: () => { void this.router.navigate(['/premium/upgrade']); },
             },
           ],
@@ -494,9 +498,9 @@ export class HomeMePage extends BasePage implements OnInit {
         return;
       }
       await this.alert.show({
-        header: 'No se pudo subir',
-        message: defaultError(err, 'Inténtalo de nuevo en un momento'),
-        buttons: ['OK'],
+        header: this.transloco.translate('me.avatar.uploadError'),
+        message: defaultError(err, this.transloco.translate('common.retryLater')),
+        buttons: [this.transloco.translate('common.ok')],
       });
     }
   }
@@ -511,19 +515,20 @@ export class HomeMePage extends BasePage implements OnInit {
 
   protected async openAbout(): Promise<void> {
     await this.alert.show({
-      header: 'Sobre Sabios',
+      header: this.transloco.translate('me.account.about'),
       message:
-        'Sabios — Porra del Mundial 2026.\n\n' +
-        'Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios.\n\n' +
-        'Hecho con ❤️ — Mundial 2026 edition.\n\n' +
+        this.transloco.translate('me.aboutModal') + '\n\n' +
         `Versión ${VERSION}`,
-      buttons: ['Cerrar'],
+      buttons: [this.transloco.translate('common.close')],
       cssClass: 'sabios-alert-preline',
     });
   }
 
   protected async logout(): Promise<void> {
-    const confirmed = await this.alert.confirm('Cerrar sesión', '¿Seguro que quieres salir?');
+    const confirmed = await this.alert.confirm(
+      this.transloco.translate('me.account.logout'),
+      this.transloco.translate('me.account.logoutConfirm'),
+    );
     if (!confirmed) return;
     try { await this.push.shutdown(); } catch { /* best-effort */ }
     await this.authApi.logout();
@@ -539,9 +544,9 @@ export class HomeMePage extends BasePage implements OnInit {
       this.emailNotifications = previous;
       this.cdr.markForCheck();
       await this.alert.show({
-        header: 'No se pudo actualizar',
-        message: defaultError(err, 'Inténtalo de nuevo.'),
-        buttons: ['OK'],
+        header: this.transloco.translate('me.notifications.updateError'),
+        message: defaultError(err, this.transloco.translate('me.notifications.retryHint')),
+        buttons: [this.transloco.translate('common.ok')],
       });
     }
   }
@@ -562,17 +567,17 @@ export class HomeMePage extends BasePage implements OnInit {
       this.pushNotifications = previous;
       this.cdr.markForCheck();
       await this.alert.show({
-        header: 'No se pudo actualizar',
-        message: defaultError(err, 'Inténtalo de nuevo.'),
-        buttons: ['OK'],
+        header: this.transloco.translate('me.notifications.updateError'),
+        message: defaultError(err, this.transloco.translate('me.notifications.retryHint')),
+        buttons: [this.transloco.translate('common.ok')],
       });
     }
   }
 
   protected async deleteAccount(): Promise<void> {
     const confirmed = await this.alert.confirm(
-      'Borrar cuenta',
-      'Esta acción anonimiza tu cuenta y no se puede deshacer. ¿Estás seguro?'
+      this.transloco.translate('me.account.deleteAccount'),
+      this.transloco.translate('me.account.deleteConfirm'),
     );
     if (!confirmed) return;
     try {
@@ -583,9 +588,9 @@ export class HomeMePage extends BasePage implements OnInit {
       await this.router.navigate(['/landing']);
     } catch (err) {
       await this.alert.show({
-        header: 'No se pudo borrar la cuenta',
-        message: defaultError(err, 'Inténtalo de nuevo en un momento.'),
-        buttons: ['OK'],
+        header: this.transloco.translate('me.account.deleteError'),
+        message: defaultError(err, this.transloco.translate('common.retryLater')),
+        buttons: [this.transloco.translate('common.ok')],
       });
     }
   }

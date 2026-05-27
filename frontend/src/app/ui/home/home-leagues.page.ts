@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ActionSheetController } from '@ionic/angular';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { LeagueCardComponent } from '@app/ui/shared/components/league-card.component';
@@ -25,15 +26,16 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
   selector: 'app-home-leagues-page',
   standalone: true,
   imports: [
-    CommonModule, IonicModule,
+    CommonModule, IonicModule, TranslocoModule,
     LeagueCardComponent, EmptyStateComponent,
     CountdownChipComponent, AvatarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-header class="ion-no-border">
       <ion-toolbar style="--background: transparent; --border-width: 0;">
-        <ion-title style="--color: transparent;">Mis ligas</ion-title>
+        <ion-title style="--color: transparent;">{{ t('home.tabs.leagues') }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -54,10 +56,10 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
           </app-avatar>
           <div class="flex-1 min-w-0">
             <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-semibold">
-              ¡Bienvenido!
+              {{ t('home.welcome') }}
             </p>
             <h1 class="text-2xl font-display font-extrabold tracking-tight truncate">
-              Hola, {{ greetingName() }} <span class="inline-block animate-float">👋</span>
+              {{ t('home.greeting', { name: greetingName() }) }} <span class="inline-block animate-float">👋</span>
             </h1>
           </div>
         </div>
@@ -65,14 +67,14 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
         <div class="relative mt-4 flex flex-nowrap items-center gap-2">
           <app-countdown-chip
             targetDate="2026-06-11"
-            label="Mundial 11 jun – 19 jul ·">
+            [label]="t('home.countdown')">
           </app-countdown-chip>
           <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5
                        bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
                        text-white text-xs font-semibold tracking-wide shadow-sabios-card
                        leading-[1.25rem]">
             <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-pulse"></span>
-            {{ leagues.length }} {{ leagues.length === 1 ? 'liga' : 'ligas' }}
+            {{ leagues.length }} {{ leagues.length === 1 ? t('home.leagueCount_one') : t('home.leagueCount_other') }}
           </span>
         </div>
       </div>
@@ -83,9 +85,9 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
           <div class="rounded-3xl bg-white shadow-sabios-card">
             <app-empty-state
               icon="people-outline"
-              title="Aún no estás en ninguna liga"
-              subtitle="Crea tu propia liga o únete con un código de invitación."
-              ctaLabel="Crear o unirse"
+              [title]="t('home.empty.title')"
+              [subtitle]="t('home.empty.subtitle')"
+              [ctaLabel]="t('home.createOrJoin')"
               (cta)="openActions()">
             </app-empty-state>
           </div>
@@ -115,6 +117,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
         </ion-fab-button>
       </ion-fab>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     ion-content { --background: var(--sabios-bg); }
@@ -125,6 +128,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
   private readonly actionSheet = inject(ActionSheetController);
   private readonly leagueApi = inject(LeagueApi);
   private readonly authApi = inject(AuthApi);
+  private readonly transloco = inject(TranslocoService);
 
   public leagues: League[] = [];
   public summaries: Record<string, SummaryLike | undefined> = {};
@@ -159,13 +163,13 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
     if (Notification.permission === 'denied') return;
 
     const alert = await this.alertCtrl.create({
-      header: '🔔 ¿Activar notificaciones?',
-      message: 'Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.',
+      header: this.transloco.translate('home.pushPrompt.title'),
+      message: this.transloco.translate('home.pushPrompt.body'),
       cssClass: 'sabios-alert-preline',
       buttons: [
-        { text: 'Más tarde', role: 'cancel' },
+        { text: this.transloco.translate('home.pushPrompt.later'), role: 'cancel' },
         {
-          text: 'Sí, activar',
+          text: this.transloco.translate('home.pushPrompt.enable'),
           handler: () => {
             defer(async () => {
               try { await this.push.activate(); } catch { /* denied or failed */ }
@@ -202,16 +206,16 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
       header: 'Liga',
       buttons: [
         {
-          text: 'Crear nueva liga',
+          text: this.transloco.translate('home.createNew'),
           icon: 'add-circle-outline',
           handler: () => { this.router.navigate(['/leagues/create']); },
         },
         {
-          text: 'Unirme con código',
+          text: this.transloco.translate('home.joinWithCode'),
           icon: 'key-outline',
           handler: () => { this.router.navigate(['/leagues/join']); },
         },
-        { text: 'Cancelar', role: 'cancel', icon: 'close' },
+        { text: this.transloco.translate('common.cancel'), role: 'cancel', icon: 'close' },
       ],
     });
     await sheet.present();

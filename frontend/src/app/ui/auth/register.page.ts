@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { TranslocoModule } from '@ngneat/transloco';
+
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { PasswordInputComponent } from '@app/ui/shared/components/password-input.component';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
@@ -59,12 +61,14 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
+    TranslocoModule,
     SabiosLogoComponent,
     SabiosHeaderComponent,
     PasswordInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <div class="relative w-full min-h-full overflow-x-hidden bg-sabios-hero text-white">
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
@@ -77,8 +81,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
         <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
           <div class="w-full max-w-md flex flex-col items-center gap-3 mb-6 text-center">
             <app-sabios-logo [size]="84"></app-sabios-logo>
-            <h1 class="font-display text-3xl font-extrabold tracking-tight">Únete a Sabios</h1>
-            <p class="text-sm text-white/70">Predice. Compite. Demuestra quién es el sabio.</p>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight">{{ t('auth.register.title') }}</h1>
+            <p class="text-sm text-white/70">{{ t('auth.register.subtitle') }}</p>
           </div>
 
           <!-- Google sign-in -->
@@ -96,12 +100,12 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
-              Continuar con Google
+              {{ t('auth.register.google') }}
             </button>
 
             <div class="w-full flex items-center gap-3">
               <div class="flex-1 h-px bg-white/15"></div>
-              <span class="text-xs text-white/50 uppercase tracking-widest">o</span>
+              <span class="text-xs text-white/50 uppercase tracking-widest">{{ t('common.or') }}</span>
               <div class="flex-1 h-px bg-white/15"></div>
             </div>
           </div>
@@ -111,14 +115,14 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-3.5">
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Nombre visible
+                  {{ t('auth.register.nameLabel') }}
                 </span>
                 <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
                   <ion-input
                     type="text"
                     autocomplete="name"
                     formControlName="displayName"
-                    placeholder="Cómo te verán tus amigos"
+                    [placeholder]="t('auth.register.namePlaceholder')"
                     class="sabios-glass-input">
                   </ion-input>
                 </div>
@@ -126,7 +130,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Correo electrónico
+                  {{ t('auth.register.emailLabel') }}
                 </span>
                 <div class="rounded-xl bg-white/8 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-sabios-accent transition-all px-4">
                   <ion-input
@@ -134,7 +138,7 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                     autocomplete="email"
                     inputmode="email"
                     formControlName="email"
-                    placeholder="tu@correo.com"
+                    [placeholder]="t('auth.register.emailPlaceholder')"
                     class="sabios-glass-input">
                   </ion-input>
                 </div>
@@ -142,24 +146,24 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Contraseña
+                  {{ t('auth.register.passwordLabel') }}
                 </span>
                 <app-password-input
                   controlName="password"
                   autocomplete="new-password"
-                  placeholder="Mínimo 8 caracteres">
+                  [placeholder]="t('auth.register.passwordHint')">
                 </app-password-input>
                 @if (form.get('password')?.touched && form.get('password')?.errors?.['minlength']) {
-                  <p class="text-xs text-red-300 px-1 mt-1">La contraseña debe tener al menos 8 caracteres.</p>
+                  <p class="text-xs text-red-300 px-1 mt-1">{{ t('auth.register.passwordMinError') }}</p>
                 }
                 @if (form.get('password')?.touched && form.get('password')?.errors?.['passwordComplexity']) {
-                  <p class="text-xs text-red-300 px-1 mt-1">Incluye al menos una letra y un número.</p>
+                  <p class="text-xs text-red-300 px-1 mt-1">{{ t('auth.register.passwordFormatHint') }}</p>
                 }
               </div>
 
               <div class="block">
                 <span class="block text-[11px] uppercase tracking-[0.15em] font-semibold text-sabios-accent mb-1.5">
-                  Confirmar contraseña
+                  {{ t('auth.register.confirmPasswordLabel') }}
                 </span>
                 <app-password-input
                   controlName="confirmPassword"
@@ -168,10 +172,10 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 </app-password-input>
               </div>
 
-              <p class="text-[11px] text-white/50 px-1">No uses tu nombre o correo.</p>
+              <p class="text-[11px] text-white/50 px-1">{{ t('auth.register.confirmPasswordHint') }}</p>
 
               @if (form.errors?.['passwordsDontMatch'] && form.get('confirmPassword')?.touched) {
-                <p class="text-xs text-red-300 px-1">Las contraseñas no coinciden.</p>
+                <p class="text-xs text-red-300 px-1">{{ t('auth.register.passwordsMismatch') }}</p>
               }
 
               <button
@@ -181,20 +185,20 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                        font-bold tracking-wide shadow-sabios-glow
                        hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
-                Crear cuenta
+                {{ t('auth.register.submit') }}
               </button>
             </form>
           </div>
 
           <div class="mt-5 text-center text-sm text-white/70">
-            ¿Ya tienes cuenta?
             <a class="text-sabios-accent font-semibold cursor-pointer hover:underline" (click)="goLogin()">
-              Inicia sesión
+              {{ t('auth.register.hasAccount') }}
             </a>
           </div>
         </div>
       </div>
     </ion-content>
+    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }
