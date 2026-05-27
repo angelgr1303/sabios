@@ -39,7 +39,7 @@ export class SabiosBootstrap {
   private readonly entitlementStore = inject(EntitlementStore);
   private readonly leaderboardStore = inject(LeaderboardStore);
 
-  private static readonly REFRESH_TIMEOUT_MS = 4000;
+  private static readonly REFRESH_TIMEOUT_MS = 10000;
 
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
@@ -54,7 +54,7 @@ export class SabiosBootstrap {
     } else if (hasRefreshToken) {
       // Access token expired but refresh token available — try a silent
       // refresh before the router evaluates guards. The boot screen stays
-      // visible during this attempt (max 4 s) so the user sees "Cargando…"
+      // visible during this attempt (max 10 s) so the user sees "Cargando…"
       // instead of a flash through the landing page.
       try {
         await Promise.race([
@@ -64,9 +64,9 @@ export class SabiosBootstrap {
           ),
         ]);
       } catch {
-        // Refresh failed or timed out — clear stale tokens so guards
-        // route cleanly to /landing instead of looping.
-        this.authStore.reset();
+        // Refresh failed or timed out. Keep the refresh token so the next
+        // cold start can retry — only clear the expired access token.
+        this.authStore.clearAccessToken();
         this.authStore.snapshot();
       }
       this.finishBoot();
@@ -91,25 +91,21 @@ export class SabiosBootstrap {
     try {
       await this.meApi.fetchMe();
       const user = this.meApi.syncMe();
-      // If the user has push enabled and browser permission is already
-      // granted, re-subscribe to keep the subscription fresh. This covers
-      // the case where the browser rotated encryption keys since the last
-      // session. Does NOT trigger the browser permission prompt.
       if (user?.pushNotificationsEnabled && this.push.isSupported()
           && Notification.permission === 'granted') {
         try { await this.push.activate(); } catch { /* swallow */ }
       }
     } catch (error: unknown) {
-      // Only nuke the session on a REAL auth failure (401/403). Network
-      // blips (status 0) or transient backend hiccups (5xx) leave the
-      // cached tokens in place — the next API call will retry naturally.
-      // Otherwise a backend restart while the user is offline-resuming
-      // logs them out, which was happening on prod.
       const status = (error as { status?: number } | null)?.status;
       if (status === 401 || status === 403) {
-        this.authStore.reset();
+        // The JWT interceptor already tried a refresh and it failed too.
+        // Clear the access token but keep the refresh token — if the
+        // failure was transient (backend restart, network blip during
+        // the refresh call), the next cold start can retry.
+        this.authStore.clearAccessToken();
         this.authStore.snapshot();
       }
+      // Network blips (status 0) or 5xx leave everything in place.
     }
   }
 

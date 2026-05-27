@@ -136,6 +136,11 @@ export class AuthStore extends ComponentStore<AuthState> {
 
   public readonly reset = this.updater<void>(() => ({ ...emptyAuthState(), ready: true }));
 
+  public readonly clearAccessToken = this.updater<void>((state) => ({
+    ...state,
+    token: null,
+  }));
+
   // --- Persistence ----------------------------------------------------------
 
   public snapshot(): void {
