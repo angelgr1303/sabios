@@ -58,9 +58,9 @@ public class HttpAuthorizationFilter extends OncePerRequestFilter {
                     new UsernamePasswordAuthenticationToken(user, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (JWTVerificationException ex) {
-                // Invalid/expired token — leave request anonymous.
                 SecurityContextHolder.clearContext();
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
                 response.getWriter().write("{\"errors\":[{\"code\":\"TOKEN_EXPIRED\",\"message\":\"Token expired\"}]}");
                 return;
             }
