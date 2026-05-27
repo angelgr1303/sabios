@@ -36,6 +36,7 @@
                 "output": "./svg"
               },
               "src/manifest.webmanifest",
+              "src/ads.txt",
               "src/robots.txt",
               "src/sitemap.xml",
               "src/favicon.ico"
