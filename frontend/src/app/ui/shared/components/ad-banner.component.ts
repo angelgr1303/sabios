@@ -46,17 +46,16 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   template: `
     @if (visible && !dismissed) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
-        @if (adFilled) {
-          <!-- Real AdSense ad -->
-          <div class="ad-banner__adsense">
-            <ins class="adsbygoogle"
-                 style="display:block"
-                 data-ad-client="ca-pub-7167111924143466"
-                 data-ad-slot="6446731685"
-                 data-ad-format="auto"
-                 data-full-width-responsive="true"></ins>
-          </div>
-        } @else {
+        <!-- ins must always be in the DOM so adsbygoogle.push() can fill it -->
+        <div class="ad-banner__adsense" [class.ad-banner__adsense--active]="adFilled">
+          <ins class="adsbygoogle"
+               style="display:block"
+               data-ad-client="ca-pub-7167111924143466"
+               data-ad-slot="6446731685"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+        </div>
+        @if (!adFilled) {
           <!-- House ad (upsell while no Google ad) -->
           <span class="ad-banner__label">AD</span>
           <div class="ad-banner__body" (click)="goUpgrade()">
@@ -101,7 +100,8 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       from { transform: translateY(100%); opacity: 0; }
       to   { transform: translateY(0);    opacity: 1; }
     }
-    .ad-banner__adsense { flex: 1; min-width: 0; }
+    .ad-banner__adsense { flex: 1; min-width: 0; height: 0; overflow: hidden; }
+    .ad-banner__adsense--active { height: auto; overflow: visible; }
     .ad-banner__label {
       flex-shrink: 0;
       padding: 2px 8px;
@@ -207,6 +207,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private recompute(): void {
     const wasVisible = this.visible;
     this.visible = this.hasFreeOnly && !this.onBlockedRoute;
+    this.cdr.markForCheck();
     if (this.visible && !wasVisible) {
       this.loadAdsenseScript();
     }
@@ -242,21 +243,29 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
       script.src = ADSENSE_SRC;
       script.async = true;
       script.crossOrigin = 'anonymous';
-      script.onload = () => this.pushAd();
+      script.onload = () => this.scheduleAdPush();
       document.head.appendChild(script);
     } else {
-      this.pushAd();
+      this.scheduleAdPush();
     }
   }
 
   private adPushed = false;
+
+  private scheduleAdPush(): void {
+    // Wait one tick so Angular renders the <ins> into the DOM first.
+    setTimeout(() => this.pushAd(), 100);
+  }
+
   private pushAd(): void {
     if (this.adPushed) return;
+    const ins = document.querySelector('ins.adsbygoogle');
+    if (!ins) return;
     this.adPushed = true;
     try {
       ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
     } catch { /* ad blocker or not ready */ }
-    setTimeout(() => this.checkAdFilled(), 2000);
+    setTimeout(() => this.checkAdFilled(), 3000);
   }
 
   private checkAdFilled(): void {
