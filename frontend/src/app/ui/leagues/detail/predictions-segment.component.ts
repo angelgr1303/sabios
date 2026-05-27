@@ -71,7 +71,6 @@ const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'golden_glove',           label: 'Mejor portero',          description: 'Yashin / Zamora',                 icon: 'hand-right',  emoji: '🧤', proOnly: true },
   { type: 'best_young_player',      label: 'Mejor jugador joven',    description: 'Mejor joven del torneo',          icon: 'rocket',      emoji: '🚀', proOnly: true },
   { type: 'top_assister',           label: 'Máximo asistente',       description: 'Líder en asistencias',            icon: 'flash',       emoji: '⚡', proOnly: true },
-  { type: 'group_third',            label: 'Tercero de grupo',       description: '3er clasificado de cada grupo',   icon: 'podium',      emoji: '🥉', proOnly: true },
   { type: 'semifinalists',          label: 'Semifinalistas',         description: 'Las 4 selecciones de semis',      icon: 'people',      emoji: '🏟️', proOnly: true },
   { type: 'third_place',            label: 'Tercer lugar',           description: 'Equipo que queda 3ro',            icon: 'medal',       emoji: '🥉', proOnly: true, platinumOnly: true },
   { type: 'silver_ball',            label: 'Balón de Plata',         description: '2do mejor jugador',               icon: 'star-half',   emoji: '🥈', proOnly: true, platinumOnly: true },
