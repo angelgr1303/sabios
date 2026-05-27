@@ -390,21 +390,53 @@ interface MatchLike {
                   MVP del partido
                 </p>
                 @if (!isLockedYet()) {
-                  <select
-                    [(ngModel)]="selectedMvpPlayerId"
-                    class="w-full px-3 py-2.5 rounded-xl bg-sabios-bg border-0 text-sm
-                           font-semibold text-sabios-primary
-                           focus:ring-2 focus:ring-sabios-gold outline-none">
-                    <option value="">Selecciona un jugador</option>
-                    @for (p of matchPlayers; track p.id) {
-                      <option [value]="p.id">{{ p.name }} ({{ playerTeamCode(p) }})</option>
-                    }
-                  </select>
+                  <!-- Home team -->
+                  @if (homePlayers.length) {
+                    <div class="mb-1">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        @for (p of homePlayers; track p.id) {
+                          <button type="button" (click)="selectedMvpPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                   ring-1"
+                            [class]="selectedMvpPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary/80 ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  <!-- Away team -->
+                  @if (awayPlayers.length) {
+                    <div class="mt-3">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        @for (p of awayPlayers; track p.id) {
+                          <button type="button" (click)="selectedMvpPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                   ring-1"
+                            [class]="selectedMvpPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary/80 ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
                   @if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
                     <button
                       type="button"
                       (click)="submitMvpPrediction()"
-                      class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                      class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                              font-extrabold tracking-wide shadow-sabios-glow
                              hover:brightness-105 active:scale-[0.98] transition-all">
                       {{ t('common.save') }}
@@ -590,6 +622,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** Players from both teams (for match_mvp selector). */
   public matchPlayers: Player[] = [];
+  public homePlayers: Player[] = [];
+  public awayPlayers: Player[] = [];
 
   /** PLATINUM: match_cards prediction state. */
   public readonly cardsOptions: ReadonlyArray<{ value: MatchCardsRange; label: string }> = [
@@ -916,9 +950,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** Load players from both teams for the match_mvp selector. */
   private loadMatchPlayers(m: Match): void {
-    const home = this.playerStore.syncByTeam(m.homeTeamId);
-    const away = this.playerStore.syncByTeam(m.awayTeamId);
-    this.matchPlayers = [...home, ...away].sort((a, b) => a.name.localeCompare(b.name));
+    this.homePlayers = this.playerStore.syncByTeam(m.homeTeamId).sort((a, b) => a.name.localeCompare(b.name));
+    this.awayPlayers = this.playerStore.syncByTeam(m.awayTeamId).sort((a, b) => a.name.localeCompare(b.name));
+    this.matchPlayers = [...this.homePlayers, ...this.awayPlayers];
   }
 
   // ---- PLATINUM prediction helpers -------------------------------------------

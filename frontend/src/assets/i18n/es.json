@@ -1,9 +1,4 @@
 {
-  "app": {
-    "name": "Sabios",
-    "tagline": "Demuestra quién es el sabio del fútbol",
-    "welcome": "Bienvenido"
-  },
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -14,27 +9,103 @@
     "confirm": "Confirmar",
     "loading": "Cargando...",
     "error": "Se ha producido un error",
-    "ok": "OK"
+    "ok": "OK",
+    "close": "Cerrar",
+    "or": "o",
+    "retry": "Inténtalo de nuevo",
+    "retryLater": "Inténtalo de nuevo en un momento",
+    "copied": "✓ URL copiada"
   },
   "auth": {
-    "login": "Iniciar sesión",
-    "logout": "Cerrar sesión",
-    "register": "Crear cuenta",
-    "email": "Correo electrónico",
-    "password": "Contraseña",
-    "confirmPassword": "Confirmar contraseña",
-    "displayName": "Nombre visible",
-    "passwordHint": "Mínimo 8 caracteres",
-    "passwordsDontMatch": "Las contraseñas no coinciden",
-    "invalidCredentials": "Credenciales inválidas",
-    "createAccount": "Crear cuenta",
-    "alreadyHaveAccount": "¿Ya tienes cuenta?",
-    "noAccount": "¿No tienes cuenta?",
-    "welcomeBack": "Bienvenido de nuevo",
-    "joinSabios": "Únete a Sabios"
-  },
-  "landing": {
-    "subtitle": "Porra del Mundial 2026 con tus amigos: predicciones, leaderboard y picadita."
+    "login": {
+      "title": "Bienvenido de nuevo",
+      "subtitle": "Entra para ver tus ligas y predicciones.",
+      "google": "Continuar con Google",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "passwordLabel": "Contraseña",
+      "submit": "Entrar",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "noAccount": "¿No tienes cuenta? Crea una",
+      "googleError": "No se pudo iniciar sesión con Google",
+      "unverified": "Tu email aún no está verificado. Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace de activación.",
+      "unverifiedHint": "¿No lo encuentras? Regístrate de nuevo para recibir otro enlace.",
+      "error": "No se pudo iniciar sesión",
+      "invalidCredentials": "Credenciales inválidas",
+      "googleAccountHint": "Esta cuenta fue creada con Google. Usa \"Continuar con Google\" para iniciar sesión."
+    },
+    "register": {
+      "title": "Únete a Sabios",
+      "subtitle": "Predice. Compite. Demuestra quién es el sabio.",
+      "google": "Continuar con Google",
+      "nameLabel": "Nombre visible",
+      "namePlaceholder": "Cómo te verán tus amigos",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "passwordLabel": "Contraseña",
+      "passwordHint": "Mínimo 8 caracteres",
+      "passwordMinError": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordFormatHint": "Incluye al menos una letra y un número.",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "confirmPasswordHint": "No uses tu nombre o correo.",
+      "passwordsMismatch": "Las contraseñas no coinciden.",
+      "submit": "Crear cuenta",
+      "hasAccount": "¿Ya tienes cuenta? Inicia sesión",
+      "googleError": "No se pudo continuar con Google",
+      "error": "No se pudo crear la cuenta"
+    },
+    "forgotPassword": {
+      "title": "¿Olvidaste tu contraseña?",
+      "subtitle": "Te enviaremos un enlace para crear una nueva.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "submit": "Enviar enlace",
+      "success": "Si tu email está registrado, recibirás un enlace en breve. Revisa tu bandeja de entrada y la carpeta de spam.",
+      "backHome": "Volver al inicio",
+      "backLogin": "Volver a iniciar sesión"
+    },
+    "checkInbox": {
+      "title": "¡Cuenta creada!",
+      "subtitle": "Te hemos enviado un email a",
+      "instructions": "Revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace para activar tu cuenta.",
+      "sending": "Enviando...",
+      "resent": "Reenviado ✓",
+      "resend": "Reenviar email de verificación",
+      "continue": "Ya lo verifiqué, continuar",
+      "checking": "Comprobando...",
+      "wrongEmail": "¿Email incorrecto? Contacta a",
+      "resendError": "No se pudo reenviar el email.",
+      "notVerified": "Todavía no has verificado tu email. Revisa tu bandeja."
+    },
+    "resetPassword": {
+      "title": "Nueva contraseña",
+      "subtitle": "Elige una contraseña segura, de al menos 8 caracteres.",
+      "invalidLink": "Enlace inválido. Pide uno nuevo desde \"¿Olvidaste tu contraseña?\".",
+      "requestNewLink": "Pedir nuevo enlace",
+      "newPasswordLabel": "Nueva contraseña",
+      "passwordHint": "Mínimo 8 caracteres",
+      "passwordMinError": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordFormatHint": "Incluye al menos una letra y un número.",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "passwordsMismatch": "Las contraseñas no coinciden.",
+      "submit": "Cambiar contraseña",
+      "success": "Contraseña actualizada. Inicia sesión.",
+      "error": "No se pudo cambiar la contraseña",
+      "expired": "El enlace es inválido o ha caducado. Pide uno nuevo."
+    },
+    "verifyEmail": {
+      "title": "Confirma tu correo",
+      "subtitle": "Pulsa el botón para activar tu cuenta.",
+      "submit": "Verificar mi email",
+      "verifying": "Verificando…",
+      "successTitle": "¡Cuenta verificada!",
+      "successSubtitle": "Ya puedes empezar a competir con tus amigos.",
+      "continue": "Continuar",
+      "invalidTitle": "Enlace inválido",
+      "invalidSubtitle": "Este enlace ha caducado o ya se usó.",
+      "backHome": "Volver al inicio",
+      "missingToken": "Falta el token en el enlace."
+    }
   },
   "home": {
     "tabs": {
@@ -42,134 +113,328 @@
       "matches": "Partidos",
       "me": "Yo"
     },
-    "me": {
-      "about": "Sobre Sabios",
-      "aboutBody": "Sabios — Porra del Mundial 2026. Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la Liga PRO desbloquea funciones, no premios.",
-      "logoutConfirm": "¿Seguro que quieres salir?"
-    }
-  },
-  "leagues": {
-    "title": "Mis ligas",
-    "emptyTitle": "Aún no estás en ninguna liga",
-    "emptySubtitle": "Crea tu propia liga o únete con un código de invitación.",
+    "welcome": "¡Bienvenido!",
+    "greeting": "Hola, {{name}}",
+    "countdown": "Mundial 11 jun – 19 jul ·",
+    "daysLeft": "días",
+    "leagueCount_one": "liga",
+    "leagueCount_other": "ligas",
+    "empty": {
+      "title": "Aún no estás en ninguna liga",
+      "subtitle": "Crea tu propia liga o únete con un código de invitación."
+    },
     "createOrJoin": "Crear o unirse",
-    "create": "Crear nueva liga",
-    "join": "Unirme con código",
-    "members": "miembros",
-    "position": "Posición",
-    "withoutPoints": "Aún sin puntos",
-    "wizard": {
-      "title": "Crear liga",
-      "step1": "Paso 1 — Detalles",
-      "step2": "Paso 2 — Confirmar",
-      "name": "Nombre",
-      "namePlaceholder": "Mi peña del Mundial",
-      "emoji": "Emoji (1–4 caracteres)",
-      "bannerColor": "Color del banner",
-      "yourLeague": "Tu liga",
-      "ownerNote": "Como propietario, podrás compartir el código de invitación tras la creación.",
-      "createButton": "Crear liga",
-      "createdToast": "Liga creada. Código: {{code}}"
-    },
-    "join": {
-      "title": "Unirse a una liga",
-      "inviteCode": "Código de invitación",
-      "intro": "Pídele el código de 6 caracteres al propietario de la liga.",
-      "submit": "Unirme",
-      "joinedToast": "Te has unido a la liga {{code}}",
-      "errorTitle": "No se pudo unir"
-    },
-    "detail": {
-      "tabs": {
-        "leaderboard": "Clasificación",
-        "predictions": "Predicciones",
-        "matches": "Partidos",
-        "members": "Miembros"
-      },
-      "activatePro": "⭐ Activar Liga PRO",
-      "code": "Código",
-      "shareUnavailable": "Código de invitación no disponible"
+    "createNew": "Crear nueva liga",
+    "joinWithCode": "Unirme con código",
+    "pushPrompt": {
+      "title": "🔔 ¿Activar notificaciones?",
+      "body": "Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.",
+      "later": "Más tarde",
+      "enable": "Sí, activar"
     }
-  },
-  "predictions": {
-    "global": "Apuestas globales",
-    "byGroup": "Por grupos",
-    "byMatch": "Por partido",
-    "group": "Grupo",
-    "first": "1º",
-    "second": "2º",
-    "predictFirstAndSecond": "Predice 1º y 2º",
-    "savePredictions": "Guardar predicciones",
-    "savedToast": "Predicciones guardadas",
-    "nothingToSave": "Nada que guardar",
-    "yourPrediction": "Tu predicción",
-    "noPrediction": "No registraste predicción para este partido.",
-    "locked": "Cerrada",
-    "pending": "Pendiente",
-    "types": {
-      "match_exact": "Resultados exactos",
-      "group_winner": "Ganadores de grupo",
-      "tournament_winner": "Ganador del Mundial",
-      "top_scorer": "Pichichi",
-      "mvp": "Balón de Oro",
-      "golden_glove": "Mejor portero",
-      "revelation_team": "Revelación",
-      "top_assister": "Máximo asistente",
-      "match_mvp": "MVP del partido"
-    },
-    "searchTeam": "Busca equipo...",
-    "searchPlayer": "Busca jugador..."
   },
   "matches": {
     "title": "Partidos",
-    "filters": {
-      "all": "Todos",
-      "upcoming": "Próximos",
-      "live": "En vivo",
-      "finished": "Final"
-    },
-    "matchday": "Jornada",
-    "emptyTitle": "Sin partidos",
-    "emptySubtitle": "Aún no hay partidos cargados para este filtro.",
+    "upcoming": "Próximos",
     "live": "En vivo",
     "finished": "Final",
+    "matchday": "Jornada",
+    "allMatchdays": "Todas",
+    "group": "Grupo",
+    "allGroups": "Todos",
+    "empty": {
+      "title": "Sin partidos",
+      "subtitle": "Aún no hay partidos cargados para este filtro."
+    },
+    "noMatchday": "Sin jornada",
+    "roundOf16": "Octavos",
+    "quarterFinals": "Cuartos",
+    "semiFinals": "Semifinales",
+    "final": "Final",
+    "thirdPlace": "3er puesto",
+    "roundOf16Short": "Octavos",
+    "quarterFinalsShort": "Cuartos",
+    "semiFinalsShort": "Semis",
+    "createOrJoinFirst": "Crea o únete a una liga primero"
+  },
+  "me": {
+    "nameLabel": "Nombre visible",
+    "editName": "Editar",
+    "namePlaceholder": "Tu nombre",
+    "saveNameToast": "Nombre actualizado",
+    "achievements": {
+      "title": "Logros y estadísticas",
+      "subtitle": "Tus hitos y rendimiento",
+      "globalStats": "Estadísticas globales",
+      "predictions": "Predicciones",
+      "correct": "Aciertos",
+      "totalPoints": "Puntos totales",
+      "bestPosition": "Mejor posición",
+      "currentStreak": "Racha actual",
+      "bestStreak": "Mejor racha",
+      "myAchievements": "Mis logros",
+      "byLeague": "Por liga",
+      "points": "Puntos",
+      "position": "Posición"
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "subtitle": "Cambia entre claro y oscuro.",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "auto": "Auto"
+    },
+    "language": {
+      "title": "Idioma",
+      "subtitle": "Cambia el idioma de la app.",
+      "es": "Español",
+      "en": "English"
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "emailLabel": "Notificaciones por email",
+      "emailHint": "Recibe avisos importantes en tu bandeja.",
+      "pushLabel": "Notificaciones push",
+      "pushHint": "Avisos de tu liga y puntuaciones en tu móvil.",
+      "enabledToast": "Notificaciones activadas",
+      "updateError": "No se pudo actualizar",
+      "retryHint": "Inténtalo de nuevo."
+    },
+    "account": {
+      "title": "Cuenta",
+      "admin": "Panel admin",
+      "adminHint": "Solo para administradores.",
+      "about": "Sobre Sabios",
+      "aboutHint": "Versión, créditos, agradecimientos.",
+      "logout": "Cerrar sesión",
+      "logoutHint": "Hasta la próxima, sabio.",
+      "logoutConfirm": "¿Seguro que quieres salir?",
+      "deleteAccount": "Borrar cuenta",
+      "deleteHint": "Acción irreversible. Anonimiza tus datos.",
+      "deleteConfirm": "Esta acción anonimiza tu cuenta y no se puede deshacer. ¿Estás seguro?",
+      "deleteError": "No se pudo borrar la cuenta"
+    },
+    "aboutModal": "Sabios — Porra del Mundial 2026. Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la \"Liga PRO\" desbloquea funciones, no premios. Hecho con ❤️ — Mundial 2026 edition.",
+    "avatar": {
+      "proRequired": "Disponible con Liga PRO o PLATINUM",
+      "proOnlyRequired": "Disponible con Liga PRO",
+      "proHint": "La foto de perfil personalizada es una ventaja de Liga PRO o PLATINUM.",
+      "viewPlans": "Ver planes",
+      "anonymous": "Sabio anónimo",
+      "change": "Cambiar foto",
+      "invalidFile": "Archivo no válido",
+      "invalidFileHint": "Selecciona una imagen (JPG, PNG o WebP).",
+      "tooLarge": "Imagen demasiado grande",
+      "tooLargeHint": "La foto debe pesar menos de 5 MB.",
+      "updated": "Foto actualizada",
+      "proFeature": "Función PRO",
+      "proFeatureHint": "La foto de perfil personalizada requiere Liga PRO o PLATINUM.",
+      "uploadError": "No se pudo subir"
+    },
+    "footer": "Sabios · Porra del Mundial 2026",
+    "footerSubtitle": "Demuestra quién es el sabio del fútbol."
+  },
+  "leagues": {
+    "create": {
+      "title": "Crear liga",
+      "step1": "Paso 1 / 2",
+      "step1Title": "Detalles",
+      "step1Subtitle": "Ponle nombre, emoji y color a tu liga.",
+      "yourLeague": "Tu liga",
+      "noName": "Sin nombre",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Mi peña del Mundial",
+      "emojiLabel": "Escudo (emoji)",
+      "colorLabel": "Color del banner",
+      "colorNavy": "Navy",
+      "colorGold": "Oro",
+      "colorGreen": "Verde",
+      "colorRed": "Rojo",
+      "step2": "Paso 2 / 2",
+      "step2Title": "Confirma",
+      "step2Subtitle": "Repasa y crea tu liga.",
+      "ownerNote": "Como propietario, podrás compartir el código de invitación tras la creación e invitar a tu peña.",
+      "submit": "Crear liga",
+      "createdToast": "Liga creada. ¡A predecir!"
+    },
+    "join": {
+      "title": "Unirse a una liga",
+      "codeLabel": "Código de invitación",
+      "codeHint": "Pídele el código de 6 caracteres al propietario de la liga.",
+      "codePlaceholder": "ABC123",
+      "tip": "💡 Tip",
+      "tipBody": "El propietario puede compartir el código desde la pantalla de su liga. También funciona el enlace mágico de invitación.",
+      "submit": "Unirme",
+      "error": "No se pudo unir",
+      "successToast": "Te has unido a la liga"
+    },
     "detail": {
-      "yourPrediction": "Tu predicción",
-      "whoGotItRight": "Quién acertó",
-      "lockedHint": "Se desbloquea al inicio del partido",
-      "nooneTitle": "Sin predicciones",
-      "nooneSubtitle": "Nadie de tus ligas predijo este partido."
+      "tabs": {
+        "leaderboard": "Tabla",
+        "predictions": "Predicciones",
+        "matches": "Partidos",
+        "members": "Miembros",
+        "scoring": "Reglas"
+      },
+      "code": "Código",
+      "crestAlt": "Escudo de liga",
+      "upgradeToPlat": "Pasar a PLATINUM",
+      "activatePro": "Activar PRO",
+      "update": "Actualizar",
+      "deleteConfirmTitle": "¿Borrar esta liga?",
+      "deleteToast": "Liga borrada",
+      "deleteError": "No se pudo borrar",
+      "copied": "Copiado"
+    },
+    "interstitial": {
+      "title": "⚡ Hazte PRO",
+      "noAds": "✓ Sin anuncios",
+      "moreMembers": "✓ 10 miembros por liga",
+      "advancedPredictions": "✓ Predicciones avanzadas",
+      "joker": "✓ Joker x2",
+      "cta": "Ver planes →",
+      "dismiss": "Ahora no"
     }
   },
+  "predictions": {
+    "title": "Predicción",
+    "loading": "Cargando partido...",
+    "noMatchday": "Sin jornada",
+    "empty": "Sin partidos para predecir",
+    "save": "Guardar predicción",
+    "yourPrediction": "Tu predicción",
+    "exactHint": "Acierta el marcador exacto para llevarte 5 puntos.",
+    "noPrediction": "No predijiste este partido.",
+    "whoGotItRight": "Quién acertó",
+    "lockedHint": "Se desbloquea al inicio del partido",
+    "noPredictions": "Sin predicciones",
+    "noPredictionsHint": "Nadie de esta liga predijo este partido.",
+    "jokerActive": "🃏 Joker ×2 activo",
+    "jokerActivate": "🃏 Activar Joker",
+    "jokerLocked": "🔒 Joker ×2",
+    "jokerLabel": "Joker ×2",
+    "editPrediction": "Editar predicción",
+    "searchTeam": "Busca equipo...",
+    "searchPlayer": "Busca jugador...",
+    "byGroup": "Por grupos",
+    "byMatch": "Por partido",
+    "global": "Apuestas globales",
+    "first": "1º",
+    "second": "2º",
+    "third": "3º",
+    "savedToast": "Predicciones guardadas",
+    "nothingToSave": "Nada que guardar",
+    "types": {
+      "tournament_winner": "Ganador del Mundial",
+      "top_scorer": "Pichichi",
+      "final_matchup": "Finalistas",
+      "top_scorer_team": "Selección del Pichichi",
+      "mvp": "Balón de Oro",
+      "golden_glove": "Mejor portero",
+      "best_young_player": "Mejor jugador joven",
+      "top_assister": "Máximo asistente",
+      "semifinalists": "Semifinalistas",
+      "third_place": "Tercer lugar",
+      "silver_ball": "Balón de Plata",
+      "final_score": "Resultado de la final",
+      "group_winner": "Ganador de grupo",
+      "group_third": "Tercero de grupo",
+      "match_exact": "Marcador exacto"
+    }
+  },
+  "match": {
+    "groupStage": "Fase de grupos",
+    "live": "En vivo",
+    "finished": "Finalizado",
+    "vs": "vs",
+    "cards": "tarjetas",
+    "mvp": "MVP:",
+    "joinOrCreate": "Únete o crea una liga para predecir."
+  },
   "premium": {
-    "title": "Liga PRO",
-    "subtitle": "Desbloquea todas las funciones",
-    "price": "7€",
-    "priceNote": "Un pago. Sin renovación. Por liga.",
-    "disclaimer": "Sabios no es una casa de apuestas. La Liga PRO desbloquea funciones de la app, no premios.",
-    "cta": "Activar PRO",
-    "successToast": "¡Liga PRO activada!",
-    "cancelToast": "Compra cancelada",
-    "unavailable": "Pagos no disponibles",
-    "unavailableBody": "La integración con Stripe se conectará en la siguiente versión.",
-    "benefits": {
-      "members": "Hasta 50 miembros por liga",
-      "mvp": "Balón de Oro (MVP)",
-      "goldenGlove": "Mejor portero (Yashin/Zamora)",
-      "revelation": "Equipo revelación",
-      "podium": "2º y 3º Pichichi (podio)",
-      "topAssister": "Máximo asistente",
-      "matchMvp": "MVP por partido en eliminatorias",
-      "joker": "Comodín joker x2 puntos"
+    "title": "Sabios Premium",
+    "subtitle": "Sube de nivel",
+    "description": "Elige el plan que mejor encaje con tu peña.",
+    "plan": "Plan",
+    "pro": {
+      "name": "Liga PRO",
+      "badge": "PRO",
+      "perPayment": "/ pago único",
+      "members": "Hasta 10 miembros por liga",
+      "predictions": "Todas las predicciones PRO",
+      "predictionsHint": "Balón de Oro, Bota de Oro, Yashin…",
+      "joker": "Comodín joker x1 por jornada",
+      "noAds": "Sin anuncios",
+      "cta": "Activar PRO",
+      "active": "Activo"
+    },
+    "platinum": {
+      "name": "Liga PLATINUM",
+      "badge": "PLATINUM",
+      "perPayment": "/ pago único",
+      "members": "Miembros ilimitados",
+      "predictions": "Todas las predicciones PRO + PLATINUM",
+      "joker": "Comodín joker x2 por jornada",
+      "noAds": "Sin anuncios",
+      "cta": "Activar PLATINUM",
+      "editScoring": "✏️ Editar reglas de puntuación",
+      "multipliers": "⚡ Multiplicadores por jornada",
+      "trophy": "🏆 Trofeo final personalizado",
+      "insights": "📊 Live insights (próximamente)",
+      "active": "Activo"
+    },
+    "footer": "Pago único por liga, sin suscripciones, sin renovación.",
+    "faqUpgrade": "¿Puedo subir de PRO a PLATINUM después?",
+    "faqUpgradeAnswer": "Sí, solo pagarás la diferencia. Sin doble cargo.",
+    "disclaimer": "Sabios no es una casa de apuestas. La Liga PRO/PLATINUM desbloquea funciones de la app, no premios.",
+    "success": {
+      "title": "Pago confirmado",
+      "subtitle": "¡Liga ahora es {{tier}}!",
+      "unlocked": "Las nuevas funciones se han desbloqueado para todos los miembros.",
+      "whatNow": "¿Qué hago ahora?",
+      "goBack": "Vuelve a tu liga y descubre las nuevas predicciones premium.",
+      "inviteMore": "Invita a más amigos: ahora caben hasta {{limit}}.",
+      "cta": "Volver a la liga"
+    },
+    "cancel": {
+      "title": "Cancelado",
+      "subtitle": "Compra cancelada",
+      "body": "No se ha realizado ningún cargo. Puedes volver a intentarlo cuando quieras.",
+      "ctaPlans": "Volver a planes",
+      "ctaHome": "Ir a Mis ligas"
     }
   },
   "members": {
     "owner": "Owner",
-    "emptyTitle": "Sin miembros",
-    "emptySubtitle": "Comparte el código de invitación para llenar tu liga."
+    "empty": {
+      "title": "Sin miembros",
+      "subtitle": "Comparte el código de invitación para llenar tu liga."
+    }
   },
   "leaderboard": {
-    "emptyTitle": "Sin clasificación todavía",
-    "emptySubtitle": "La tabla aparecerá cuando se calculen los primeros puntos."
+    "empty": {
+      "title": "Sin clasificación todavía",
+      "subtitle": "La tabla aparecerá cuando se calculen los primeros puntos."
+    }
+  },
+  "ads": {
+    "house": {
+      "text1": "Sin anuncios + joker + predicciones extra",
+      "cta1": "PRO desde 10 €",
+      "text2": "¿Sabías que PRO te da 10 miembros por liga?",
+      "cta2": "Ver planes",
+      "text3": "Predicciones avanzadas solo en PRO 🎯",
+      "cta3": "Desbloquear"
+    }
+  },
+  "legal": {
+    "aboutUs": "Sobre nosotros",
+    "contact": "Contacto",
+    "privacy": "Privacidad"
+  },
+  "footer": {
+    "about": "Sobre nosotros",
+    "contact": "Contacto",
+    "privacy": "Privacidad"
   }
 }

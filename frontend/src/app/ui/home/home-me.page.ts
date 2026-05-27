@@ -179,6 +179,31 @@ import { VERSION } from '../../../version';
           </div>
         </div>
 
+        <!-- Language picker -->
+        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="language" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sabios-primary">{{ t('me.language.title') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.language.subtitle') }}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            @for (opt of langOptions; track opt.value) {
+              <button
+                type="button"
+                (click)="setLang(opt.value)"
+                [class.sabios-theme-btn-active]="currentLang === opt.value"
+                class="sabios-theme-btn">
+                <span class="text-base">{{ opt.flag }}</span>
+                <span class="text-xs font-semibold mt-1">{{ t(opt.labelKey) }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
         <!-- Notificaciones -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100">
@@ -346,10 +371,16 @@ export class HomeMePage extends BasePage implements OnInit {
     { value: 'dark',   labelKey: 'me.appearance.dark', icon: 'moon' },
     { value: 'system', labelKey: 'me.appearance.auto',   icon: 'phone-portrait' },
   ];
+  public currentLang = 'es';
+  public readonly langOptions: { value: string; labelKey: string; flag: string }[] = [
+    { value: 'es', labelKey: 'me.language.es', flag: '🇪🇸' },
+    { value: 'en', labelKey: 'me.language.en', flag: '🇬🇧' },
+  ];
   public readonly nameControl = new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] });
 
   public ngOnInit(): void {
     this.theme = this.themeService.getPreference();
+    this.currentLang = this.transloco.getActiveLang();
     this.subscribe(this.authApi.me$(), (me) => {
       this.me = me;
       if (!this.editingName) this.nameControl.setValue(me?.displayName ?? me?.email ?? '', { emitEvent: false });
@@ -369,6 +400,12 @@ export class HomeMePage extends BasePage implements OnInit {
 
     // Show the soft push permission prompt if applicable.
     this.showPushPrompt = this.push.shouldShowPrompt();
+  }
+
+  public setLang(lang: string): void {
+    this.currentLang = lang;
+    this.transloco.setActiveLang(lang);
+    localStorage.setItem('__sabios_lang__', lang);
   }
 
   public setTheme(value: ThemePreference): void {

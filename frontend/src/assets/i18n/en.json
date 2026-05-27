@@ -1,9 +1,4 @@
 {
-  "app": {
-    "name": "Sabios",
-    "tagline": "Show who's the football sage",
-    "welcome": "Welcome"
-  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -14,27 +9,103 @@
     "confirm": "Confirm",
     "loading": "Loading...",
     "error": "Something went wrong",
-    "ok": "OK"
+    "ok": "OK",
+    "close": "Close",
+    "or": "or",
+    "retry": "Try again",
+    "retryLater": "Try again in a moment",
+    "copied": "✓ URL copied"
   },
   "auth": {
-    "login": "Log in",
-    "logout": "Log out",
-    "register": "Sign up",
-    "email": "Email",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "displayName": "Display name",
-    "passwordHint": "At least 8 characters",
-    "passwordsDontMatch": "Passwords don't match",
-    "invalidCredentials": "Invalid credentials",
-    "createAccount": "Create account",
-    "alreadyHaveAccount": "Already have an account?",
-    "noAccount": "No account yet?",
-    "welcomeBack": "Welcome back",
-    "joinSabios": "Join Sabios"
-  },
-  "landing": {
-    "subtitle": "World Cup 2026 sweepstakes with your friends: predictions, leaderboard and bragging rights."
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to see your leagues and predictions.",
+      "google": "Continue with Google",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@email.com",
+      "passwordLabel": "Password",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot your password?",
+      "noAccount": "Don't have an account? Create one",
+      "googleError": "Couldn't sign in with Google",
+      "unverified": "Your email isn't verified yet. Check your inbox (and spam folder) and tap the activation link.",
+      "unverifiedHint": "Can't find it? Sign up again to get a new link.",
+      "error": "Couldn't sign in",
+      "invalidCredentials": "Invalid credentials",
+      "googleAccountHint": "This account was created with Google. Use \"Continue with Google\" to sign in."
+    },
+    "register": {
+      "title": "Join Sabios",
+      "subtitle": "Predict. Compete. Prove who's the real sage.",
+      "google": "Continue with Google",
+      "nameLabel": "Display name",
+      "namePlaceholder": "How your friends will see you",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@email.com",
+      "passwordLabel": "Password",
+      "passwordHint": "At least 8 characters",
+      "passwordMinError": "Password must be at least 8 characters.",
+      "passwordFormatHint": "Include at least one letter and one number.",
+      "confirmPasswordLabel": "Confirm password",
+      "confirmPasswordHint": "Don't use your name or email.",
+      "passwordsMismatch": "Passwords don't match.",
+      "submit": "Create account",
+      "hasAccount": "Already have an account? Sign in",
+      "googleError": "Couldn't continue with Google",
+      "error": "Couldn't create account"
+    },
+    "forgotPassword": {
+      "title": "Forgot your password?",
+      "subtitle": "We'll send you a link to create a new one.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@email.com",
+      "submit": "Send link",
+      "success": "If your email is registered, you'll receive a link shortly. Check your inbox and spam folder.",
+      "backHome": "Back to home",
+      "backLogin": "Back to sign in"
+    },
+    "checkInbox": {
+      "title": "Account created!",
+      "subtitle": "We've sent an email to",
+      "instructions": "Check your inbox (and spam folder) and tap the link to activate your account.",
+      "sending": "Sending...",
+      "resent": "Resent ✓",
+      "resend": "Resend verification email",
+      "continue": "I've verified, continue",
+      "checking": "Checking...",
+      "wrongEmail": "Wrong email? Contact",
+      "resendError": "Couldn't resend the email.",
+      "notVerified": "You haven't verified your email yet. Check your inbox."
+    },
+    "resetPassword": {
+      "title": "New password",
+      "subtitle": "Choose a secure password, at least 8 characters.",
+      "invalidLink": "Invalid link. Request a new one from \"Forgot your password?\".",
+      "requestNewLink": "Request new link",
+      "newPasswordLabel": "New password",
+      "passwordHint": "At least 8 characters",
+      "passwordMinError": "Password must be at least 8 characters.",
+      "passwordFormatHint": "Include at least one letter and one number.",
+      "confirmPasswordLabel": "Confirm password",
+      "passwordsMismatch": "Passwords don't match.",
+      "submit": "Change password",
+      "success": "Password updated. Sign in.",
+      "error": "Couldn't change password",
+      "expired": "This link is invalid or expired. Request a new one."
+    },
+    "verifyEmail": {
+      "title": "Confirm your email",
+      "subtitle": "Tap the button to activate your account.",
+      "submit": "Verify my email",
+      "verifying": "Verifying...",
+      "successTitle": "Account verified!",
+      "successSubtitle": "You're all set to compete with your friends.",
+      "continue": "Continue",
+      "invalidTitle": "Invalid link",
+      "invalidSubtitle": "This link has expired or was already used.",
+      "backHome": "Back to home",
+      "missingToken": "Token missing from link."
+    }
   },
   "home": {
     "tabs": {
@@ -42,134 +113,328 @@
       "matches": "Matches",
       "me": "Me"
     },
-    "me": {
-      "about": "About Sabios",
-      "aboutBody": "Sabios — World Cup 2026 sweepstakes. Show who's the football sage. No real-money betting: Liga PRO unlocks features, not prizes.",
-      "logoutConfirm": "Are you sure you want to log out?"
-    }
-  },
-  "leagues": {
-    "title": "My leagues",
-    "emptyTitle": "You're not in any league yet",
-    "emptySubtitle": "Create your own league or join one with an invite code.",
+    "welcome": "Welcome!",
+    "greeting": "Hi, {{name}}",
+    "countdown": "Mundial Jun 11 – Jul 19 ·",
+    "daysLeft": "days",
+    "leagueCount_one": "league",
+    "leagueCount_other": "leagues",
+    "empty": {
+      "title": "You're not in any league yet",
+      "subtitle": "Create your own league or join one with an invite code."
+    },
     "createOrJoin": "Create or join",
-    "create": "Create new league",
-    "join": "Join with code",
-    "members": "members",
-    "position": "Position",
-    "withoutPoints": "No points yet",
-    "wizard": {
-      "title": "Create league",
-      "step1": "Step 1 — Details",
-      "step2": "Step 2 — Confirm",
-      "name": "Name",
-      "namePlaceholder": "My World Cup crew",
-      "emoji": "Emoji (1–4 chars)",
-      "bannerColor": "Banner color",
-      "yourLeague": "Your league",
-      "ownerNote": "As the owner, you'll be able to share the invite code after creation.",
-      "createButton": "Create league",
-      "createdToast": "League created. Code: {{code}}"
-    },
-    "join": {
-      "title": "Join a league",
-      "inviteCode": "Invite code",
-      "intro": "Ask the league owner for the 6-character invite code.",
-      "submit": "Join",
-      "joinedToast": "You've joined league {{code}}",
-      "errorTitle": "Couldn't join"
-    },
-    "detail": {
-      "tabs": {
-        "leaderboard": "Leaderboard",
-        "predictions": "Predictions",
-        "matches": "Matches",
-        "members": "Members"
-      },
-      "activatePro": "⭐ Activate Liga PRO",
-      "code": "Code",
-      "shareUnavailable": "Invite code unavailable"
+    "createNew": "Create new league",
+    "joinWithCode": "Join with code",
+    "pushPrompt": {
+      "title": "🔔 Enable notifications?",
+      "body": "We'll let you know when someone joins your league and when your points are ready.",
+      "later": "Maybe later",
+      "enable": "Yes, enable"
     }
-  },
-  "predictions": {
-    "global": "Global bets",
-    "byGroup": "By group",
-    "byMatch": "By match",
-    "group": "Group",
-    "first": "1st",
-    "second": "2nd",
-    "predictFirstAndSecond": "Pick 1st and 2nd",
-    "savePredictions": "Save predictions",
-    "savedToast": "Predictions saved",
-    "nothingToSave": "Nothing to save",
-    "yourPrediction": "Your prediction",
-    "noPrediction": "You didn't predict this match.",
-    "locked": "Locked",
-    "pending": "Pending",
-    "types": {
-      "match_exact": "Exact scores",
-      "group_winner": "Group winners",
-      "tournament_winner": "World Cup winner",
-      "top_scorer": "Top scorer",
-      "mvp": "Golden Ball",
-      "golden_glove": "Best goalkeeper",
-      "revelation_team": "Revelation",
-      "top_assister": "Top assister",
-      "match_mvp": "Match MVP"
-    },
-    "searchTeam": "Search team...",
-    "searchPlayer": "Search player..."
   },
   "matches": {
     "title": "Matches",
-    "filters": {
-      "all": "All",
-      "upcoming": "Upcoming",
-      "live": "Live",
-      "finished": "Final"
-    },
-    "matchday": "Matchday",
-    "emptyTitle": "No matches",
-    "emptySubtitle": "There are no matches for this filter yet.",
+    "upcoming": "Upcoming",
     "live": "Live",
     "finished": "Final",
+    "matchday": "Matchday",
+    "allMatchdays": "All",
+    "group": "Group",
+    "allGroups": "All",
+    "empty": {
+      "title": "No matches",
+      "subtitle": "There are no matches loaded for this filter yet."
+    },
+    "noMatchday": "No matchday",
+    "roundOf16": "Round of 16",
+    "quarterFinals": "Quarter-finals",
+    "semiFinals": "Semi-finals",
+    "final": "Final",
+    "thirdPlace": "3rd place",
+    "roundOf16Short": "R16",
+    "quarterFinalsShort": "QF",
+    "semiFinalsShort": "SF",
+    "createOrJoinFirst": "Create or join a league first"
+  },
+  "me": {
+    "nameLabel": "Display name",
+    "editName": "Edit",
+    "namePlaceholder": "Your name",
+    "saveNameToast": "Name updated",
+    "achievements": {
+      "title": "Achievements & stats",
+      "subtitle": "Your milestones and performance",
+      "globalStats": "Overall stats",
+      "predictions": "Predictions",
+      "correct": "Correct",
+      "totalPoints": "Total points",
+      "bestPosition": "Best position",
+      "currentStreak": "Current streak",
+      "bestStreak": "Best streak",
+      "myAchievements": "My achievements",
+      "byLeague": "By league",
+      "points": "Points",
+      "position": "Position"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "subtitle": "Switch between light and dark.",
+      "light": "Light",
+      "dark": "Dark",
+      "auto": "Auto"
+    },
+    "language": {
+      "title": "Language",
+      "subtitle": "Change the app language.",
+      "es": "Español",
+      "en": "English"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "emailLabel": "Email notifications",
+      "emailHint": "Receive important updates in your inbox.",
+      "pushLabel": "Push notifications",
+      "pushHint": "League updates and scores on your phone.",
+      "enabledToast": "Notifications enabled",
+      "updateError": "Couldn't update",
+      "retryHint": "Try again."
+    },
+    "account": {
+      "title": "Account",
+      "admin": "Admin panel",
+      "adminHint": "Admins only.",
+      "about": "About Sabios",
+      "aboutHint": "Version, credits, acknowledgements.",
+      "logout": "Log out",
+      "logoutHint": "See you next time, sage.",
+      "logoutConfirm": "Are you sure you want to log out?",
+      "deleteAccount": "Delete account",
+      "deleteHint": "Irreversible. Anonymizes your data.",
+      "deleteConfirm": "This will anonymize your account and cannot be undone. Are you sure?",
+      "deleteError": "Couldn't delete account"
+    },
+    "aboutModal": "Sabios — World Cup 2026 prediction league. Prove who's the real football sage. No real-money betting: \"Liga PRO\" unlocks features, not prizes. Made with ❤️ — Mundial 2026 edition.",
+    "avatar": {
+      "proRequired": "Available with Liga PRO or PLATINUM",
+      "proOnlyRequired": "Available with Liga PRO",
+      "proHint": "Custom profile photo is a Liga PRO or PLATINUM perk.",
+      "viewPlans": "View plans",
+      "anonymous": "Anonymous sage",
+      "change": "Change photo",
+      "invalidFile": "Invalid file",
+      "invalidFileHint": "Select an image (JPG, PNG, or WebP).",
+      "tooLarge": "Image too large",
+      "tooLargeHint": "Photo must be under 5 MB.",
+      "updated": "Photo updated",
+      "proFeature": "PRO feature",
+      "proFeatureHint": "Custom profile photo requires Liga PRO or PLATINUM.",
+      "uploadError": "Couldn't upload"
+    },
+    "footer": "Sabios · World Cup 2026 prediction league",
+    "footerSubtitle": "Prove who's the real football sage."
+  },
+  "leagues": {
+    "create": {
+      "title": "Create league",
+      "step1": "Step 1 / 2",
+      "step1Title": "Details",
+      "step1Subtitle": "Give your league a name, emoji, and color.",
+      "yourLeague": "Your league",
+      "noName": "No name",
+      "nameLabel": "Name",
+      "namePlaceholder": "My World Cup crew",
+      "emojiLabel": "Crest (emoji)",
+      "colorLabel": "Banner color",
+      "colorNavy": "Navy",
+      "colorGold": "Gold",
+      "colorGreen": "Green",
+      "colorRed": "Red",
+      "step2": "Step 2 / 2",
+      "step2Title": "Confirm",
+      "step2Subtitle": "Review and create your league.",
+      "ownerNote": "As the owner, you'll be able to share the invite code after creation and invite your crew.",
+      "submit": "Create league",
+      "createdToast": "League created. Let's predict!"
+    },
+    "join": {
+      "title": "Join a league",
+      "codeLabel": "Invite code",
+      "codeHint": "Ask the league owner for the 6-character code.",
+      "codePlaceholder": "ABC123",
+      "tip": "💡 Tip",
+      "tipBody": "The owner can share the code from their league screen. The magic invite link also works.",
+      "submit": "Join",
+      "error": "Couldn't join",
+      "successToast": "You've joined the league"
+    },
     "detail": {
-      "yourPrediction": "Your prediction",
-      "whoGotItRight": "Who got it right",
-      "lockedHint": "Unlocks at kickoff",
-      "nooneTitle": "No predictions",
-      "nooneSubtitle": "Nobody in your leagues predicted this match."
+      "tabs": {
+        "leaderboard": "Table",
+        "predictions": "Predictions",
+        "matches": "Matches",
+        "members": "Members",
+        "scoring": "Rules"
+      },
+      "code": "Code",
+      "crestAlt": "League crest",
+      "upgradeToPlat": "Upgrade to PLATINUM",
+      "activatePro": "Activate PRO",
+      "update": "Update",
+      "deleteConfirmTitle": "Delete this league?",
+      "deleteToast": "League deleted",
+      "deleteError": "Couldn't delete",
+      "copied": "Copied"
+    },
+    "interstitial": {
+      "title": "⚡ Go PRO",
+      "noAds": "✓ No ads",
+      "moreMembers": "✓ 10 members per league",
+      "advancedPredictions": "✓ Advanced predictions",
+      "joker": "✓ Joker x2",
+      "cta": "View plans →",
+      "dismiss": "Not now"
     }
   },
+  "predictions": {
+    "title": "Prediction",
+    "loading": "Loading match...",
+    "noMatchday": "No matchday",
+    "empty": "No matches to predict",
+    "save": "Save prediction",
+    "yourPrediction": "Your prediction",
+    "exactHint": "Nail the exact score to earn 5 points.",
+    "noPrediction": "You didn't predict this match.",
+    "whoGotItRight": "Who got it right",
+    "lockedHint": "Unlocks at kickoff",
+    "noPredictions": "No predictions",
+    "noPredictionsHint": "Nobody in this league predicted this match.",
+    "jokerActive": "🃏 Joker ×2 active",
+    "jokerActivate": "🃏 Activate Joker",
+    "jokerLocked": "🔒 Joker ×2",
+    "jokerLabel": "Joker ×2",
+    "editPrediction": "Edit prediction",
+    "searchTeam": "Search team...",
+    "searchPlayer": "Search player...",
+    "byGroup": "By group",
+    "byMatch": "By match",
+    "global": "Global predictions",
+    "first": "1st",
+    "second": "2nd",
+    "third": "3rd",
+    "savedToast": "Predictions saved",
+    "nothingToSave": "Nothing to save",
+    "types": {
+      "tournament_winner": "World Cup winner",
+      "top_scorer": "Golden Boot",
+      "final_matchup": "Finalists",
+      "top_scorer_team": "Golden Boot team",
+      "mvp": "Golden Ball",
+      "golden_glove": "Best goalkeeper",
+      "best_young_player": "Best young player",
+      "top_assister": "Top assister",
+      "semifinalists": "Semi-finalists",
+      "third_place": "Third place",
+      "silver_ball": "Silver Ball",
+      "final_score": "Final score",
+      "group_winner": "Group winner",
+      "group_third": "Group third place",
+      "match_exact": "Exact score"
+    }
+  },
+  "match": {
+    "groupStage": "Group stage",
+    "live": "Live",
+    "finished": "Finished",
+    "vs": "vs",
+    "cards": "cards",
+    "mvp": "MVP:",
+    "joinOrCreate": "Join or create a league to predict."
+  },
   "premium": {
-    "title": "Liga PRO",
-    "subtitle": "Unlock all features",
-    "price": "€7",
-    "priceNote": "One payment. No renewal. Per league.",
-    "disclaimer": "Sabios is not a sportsbook. Liga PRO unlocks app features, not prizes.",
-    "cta": "Activate PRO",
-    "successToast": "Liga PRO activated!",
-    "cancelToast": "Purchase canceled",
-    "unavailable": "Payments unavailable",
-    "unavailableBody": "Stripe integration ships in the next release.",
-    "benefits": {
-      "members": "Up to 50 members per league",
-      "mvp": "Golden Ball (MVP)",
-      "goldenGlove": "Best goalkeeper (Yashin/Zamora)",
-      "revelation": "Revelation team",
-      "podium": "2nd and 3rd top scorer (podium)",
-      "topAssister": "Top assister",
-      "matchMvp": "Match MVP in knockouts",
-      "joker": "Joker x2 points"
+    "title": "Sabios Premium",
+    "subtitle": "Level up",
+    "description": "Choose the plan that best fits your crew.",
+    "plan": "Plan",
+    "pro": {
+      "name": "Liga PRO",
+      "badge": "PRO",
+      "perPayment": "/ one-time payment",
+      "members": "Up to 10 members per league",
+      "predictions": "All PRO predictions",
+      "predictionsHint": "Golden Ball, Golden Boot, Yashin...",
+      "joker": "Joker wildcard x1 per matchday",
+      "noAds": "No ads",
+      "cta": "Activate PRO",
+      "active": "Active"
+    },
+    "platinum": {
+      "name": "Liga PLATINUM",
+      "badge": "PLATINUM",
+      "perPayment": "/ one-time payment",
+      "members": "Unlimited members",
+      "predictions": "All PRO + PLATINUM predictions",
+      "joker": "Joker wildcard x2 per matchday",
+      "noAds": "No ads",
+      "cta": "Activate PLATINUM",
+      "editScoring": "✏️ Edit scoring rules",
+      "multipliers": "⚡ Matchday multipliers",
+      "trophy": "🏆 Custom final trophy",
+      "insights": "📊 Live insights (coming soon)",
+      "active": "Active"
+    },
+    "footer": "One-time payment per league, no subscriptions, no renewal.",
+    "faqUpgrade": "Can I upgrade from PRO to PLATINUM later?",
+    "faqUpgradeAnswer": "Yes, you'll only pay the difference. No double charge.",
+    "disclaimer": "Sabios is not a sportsbook. Liga PRO/PLATINUM unlocks app features, not prizes.",
+    "success": {
+      "title": "Payment confirmed",
+      "subtitle": "League is now {{tier}}!",
+      "unlocked": "New features have been unlocked for all members.",
+      "whatNow": "What's next?",
+      "goBack": "Head back to your league and discover the new premium predictions.",
+      "inviteMore": "Invite more friends: now fits up to {{limit}}.",
+      "cta": "Back to league"
+    },
+    "cancel": {
+      "title": "Canceled",
+      "subtitle": "Purchase canceled",
+      "body": "No charges were made. You can try again anytime.",
+      "ctaPlans": "Back to plans",
+      "ctaHome": "Go to My leagues"
     }
   },
   "members": {
     "owner": "Owner",
-    "emptyTitle": "No members",
-    "emptySubtitle": "Share the invite code to fill your league."
+    "empty": {
+      "title": "No members",
+      "subtitle": "Share the invite code to fill your league."
+    }
   },
   "leaderboard": {
-    "emptyTitle": "No standings yet",
-    "emptySubtitle": "The table appears once the first points are scored."
+    "empty": {
+      "title": "No standings yet",
+      "subtitle": "The table will appear once the first points are scored."
+    }
+  },
+  "ads": {
+    "house": {
+      "text1": "No ads + joker + extra predictions",
+      "cta1": "PRO from €10",
+      "text2": "Did you know PRO gives you 10 members per league?",
+      "cta2": "View plans",
+      "text3": "Advanced predictions only in PRO 🎯",
+      "cta3": "Unlock"
+    }
+  },
+  "legal": {
+    "aboutUs": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy"
+  },
+  "footer": {
+    "about": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy"
   }
 }

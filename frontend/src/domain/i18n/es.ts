@@ -191,6 +191,12 @@ export const ES: Translation = {
       dark: 'Oscuro',
       auto: 'Auto',
     },
+    language: {
+      title: 'Idioma',
+      subtitle: 'Cambia el idioma de la app.',
+      es: 'Español',
+      en: 'English',
+    },
     notifications: {
       title: 'Notificaciones',
       emailLabel: 'Notificaciones por email',

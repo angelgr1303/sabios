@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@ngneat/transloco';
 
 import { defer } from '@domain/function/promise.helper';
 import { isTokenExpired } from '@domain/function/token.helper';
@@ -31,6 +32,7 @@ export class SabiosBootstrap {
   private readonly tournamentApi = inject(TournamentApi);
   private readonly push = inject(PushNotificationsService);
   private readonly themeService = inject(ThemeService);
+  private readonly transloco = inject(TranslocoService);
 
   private readonly userStore = inject(UserStore);
   private readonly leagueStore = inject(LeagueStore);
@@ -44,6 +46,10 @@ export class SabiosBootstrap {
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
     this.themeService.getPreference();
+    const savedLang = localStorage.getItem('__sabios_lang__');
+    if (savedLang && ['es', 'en'].includes(savedLang)) {
+      this.transloco.setActiveLang(savedLang);
+    }
 
     const token = this.authStore.syncToken();
     const hasRefreshToken = !!this.authStore.syncRefreshToken();
