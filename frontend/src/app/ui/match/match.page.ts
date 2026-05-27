@@ -403,8 +403,8 @@ interface MatchLike {
                             class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
                                    ring-1"
                             [class]="selectedMvpPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary/80 ring-black/5 active:scale-95'">
+                              ? 'bg-sabios-gold/20 text-white ring-sabios-gold'
+                              : 'bg-white/10 text-white/80 ring-white/10 active:scale-95'">
                             {{ p.name }}
                           </button>
                         }
@@ -424,8 +424,8 @@ interface MatchLike {
                             class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
                                    ring-1"
                             [class]="selectedMvpPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary/80 ring-black/5 active:scale-95'">
+                              ? 'bg-sabios-gold/20 text-white ring-sabios-gold'
+                              : 'bg-white/10 text-white/80 ring-white/10 active:scale-95'">
                             {{ p.name }}
                           </button>
                         }
