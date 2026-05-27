@@ -46,14 +46,19 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   template: `
     @if (visible && !dismissed) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
-        @if (adFilled) {
-          <div class="ad-banner__adsense">
-            <!-- filled ad is moved here visually; the hidden ins below did the work -->
-          </div>
-        } @else {
-          <!-- House ad (upsell while no Google ad) -->
-          <span class="ad-banner__label">AD</span>
-          <div class="ad-banner__body" (click)="goUpgrade()">
+        <!-- AdSense ins always in the visible banner so Google can fill it -->
+        <div class="ad-banner__adsense">
+          <ins class="adsbygoogle"
+               style="display:block"
+               data-ad-client="ca-pub-7167111924143466"
+               data-ad-slot="6446731685"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+        </div>
+        <!-- House ad overlay — covers the empty ins until AdSense fills it -->
+        @if (!adFilled) {
+          <div class="ad-banner__house" (click)="goUpgrade()">
+            <span class="ad-banner__label">AD</span>
             <span class="ad-banner__text">{{ currentAd.text }}</span>
             <button type="button" class="ad-banner__cta-btn">
               {{ currentAd.cta }} &rarr;
@@ -69,16 +74,6 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
         </button>
       </div>
     }
-    <!-- AdSense ins lives outside the visible banner so it's always in the
-         DOM for adsbygoogle.push() to fill, without affecting layout. -->
-    <div class="ad-banner__offscreen" aria-hidden="true">
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-7167111924143466"
-           data-ad-slot="6446731685"
-           data-ad-format="auto"
-           data-full-width-responsive="true"></ins>
-    </div>
   `,
   styles: [`
     .ad-banner {
@@ -105,8 +100,13 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       from { transform: translateY(100%); opacity: 0; }
       to   { transform: translateY(0);    opacity: 1; }
     }
-    .ad-banner__adsense { flex: 1; min-width: 0; }
-    .ad-banner__offscreen { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+    .ad-banner__adsense { position: absolute; inset: 0; overflow: hidden; }
+    .ad-banner__house {
+      position: relative; z-index: 1;
+      flex: 1; min-width: 0;
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer;
+    }
     .ad-banner__label {
       flex-shrink: 0;
       padding: 2px 8px;
@@ -117,14 +117,6 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-    }
-    .ad-banner__body {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
     }
     .ad-banner__text {
       flex: 1;
@@ -314,7 +306,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   protected async goUpgrade(): Promise<void> {
     const first = (await this.firstLeague()) ?? null;
     if (!first) {
-      await this.router.navigate(['/home/leagues']);
+      await this.router.navigate(['/leagues/create']);
       return;
     }
     await this.router.navigate(['/leagues', first.id, 'upgrade']);
