@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 
 import { AuthStore } from '@domain/store/auth/auth.store';
+import { isTokenExpired } from '@domain/function/token.helper';
 
 /**
  * Root-route guard: redirects authenticated users to `/home`, anonymous ones
@@ -11,7 +12,8 @@ import { AuthStore } from '@domain/store/auth/auth.store';
 export const redirectByAuthGuard: CanActivateFn = (): UrlTree => {
   const auth = inject(AuthStore);
   const router = inject(Router);
-  return auth.syncToken()
+  const token = auth.syncToken();
+  return token && !isTokenExpired(token)
     ? router.createUrlTree(['/home'])
     : router.createUrlTree(['/landing']);
 };

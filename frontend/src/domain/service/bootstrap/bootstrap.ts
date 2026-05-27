@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { defer } from '@domain/function/promise.helper';
+import { isTokenExpired } from '@domain/function/token.helper';
 
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueStore } from '@domain/store/league.store';
@@ -38,13 +39,39 @@ export class SabiosBootstrap {
   private readonly entitlementStore = inject(EntitlementStore);
   private readonly leaderboardStore = inject(LeaderboardStore);
 
+  private static readonly REFRESH_TIMEOUT_MS = 4000;
+
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
     this.themeService.getPreference();
-    this.finishBoot();
 
-    if (this.authStore.syncToken()) {
+    const token = this.authStore.syncToken();
+    const hasRefreshToken = !!this.authStore.syncRefreshToken();
+
+    if (token && !isTokenExpired(token)) {
+      this.finishBoot();
       defer(async () => await this.refreshSession());
+    } else if (hasRefreshToken) {
+      // Access token expired but refresh token available — try a silent
+      // refresh before the router evaluates guards. The boot screen stays
+      // visible during this attempt (max 4 s) so the user sees "Cargando…"
+      // instead of a flash through the landing page.
+      try {
+        await Promise.race([
+          this.refreshSession(),
+          new Promise<void>((_, reject) =>
+            setTimeout(() => reject(new Error('timeout')), SabiosBootstrap.REFRESH_TIMEOUT_MS),
+          ),
+        ]);
+      } catch {
+        // Refresh failed or timed out — clear stale tokens so guards
+        // route cleanly to /landing instead of looping.
+        this.authStore.reset();
+        this.authStore.snapshot();
+      }
+      this.finishBoot();
+    } else {
+      this.finishBoot();
     }
 
     defer(async () => await this.refreshPublicReadModels());

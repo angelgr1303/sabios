@@ -2,19 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { CanActivate, Router, UrlTree } from '@angular/router';
 
 import { AuthStore } from '@domain/store/auth/auth.store';
-
-/**
- * Checks whether a JWT token is expired by decoding the payload.
- */
-function isTokenExpired(token: string | null): boolean {
-  if (!token) return true;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp * 1000 < Date.now();
-  } catch {
-    return true;
-  }
-}
+import { isTokenExpired } from '@domain/function/token.helper';
 
 @Injectable({ providedIn: 'root' })
 export class UserGuard implements CanActivate {

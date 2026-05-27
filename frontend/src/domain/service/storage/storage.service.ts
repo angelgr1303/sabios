@@ -4,13 +4,8 @@ import { Localstorage } from './localstorage';
 
 /**
  * Thin façade exposing the canonical `setAny / getAny / removeAny` surface
- * required by the domain layer's stores.
- *
- * Internally delegates to `Localstorage` (which wraps `@ionic/storage-angular`
- * — IndexedDB primary, LocalStorage fallback).
- *
- * Auth state should NOT use this — it uses raw `localStorage` directly so it
- * is available synchronously on bootstrap.
+ * required by the domain layer's stores. All async methods are currently
+ * no-ops (IndexedDB disabled); data loads from the API each session.
  */
 @Injectable({ providedIn: 'root' })
 export class StorageService {

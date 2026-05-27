@@ -1,31 +1,18 @@
-import { Injectable, inject } from '@angular/core';
-import { Storage } from '@ionic/storage-angular';
+import { Injectable } from '@angular/core';
 
 /**
  * Unified storage wrapper.
  *
- * - **Async methods** (`set`, `get`, …) use `@ionic/storage` → IndexedDB (falls back to LocalStorage).
- * - **Sync methods** (`syncSet`, `syncGet`, …) use the browser's `localStorage`.
- *
- * Rule of thumb:
- *  - Auth state → sync (must be instantly available on page reload).
- *  - Heavy stores → async (large payloads, offline-first).
+ * Async methods are disabled (no-ops) — IndexedDB is banned from the boot
+ * path because iOS corrupts it on PWA process kills. All data loads from
+ * the API each session. Auth state uses the sync (localStorage) methods.
  */
 @Injectable({ providedIn: 'root' })
 export class Localstorage {
-  private readonly storage = inject(Storage);
-  private ready: Promise<Storage> | null = null;
+  public async init(): Promise<void> { }
 
-  public async init(): Promise<void> {
-    if (!this.ready) {
-      this.ready = this.storage.create();
-    }
-    await this.ready;
-  }
-
-  // --- Async (IndexedDB) — disabled to avoid iOS corruption issues ----------
+  // --- Async — disabled to avoid iOS corruption issues ----------------------
   // Reads and writes are no-ops. Data loads from the API on each session.
-  // Auth state uses the sync (localStorage) methods below, unaffected.
 
   public async set(_key: string, _value: string): Promise<void> { }
 

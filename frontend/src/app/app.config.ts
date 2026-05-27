@@ -3,9 +3,7 @@ import { provideRouter, withComponentInputBinding, withPreloading, PreloadAllMod
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
-import { IonicStorageModule } from '@ionic/storage-angular';
 import { IonicModule } from '@ionic/angular';
-import { Drivers } from '@ionic/storage';
 import { provideTransloco } from '@ngneat/transloco';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
@@ -33,10 +31,6 @@ export const appConfig: ApplicationConfig = {
     // (no keyboard, no scroll). forRoot fixes that AND keeps mode=ios.
     importProvidersFrom(
       IonicModule.forRoot({ mode: 'ios' }),
-      IonicStorageModule.forRoot({
-        name: '__sabios__',
-        driverOrder: [Drivers.IndexedDB, Drivers.LocalStorage],
-      }),
     ),
     provideTransloco({
       config: {
