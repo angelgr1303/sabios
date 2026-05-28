@@ -38,6 +38,16 @@ public class Player extends AggregateRoot {
     @Column(name = "tournament_assists", nullable = false)
     private int tournamentAssists;
 
+    /**
+     * Whether the player is in the team's current squad as last reported by the
+     * provider. Soft-delete flag: a player dropped from the squad is set
+     * inactive (not removed) so the public lists hide them while existing
+     * predictions that reference the id can still resolve their name. The DB
+     * default keeps every pre-existing row active when the column is added.
+     */
+    @Column(name = "active", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean active = true;
+
     protected Player() {
         // Hibernate requires a no-arg ctor.
     }
@@ -54,6 +64,7 @@ public class Player extends AggregateRoot {
         this.teamId = teamId;
         this.tournamentGoals = 0;
         this.tournamentAssists = 0;
+        this.active = true;
     }
 
     public void updateProfile(String name, String position, String teamId) {
@@ -87,6 +98,22 @@ public class Player extends AggregateRoot {
         touch();
     }
 
+    /** Mark the player as part of the current squad (idempotent). */
+    public void activate() {
+        if (!this.active) {
+            this.active = true;
+            touch();
+        }
+    }
+
+    /** Mark the player as no longer in the current squad (idempotent). */
+    public void deactivate() {
+        if (this.active) {
+            this.active = false;
+            touch();
+        }
+    }
+
     // --- Accessors -------------------------------------------------------------
 
     public Integer externalId()       { return externalId; }
@@ -95,4 +122,5 @@ public class Player extends AggregateRoot {
     public String teamId()            { return teamId; }
     public int tournamentGoals()      { return tournamentGoals; }
     public int tournamentAssists()    { return tournamentAssists; }
+    public boolean isActive()         { return active; }
 }

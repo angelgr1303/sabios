@@ -34,10 +34,13 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
         }
     }
 
+    // findByTeam returns only ACTIVE (currently-squadded) players: it feeds the
+    // public squad lists, the MVP picker, and the squad-prune snapshot. Inactive
+    // (dropped-from-squad) players are resolved by id via find()/findByExternalId.
     @Override
     public List<Player> findByTeam(String teamId) {
         return em.createQuery(
-                "SELECT p FROM Player p WHERE p.teamId = :teamId ORDER BY p.name ASC",
+                "SELECT p FROM Player p WHERE p.teamId = :teamId AND p.active = true ORDER BY p.name ASC",
                 Player.class)
             .setParameter("teamId", teamId)
             .getResultList();
@@ -46,7 +49,7 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
     @Override
     public List<Player> topScorers(int limit) {
         return em.createQuery(
-                "SELECT p FROM Player p ORDER BY p.tournamentGoals DESC, p.tournamentAssists DESC, p.name ASC",
+                "SELECT p FROM Player p WHERE p.active = true ORDER BY p.tournamentGoals DESC, p.tournamentAssists DESC, p.name ASC",
                 Player.class)
             .setMaxResults(limit)
             .getResultList();
@@ -57,7 +60,7 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
         return em.createQuery(
                 "SELECT new app.sabios.core.tournament.application.query.PlayerView(" +
                     "p.id, p.externalId, p.name, p.position, p.teamId, p.tournamentGoals, p.tournamentAssists)" +
-                    " FROM Player p WHERE p.teamId = :teamId ORDER BY p.name ASC",
+                    " FROM Player p WHERE p.teamId = :teamId AND p.active = true ORDER BY p.name ASC",
                 PlayerView.class)
             .setParameter("teamId", teamId)
             .getResultList();
@@ -68,7 +71,7 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
         return hql(
             "SELECT new app.sabios.core.tournament.application.query.PlayerView(" +
                 "p.id, p.externalId, p.name, p.position, p.teamId, p.tournamentGoals, p.tournamentAssists)" +
-                " FROM Player p ORDER BY p.name ASC",
+                " FROM Player p WHERE p.active = true ORDER BY p.name ASC",
             PlayerView.class
         );
     }

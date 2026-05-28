@@ -18,7 +18,9 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -64,6 +66,7 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
 
         List<FootballDataTeam> upstream = provider.fetchTeams(code);
         int playersSynced = 0;
+        int pruned = 0;
 
         for (FootballDataTeam t : upstream) {
             Team team = teams.findByExternalId(t.externalId()).orElse(null);
@@ -82,14 +85,22 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
                 teams.save(team);
             }
 
-            // Sync squad members for this team
+            // Sync squad members for this team. Snapshot the currently-active
+            // roster BEFORE upserting so we can prune anyone who dropped out.
+            final String teamId = team.id();
+            List<Player> activeBefore = players.findByTeam(teamId);
+            Set<Integer> squadIds = new HashSet<>();
+
             if (t.squad() != null) {
                 for (FootballDataPlayer p : t.squad()) {
                     if (p.externalId() == null) continue;
+                    squadIds.add(p.externalId());
 
-                    final String teamId = team.id();
                     players.findByExternalId(p.externalId()).ifPresentOrElse(
-                        existing -> existing.updateProfile(p.name(), p.position(), teamId),
+                        existing -> {
+                            existing.updateProfile(p.name(), p.position(), teamId);
+                            existing.activate(); // re-include if it had been pruned
+                        },
                         () -> {
                             Player created = new Player(
                                 UUID.randomUUID().toString(),
@@ -104,10 +115,24 @@ public class SyncTeamsHandler implements CommandHandler<SyncTeams> {
                     playersSynced++;
                 }
             }
+
+            // Prune: deactivate active players no longer in the squad so the
+            // public roster mirrors the provider exactly. Guarded by a non-empty
+            // squad so a transient empty/partial API response (e.g. rate-limited)
+            // can never wipe a team's roster. Soft-delete keeps predictions that
+            // reference these players resolvable.
+            if (!squadIds.isEmpty()) {
+                for (Player existing : activeBefore) {
+                    if (!squadIds.contains(existing.externalId())) {
+                        existing.deactivate();
+                        pruned++;
+                    }
+                }
+            }
         }
 
-        log.info("Team sync for '{}': {} teams, {} squad members processed.",
-            code, upstream.size(), playersSynced);
+        log.info("Team sync for '{}': {} teams, {} squad members processed, {} pruned.",
+            code, upstream.size(), playersSynced, pruned);
         return null;
     }
 }
