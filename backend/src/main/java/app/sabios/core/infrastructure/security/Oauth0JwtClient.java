@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Thin wrapper around the auth0 java-jwt library.
@@ -129,6 +130,11 @@ public class Oauth0JwtClient {
             .withIssuer(issuer)
             .withSubject(userId)
             .withClaim("type", "refresh")
+            // Random jti so every issuance is a distinct token. Without it, two
+            // issuances for the same user in the same second produce identical
+            // JWTs (subject + second-resolution iat/exp), colliding on the
+            // unique token_hash index when both are persisted.
+            .withJWTId(UUID.randomUUID().toString())
             .withIssuedAt(Instant.now())
             .withExpiresAt(Instant.now().plus(refreshTtlDays, ChronoUnit.DAYS))
             .sign(algorithm);
