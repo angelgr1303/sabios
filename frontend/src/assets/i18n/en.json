@@ -436,5 +436,383 @@
     "about": "About us",
     "contact": "Contact",
     "privacy": "Privacy"
+  },
+  "landing": {
+    "hero": {
+      "srDescription": "Sabios: the app to start your 2026 World Cup pool with friends. Score predictions, group winners and a live leaderboard.",
+      "badge": "2026 World Cup Pool",
+      "tagline": "Prove who the real football <span class=\"text-sabios-accent font-bold\">sabio</span> is.",
+      "subtitle": "Start your crew, predict results and challenge your friends all World Cup long."
+    },
+    "miniFeatures": {
+      "predict": "Predict",
+      "compete": "Compete",
+      "win": "Win"
+    },
+    "cta": {
+      "register": "Create account",
+      "login": "Log in",
+      "disclaimer": "One-time payment per PRO league · No real-money betting"
+    },
+    "installIosOther": {
+      "title": "Open Sabios in Safari",
+      "body": "On iPhone you can only install the app from <strong>Safari</strong>. Copy the URL and paste it into Safari to continue.",
+      "copied": "✓ URL copied",
+      "copyBtn": "Copy URL for Safari"
+    },
+    "installIosSafari": {
+      "title": "Install Sabios as an app",
+      "subtitle": "We detected iPhone with Safari · 3 taps",
+      "step1Pre": "Tap the <strong>Share</strong> button",
+      "step1Post": "in the Safari toolbar (at the bottom on iOS).",
+      "step2": "Select <strong>\"Add to Home Screen\"</strong>.",
+      "step3": "Open it from the gold icon on your home screen — it works like a real app."
+    },
+    "installAndroid": {
+      "title": "Install Sabios as an app",
+      "subtitle": "We detected Android",
+      "installBtn": "Install app",
+      "installHint": "Just one tap. It'll appear on your home screen.",
+      "step1Pre": "Tap the three dots",
+      "step1Post": "in the top right of Chrome.",
+      "step2": "Tap <strong>\"Add to Home screen\"</strong> or <strong>\"Install app\"</strong>.",
+      "step3": "Open it from the icon — it launches full screen."
+    },
+    "installDesktop": {
+      "title": "To install as an app",
+      "body": "Open this URL on your phone (iPhone with Safari or Android with Chrome) and you can add Sabios to your home screen in 3 taps.",
+      "copied": "✓ URL copied",
+      "copyBtn": "Copy URL"
+    },
+    "valueProps": {
+      "create": {
+        "title": "Start your crew",
+        "body": "A private pool for your group. Share the code and friends join instantly."
+      },
+      "predictions": {
+        "title": "100+ predictions",
+        "body": "Scorelines, group winners, top scorer, Golden Ball, the exact final score…"
+      },
+      "ranking": {
+        "title": "Live leaderboard",
+        "body": "Every goal counts. Track your spot and the rest of the sabios in your league."
+      },
+      "noGambling": {
+        "title": "No real-money betting",
+        "body": "You pay once for a PRO league (extra features). Your crew decides the prize."
+      }
+    },
+    "tiers": {
+      "label": "Tiers",
+      "free": "5 members<br>2 leagues",
+      "pro": "10 members<br>no ads",
+      "platinum": "Unlimited<br>custom rules"
+    },
+    "stats": {
+      "createLeague": "To create your league",
+      "predictions": "Predictions",
+      "toStart": "To get started"
+    },
+    "howItWorks": {
+      "heading": "How Sabios works: your 2026 World Cup pool in 4 steps",
+      "intro": "Starting a World Cup pool with friends has never been easier. Follow these steps and start competing today.",
+      "step1": {
+        "title": "Create your league",
+        "body": "Sign up free and open a private league in 30 seconds. Choose FREE, PRO or PLATINUM depending on your group size."
+      },
+      "step2": {
+        "title": "Invite your crew",
+        "body": "Share the invite code with your friends on WhatsApp, Telegram or wherever you like. They join in one tap."
+      },
+      "step3": {
+        "title": "Make your predictions",
+        "body": "Predict exact scores, group winners, the top scorer, the Golden Ball and much more before every 2026 World Cup match."
+      },
+      "step4": {
+        "title": "Follow the live leaderboard",
+        "body": "Points are calculated automatically with every goal. Track your position in real time and find out who the true sabio of your crew is."
+      }
+    },
+    "predictions": {
+      "heading": "100+ predictions for the 2026 World Cup",
+      "intro": "Sabios isn't a simple bracket. We offer the most complete World Cup pool with 16 different prediction categories.",
+      "exactScore": {
+        "title": "Exact score",
+        "body": "Nail the exact result of the match. The prediction worth the most points: 5 pts."
+      },
+      "matchWinner": {
+        "title": "Match winner",
+        "body": "Predict who wins or if it's a draw. Safe points if you know your football: 2 pts."
+      },
+      "groupWinner": {
+        "title": "Group winner",
+        "body": "Pick which team finishes top of each of the 12 World Cup groups."
+      },
+      "champion": {
+        "title": "Tournament champion",
+        "body": "The headline call: pick which team will lift the 2026 World Cup trophy."
+      },
+      "topScorer": {
+        "title": "Top scorer",
+        "body": "Predict who will be the 2026 World Cup's top scorer. Haaland, Mbappé, Vini Jr..."
+      },
+      "goldenBall": {
+        "title": "Golden Ball",
+        "body": "The best player of the tournament. Not always the same as the top scorer."
+      },
+      "runnerUp": {
+        "title": "Runner-up",
+        "body": "Guess which team reaches the final but falls just short of the title."
+      },
+      "finalScore": {
+        "title": "Final score",
+        "body": "Predict the exact result of the World Cup grand final. Maximum points."
+      },
+      "more": "And more: round of 16, quarter-final and semi-final qualifiers, third place, breakout team, the group stage with the most goals..."
+    },
+    "whySabios": {
+      "heading": "Why choose Sabios for your World Cup pool?",
+      "intro": "Sabios is the 2026 World Cup pool app built for groups of friends, crews and coworkers.",
+      "noGambling": {
+        "title": "No betting",
+        "body": "It's not a bookmaker. It's a pool among friends for the 2026 World Cup. Your crew decides the prize: a dinner, a jersey or simply bragging rights."
+      },
+      "realtime": {
+        "title": "Real-time data",
+        "body": "Results update automatically every 5 minutes with official data. Your league's points and leaderboard are recalculated with every goal."
+      },
+      "customRules": {
+        "title": "Your crew, your rules",
+        "body": "With a PLATINUM league you can customise the points for each prediction type. Build the perfect scoring system for your group."
+      },
+      "freeForever": {
+        "title": "Free forever",
+        "body": "The FREE league never expires and has no time limit. Up to 5 members and 2 leagues without paying a cent. Perfect for trying Sabios with your closest group."
+      }
+    },
+    "internalLinks": {
+      "heading": "2026 World Cup info",
+      "groups": {
+        "title": "See the 2026 World Cup groups",
+        "subtitle": "All 48 qualified teams, split across 12 groups."
+      },
+      "calendar": {
+        "title": "Check the full schedule",
+        "subtitle": "Dates, kick-off times and venues for all 104 World Cup matches."
+      }
+    },
+    "faq": {
+      "heading": "Frequently asked questions about the 2026 World Cup pool",
+      "q1": {
+        "question": "What is a World Cup pool?",
+        "answerPre": "A World Cup pool is a prediction game among friends where each player forecasts match results, group winners, the top scorer and more. With Sabios you can start your 2026 World Cup pool for free and compete in private leagues with your crew. Check out the",
+        "linkGroups": "2026 World Cup groups",
+        "answerMid": "and the",
+        "linkCalendar": "full schedule",
+        "answerPost": "."
+      },
+      "q2": {
+        "question": "How does Sabios work?",
+        "answer": "You create a free account, open a private league and share the invite code with your friends. Each member makes their predictions before every 2026 World Cup match kicks off. Points are calculated automatically and the leaderboard updates live with every goal."
+      },
+      "q3": {
+        "question": "Is it free to start a pool with friends?",
+        "answer": "Yes. The FREE league allows up to 5 members and 2 leagues at no cost. For larger groups there are the PRO (10 members, 10 €) and Platinum (unlimited, 15 €) plans. It's a one-time payment per league, not a subscription."
+      },
+      "q4": {
+        "question": "How many prediction types are there?",
+        "answer": "Sabios offers 100+ predictions: match scores, group winners, qualifiers from the round of 16 to the final, the top scorer, the Golden Ball, the exact final score and more. It's not just a bracket: it's the most complete 2026 World Cup pool."
+      },
+      "q5": {
+        "question": "Is real money wagered?",
+        "answer": "No. Sabios is not a bookmaker. It's a pool among friends for the 2026 World Cup. The prize (if there is one) is decided by your crew: a dinner, a jersey, bragging rights... whatever you want."
+      }
+    },
+    "footer": {
+      "version": "Sabios · v{{version}}",
+      "about": "About us",
+      "contact": "Contact",
+      "privacy": "Privacy"
+    }
+  },
+  "calendario": {
+    "header": "World Cup 2026 Schedule",
+    "h1": "World Cup 2026 Schedule — Dates, Kickoff Times and Matches",
+    "intro": {
+      "p1": "The 2026 World Cup runs from <strong class=\"text-white\">June 11 to July 19</strong> across <strong class=\"text-white\">16 venues</strong> spread between the United States, Mexico and Canada. With 48 teams and a total of <strong class=\"text-white\">104 matches</strong>, it will be the biggest edition in the history of the World Cup.",
+      "p2Before": "Below you'll find the official schedule broken down by stage, from the opening match at the Estadio Azteca to the grand final at MetLife Stadium in New York/New Jersey. Check out the",
+      "p2Link": "World Cup 2026 groups",
+      "p2After": "with every qualified team."
+    },
+    "phases": {
+      "title": "Tournament stages",
+      "groupStage": {
+        "name": "Group stage",
+        "dates": "June 11 – June 27, 2026",
+        "detail": "48 matches across 12 groups of 4 teams. The top two and the 8 best third-placed teams advance to the round of 32."
+      },
+      "roundOf32": {
+        "name": "Round of 32",
+        "dates": "June 28 – June 30, 2026",
+        "detail": "16 matches. The 32 qualified teams face off in single-elimination knockouts."
+      },
+      "roundOf16": {
+        "name": "Round of 16",
+        "dates": "July 1 – July 2, 2026",
+        "detail": "8 knockout matches. The 16 survivors fight for a spot in the quarter-finals."
+      },
+      "quarterFinals": {
+        "name": "Quarter-finals",
+        "dates": "July 4 – 5, 2026",
+        "detail": "4 matches. The world's 8 best teams chase a place in the semi-finals."
+      },
+      "semiFinals": {
+        "name": "Semi-finals",
+        "dates": "July 8 – 9, 2026",
+        "detail": "2 matches in United States stadiums. The winners play in the final."
+      },
+      "thirdPlace": {
+        "name": "Third-place play-off",
+        "dates": "July 18, 2026",
+        "detail": "The losing semi-finalists compete for the bronze medal."
+      },
+      "final": {
+        "name": "Final",
+        "dates": "July 19, 2026",
+        "detail": "MetLife Stadium, East Rutherford (New York/New Jersey). The crowning of the world champion."
+      }
+    },
+    "venues": {
+      "title": "The 16 venues of the 2026 World Cup"
+    },
+    "keyDates": {
+      "title": "Key dates",
+      "opening": {
+        "label": "Opening match",
+        "date": "Jun 11, 2026"
+      },
+      "groupStageEnd": {
+        "label": "End of group stage",
+        "date": "Jun 27, 2026"
+      },
+      "knockoutStart": {
+        "label": "Knockout stage begins",
+        "date": "Jun 29, 2026"
+      },
+      "semiFinals": {
+        "label": "Semi-finals",
+        "date": "Jul 8-9, 2026"
+      },
+      "thirdPlace": {
+        "label": "Third place",
+        "date": "Jul 18, 2026"
+      },
+      "final": {
+        "label": "Final",
+        "date": "Jul 19, 2026"
+      }
+    },
+    "more": {
+      "title": "More about the 2026 World Cup",
+      "groupsLink": "World Cup 2026 Groups — Teams and standings",
+      "homeLink": "Back to the Sabios home page"
+    },
+    "cta": {
+      "title": "Predict every match with your crew",
+      "subtitle": "Create your free pool on Sabios, invite your friends and compete by predicting all 104 matches of the 2026 World Cup. Live rankings, more than 100 predictions.",
+      "button": "Create free account",
+      "disclaimer": "No real-money betting · One-time payment only for PRO leagues"
+    },
+    "footer": {
+      "tagline": "Sabios · World Cup 2026 Pool",
+      "privacy": "Privacy policy"
+    },
+    "meta": {
+      "title": "World Cup 2026 Schedule — Dates, Kickoff Times, Venues and Fixtures | Sabios",
+      "description": "Complete World Cup 2026 schedule: group stage, round of 16, quarter-final, semi-final and final dates. All 16 venues across the USA, Mexico and Canada. Create your free pool on Sabios.",
+      "keywords": "world cup 2026 schedule, world cup 2026 fixtures, world cup 2026 dates, world cup 2026 kickoff times, world cup 2026 venues, fifa world cup 2026, world cup prediction pool"
+    }
+  },
+  "grupos": {
+    "header": "World Cup 2026 Groups",
+    "h1": "World Cup 2026 Groups &mdash; All teams and standings",
+    "groupLabel": "Group {{letter}}",
+    "intro": {
+      "p1": "The FIFA World Cup 2026 marks a historic milestone: for the first time <strong class=\"text-white\">48 national teams</strong> take part, split into <strong class=\"text-white\">12 groups of 4 teams</strong>. The tournament is hosted across three countries &mdash; the United States, Mexico and Canada &mdash; from <strong class=\"text-white\">11 June to 19 July 2026</strong>.",
+      "p2": "The top two from each group plus the eight best third-placed teams advance to the round of 32, an expanded format that guarantees more matches and more drama from the very first matchday. Below you can see all 12 groups with the teams expected in each, based on the FIFA rankings and the qualification confirmed so far.",
+      "p3Before": "Check out the full",
+      "p3Link": "World Cup 2026 match schedule",
+      "p3After": "with dates, kick-off times and venues for every stage."
+    },
+    "more": {
+      "title": "More about the World Cup 2026",
+      "calendarLink": "World Cup 2026 schedule &mdash; Dates, kick-off times and venues",
+      "homeLink": "Back to the Sabios home page"
+    },
+    "cta": {
+      "title": "Want to run your own pool?",
+      "subtitle": "Create your league for free on Sabios, invite your friends and predict the results of all 48 World Cup 2026 teams. Live leaderboard with every goal.",
+      "button": "Create a free account",
+      "disclaimer": "No real-money betting &middot; One-time payment for PRO leagues only"
+    },
+    "footer": {
+      "tagline": "Sabios &middot; World Cup 2026 Pool",
+      "privacy": "Privacy policy"
+    },
+    "meta": {
+      "title": "World Cup 2026 Groups — Teams, Draw and Standings | Sabios",
+      "description": "Discover all 12 World Cup 2026 groups with the 48 qualified national teams. Check teams, the draw, standings and create your free prediction pool on Sabios.",
+      "keywords": "world cup 2026 groups, world cup 2026 draw, world cup 2026 teams, world cup 2026 standings, fifa world cup 2026, world cup pool, world cup prediction game"
+    },
+    "teams": {
+      "cze": "Czech Republic",
+      "mex": "Mexico",
+      "rsa": "South Africa",
+      "kor": "South Korea",
+      "bih": "Bosnia and Herzegovina",
+      "can": "Canada",
+      "qat": "Qatar",
+      "sui": "Switzerland",
+      "bra": "Brazil",
+      "mar": "Morocco",
+      "hai": "Haiti",
+      "sco": "Scotland",
+      "tur": "Turkey",
+      "usa": "United States",
+      "par": "Paraguay",
+      "aus": "Australia",
+      "ger": "Germany",
+      "cuw": "Curaçao",
+      "civ": "Ivory Coast",
+      "ecu": "Ecuador",
+      "swe": "Sweden",
+      "ned": "Netherlands",
+      "jpn": "Japan",
+      "tun": "Tunisia",
+      "bel": "Belgium",
+      "egy": "Egypt",
+      "irn": "Iran",
+      "nzl": "New Zealand",
+      "esp": "Spain",
+      "cpv": "Cape Verde",
+      "ksa": "Saudi Arabia",
+      "uru": "Uruguay",
+      "irq": "Iraq",
+      "fra": "France",
+      "sen": "Senegal",
+      "nor": "Norway",
+      "arg": "Argentina",
+      "alg": "Algeria",
+      "aut": "Austria",
+      "jor": "Jordan",
+      "cod": "DR Congo",
+      "por": "Portugal",
+      "uzb": "Uzbekistan",
+      "col": "Colombia",
+      "eng": "England",
+      "cro": "Croatia",
+      "gha": "Ghana",
+      "pan": "Panama"
+    }
   }
 }
