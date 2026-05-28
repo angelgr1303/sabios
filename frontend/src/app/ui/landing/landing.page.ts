@@ -72,7 +72,7 @@ interface BeforeInstallPromptEvent extends Event {
         <div class="absolute top-72 right-6 text-xl opacity-20" aria-hidden="true">⭐</div>
 
         <!-- Language selector (top-left, mirrors the in-app one) -->
-        <div class="absolute top-8 left-6 z-20">
+        <div class="absolute left-6 z-20" style="top: calc(env(safe-area-inset-top, 0px) + 0.75rem);">
           <div class="inline-flex items-center gap-1 p-1 rounded-full bg-sabios-glass backdrop-blur-md ring-1 ring-white/15">
             <button type="button" (click)="setLang('es')" aria-label="Español"
                     [class.bg-sabios-gold]="currentLang === 'es'"
