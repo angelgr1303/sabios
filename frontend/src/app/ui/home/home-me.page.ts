@@ -456,8 +456,7 @@ export class HomeMePage extends BasePage implements OnInit {
     const newName = this.nameControl.value.trim();
     if (!newName) return;
     try {
-      // TODO(merge): swap to `await this.meApi.updateDisplayName({ displayName: newName });`.
-      await this.loading.wrap(Promise.resolve(), this.transloco.translate('common.loading'));
+      await this.loading.wrap(this.meApi.updateDisplayName({ displayName: newName }), this.transloco.translate('common.loading'));
       this.editingName = false;
       await this.toast.show(this.transloco.translate('me.saveNameToast'), 'success');
     } catch (err) {
