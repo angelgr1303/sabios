@@ -44,8 +44,15 @@ public class RefreshTokenService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void rotate(RefreshToken stored) {
-        stored.revoke(LocalDateTime.now());
-        repository.save(stored);
+        // Re-load inside this REQUIRES_NEW transaction so the entity is managed.
+        // The token handed in was read by findByRawToken under SUPPORTS (no tx),
+        // so it arrives detached — and the generic save() would then persist()
+        // it, an INSERT of an already-existing id → duplicate-PK 500 on every
+        // rotation. Reloading here makes save() take its flush/UPDATE path.
+        repository.findByHash(stored.tokenHash()).ifPresent(managed -> {
+            managed.revoke(LocalDateTime.now());
+            repository.save(managed);
+        });
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

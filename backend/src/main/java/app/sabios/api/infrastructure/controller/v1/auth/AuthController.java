@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
@@ -60,6 +61,11 @@ import java.util.UUID;
 public class AuthController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
+    // A revoked refresh token re-sent within this window of its rotation is a
+    // benign retry (FE single-flight race, two PWA instances, network retry, or
+    // an iOS process kill before the rotated token was persisted), not theft.
+    private static final Duration REUSE_GRACE = Duration.ofMinutes(2);
 
     private final CommandBus bus;
     private final UserRepository userRepository;
@@ -164,9 +170,23 @@ public class AuthController {
         if (maybe.isPresent()) {
             RefreshToken stored = maybe.get();
             if (stored.isRevoked()) {
-                // Re-use of a rotated token. Treat as token theft — revoke all
-                // active refresh tokens for the user so the attacker (and the
-                // victim's legitimate session) are both forced to log in again.
+                LocalDateTime revokedAt = stored.revokedAt();
+                boolean benignReuse = revokedAt != null
+                    && revokedAt.isAfter(LocalDateTime.now().minus(REUSE_GRACE));
+                if (benignReuse) {
+                    // The just-rotated token was re-sent within the grace window:
+                    // a near-simultaneous refresh (the FE single-flight race, two
+                    // PWA instances, or a client/network retry). Tolerate it and
+                    // issue a fresh pair rather than nuking every session — on iOS
+                    // the app can be killed before it persists the rotated token.
+                    auditLog.recordAs(user.id(), AuditAction.REFRESH_TOKEN_REUSE_DETECTED,
+                        "user:" + user.id(), "lenient-reissue (within grace)", http);
+                    return issueTokens(user);
+                }
+                // Re-use of a token rotated long ago. Treat as token theft —
+                // revoke all active refresh tokens for the user so the attacker
+                // (and the victim's legitimate session) are both forced to log
+                // in again.
                 int revoked = refreshTokenService.revokeAllForUser(user.id());
                 auditLog.recordAs(user.id(), AuditAction.REFRESH_TOKEN_REUSE_DETECTED,
                     "user:" + user.id(), "revokedTokens=" + revoked, http);
