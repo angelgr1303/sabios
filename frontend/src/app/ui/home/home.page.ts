@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { TranslocoModule } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { EmailVerificationBannerComponent } from '@app/ui/shared/components/email-verification-banner.component';
+import { Localstorage } from '@domain/service/storage/localstorage';
+import { consumePendingInvite } from '@domain/function/pending-invite.helper';
+import { defer } from '@domain/function/promise.helper';
 
 /**
  * Three-tab bottom shell — the home of an authenticated user.
@@ -104,4 +107,17 @@ import { EmailVerificationBannerComponent } from '@app/ui/shared/components/emai
     }
   `],
 })
-export class HomePage extends BasePage {}
+export class HomePage extends BasePage implements OnInit {
+  private readonly storage = inject(Localstorage);
+
+  public ngOnInit(): void {
+    // Resume a pending invite: a logged-out user followed an invite link, was
+    // bounced through auth, and has now landed here. Drop them on the prefilled
+    // join page so they actually get into the league. consume-once happens here.
+    const code = consumePendingInvite(this.storage);
+    if (!code) return;
+    defer(async () => {
+      await this.router.navigate(['/leagues/join'], { queryParams: { code } });
+    });
+  }
+}
