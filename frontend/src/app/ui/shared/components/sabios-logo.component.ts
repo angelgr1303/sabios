@@ -26,9 +26,10 @@ import { CommonModule } from '@angular/common';
            pixel corners of the PNG — without it the ring sits inside
            the PNG corner and creates a visible gap. -->
       <img
-        src="assets/icons/icon-192x192.png"
+        src="assets/icons/logo.webp"
         alt=""
-        loading="lazy"
+        [attr.loading]="priority ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="priority ? 'high' : null"
         [style.width.px]="size"
         [style.height.px]="size"
         style="border-radius: 22%;"
@@ -38,4 +39,12 @@ import { CommonModule } from '@angular/common';
 })
 export class SabiosLogoComponent {
   @Input() public size = 96;
+
+  /**
+   * Set to true when this logo is the above-the-fold hero of a public page
+   * (e.g. the landing). It then loads eagerly with high fetch priority so it
+   * is not the lazy-loaded LCP element — the #1 LCP killer per Cloudflare RUM.
+   * Defaults to false so the many below-the-fold usages stay lazy.
+   */
+  @Input() public priority = false;
 }

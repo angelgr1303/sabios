@@ -103,7 +103,7 @@ interface BeforeInstallPromptEvent extends Event {
         <div class="relative z-10 flex flex-col px-7 pt-20"
              style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
-            <app-sabios-logo [size]="140"></app-sabios-logo>
+            <app-sabios-logo [size]="140" [priority]="true"></app-sabios-logo>
 
             <div class="space-y-2">
               <h1 class="font-display text-7xl font-extrabold tracking-tight leading-none
