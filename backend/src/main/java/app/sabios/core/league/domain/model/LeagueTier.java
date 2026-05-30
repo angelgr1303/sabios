@@ -45,6 +45,20 @@ public class LeagueTier {
 
     public static LeagueTier of(String value) { return new LeagueTier(value); }
 
+    /**
+     * Resolve a paid-tier string to a tier, defaulting to {@link #PRO} for
+     * {@code null} / blank / anything that isn't explicitly {@code platinum}.
+     *
+     * <p>Used along the payment → entitlement → league upgrade chain, where the
+     * purchased tier travels as a raw string originating from the Stripe
+     * checkout. A {@code free} value is intentionally NOT honoured here — this
+     * helper only ever yields a paid tier — so a malformed/legacy value can
+     * never silently demote a paid league back to free.</p>
+     */
+    public static LeagueTier paidOrPro(String value) {
+        return value != null && PLATINUM.equalsIgnoreCase(value.trim()) ? platinum() : pro();
+    }
+
     public boolean isFree()     { return FREE.equals(value); }
     public boolean isPro()      { return PRO.equals(value); }
     public boolean isPlatinum() { return PLATINUM.equals(value); }

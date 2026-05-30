@@ -141,13 +141,14 @@ public class League extends AggregateRoot {
         DomainEventPublisher.publish(new LeagueDeleted(command));
     }
 
-    public void upgradeToPro(UpgradeLeagueToPro command, int proMaxMembers) {
-        if (tier.isPro()) {
+    public void upgradeToPro(UpgradeLeagueToPro command, int newMaxMembers) {
+        LeagueTier purchased = LeagueTier.paidOrPro(command.tier());
+        if (this.tier.equals(purchased)) {
             // Idempotent: a duplicate webhook should not blow up.
             return;
         }
-        this.tier = LeagueTier.pro();
-        this.maxMembers = proMaxMembers;
+        this.tier = purchased;
+        this.maxMembers = newMaxMembers;
         touch();
 
         DomainEventPublisher.publish(new LeagueUpgradedToPro(command));

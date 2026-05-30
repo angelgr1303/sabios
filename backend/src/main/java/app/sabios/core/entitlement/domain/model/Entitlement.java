@@ -70,17 +70,32 @@ public class Entitlement extends AggregateRoot {
     }
 
     public void markPro(MarkEntitlementPro command) {
-        if (tier.isPro()) {
+        LeagueTier purchased = LeagueTier.paidOrPro(command.tier());
+        if (this.tier.equals(purchased)) {
             // Idempotent — duplicate webhook delivery is a Stripe reality.
             return;
         }
-        this.tier = LeagueTier.pro();
+        this.tier = purchased;
         this.stripeCheckoutSessionId = command.stripeCheckoutSessionId();
         this.purchasedByUserId = command.purchasedByUserId();
         this.purchasedAt = LocalDateTime.now();
         touch();
 
         DomainEventPublisher.publish(new EntitlementUpgradedToPro(command));
+    }
+
+    /**
+     * Admin-driven tier flip (no payment). Keeps the entitlement record in
+     * lockstep with {@code League.applyAdminTier} so the two contexts never
+     * disagree on a league's tier. Leaves the Stripe purchase metadata
+     * untouched — an admin grant is not a charge.
+     */
+    public void applyAdminTier(LeagueTier newTier) {
+        if (this.tier.equals(newTier)) {
+            return;
+        }
+        this.tier = newTier;
+        touch();
     }
 
     // --- Accessors -------------------------------------------------------------

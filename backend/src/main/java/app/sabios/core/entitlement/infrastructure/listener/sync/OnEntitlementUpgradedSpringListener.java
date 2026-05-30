@@ -30,6 +30,6 @@ public class OnEntitlementUpgradedSpringListener {
         EntitlementUpgradedToPro domainEvent = event.getDomainEvent();
         String leagueId = domainEvent.leagueId();
         if (leagueId == null) return;
-        bus.handle(new UpgradeLeagueToPro(leagueId));
+        bus.handle(new UpgradeLeagueToPro(leagueId, domainEvent.tier()));
     }
 }

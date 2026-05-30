@@ -5,6 +5,7 @@ import app.sabios.core.audit.application.AuditLog;
 import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.domain.model.LeagueRepository;
+import app.sabios.core.league.domain.model.LeagueTier;
 import app.sabios.core.league.infrastructure.config.TierConfig;
 import app.sabios.shared.ddd.CommandHandler;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,8 @@ public class UpgradeLeagueToProHandler implements CommandHandler<UpgradeLeagueTo
     @Override
     public Object handle(UpgradeLeagueToPro command) {
         League league = repository.find(command.leagueId());
-        league.upgradeToPro(command, tierConfig.proMaxMembers());
+        LeagueTier purchased = LeagueTier.paidOrPro(command.tier());
+        league.upgradeToPro(command, tierConfig.maxMembersFor(purchased));
         repository.save(league);
         // System-initiated (no HTTP request in context). Recorded with null
         // actor so reports can filter on "automated by Stripe webhook".

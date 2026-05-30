@@ -14,12 +14,14 @@ public class EntitlementUpgradedToPro extends DomainEvent<MarkCheckoutCompleted>
     private final String leagueId;
     private final String stripeSessionId;
     private final String userId;
+    private final String tier;
 
     public EntitlementUpgradedToPro() {
         super();
         this.leagueId = null;
         this.stripeSessionId = null;
         this.userId = null;
+        this.tier = null;
     }
 
     public EntitlementUpgradedToPro(MarkCheckoutCompleted command) {
@@ -27,6 +29,7 @@ public class EntitlementUpgradedToPro extends DomainEvent<MarkCheckoutCompleted>
         this.leagueId = command.leagueId();
         this.stripeSessionId = command.stripeSessionId();
         this.userId = command.userId();
+        this.tier = command.tier();
     }
 
     public String leagueId() {
@@ -39,5 +42,9 @@ public class EntitlementUpgradedToPro extends DomainEvent<MarkCheckoutCompleted>
 
     public String userId() {
         return userId;
+    }
+
+    public String tier() {
+        return tier;
     }
 }

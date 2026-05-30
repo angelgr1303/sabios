@@ -42,7 +42,8 @@ public class OnCheckoutCompletedMarkEntitlementProSpringListener {
         bus.handle(new MarkEntitlementPro(
             command.leagueId(),
             command.stripeSessionId(),
-            command.userId()
+            command.userId(),
+            command.tier()
         ));
     }
 }

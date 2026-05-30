@@ -52,6 +52,14 @@ public class CheckoutSession extends AggregateRoot {
     @Column(name = "user_id", length = 36, nullable = false)
     private String userId;
 
+    // The purchased tier ({@code pro} | {@code platinum}), captured at creation
+    // from the same value used to pick the Stripe price. Stored locally so the
+    // upgrade that fires on completion uses OUR record of what was bought rather
+    // than re-reading Stripe metadata. Nullable for pre-existing rows created
+    // before this column existed (all already-completed → never re-propagated).
+    @Column(name = "tier", length = 16)
+    private String tier;
+
     @Embedded
     private CheckoutStatus status;
 
@@ -74,6 +82,7 @@ public class CheckoutSession extends AggregateRoot {
         this.stripeSessionId = stripeSessionId;
         this.leagueId = command.leagueId();
         this.userId = command.userId();
+        this.tier = command.safeTier();
         this.status = CheckoutStatus.pending();
         this.completedAt = null;
 
@@ -95,7 +104,7 @@ public class CheckoutSession extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new EntitlementUpgradedToPro(
-            new MarkCheckoutCompleted(stripeSessionId, leagueId, userId)
+            new MarkCheckoutCompleted(stripeSessionId, leagueId, userId, tier)
         ));
     }
 
@@ -104,6 +113,7 @@ public class CheckoutSession extends AggregateRoot {
     public String stripeSessionId() { return stripeSessionId; }
     public String leagueId()        { return leagueId; }
     public String userId()          { return userId; }
+    public String tier()            { return tier; }
     public CheckoutStatus status()  { return status; }
     public LocalDateTime completedAt() { return completedAt; }
 }

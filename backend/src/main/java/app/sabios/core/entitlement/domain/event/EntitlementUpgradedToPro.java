@@ -25,4 +25,9 @@ public class EntitlementUpgradedToPro extends DomainEvent<MarkEntitlementPro> {
     public String leagueId() {
         return command() != null ? command().leagueId() : null;
     }
+
+    /** The purchased tier ({@code pro} | {@code platinum}), propagated to the league upgrade. */
+    public String tier() {
+        return command() != null ? command().tier() : null;
+    }
 }
