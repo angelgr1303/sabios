@@ -8,6 +8,7 @@ import { provideTransloco } from '@ngneat/transloco';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
+import { AnalyticsService } from '@domain/service/analytics/analytics.service';
 import { IdlePreloadStrategy } from '@domain/service/router/idle-preload.strategy';
 import { TranslocoHttpLoader } from './core/transloco.loader';
 import { appRoutes } from './app.routes';
@@ -48,6 +49,14 @@ export const appConfig: ApplicationConfig = {
       provide: APP_INITIALIZER,
       useFactory: bootstrapFactory,
       deps: [Bootstrap],
+      multi: true,
+    },
+    {
+      // Non-blocking: schedules GA4 (UTM/campaign attribution) for after-load;
+      // returns immediately so it never delays app start or the landing LCP.
+      provide: APP_INITIALIZER,
+      useFactory: (analytics: AnalyticsService) => () => { analytics.init(); },
+      deps: [AnalyticsService],
       multi: true,
     },
     provideServiceWorker('ngsw-worker.js', {

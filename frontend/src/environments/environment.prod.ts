@@ -8,4 +8,7 @@ export const environment = {
   vapidPublicKey: 'BCr13cVFME3AQyv1KT5O6GgXHUn_3K8BBcB7EI_R5hfrAH5KcI7JW9p4KtTQ0XBmQO7cE1jyDtBa_NvlL3myUPE',
   // Google OAuth Client ID — set via build/deploy pipeline
   googleClientId: '102695343543-cm3o6m7jq0oeb2r40kkj2soc2ggmvkg0.apps.googleusercontent.com',
+  // Google Analytics 4 Measurement ID (GA4 → Admin → Data Streams → Web).
+  // Property: sabiosporra.com. Empty = analytics off.
+  gaMeasurementId: 'G-G17GLV5CSP',
 };

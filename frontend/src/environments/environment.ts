@@ -20,4 +20,6 @@ export const environment = {
   vapidPublicKey: 'PLACEHOLDER_VAPID_PUBLIC_KEY_REPLACE_ME',
   // Google OAuth Client ID — create at https://console.cloud.google.com
   googleClientId: '',
+  // Google Analytics 4 Measurement ID (G-XXXXXXXXXX). Empty = analytics off.
+  gaMeasurementId: '',
 };

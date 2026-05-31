@@ -7,6 +7,7 @@ import { AppFooterComponent } from '@app/ui/shared/components/app-footer.compone
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { ApiClient } from '@domain/service/network/api.client';
+import { AnalyticsService } from '@domain/service/analytics/analytics.service';
 import { defer } from '@domain/function/promise.helper';
 import { TranslocoModule } from '@ngneat/transloco';
 
@@ -94,6 +95,7 @@ import { TranslocoModule } from '@ngneat/transloco';
 export class PremiumSuccessPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly api = inject(ApiClient);
+  private readonly analytics = inject(AnalyticsService);
 
   public leagueId: string | null = null;
   public tier: string = 'pro';
@@ -104,6 +106,15 @@ export class PremiumSuccessPage extends BasePage implements OnInit {
     this.leagueId = qp.get('leagueId');
     this.tier = (qp.get('tier') || 'pro').toLowerCase();
     this.sessionId = qp.get('session_id');
+
+    // GA4 conversion. Keyed by the Stripe session_id so a page refresh doesn't
+    // double-count (GA dedups by transaction_id). Attributed to the original
+    // campaign (e.g. TikTok) via the persistent first-party session.
+    this.analytics.trackPurchase({
+      tier: this.tier,
+      leagueId: this.leagueId,
+      transactionId: this.sessionId,
+    });
 
     defer(async () => {
       // If Stripe gave us a session_id (which happens when the success URL

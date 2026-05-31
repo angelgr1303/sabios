@@ -12,4 +12,7 @@ export const environment = {
   vapidPublicKey: 'BCr13cVFME3AQyv1KT5O6GgXHUn_3K8BBcB7EI_R5hfrAH5KcI7JW9p4KtTQ0XBmQO7cE1jyDtBa_NvlL3myUPE',
   // Google OAuth Client ID
   googleClientId: '102695343543-cm3o6m7jq0oeb2r40kkj2soc2ggmvkg0.apps.googleusercontent.com',
+  // Google Analytics 4 Measurement ID. Keep empty on dev to avoid polluting
+  // prod analytics with test traffic.
+  gaMeasurementId: '',
 };
