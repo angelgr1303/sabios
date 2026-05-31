@@ -707,7 +707,6 @@ export class LandingPage extends BasePage implements OnInit, OnDestroy {
 
   public ngOnInit(): void {
     this.applyMeta();
-    this.metaSub = this.transloco.langChanges$.subscribe(() => this.applyMeta());
     window.addEventListener('beforeinstallprompt', this.beforeInstallHandler);
     // If the user installs from somewhere else, clear our state.
     window.addEventListener('appinstalled', () => {
@@ -731,15 +730,19 @@ export class LandingPage extends BasePage implements OnInit, OnDestroy {
    * (src/index.ts), so it is intentionally NOT set here.
    */
   private applyMeta(): void {
-    this.title.setTitle(this.transloco.translate('landing.meta.title'));
-    this.meta.updateTag({
-      name: 'description',
-      content: this.transloco.translate<string>('landing.meta.description'),
-    });
-    this.meta.updateTag({
-      name: 'keywords',
-      content: this.transloco.translate<string>('landing.meta.keywords'),
-    });
+    // selectTranslate (unlike the synchronous translate()) waits until the
+    // active language's translations are actually loaded before it emits, and
+    // re-emits on every language change. Plain translate() in ngOnInit raced
+    // the loader and set the tab title to the raw key (e.g. "landing.meta.title")
+    // on a cold direct entry — which is exactly how this page is reached from
+    // a search engine.
+    this.metaSub = this.transloco
+      .selectTranslate<string[]>(['landing.meta.title', 'landing.meta.description', 'landing.meta.keywords'])
+      .subscribe(([title, description, keywords]) => {
+        this.title.setTitle(title);
+        this.meta.updateTag({ name: 'description', content: description });
+        this.meta.updateTag({ name: 'keywords', content: keywords });
+      });
   }
 
   protected async installApp(): Promise<void> {

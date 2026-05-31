@@ -231,25 +231,22 @@ export class GruposMundialPage implements OnInit, OnDestroy {
   ];
 
   public ngOnInit(): void {
-    this.applyMeta();
-    // Re-apply the document title and meta tags whenever the active language
-    // changes, so the tab title and SEO meta stay in sync after a switch.
-    this.metaSub = this.transloco.langChanges$.subscribe(() => this.applyMeta());
+    // selectTranslate (unlike the synchronous translate()) waits until the
+    // active language's translations are actually loaded before it emits, and
+    // re-emits on every language change. Plain translate() in ngOnInit raced
+    // the loader and set the tab title to the raw key (e.g. "grupos.meta.title")
+    // on a cold direct entry — which is exactly how these SEO pages are reached
+    // from a search engine.
+    this.metaSub = this.transloco
+      .selectTranslate<string[]>(['grupos.meta.title', 'grupos.meta.description', 'grupos.meta.keywords'])
+      .subscribe(([title, description, keywords]) => {
+        this.title.setTitle(title);
+        this.meta.updateTag({ name: 'description', content: description });
+        this.meta.updateTag({ name: 'keywords', content: keywords });
+      });
   }
 
   public ngOnDestroy(): void {
     this.metaSub?.unsubscribe();
-  }
-
-  private applyMeta(): void {
-    this.title.setTitle(this.transloco.translate('grupos.meta.title'));
-    this.meta.updateTag({
-      name: 'description',
-      content: this.transloco.translate<string>('grupos.meta.description'),
-    });
-    this.meta.updateTag({
-      name: 'keywords',
-      content: this.transloco.translate<string>('grupos.meta.keywords'),
-    });
   }
 }
