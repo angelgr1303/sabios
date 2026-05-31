@@ -7,17 +7,52 @@ import { environment } from '@env/environment';
  * Exposes a single `prompt()` method that opens the Google One Tap / popup
  * and resolves with the `id_token` (a JWT) or rejects on user cancellation.
  *
- * The GIS script (`https://accounts.google.com/gsi/client`) must be loaded
- * in `index.html` before this service is used.
+ * The GIS script (`https://accounts.google.com/gsi/client`, ~95 KB) is loaded
+ * lazily on first `prompt()` — NOT from `index.html` — so it never competes
+ * with the public landing's LCP. Anonymous visitors who never click "Login
+ * with Google" never pay for it.
+ *
+ * Rollback: re-add `<script src="https://accounts.google.com/gsi/client" async
+ * defer>` to index.html and drop `ensureGsiLoaded()`.
  */
 @Injectable({ providedIn: 'root' })
 export class GoogleAuthService {
 
+  private static readonly GSI_SRC = 'https://accounts.google.com/gsi/client';
+  private gsiLoad: Promise<void> | null = null;
+
+  /** Injects the GIS script on demand and resolves once `window.google` is ready. */
+  private ensureGsiLoaded(): Promise<void> {
+    const google = (window as unknown as { google?: GoogleGlobal }).google;
+    if (google?.accounts?.id) return Promise.resolve();
+    if (this.gsiLoad) return this.gsiLoad;
+
+    this.gsiLoad = new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>(
+        `script[src="${GoogleAuthService.GSI_SRC}"]`,
+      );
+      const target = existing ?? document.createElement('script');
+      target.addEventListener('load', () => resolve());
+      target.addEventListener('error', () => {
+        this.gsiLoad = null;
+        reject(new Error('Google Identity Services failed to load'));
+      });
+      if (!existing) {
+        target.src = GoogleAuthService.GSI_SRC;
+        target.async = true;
+        target.defer = true;
+        document.head.appendChild(target);
+      }
+    });
+    return this.gsiLoad;
+  }
+
   /**
    * Opens the Google sign-in popup and returns the raw `id_token` JWT.
-   * Rejects if the user closes the popup or GIS is not loaded.
+   * Rejects if the user closes the popup or GIS fails to load.
    */
-  public prompt(): Promise<string> {
+  public async prompt(): Promise<string> {
+    await this.ensureGsiLoaded();
     return new Promise<string>((resolve, reject) => {
       const google = (window as unknown as { google?: GoogleGlobal }).google;
       if (!google?.accounts?.id) {

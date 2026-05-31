@@ -18,6 +18,11 @@
        and apple-touch-icon, which require PNG. -->
   <link rel="preload" as="image" type="image/webp" href="assets/icons/logo.webp" fetchpriority="high">
 
+  <!-- Warm the TLS connection to the API + font CDN before Angular asks for
+       them (PageSpeed: ~300 ms LCP saving on the API origin). -->
+  <link rel="preconnect" href="https://api.sabiosporra.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
   <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png">
@@ -50,8 +55,9 @@
   })();
   </script>
 
-  <!-- Google Identity Services (OAuth "Login with Google") -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Google Identity Services is now loaded lazily on first use by
+       GoogleAuthService (see google-auth.service.ts), not here, so the ~95 KB
+       GIS script never competes with the public landing's LCP. -->
 
   <!-- Open Graph (preview en WhatsApp / Twitter al compartir el link) -->
   <meta property="og:type" content="website">
@@ -221,8 +227,15 @@
   <div id="_boot" style="position:fixed;inset:0;z-index:99999;display:flex;
        background:#0b1d3a;color:#f5f7fb;font-family:Inter,system-ui,sans-serif;
        flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:2rem;">
-    <div style="font-size:2.5rem;">⚽</div>
-    <div style="font-size:1.1rem;font-weight:700;">Cargando Sabios...</div>
+    <!-- LCP: this static "SABIOS" wordmark IS the landing's Largest Contentful
+         Paint. Painting it here (plain HTML) makes it appear at FCP (~1.8s)
+         instead of after the full Angular boot (~7.6s), when the opaque splash
+         used to lift. When Angular later paints the same word in the hero, LCP
+         does NOT move: a removed candidate stays, and only a *larger* element
+         replaces it — so keep this font-size >= the hero H1's text-7xl (4.5rem).
+         Rollback: restore the ⚽ emoji + "Cargando Sabios..." two-line splash. -->
+    <div style="font-size:5rem;line-height:1;font-weight:800;letter-spacing:-0.03em;">SABIOS</div>
+    <div style="font-size:1.1rem;font-weight:700;opacity:0.8;">Cargando Sabios...</div>
   </div>
   <script>
   (function() {

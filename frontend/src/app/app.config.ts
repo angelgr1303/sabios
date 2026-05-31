@@ -1,5 +1,5 @@
 import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, isDevMode } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withPreloading, PreloadAllModules } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -8,6 +8,7 @@ import { provideTransloco } from '@ngneat/transloco';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
+import { IdlePreloadStrategy } from '@domain/service/router/idle-preload.strategy';
 import { TranslocoHttpLoader } from './core/transloco.loader';
 import { appRoutes } from './app.routes';
 
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       appRoutes,
       withComponentInputBinding(),
-      withPreloading(PreloadAllModules),
+      withPreloading(IdlePreloadStrategy),
     ),
     provideHttpClient(withInterceptorsFromDi()),
     provideAnimations(),

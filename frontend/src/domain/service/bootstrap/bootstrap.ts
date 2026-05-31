@@ -80,7 +80,23 @@ export class SabiosBootstrap {
       this.finishBoot();
     }
 
-    defer(async () => await this.refreshPublicReadModels());
+    if (this.needsPublicReadModels(token)) {
+      defer(async () => await this.refreshPublicReadModels());
+    }
+  }
+
+  /**
+   * The anonymous landing + auth screens never render tournament data, so
+   * prefetching teams/players/matches (~65 KB, players alone is 55 KB) there
+   * only steals bandwidth from the landing's LCP. Skip it for the public
+   * shell; authenticated users and the SEO pages (/mundial/*) still get it.
+   *
+   * Rollback: unconditionally call refreshPublicReadModels() as before.
+   */
+  private needsPublicReadModels(token: string | null): boolean {
+    if (token) return true;
+    const path = window.location.pathname;
+    return !(path === '/' || path === '/landing' || path.startsWith('/auth/'));
   }
 
   private bootFinished = false;
