@@ -438,11 +438,18 @@
     "privacy": "Privacy"
   },
   "landing": {
+    "meta": {
+      "title": "Free 2026 World Cup Pool with Friends — Create Your League | Sabios",
+      "description": "Create your free 2026 World Cup prediction pool with friends. Predict scores, group winners and the top scorer, and compete in your private league with a live leaderboard.",
+      "keywords": "world cup 2026 pool, prediction pool with friends, world cup 2026 predictions, world cup 2026 game, create free world cup pool, private league, world cup 2026 top scorer"
+    },
     "hero": {
       "srDescription": "Sabios: the app to start your 2026 World Cup pool with friends. Score predictions, group winners and a live leaderboard.",
       "badge": "2026 World Cup Pool",
       "tagline": "Prove who the real football <span class=\"text-sabios-accent font-bold\">sabio</span> is.",
-      "subtitle": "Start your crew, predict results and challenge your friends all World Cup long."
+      "subtitle": "Start your crew, predict results and challenge your friends all World Cup long.",
+      "h1Keyword": "2026 World Cup Pool",
+      "seoIntro": "The easiest 2026 World Cup pool to play with friends: predict match scores, nail the groups and the top scorer, and compete in a free private league. Create your World Cup pool in seconds."
     },
     "miniFeatures": {
       "predict": "Predict",
@@ -715,7 +722,7 @@
     "more": {
       "title": "More about the 2026 World Cup",
       "groupsLink": "World Cup 2026 Groups — Teams and standings",
-      "homeLink": "Back to the Sabios home page"
+      "homeLink": "Create your free 2026 World Cup pool with friends"
     },
     "cta": {
       "title": "Predict every match with your crew",
@@ -747,7 +754,7 @@
     "more": {
       "title": "More about the World Cup 2026",
       "calendarLink": "World Cup 2026 schedule &mdash; Dates, kick-off times and venues",
-      "homeLink": "Back to the Sabios home page"
+      "homeLink": "Create your free 2026 World Cup pool with friends"
     },
     "cta": {
       "title": "Want to run your own pool?",

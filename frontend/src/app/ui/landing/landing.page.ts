@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
+import { Meta, Title } from '@angular/platform-browser';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+import { Subscription } from 'rxjs';
 import { VERSION } from '../../../version';
 
 /** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
@@ -106,9 +108,16 @@ interface BeforeInstallPromptEvent extends Event {
             <app-sabios-logo [size]="140" [priority]="true"></app-sabios-logo>
 
             <div class="space-y-2">
-              <h1 class="font-display text-7xl font-extrabold tracking-tight leading-none
-                         bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">
-                SABIOS
+              <!-- SEO: the H1 now carries the "Porra del Mundial 2026" keyword,
+                   but the "SABIOS" wordmark stays the largest text (text-7xl,
+                   4.5rem) so it remains below the 5rem #_boot splash wordmark and
+                   the LCP trick still holds. The keyword line is small (text-base). -->
+              <h1 class="font-display tracking-tight leading-none">
+                <span class="block text-7xl font-extrabold
+                             bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">SABIOS</span>
+                <span class="block text-base font-semibold tracking-wide text-white/70 mt-1">
+                  {{ t('landing.hero.h1Keyword') }}
+                </span>
               </h1>
               <p class="sr-only">{{ t('landing.hero.srDescription') }}</p>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full
@@ -124,6 +133,11 @@ interface BeforeInstallPromptEvent extends Event {
             </p>
             <p class="text-sm text-white/60 max-w-xs">
               {{ t('landing.hero.subtitle') }}
+            </p>
+            <!-- SEO: real, crawlable body copy with the target keyword so /landing
+                 is the strongest answer for "porra mundial 2026" (was thin/JS-only). -->
+            <p class="text-sm text-white/55 max-w-sm leading-relaxed">
+              {{ t('landing.hero.seoIntro') }}
             </p>
 
             <!-- Mini feature row -->
@@ -638,6 +652,9 @@ interface BeforeInstallPromptEvent extends Event {
 })
 export class LandingPage extends BasePage implements OnInit, OnDestroy {
   private readonly transloco = inject(TranslocoService);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private metaSub?: Subscription;
   /** Bound to the landing language toggle; seeded from the active lang
    *  (restored from localStorage at boot). */
   public currentLang = this.transloco.getActiveLang();
@@ -689,6 +706,8 @@ export class LandingPage extends BasePage implements OnInit, OnDestroy {
   };
 
   public ngOnInit(): void {
+    this.applyMeta();
+    this.metaSub = this.transloco.langChanges$.subscribe(() => this.applyMeta());
     window.addEventListener('beforeinstallprompt', this.beforeInstallHandler);
     // If the user installs from somewhere else, clear our state.
     window.addEventListener('appinstalled', () => {
@@ -700,7 +719,27 @@ export class LandingPage extends BasePage implements OnInit, OnDestroy {
 
   public override ngOnDestroy(): void {
     super.ngOnDestroy();
+    this.metaSub?.unsubscribe();
     window.removeEventListener('beforeinstallprompt', this.beforeInstallHandler);
+  }
+
+  /**
+   * Landing-specific SEO. Without it, /landing inherited the global index.html
+   * title/description it shared with "/", so Google folded the two and ranked
+   * /mundial/grupos for "porra mundial 2026" instead. Mirrors the /mundial/*
+   * SEO pages. Canonical is set per-route by the Cloudflare Worker
+   * (src/index.ts), so it is intentionally NOT set here.
+   */
+  private applyMeta(): void {
+    this.title.setTitle(this.transloco.translate('landing.meta.title'));
+    this.meta.updateTag({
+      name: 'description',
+      content: this.transloco.translate<string>('landing.meta.description'),
+    });
+    this.meta.updateTag({
+      name: 'keywords',
+      content: this.transloco.translate<string>('landing.meta.keywords'),
+    });
   }
 
   protected async installApp(): Promise<void> {

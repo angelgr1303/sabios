@@ -438,11 +438,18 @@
     "privacy": "Privacidad"
   },
   "landing": {
+    "meta": {
+      "title": "Porra Mundial 2026 gratis entre amigos — Crea tu liga | Sabios",
+      "description": "Crea tu porra del Mundial 2026 gratis entre amigos. Predice resultados, quiniela de grupos y Pichichi, y compite en tu liga privada con ranking en vivo.",
+      "keywords": "porra mundial 2026, porra entre amigos, quiniela mundial 2026, predicciones mundial 2026, crear porra mundial gratis, liga porra amigos, pichichi mundial 2026"
+    },
     "hero": {
       "srDescription": "Sabios: la app para crear tu porra del Mundial 2026 entre amigos. Predicciones de resultados, quiniela de grupos y ranking en vivo.",
       "badge": "Porra del Mundial 2026",
       "tagline": "Demuestra quién es el <span class=\"text-sabios-accent font-bold\">sabio</span> del fútbol.",
-      "subtitle": "Crea tu peña, predice resultados y reta a tus amigos durante todo el Mundial."
+      "subtitle": "Crea tu peña, predice resultados y reta a tus amigos durante todo el Mundial.",
+      "h1Keyword": "Porra del Mundial 2026",
+      "seoIntro": "La porra del Mundial 2026 más fácil para jugar entre amigos: predice los resultados de los partidos, acierta los grupos y el Pichichi, y compite en una liga privada gratis. Crea tu porra del Mundial en segundos."
     },
     "miniFeatures": {
       "predict": "Predice",
@@ -715,7 +722,7 @@
     "more": {
       "title": "Mas sobre el Mundial 2026",
       "groupsLink": "Grupos del Mundial 2026 — Equipos y clasificaciones",
-      "homeLink": "Volver a la pagina principal de Sabios"
+      "homeLink": "Crea tu porra del Mundial 2026 gratis entre amigos"
     },
     "cta": {
       "title": "Predice todos los partidos con tu pena",
@@ -747,7 +754,7 @@
     "more": {
       "title": "Mas sobre el Mundial 2026",
       "calendarLink": "Calendario del Mundial 2026 &mdash; Fechas, horarios y sedes",
-      "homeLink": "Volver a la pagina principal de Sabios"
+      "homeLink": "Crea tu porra del Mundial 2026 gratis entre amigos"
     },
     "cta": {
       "title": "Quieres hacer tu porra?",
