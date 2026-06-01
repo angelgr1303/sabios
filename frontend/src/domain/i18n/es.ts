@@ -749,10 +749,10 @@ export const ES: Translation = {
   },
   "grupos": {
     "header": "Grupos Mundial 2026",
-    "h1": "Grupos del Mundial 2026 &mdash; Todos los equipos y clasificaciones",
+    "h1": "Grupos del Mundial 2026 — Todos los equipos y clasificaciones",
     "groupLabel": "Grupo {{letter}}",
     "intro": {
-      "p1": "La Copa Mundial de la FIFA 2026 marca un hito historico: por primera vez participan <strong class=\"text-white\">48 selecciones</strong> repartidas en <strong class=\"text-white\">12 grupos de 4 equipos</strong>. El torneo se celebra en tres paises &mdash; Estados Unidos, Mexico y Canada &mdash; del <strong class=\"text-white\">11 de junio al 19 de julio de 2026</strong>.",
+      "p1": "La Copa Mundial de la FIFA 2026 marca un hito historico: por primera vez participan <strong class=\"text-white\">48 selecciones</strong> repartidas en <strong class=\"text-white\">12 grupos de 4 equipos</strong>. El torneo se celebra en tres paises — Estados Unidos, Mexico y Canada — del <strong class=\"text-white\">11 de junio al 19 de julio de 2026</strong>.",
       "p2": "Los dos primeros de cada grupo y los ocho mejores terceros avanzan a la ronda de 32, un formato ampliado que garantiza mas partidos y mas emociones desde la primera jornada. A continuacion puedes ver los 12 grupos con las selecciones que se esperan en cada uno, basados en el ranking FIFA y la clasificacion confirmada hasta la fecha.",
       "p3Before": "Consulta tambien el",
       "p3Link": "calendario completo del Mundial 2026",
@@ -760,17 +760,17 @@ export const ES: Translation = {
     },
     "more": {
       "title": "Mas sobre el Mundial 2026",
-      "calendarLink": "Calendario del Mundial 2026 &mdash; Fechas, horarios y sedes",
+      "calendarLink": "Calendario del Mundial 2026 — Fechas, horarios y sedes",
       "homeLink": "Crea tu porra del Mundial 2026 gratis entre amigos"
     },
     "cta": {
       "title": "Quieres hacer tu porra?",
       "subtitle": "Crea tu liga gratis en Sabios, invita a tu pena y predice los resultados de los 48 equipos del Mundial 2026. Ranking en vivo con cada gol.",
       "button": "Crear cuenta gratis",
-      "disclaimer": "Sin apuestas con dinero real &middot; Pago unico solo para liga PRO"
+      "disclaimer": "Sin apuestas con dinero real · Pago unico solo para liga PRO"
     },
     "footer": {
-      "tagline": "Sabios &middot; Porra del Mundial 2026",
+      "tagline": "Sabios · Porra del Mundial 2026",
       "privacy": "Politica de privacidad"
     },
     "meta": {

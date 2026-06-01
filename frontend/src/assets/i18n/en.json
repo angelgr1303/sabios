@@ -742,10 +742,10 @@
   },
   "grupos": {
     "header": "World Cup 2026 Groups",
-    "h1": "World Cup 2026 Groups &mdash; All teams and standings",
+    "h1": "World Cup 2026 Groups — All teams and standings",
     "groupLabel": "Group {{letter}}",
     "intro": {
-      "p1": "The FIFA World Cup 2026 marks a historic milestone: for the first time <strong class=\"text-white\">48 national teams</strong> take part, split into <strong class=\"text-white\">12 groups of 4 teams</strong>. The tournament is hosted across three countries &mdash; the United States, Mexico and Canada &mdash; from <strong class=\"text-white\">11 June to 19 July 2026</strong>.",
+      "p1": "The FIFA World Cup 2026 marks a historic milestone: for the first time <strong class=\"text-white\">48 national teams</strong> take part, split into <strong class=\"text-white\">12 groups of 4 teams</strong>. The tournament is hosted across three countries — the United States, Mexico and Canada — from <strong class=\"text-white\">11 June to 19 July 2026</strong>.",
       "p2": "The top two from each group plus the eight best third-placed teams advance to the round of 32, an expanded format that guarantees more matches and more drama from the very first matchday. Below you can see all 12 groups with the teams expected in each, based on the FIFA rankings and the qualification confirmed so far.",
       "p3Before": "Check out the full",
       "p3Link": "World Cup 2026 match schedule",
@@ -753,17 +753,17 @@
     },
     "more": {
       "title": "More about the World Cup 2026",
-      "calendarLink": "World Cup 2026 schedule &mdash; Dates, kick-off times and venues",
+      "calendarLink": "World Cup 2026 schedule — Dates, kick-off times and venues",
       "homeLink": "Create your free 2026 World Cup pool with friends"
     },
     "cta": {
       "title": "Want to run your own pool?",
       "subtitle": "Create your league for free on Sabios, invite your friends and predict the results of all 48 World Cup 2026 teams. Live leaderboard with every goal.",
       "button": "Create a free account",
-      "disclaimer": "No real-money betting &middot; One-time payment for PRO leagues only"
+      "disclaimer": "No real-money betting · One-time payment for PRO leagues only"
     },
     "footer": {
-      "tagline": "Sabios &middot; World Cup 2026 Pool",
+      "tagline": "Sabios · World Cup 2026 Pool",
       "privacy": "Privacy policy"
     },
     "meta": {
