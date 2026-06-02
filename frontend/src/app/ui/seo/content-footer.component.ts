@@ -58,6 +58,14 @@ interface ContentLink {
       </a>
     </div>
   `,
+  styles: [`
+    /* Dark-mode: Tailwind dark: variant doesn't work inside Angular component
+       styles, so use :host-context(.dark). The "Seguir leyendo" heading has no
+       explicit color and inherits the (now light) page color automatically. */
+    :host-context(.dark) .text-sabios-primary { color: #e2e8f0; }
+    :host-context(.dark) .bg-sabios-bg { background-color: #1e293b; }
+    :host-context(.dark) .hover\\:bg-slate-100:hover { background-color: #334155; }
+  `],
 })
 export class ContentFooterComponent {
   /** Slug of the current page, omitted from the link list. */

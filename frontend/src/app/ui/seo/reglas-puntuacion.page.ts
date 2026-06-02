@@ -135,6 +135,13 @@ interface ScoreRow {
       </article>
     </ion-content>
   `,
+  styles: [`
+    ion-content { --background: #fff; }
+    :host-context(.dark) ion-content { --background: #0f172a; }
+    :host-context(.dark) .text-sabios-primary { color: #e2e8f0; }
+    :host-context(.dark) .bg-sabios-bg { background-color: #1e293b; }
+    :host-context(.dark) .ring-slate-200 { --tw-ring-color: #334155; }
+  `],
 })
 export class ReglasPuntuacionPage implements OnInit {
   private readonly title = inject(Title);

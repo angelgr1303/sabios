@@ -39,7 +39,7 @@ interface Faq {
         <div class="space-y-6">
           <section *ngFor="let f of faqs">
             <h2 class="font-display text-base font-bold mb-1">{{ f.q }}</h2>
-            <p class="text-sabios-primary/90" [innerHTML]="f.a"></p>
+            <p class="opacity-90" [innerHTML]="f.a"></p>
           </section>
         </div>
 
@@ -58,6 +58,12 @@ interface Faq {
       </article>
     </ion-content>
   `,
+  styles: [`
+    ion-content { --background: #fff; }
+    :host-context(.dark) ion-content { --background: #0f172a; }
+    :host-context(.dark) .text-sabios-primary { color: #e2e8f0; }
+    :host-context(.dark) .bg-sabios-bg { background-color: #1e293b; }
+  `],
 })
 export class PreguntasFrecuentesPage implements OnInit {
   private readonly title = inject(Title);
