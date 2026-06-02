@@ -47,3 +47,7 @@ command = "cd frontend && npm install && npm run build:dev"
 [env.dev.assets]
 directory = "./frontend/www/browser"
 not_found_handling = "single-page-application"
+# Env configs do NOT inherit the top-level [assets] binding, so it must be
+# repeated here — without it env.ASSETS is undefined and the worker 500s on
+# every non-asset route (SPA-fallback paths like /landing, /mundial/*).
+binding = "ASSETS"
