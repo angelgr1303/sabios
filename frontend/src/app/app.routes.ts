@@ -59,6 +59,26 @@ export const appRoutes: Routes = [
     loadComponent: () =>
       import('@app/ui/seo/calendario-mundial.page').then((m) => m.CalendarioMundialPage),
   },
+  {
+    path: 'mundial-2026',
+    loadComponent: () =>
+      import('@app/ui/seo/mundial-2026.page').then((m) => m.Mundial2026Page),
+  },
+  {
+    path: 'como-jugar',
+    loadComponent: () =>
+      import('@app/ui/seo/como-jugar.page').then((m) => m.ComoJugarPage),
+  },
+  {
+    path: 'reglas-puntuacion',
+    loadComponent: () =>
+      import('@app/ui/seo/reglas-puntuacion.page').then((m) => m.ReglasPuntuacionPage),
+  },
+  {
+    path: 'preguntas-frecuentes',
+    loadComponent: () =>
+      import('@app/ui/seo/preguntas-frecuentes.page').then((m) => m.PreguntasFrecuentesPage),
+  },
 
   {
     path: 'auth/login',

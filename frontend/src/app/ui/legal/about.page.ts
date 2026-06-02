@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { ContentFooterComponent } from '@app/ui/seo/content-footer.component';
 
 @Component({
   selector: 'app-about-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, SabiosHeaderComponent],
+  imports: [CommonModule, IonicModule, SabiosHeaderComponent, ContentFooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-sabios-header title="Sobre nosotros" backHref="/landing" [transparent]="false"></app-sabios-header>
@@ -57,6 +58,8 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
           <p class="font-bold">¿Tienes alguna pregunta?</p>
           <p class="text-sabios-muted mt-1">Escríbenos a <a href="mailto:contacto@sabiosporra.com" class="text-sabios-accent underline">contacto&#64;sabiosporra.com</a></p>
         </div>
+
+        <app-content-footer></app-content-footer>
       </div>
     </ion-content>
   `,

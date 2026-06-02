@@ -22,8 +22,14 @@ const ORIGIN = 'https://sabiosporra.com';
 const INDEXABLE_PATHS = new Set([
   '/',
   '/privacy',
+  '/about',
+  '/contact',
   '/mundial/grupos',
   '/mundial/calendario',
+  '/mundial-2026',
+  '/como-jugar',
+  '/reglas-puntuacion',
+  '/preguntas-frecuentes',
 ]);
 
 function canonicalFor(pathname: string): string {

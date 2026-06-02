@@ -564,6 +564,42 @@ interface BeforeInstallPromptEvent extends Event {
                 </div>
                 <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
               </a>
+              <a routerLink="/como-jugar"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🎯</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Cómo jugar a la porra del Mundial</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">Guía paso a paso: crear liga, invitar y predecir</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
+              <a routerLink="/reglas-puntuacion"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🏆</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Reglas y sistema de puntuación</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">Cuántos puntos vale cada acierto, joker y bonus</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
+              <a routerLink="/mundial-2026"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌎</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Mundial 2026: formato, sedes y fechas</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">48 selecciones, 12 grupos, 104 partidos</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
+              <a routerLink="/preguntas-frecuentes"
+                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
+                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">❓</div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Preguntas frecuentes</h3>
+                  <p class="text-[10px] text-white/50 mt-0.5">Pagos, niveles, privacidad y juego limpio</p>
+                </div>
+                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
+              </a>
             </div>
           </section>
 
@@ -633,6 +669,12 @@ interface BeforeInstallPromptEvent extends Event {
           <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-2">
             <p class="uppercase tracking-[0.22em]">{{ t('landing.footer.version', { version: version }) }}</p>
             <div class="flex items-center justify-center gap-3 flex-wrap">
+              <a routerLink="/como-jugar" class="text-white/40 hover:text-white/60 underline cursor-pointer">Cómo jugar</a>
+              <span class="text-white/20">·</span>
+              <a routerLink="/reglas-puntuacion" class="text-white/40 hover:text-white/60 underline cursor-pointer">Reglas y puntuación</a>
+              <span class="text-white/20">·</span>
+              <a routerLink="/preguntas-frecuentes" class="text-white/40 hover:text-white/60 underline cursor-pointer">FAQ</a>
+              <span class="text-white/20">·</span>
               <a routerLink="/about" class="text-white/40 hover:text-white/60 underline cursor-pointer">{{ t('landing.footer.about') }}</a>
               <span class="text-white/20">·</span>
               <a routerLink="/contact" class="text-white/40 hover:text-white/60 underline cursor-pointer">{{ t('landing.footer.contact') }}</a>
