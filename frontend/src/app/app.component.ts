@@ -31,8 +31,10 @@ addIcons(allIcons as unknown as { [k: string]: string });
   template: `
     <ion-app>
       <ion-router-outlet></ion-router-outlet>
-      <!-- Global ad banner. Self-hides for non-authenticated users and for
-           users with at least one paid league. -->
+      <!-- Global ad banner. Shows only to FREE-tier users on in-app content
+           screens: it self-hides on public marketing/SEO routes (the only
+           routes an anonymous visitor can reach) and for users who own at
+           least one paid league. See AdBannerComponent.isNonContentRoute. -->
       <app-ad-banner></app-ad-banner>
     </ion-app>
   `,

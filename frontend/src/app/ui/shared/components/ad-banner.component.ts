@@ -223,6 +223,16 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     if (path.startsWith('/premium/')) return true;
     if (path.startsWith('/admin')) return true;
     if (path.startsWith('/me/')) return true;
+    // Public marketing / SEO content pages: anonymous-facing acquisition
+    // screens whose primary CTA is "create account". No ads here — keeps them
+    // clean for conversion and avoids covering the CTA with the fixed banner.
+    // `/mundial` covers /mundial/grupos, /mundial/calendario and /mundial-2026.
+    if (path.startsWith('/mundial')) return true;
+    if (path.startsWith('/como-jugar')) return true;
+    if (path.startsWith('/reglas-puntuacion')) return true;
+    if (path.startsWith('/preguntas-frecuentes')) return true;
+    if (path.startsWith('/about')) return true;
+    if (path.startsWith('/contact')) return true;
     if (/\/predict\//.test(path)) return true;
     if (/\/upgrade$/.test(path)) return true;
     if (/\/leaderboard\/history$/.test(path)) return true;
