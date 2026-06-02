@@ -36,6 +36,31 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://sabiosporra.com/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/blog/como-organizar-porra-mundial-2026</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/blog/favoritos-mundial-2026</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/blog/estrategia-ganar-porra-mundial</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/blog/ideas-premios-normas-porra</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://sabiosporra.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

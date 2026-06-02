@@ -79,6 +79,15 @@ export const appRoutes: Routes = [
     loadComponent: () =>
       import('@app/ui/seo/preguntas-frecuentes.page').then((m) => m.PreguntasFrecuentesPage),
   },
+  {
+    path: 'blog',
+    loadComponent: () => import('@app/ui/blog/blog.page').then((m) => m.BlogPage),
+  },
+  {
+    path: 'blog/:slug',
+    loadComponent: () =>
+      import('@app/ui/blog/blog-post.page').then((m) => m.BlogPostPage),
+  },
 
   {
     path: 'auth/login',

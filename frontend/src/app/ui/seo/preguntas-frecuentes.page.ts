@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { Meta, Title } from '@angular/platform-browser';
 
+import { Router } from '@domain/ionic/router';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { ContentFooterComponent } from './content-footer.component';
 
@@ -36,7 +37,7 @@ interface Faq {
           Todo lo que necesitas saber para jugar con tranquilidad.
         </p>
 
-        <div class="space-y-6">
+        <div class="space-y-6" (click)="onContentClick($event)">
           <section *ngFor="let f of faqs">
             <h2 class="font-display text-base font-bold mb-1">{{ f.q }}</h2>
             <p class="opacity-90" [innerHTML]="f.a"></p>
@@ -68,6 +69,24 @@ interface Faq {
 export class PreguntasFrecuentesPage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly router = inject(Router);
+
+  /**
+   * Links inside answers are injected via [innerHTML], so Angular's routerLink
+   * directive can't bind to them — they're rendered as plain <a href="/…">.
+   * Intercept clicks on those internal links and route via the SPA router
+   * instead of triggering a full page reload. External/mailto links fall
+   * through to default browser handling.
+   */
+  public onContentClick(event: MouseEvent): void {
+    const anchor = (event.target as HTMLElement | null)?.closest('a');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    if (href && href.startsWith('/')) {
+      event.preventDefault();
+      void this.router.navigateByUrl(href);
+    }
+  }
 
   public readonly faqs: Faq[] = [
     {
@@ -95,7 +114,7 @@ export class PreguntasFrecuentesPage implements OnInit {
       a:
         'Desde la app, crea una liga, ponle nombre y comparte el código de invitación de 6 caracteres por ' +
         'WhatsApp. Quien tenga el código entra al instante. Lo tienes detallado en ' +
-        '<a routerLink="/como-jugar" class="text-sabios-accent underline">cómo jugar</a>.',
+        '<a href="/como-jugar" class="text-sabios-accent underline">cómo jugar</a>.',
     },
     {
       q: '¿Cuántas personas pueden jugar en una liga?',
@@ -109,7 +128,7 @@ export class PreguntasFrecuentesPage implements OnInit {
         'El marcador exacto de cada partido, el primero y segundo de cada grupo, el campeón, los finalistas y ' +
         'el Pichichi. En PRO y PLATINUM se añaden semifinalistas, MVP, equipo revelación, total de goles y el ' +
         'marcador de la final, entre otras. Consulta el ' +
-        '<a routerLink="/reglas-puntuacion" class="text-sabios-accent underline">sistema de puntuación</a>.',
+        '<a href="/reglas-puntuacion" class="text-sabios-accent underline">sistema de puntuación</a>.',
     },
     {
       q: '¿Cuándo se cierran las predicciones?',
@@ -123,7 +142,7 @@ export class PreguntasFrecuentesPage implements OnInit {
       a:
         'De forma automática. Sabios recibe los resultados oficiales y puntúa cada predicción al instante. ' +
         'El sistema es ponderado: acertar el marcador exacto vale más que acertar solo el ganador. Tienes la ' +
-        'tabla completa en <a routerLink="/reglas-puntuacion" class="text-sabios-accent underline">reglas y puntuación</a>.',
+        'tabla completa en <a href="/reglas-puntuacion" class="text-sabios-accent underline">reglas y puntuación</a>.',
     },
     {
       q: '¿De dónde salen los resultados de los partidos?',
@@ -148,7 +167,7 @@ export class PreguntasFrecuentesPage implements OnInit {
       q: '¿Puedo pedir un reembolso?',
       a:
         'Sí. Si tienes cualquier problema con un pago, escríbenos a contacto@sabiosporra.com y lo resolvemos. ' +
-        'Encontrarás más detalles en la página de <a routerLink="/contact" class="text-sabios-accent underline">contacto</a>.',
+        'Encontrarás más detalles en la página de <a href="/contact" class="text-sabios-accent underline">contacto</a>.',
     },
     {
       q: '¿Necesito instalar una app?',
@@ -161,13 +180,13 @@ export class PreguntasFrecuentesPage implements OnInit {
       a:
         'Solo usamos los datos imprescindibles para que la app funcione y cumplimos el RGPD. Puedes solicitar ' +
         'acceso, rectificación o eliminación de tus datos cuando quieras. Lee nuestra ' +
-        '<a routerLink="/privacy" class="text-sabios-accent underline">política de privacidad</a>.',
+        '<a href="/privacy" class="text-sabios-accent underline">política de privacidad</a>.',
     },
     {
       q: '¿Quién está detrás de Sabios?',
       a:
         'Es un proyecto independiente desarrollado en España por aficionados al fútbol y la tecnología. ' +
-        'Conoce más en <a routerLink="/about" class="text-sabios-accent underline">sobre nosotros</a>.',
+        'Conoce más en <a href="/about" class="text-sabios-accent underline">sobre nosotros</a>.',
     },
   ];
 

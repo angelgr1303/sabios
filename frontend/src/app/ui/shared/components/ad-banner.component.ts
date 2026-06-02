@@ -233,6 +233,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     if (path.startsWith('/preguntas-frecuentes')) return true;
     if (path.startsWith('/about')) return true;
     if (path.startsWith('/contact')) return true;
+    if (path.startsWith('/blog')) return true;
     if (/\/predict\//.test(path)) return true;
     if (/\/upgrade$/.test(path)) return true;
     if (/\/leaderboard\/history$/.test(path)) return true;

@@ -35,6 +35,8 @@ const INDEXABLE_PATHS = new Set([
 function canonicalFor(pathname: string): string {
   let p = pathname;
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1); // normaliza barra final
+  // Blog index and every article are self-canonical (slugs are open-ended).
+  if (p === '/blog' || p.startsWith('/blog/')) return `${ORIGIN}${p}`;
   return INDEXABLE_PATHS.has(p) ? `${ORIGIN}${p}` : `${ORIGIN}/`;
 }
 

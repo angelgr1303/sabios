@@ -114,6 +114,13 @@ export class ContentFooterComponent {
       title: 'Preguntas frecuentes',
       subtitle: 'Pagos, tiers, privacidad y juego limpio',
     },
+    {
+      slug: 'blog',
+      href: '/blog',
+      icon: '📰',
+      title: 'Blog del Mundial 2026',
+      subtitle: 'Guías, análisis de favoritos y estrategia',
+    },
   ];
 
   public get visibleLinks(): ContentLink[] {
