@@ -10,20 +10,26 @@ import { redirectByAuthGuard } from './guards/redirect-by-auth.guard';
 import { unauthOnlyGuard } from './guards/unauth-only.guard';
 
 export const appRoutes: Routes = [
-  // Root: send authed users to /home, others to /landing.
+  // Root: authed users go to /home; anonymous users get the landing rendered
+  // in place (no redirect). This makes "/" — the strongest URL for SEO — serve
+  // the keyword content directly, instead of bouncing to /landing.
   {
     path: '',
+    pathMatch: 'full',
     canActivate: [redirectByAuthGuard],
-    children: [],
+    loadComponent: () =>
+      import('@app/ui/landing/landing.page').then((m) => m.LandingPage),
   },
 
   // -------------------------------------------------------------------------
   // Public / anonymous
   // -------------------------------------------------------------------------
+  // Legacy /landing → consolidate onto "/" so Google sees a single home URL
+  // and any old bookmarks/backlinks resolve cleanly.
   {
     path: 'landing',
-    loadComponent: () =>
-      import('@app/ui/landing/landing.page').then((m) => m.LandingPage),
+    redirectTo: '',
+    pathMatch: 'full',
   },
 
   {

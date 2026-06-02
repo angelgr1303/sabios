@@ -17,9 +17,10 @@ const ORIGIN = 'https://sabiosporra.com';
 
 // Rutas de contenido indexables (alineadas con frontend/src/sitemap.xml).
 // Cualquier otra ruta (app, auth, etc.) cae al home para no competir en el índice.
+// NOTE: /landing is intentionally absent — it now redirects to "/", so its
+// canonical resolves to the home URL (the else-branch of canonicalFor).
 const INDEXABLE_PATHS = new Set([
   '/',
-  '/landing',
   '/privacy',
   '/mundial/grupos',
   '/mundial/calendario',
