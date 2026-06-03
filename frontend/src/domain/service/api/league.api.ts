@@ -58,6 +58,11 @@ export class LeagueApi {
     return this.store.leagues$;
   }
 
+  /** Emits `true` once `fetchAll` has resolved at least once this session. */
+  public loaded$(): Observable<boolean> {
+    return this.store.loaded$;
+  }
+
   public byId$(id: string): Observable<League | null> {
     return this.store.byId$(id);
   }

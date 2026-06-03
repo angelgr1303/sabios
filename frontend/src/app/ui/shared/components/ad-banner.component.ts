@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { Router as AngularRouter, NavigationEnd } from '@angular/router';
+import { combineLatest } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 import { BaseComponent } from '@app/ui/shared/base/base.component';
@@ -173,14 +174,23 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   public adFilled = false;
   private hasFreeOnly = false;
+  /** Stay hidden until leagues are actually fetched — see {@link recompute}. */
+  private leaguesLoaded = false;
   private onBlockedRoute = false;
   private adsenseLoaded = false;
 
   public ngOnInit(): void {
-    this.subscribe(this.leagueApi.all$(), (leagues: League[]) => {
-      this.hasFreeOnly = !leagues.some((l) => leagueIsPro(l));
-      this.recompute();
-    });
+    // Combine the list with its loaded flag so an empty *unfetched* store never
+    // looks like a "free-only" user — that's what flashed the banner at boot,
+    // including (briefly) for paying users on PRO/PLATINUM leagues.
+    this.subscribe(
+      combineLatest([this.leagueApi.all$(), this.leagueApi.loaded$()]),
+      ([leagues, loaded]: [League[], boolean]) => {
+        this.leaguesLoaded = loaded;
+        this.hasFreeOnly = !leagues.some((l) => leagueIsPro(l));
+        this.recompute();
+      },
+    );
 
     this.onBlockedRoute = this.isNonContentRoute(this.angularRouter.url);
     this.subscribe(
@@ -203,7 +213,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   private recompute(): void {
     const wasVisible = this.visible;
-    this.visible = this.hasFreeOnly && !this.onBlockedRoute;
+    this.visible = this.leaguesLoaded && this.hasFreeOnly && !this.onBlockedRoute;
     this.cdr.markForCheck();
     if (this.visible && !wasVisible) {
       this.loadAdsenseScript();

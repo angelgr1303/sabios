@@ -74,14 +74,21 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
                        text-white text-xs font-semibold tracking-wide shadow-sabios-card
                        leading-[1.25rem]">
             <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-pulse"></span>
-            {{ leagues.length }} {{ leagues.length === 1 ? t('home.leagueCount_one') : t('home.leagueCount_other') }}
+            @if (loaded) {
+              {{ leagues.length }} {{ leagues.length === 1 ? t('home.leagueCount_one') : t('home.leagueCount_other') }}
+            } @else {
+              &hellip;
+            }
           </span>
         </div>
       </div>
 
       <!-- Leagues list (lifted up onto the hero) -->
       <div class="-mt-4 px-4 pb-28 relative z-10">
-        @if (leagues.length === 0) {
+        @if (!loaded) {
+          <!-- Pre-fetch: render nothing so the empty-state never flashes before
+               the user's leagues land. See LeagueStore.loaded. -->
+        } @else if (leagues.length === 0) {
           <div class="rounded-3xl bg-white shadow-sabios-card">
             <app-empty-state
               icon="people-outline"
@@ -131,6 +138,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
   private readonly transloco = inject(TranslocoService);
 
   public leagues: League[] = [];
+  public loaded = false;
   public summaries: Record<string, SummaryLike | undefined> = {};
   public me: SessionUser | null = null;
 
@@ -139,6 +147,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
+    this.subscribe(this.leagueApi.loaded$(), (v) => (this.loaded = v));
     this.subscribe(this.authApi.me$(), (m) => {
       this.me = m;
       if (m) this.maybeShowPushPrompt(m.id);

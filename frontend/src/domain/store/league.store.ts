@@ -12,12 +12,19 @@ import { StorageService } from '@domain/service/storage/storage.service';
 
 interface LeagueState {
   leagues: League[];
+  /**
+   * True once `fetchAll` has resolved at least once this session. Lets the UI
+   * tell "not fetched yet" apart from "fetched, user has zero leagues" — both
+   * of which are `leagues: []`. Without it, the empty boot state masquerades as
+   * "free-only user", flashing the ad banner / empty-state before data lands.
+   */
+  loaded: boolean;
 }
 
 const NAMESPACE = '__sabios_leagues__';
 
 function emptyState(): LeagueState {
-  return { leagues: [] };
+  return { leagues: [], loaded: false };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +36,7 @@ export class LeagueStore extends ComponentStore<LeagueState> {
   }
 
   public readonly leagues$: Observable<League[]> = this.select((state) => state.leagues);
+  public readonly loaded$: Observable<boolean> = this.select((state) => state.loaded);
 
   public byId$(id: string): Observable<League | null> {
     return this.leagues$.pipe(map((items) => byId(items, id)));
@@ -40,8 +48,12 @@ export class LeagueStore extends ComponentStore<LeagueState> {
 
   public readonly saveAll = this.updater<League[]>((state, incoming) => {
     const merged = mergeArrays(state.leagues, incoming);
-    if (isEqual(state.leagues, merged)) return state;
-    return { ...state, leagues: merged };
+    // Always flip `loaded` true here — `saveAll` only runs after `fetchAll`
+    // resolves, so an empty `incoming` still means "fetched, no leagues".
+    if (isEqual(state.leagues, merged)) {
+      return state.loaded ? state : { ...state, loaded: true };
+    }
+    return { ...state, leagues: merged, loaded: true };
   });
 
   public readonly save = this.updater<League>((state, item) => ({
