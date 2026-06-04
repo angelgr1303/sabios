@@ -385,7 +385,7 @@
     },
     "footer": "One-time payment per league, no subscriptions, no renewal.",
     "faqUpgrade": "Can I upgrade from PRO to PLATINUM later?",
-    "faqUpgradeAnswer": "Yes, you'll only pay the difference. No double charge.",
+    "faqUpgradeAnswer": "Yes. Each plan is billed separately, so upgrading to PLATINUM costs its full price.",
     "disclaimer": "Sabios is not a sportsbook. Liga PRO/PLATINUM unlocks app features, not prizes.",
     "success": {
       "title": "Payment confirmed",
