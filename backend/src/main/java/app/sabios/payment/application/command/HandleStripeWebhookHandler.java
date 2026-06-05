@@ -6,8 +6,11 @@ import app.sabios.payment.domain.model.CheckoutSession;
 import app.sabios.payment.domain.model.CheckoutSessionRepository;
 import app.sabios.payment.infrastructure.StripeClient;
 import app.sabios.shared.ddd.CommandHandler;
+import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
+import com.stripe.model.EventDataObjectDeserializer;
+import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,10 +65,7 @@ public class HandleStripeWebhookHandler implements CommandHandler<HandleStripeWe
             return null;
         }
 
-        Session stripeSession = (Session) event.getDataObjectDeserializer().getObject()
-            .orElseThrow(() -> new IllegalStateException(
-                "Stripe checkout.session.completed event missing data object"
-            ));
+        Session stripeSession = (Session) extractDataObject(event);
 
         String leagueId = stripeSession.getClientReferenceId();
         Map<String, String> metadata = stripeSession.getMetadata();
@@ -95,5 +95,28 @@ public class HandleStripeWebhookHandler implements CommandHandler<HandleStripeWe
         aggregate.markCompleted(LocalDateTime.now());
         repository.save(aggregate);
         return null;
+    }
+
+    /**
+     * Extracts the event's embedded data object.
+     *
+     * <p>{@code getObject()} returns empty when the webhook event's Stripe API
+     * version differs from the one pinned by stripe-java (a very common cause of
+     * the previously-thrown "missing data object" error). In that case we fall
+     * back to {@code deserializeUnsafe()} — safe here because the
+     * {@code checkout.session} fields we read ({@code id}, {@code clientReferenceId},
+     * {@code metadata}, {@code status}) are stable across API versions. This is
+     * Stripe's documented pattern for version-tolerant webhook handling.
+     */
+    private StripeObject extractDataObject(Event event) {
+        EventDataObjectDeserializer deserializer = event.getDataObjectDeserializer();
+        return deserializer.getObject().orElseGet(() -> {
+            try {
+                return deserializer.deserializeUnsafe();
+            } catch (EventDataObjectDeserializationException e) {
+                throw new IllegalStateException(
+                    "Stripe checkout.session.completed event missing data object", e);
+            }
+        });
     }
 }
