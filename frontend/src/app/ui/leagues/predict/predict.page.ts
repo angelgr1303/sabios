@@ -446,7 +446,7 @@ function matchdayLabel(md: string): string {
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
                            class="sabios-search"></ion-searchbar>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
             @if (filteredTeams().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay equipos disponibles aún.
@@ -490,7 +490,7 @@ function matchdayLabel(md: string): string {
             <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
                            class="sabios-search"></ion-searchbar>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
             @if (filteredPlayers().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay jugadores disponibles aún.
@@ -542,7 +542,7 @@ function matchdayLabel(md: string): string {
             <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
                            class="sabios-search"></ion-searchbar>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
             @if (filteredPlayers().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay jugadores disponibles aún.
@@ -620,7 +620,7 @@ function matchdayLabel(md: string): string {
               }
             </div>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-2">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto mt-2">
             @if (filteredTeams().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay equipos disponibles aún.
@@ -664,7 +664,7 @@ function matchdayLabel(md: string): string {
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
                            class="sabios-search"></ion-searchbar>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
             @if (filteredTeams().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay equipos disponibles aún.
@@ -713,7 +713,7 @@ function matchdayLabel(md: string): string {
             <span class="text-sm font-bold text-sabios-primary">Selecciona 4 equipos</span>
             <span class="text-sm font-extrabold text-sabios-accent">{{ semiTeamIds.length }}/4</span>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-2">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto mt-2">
             @if (filteredTeams().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay equipos disponibles aún.
@@ -758,7 +758,7 @@ function matchdayLabel(md: string): string {
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
                            class="sabios-search"></ion-searchbar>
           </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
             @if (filteredTeams().length === 0) {
               <div class="px-6 py-10 text-center text-sabios-muted text-sm">
                 No hay equipos disponibles aún.
