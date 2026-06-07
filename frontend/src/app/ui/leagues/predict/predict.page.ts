@@ -588,50 +588,6 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- Player picker (best_young_player — formerly revelation_team) -->
-        @if (type === 'best_young_player' && league && league.tier !== 'free') {
-          <div class="mt-3">
-            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
-                           class="sabios-search"></ion-searchbar>
-          </div>
-          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
-            @if (filteredTeams().length === 0) {
-              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
-                No hay equipos disponibles aún.
-              </div>
-            }
-            @for (t of filteredTeams(); track t.id) {
-              <button
-                type="button"
-                (click)="proTeamId = t.id"
-                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
-                       hover:bg-sabios-bg transition-colors"
-                [class.bg-sabios-bg]="proTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
-                <div class="flex-1 text-left">
-                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
-                </div>
-                @if (proTeamId === t.id) {
-                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
-                } @else {
-                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
-                }
-              </button>
-            }
-          </div>
-          <button
-            type="button"
-            (click)="submitBestYoungPlayer()"
-            [disabled]="!proTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar mejor jugador joven
-          </button>
-        }
-
         <!-- final_matchup (FREE) — two team pickers, order-independent -->
         @if (type === 'final_matchup' && !isTypeLockedForTier()) {
           <div class="mt-3">
@@ -1051,11 +1007,8 @@ export class PredictPage extends BasePage implements OnInit {
   public playerQuery = '';
   public topScorerPlayerId: string | null = null;
 
-  // PRO player-picker types (mvp / golden_glove / top_assister / match_mvp)
+  // PRO player-picker types (mvp / golden_glove / top_assister / match_mvp / best_young_player)
   public proPlayerId: string | null = null;
-
-  // PRO team-picker types (best_young_player — uses proTeamId temporarily)
-  public proTeamId: string | null = null;
 
   // final_matchup (FREE) — order-independent pair of finalists
   public finalMatchupAId: string | null = null;
@@ -1229,7 +1182,7 @@ export class PredictPage extends BasePage implements OnInit {
           this.proPlayerId = mmp.playerId;
         }
       } else if (p.type === 'best_young_player' && this.type === 'best_young_player') {
-        this.proTeamId = (payload as BestYoungPlayerPayload).playerId;
+        this.proPlayerId = (payload as BestYoungPlayerPayload).playerId;
       } else if (p.type === 'final_matchup' && this.type === 'final_matchup') {
         const fm = payload as FinalMatchupPayload;
         this.finalMatchupAId = fm.teamAId;
@@ -1589,16 +1542,18 @@ export class PredictPage extends BasePage implements OnInit {
   /** True if `type` uses the shared PRO player-picker UI. */
   protected isPlayerPickerType(): boolean {
     return this.type === 'mvp' || this.type === 'golden_glove'
-        || this.type === 'top_assister' || this.type === 'match_mvp';
+        || this.type === 'top_assister' || this.type === 'match_mvp'
+        || this.type === 'best_young_player';
   }
 
   protected proSubmitLabel(): string {
     switch (this.type) {
-      case 'mvp':           return 'Guardar Balón de Oro';
-      case 'golden_glove':  return 'Guardar portero';
-      case 'top_assister':  return 'Guardar asistente';
-      case 'match_mvp':     return 'Guardar MVP del partido';
-      default:              return 'Guardar';
+      case 'mvp':                return 'Guardar Balón de Oro';
+      case 'golden_glove':       return 'Guardar portero';
+      case 'top_assister':       return 'Guardar asistente';
+      case 'match_mvp':          return 'Guardar MVP del partido';
+      case 'best_young_player':  return 'Guardar mejor jugador joven';
+      default:                   return 'Guardar';
     }
   }
 
@@ -1623,6 +1578,8 @@ export class PredictPage extends BasePage implements OnInit {
         payloadJson = serializePayload({ playerId: this.proPlayerId }, 'golden_glove');
       } else if (this.type === 'top_assister') {
         payloadJson = serializePayload({ playerId: this.proPlayerId }, 'top_assister');
+      } else if (this.type === 'best_young_player') {
+        payloadJson = serializePayload({ playerId: this.proPlayerId } as BestYoungPlayerPayload, 'best_young_player');
       } else {
         return;
       }
@@ -1636,26 +1593,6 @@ export class PredictPage extends BasePage implements OnInit {
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Predicción guardada', 'success');
-      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
-    } catch (err) {
-      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
-    }
-  }
-
-  protected async submitBestYoungPlayer(): Promise<void> {
-    if (!this.leagueId || !this.proTeamId) return;
-    try {
-      const command: PlacePrediction = {
-        id: uuid(),
-        leagueId: this.leagueId,
-        type: 'best_young_player',
-        targetId: null,
-        // TODO: backend refactor will change payload from teamId to playerId
-        payloadJson: serializePayload({ playerId: this.proTeamId } as BestYoungPlayerPayload, 'best_young_player'),
-        isJoker: false,
-      };
-      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Mejor jugador joven guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
