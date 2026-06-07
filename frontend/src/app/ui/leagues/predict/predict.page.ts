@@ -1182,7 +1182,13 @@ export class PredictPage extends BasePage implements OnInit {
           this.proPlayerId = mmp.playerId;
         }
       } else if (p.type === 'best_young_player' && this.type === 'best_young_player') {
-        this.proPlayerId = (payload as BestYoungPlayerPayload).playerId;
+        // Pre-v0.1.16 a UI bug stored a teamId in this playerId field. Reject
+        // that legacy value (teams are loaded by now) so the submit button
+        // stays disabled and the user is forced to pick a real player.
+        const youngId = (payload as BestYoungPlayerPayload).playerId;
+        if (!this.teams.some((t) => t.id === youngId)) {
+          this.proPlayerId = youngId;
+        }
       } else if (p.type === 'final_matchup' && this.type === 'final_matchup') {
         const fm = payload as FinalMatchupPayload;
         this.finalMatchupAId = fm.teamAId;
