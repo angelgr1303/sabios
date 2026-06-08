@@ -128,28 +128,30 @@ interface MatchLike {
           }
         </div>
 
-        <!-- League pill strip -->
-        @if (leagues.length === 0) {
-          <div class="px-4 mt-4">
-            <div class="sabios-card px-4 py-5 text-center text-sabios-muted text-sm">
-              {{ t('match.joinOrCreate') }}
+        <!-- League pill strip (hidden when already scoped to one league) -->
+        @if (!scopedToLeague) {
+          @if (leagues.length === 0) {
+            <div class="px-4 mt-4">
+              <div class="sabios-card px-4 py-5 text-center text-sabios-muted text-sm">
+                {{ t('match.joinOrCreate') }}
+              </div>
             </div>
-          </div>
-        } @else {
-          <div class="mt-4 px-2">
-            <div class="flex gap-2 overflow-x-auto pb-2 px-2 no-scrollbar">
-              @for (l of leagues; track l.id) {
-                <button
-                  type="button"
-                  (click)="selectLeague(l.id)"
-                  [class.sabios-league-chip-active]="l.id === selectedLeagueId"
-                  class="sabios-league-chip shrink-0">
-                  @if (l.crestEmoji) { <span class="mr-1">{{ l.crestEmoji }}</span> }
-                  {{ l.name }}
-                </button>
-              }
+          } @else {
+            <div class="mt-4 px-2">
+              <div class="flex gap-2 overflow-x-auto pb-2 px-2 no-scrollbar">
+                @for (l of leagues; track l.id) {
+                  <button
+                    type="button"
+                    (click)="selectLeague(l.id)"
+                    [class.sabios-league-chip-active]="l.id === selectedLeagueId"
+                    class="sabios-league-chip shrink-0">
+                    @if (l.crestEmoji) { <span class="mr-1">{{ l.crestEmoji }}</span> }
+                    {{ l.name }}
+                  </button>
+                }
+              </div>
             </div>
-          </div>
+          }
         }
 
         <!-- My prediction (league-scoped) — always visually ACTIVE so it
@@ -596,6 +598,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public leagues: League[] = [];
   public selectedLeagueId: string | null = null;
 
+  /**
+   * True when we arrived already scoped to one league (e.g. from a league's
+   * predictions/matches list). In that case the page is locked to that league
+   * and the league pill strip is hidden — the user is already "inside" a league.
+   */
+  public scopedToLeague = false;
+
   /** User's own match_exact prediction for the currently selected league. */
   public myPrediction:
     | { id: string; homeGoals: number; awayGoals: number; pointsAwarded: number; isJoker: boolean }
@@ -688,8 +697,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const id = this.matchId;
 
     // Preferred league from the URL (e.g. when arriving from a league row).
+    // Its presence also means we're scoped to a single league, so the pill
+    // strip is hidden — we're already inside that league.
     const queryLeague = this.route.snapshot.queryParamMap.get('leagueId');
-    if (queryLeague) this.selectedLeagueId = queryLeague;
+    if (queryLeague) {
+      this.selectedLeagueId = queryLeague;
+      this.scopedToLeague = true;
+    }
 
     this.subscribe(this.matchApi.byId$(id), (m) => {
       if (m) {

@@ -319,11 +319,12 @@ function matchdayLabel(md: string): string {
                           {{ p.homeGoals }}–{{ p.awayGoals }}
                         </span>
                       }
-                      @if (isMatchLocked(m)) {
-                        <app-locked-tag></app-locked-tag>
-                      } @else {
+                      <div class="flex items-center gap-1">
+                        @if (isMatchLocked(m)) {
+                          <app-locked-tag></app-locked-tag>
+                        }
                         <ion-icon name="chevron-forward" class="text-sabios-muted text-sm"></ion-icon>
-                      }
+                      </div>
                     </div>
                   </button>
                 }
@@ -664,9 +665,11 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   protected async openMatchExact(m: Match): Promise<void> {
     if (!this.leagueId) return;
-    if (this.isMatchLocked(m)) return;
-    await this.router.navigate(['/leagues', this.leagueId, 'predict', 'match_exact'], {
-      queryParams: { matchId: m.id },
+    // Open the full match-detail page (joker, tarjetas, MVP, "quién acertó"),
+    // scoped to this league so its pill strip is hidden — same screen as the
+    // global "Partidos" tab. Locked matches still open for viewing results.
+    await this.router.navigate(['/matches', m.id], {
+      queryParams: { leagueId: this.leagueId },
     });
   }
 }
