@@ -111,6 +111,14 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
             @if (league?.tier === 'pro' || league?.tier === 'platinum') {
               <app-pro-badge [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
             }
+            @if (isOwner()) {
+              <button type="button" (click)="promptRename()"
+                class="w-7 h-7 rounded-full bg-white/15 ring-1 ring-white/25 text-white/80
+                       flex items-center justify-center active:scale-90 transition-transform"
+                aria-label="Renombrar liga">
+                <ion-icon name="pencil" class="text-sm"></ion-icon>
+              </button>
+            }
           </div>
           @if (league?.motto) {
             <p class="text-sm italic text-white/80 max-w-xs">"{{ league!.motto }}"</p>
@@ -342,6 +350,52 @@ export class LeagueDetailPage extends BasePage implements OnInit {
         { text: 'Sí, borrar', role: 'destructive', handler: () => { void doDelete(); } },
       ],
     });
+  }
+
+  /**
+   * Owner-only league rename. Available on every tier (incl. FREE) — unlike
+   * `customize`, the backend gates rename only by ownership. Uses an inline
+   * `<ion-alert>` prompt; the handler keeps the alert open on invalid input by
+   * returning `false`.
+   */
+  protected async promptRename(): Promise<void> {
+    if (!this.league || !this.leagueId) return;
+    const id = this.leagueId;
+    const current = this.league.name ?? '';
+    await this.alert.show({
+      header: 'Renombrar liga',
+      inputs: [{
+        name: 'name',
+        type: 'text',
+        value: current,
+        placeholder: 'Nombre de la liga',
+        attributes: { maxlength: 30 },
+      }],
+      buttons: [
+        { text: this.transloco.translate('common.cancel'), role: 'cancel' },
+        {
+          text: this.transloco.translate('common.save'),
+          handler: (data: { name?: string }) => {
+            const next = (data?.name ?? '').trim();
+            if (next.length < 3 || next.length > 30) {
+              void this.toast.show('El nombre debe tener entre 3 y 30 caracteres', 'warning');
+              return false;
+            }
+            if (next !== current) void this.doRename(id, next);
+            return true;
+          },
+        },
+      ],
+    });
+  }
+
+  private async doRename(id: string, name: string): Promise<void> {
+    try {
+      await this.loading.wrap(this.leagueApi.rename({ id, name }), 'Guardando...');
+      await this.toast.show('Nombre actualizado', 'success');
+    } catch {
+      await this.toast.show('No se pudo cambiar el nombre', 'error');
+    }
   }
 
   private interstitialChecked = false;
