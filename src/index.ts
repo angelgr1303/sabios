@@ -15,6 +15,22 @@
 
 const ORIGIN = 'https://sabiosporra.com';
 
+// Parámetros de tracking de terceros que NO usa la app ni GA4. Crean URLs
+// duplicadas en Google (p. ej. el backlink de uicomet con ?ref=...). Un
+// rel=canonical es solo una pista que Google puede ignorar si el enlace
+// externo es fuerte; un 301 que los elimina es una directiva y consolida la
+// URL de forma definitiva. Se PRESERVAN utm_* y gclid (GA4 los lee para la
+// atribución de campaña) y cualquier parámetro funcional de la app.
+// Reversible: vaciar este set desactiva los redirects sin tocar nada más.
+const TRACKING_PARAMS = new Set([
+  'ref',
+  'fbclid',
+  'igshid',
+  'mc_cid',
+  'mc_eid',
+  'mkt_tok',
+]);
+
 // Rutas de contenido indexables (alineadas con frontend/src/sitemap.xml).
 // Cualquier otra ruta (app, auth, etc.) cae al home para no competir en el índice.
 // NOTE: /landing is intentionally absent — it now redirects to "/", so its
@@ -53,6 +69,22 @@ export default {
     request: Request,
     env: { ASSETS: { fetch: (r: Request) => Promise<Response> } },
   ): Promise<Response> {
+    // 301 que elimina los parámetros de tracking puros, dejando la URL
+    // canónica. Solo en GET/HEAD; preserva path y el resto de la query.
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const url = new URL(request.url);
+      let stripped = false;
+      for (const p of TRACKING_PARAMS) {
+        if (url.searchParams.has(p)) {
+          url.searchParams.delete(p);
+          stripped = true;
+        }
+      }
+      if (stripped) {
+        return Response.redirect(url.toString(), 301);
+      }
+    }
+
     const response = await env.ASSETS.fetch(request);
 
     // Solo tocamos documentos HTML; el resto (JS, manifest, SW, JSON…) pasa intacto.
