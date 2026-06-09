@@ -25,7 +25,7 @@ import java.util.Set;
 @Component
 public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
 
-    private static final Set<String> MATCH_BOUND_TYPES = Set.of("match_exact", "match_mvp", "match_cards");
+    private static final Set<String> MATCH_BOUND_TYPES = Set.of("match_exact", "match_mvp", "match_cards", "match_scorer");
 
     private final PredictionRepository repository;
     private final MatchRepository matchRepository;

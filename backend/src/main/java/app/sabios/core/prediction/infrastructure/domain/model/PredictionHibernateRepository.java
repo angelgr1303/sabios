@@ -104,17 +104,19 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
-        // matchId is stored in targetId for match_exact, match_mvp and match_cards.
+        // matchId is stored in targetId for match_exact, match_mvp, match_cards
+        // and match_scorer.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.targetId = :matchId " +
-                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards)",
+                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer)",
                 Prediction.class
             )
             .setParameter("matchId", matchId)
             .setParameter("matchExact", "match_exact")
             .setParameter("matchMvp", "match_mvp")
             .setParameter("matchCards", "match_cards")
+            .setParameter("matchScorer", "match_scorer")
             .getResultList();
     }
 

@@ -6,6 +6,11 @@ import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * Adapter that backs the prediction-owned {@link MatchSnapshotProvider} port
  * with the canonical {@link Match} aggregate from the tournament context.
@@ -33,6 +38,23 @@ public class MatchSnapshotProviderAdapter implements MatchSnapshotProvider {
                 "Match " + matchId + " has no final score yet; cannot build snapshot."
             );
         }
-        return new MatchSnapshot(matchId, home, away);
+        return new MatchSnapshot(
+            matchId, home, away,
+            m.totalCards(), m.motmPlayerId(), parseScorers(m.scorerPlayerIds())
+        );
+    }
+
+    /**
+     * Parses the persisted comma-separated scorer player ids into a set.
+     * {@code null} means the match has not been resolved with scorers yet
+     * (scoring is skipped); a non-null set (possibly empty for a 0-0) means
+     * the admin has supplied the goalscorers and scoring may proceed.
+     */
+    private static Set<String> parseScorers(String csv) {
+        if (csv == null) return null;
+        return Arrays.stream(csv.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

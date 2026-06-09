@@ -84,7 +84,9 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
         return em.createQuery(
                 "SELECT m FROM Match m" +
                     " WHERE m.status.value = 'finished'" +
-                    "   AND (m.totalCards IS NULL OR m.motmPlayerId IS NULL)" +
+                    "   AND (m.totalCards IS NULL" +
+                    "        OR m.motmPlayerId IS NULL" +
+                    "        OR ((m.homeGoals > 0 OR m.awayGoals > 0) AND m.scorerPlayerIds IS NULL))" +
                     " ORDER BY m.kickoffAt DESC",
                 Match.class)
             .getResultList();

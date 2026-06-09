@@ -25,6 +25,7 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `silver_ball`           — 2nd best player (Balón de Plata)
  *  - `match_cards`           — predict card range for a match
  *  - `match_mvp`             — predict MOTM player for a match
+ *  - `match_scorer`          — predict a goalscorer for a match
  *  - `final_score`           — exact score of the final (home/away)
  */
 export type PredictionType =
@@ -39,6 +40,7 @@ export type PredictionType =
   | 'top_assister'
   | 'match_cards'
   | 'match_mvp'
+  | 'match_scorer'
   | 'final_matchup'
   | 'top_scorer_team'
   | 'semifinalists'
@@ -58,6 +60,7 @@ export const PREDICTION_TYPE = {
   TOP_ASSISTER: 'top_assister' as PredictionType,
   MATCH_CARDS: 'match_cards' as PredictionType,
   MATCH_MVP: 'match_mvp' as PredictionType,
+  MATCH_SCORER: 'match_scorer' as PredictionType,
   FINAL_MATCHUP: 'final_matchup' as PredictionType,
   TOP_SCORER_TEAM: 'top_scorer_team' as PredictionType,
   SEMIFINALISTS: 'semifinalists' as PredictionType,
@@ -83,6 +86,7 @@ export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'silver_ball',
   'match_cards',
   'match_mvp',
+  'match_scorer',
   'final_score',
 ];
 
@@ -146,6 +150,12 @@ export interface MatchMvpPayload {
   playerId: string;
 }
 
+/** PLATINUM — predict a goalscorer for a match (wins if the player scores). */
+export interface MatchScorerPayload {
+  matchId: string;
+  playerId: string;
+}
+
 /** FREE — pair of finalists, order-independent. */
 export interface FinalMatchupPayload {
   teamAId: string;
@@ -198,6 +208,7 @@ export type PredictionPayload =
   | TopAssisterPayload
   | MatchCardsPayload
   | MatchMvpPayload
+  | MatchScorerPayload
   | FinalMatchupPayload
   | TopScorerTeamPayload
   | SemifinalistsPayload

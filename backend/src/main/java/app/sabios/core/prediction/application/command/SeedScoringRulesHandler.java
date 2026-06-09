@@ -83,6 +83,7 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_SILVER_BALL,               10);
         values.put(ScoringService.K_MATCH_CARDS_CORRECT,        3); // per match
         values.put(ScoringService.K_MATCH_MVP_CORRECT,          4); // per match
+        values.put(ScoringService.K_MATCH_SCORER_CORRECT,       3); // per match — predicted goalscorer scored
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Multipliers ---

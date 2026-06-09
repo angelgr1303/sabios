@@ -40,12 +40,13 @@ public class PredictionType {
     public static final String SILVER_BALL        = "silver_ball";
     public static final String MATCH_CARDS        = "match_cards";
     public static final String MATCH_MVP          = "match_mvp";
+    public static final String MATCH_SCORER       = "match_scorer";
     public static final String FINAL_SCORE        = "final_score";
 
     private static final List<String> VALUES = List.of(
         MATCH_EXACT, GROUP_WINNER, TOURNAMENT_WINNER, TOP_SCORER, FINAL_MATCHUP, TOP_SCORER_TEAM,
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
     );
 
     /**
@@ -56,7 +57,7 @@ public class PredictionType {
     private static final Set<String> PRO_ONLY_TYPES = Set.of(
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
         // PLATINUM-only items are also "pro+" gated.
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
     );
 
     /**
@@ -64,7 +65,7 @@ public class PredictionType {
      * them locked with the PLATINUM upgrade upsell.
      */
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
     );
 
     @Column(name = "type", length = 32, nullable = false)
@@ -100,6 +101,7 @@ public class PredictionType {
     public static PredictionType silverBall()                 { return new PredictionType(SILVER_BALL); }
     public static PredictionType matchCards()                 { return new PredictionType(MATCH_CARDS); }
     public static PredictionType matchMvp()                   { return new PredictionType(MATCH_MVP); }
+    public static PredictionType matchScorer()                { return new PredictionType(MATCH_SCORER); }
     public static PredictionType finalScore()                 { return new PredictionType(FINAL_SCORE); }
 
     // --- Queries ---------------------------------------------------------------
@@ -121,10 +123,11 @@ public class PredictionType {
     public boolean isSilverBall()             { return SILVER_BALL.equals(value); }
     public boolean isMatchCards()             { return MATCH_CARDS.equals(value); }
     public boolean isMatchMvp()               { return MATCH_MVP.equals(value); }
+    public boolean isMatchScorer()            { return MATCH_SCORER.equals(value); }
     public boolean isFinalScore()             { return FINAL_SCORE.equals(value); }
 
     /** True if this type is tied to a specific match (uses matchId as targetId). */
-    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value); }
+    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value); }
 
     /** True if this type requires at least Liga PRO (PRO or PLATINUM). */
     public boolean isProOnly()                { return PRO_ONLY_TYPES.contains(value); }

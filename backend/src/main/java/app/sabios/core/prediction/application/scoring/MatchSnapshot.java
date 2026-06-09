@@ -13,10 +13,11 @@ public record MatchSnapshot(
     int homeGoals,
     int awayGoals,
     Integer totalCards,
-    String motmPlayerId
+    String motmPlayerId,
+    java.util.Set<String> scorerPlayerIds
 ) {
-    /** Backwards-compatible constructor for contexts that don't supply cards/motm. */
+    /** Backwards-compatible constructor for contexts that don't supply cards/motm/scorers. */
     public MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
-        this(matchId, homeGoals, awayGoals, null, null);
+        this(matchId, homeGoals, awayGoals, null, null, null);
     }
 }

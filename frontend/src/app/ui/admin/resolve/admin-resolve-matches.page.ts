@@ -27,6 +27,9 @@ interface MatchForm {
   motmPlayerId: string;
   motmSearch: string;
   motmShowSuggestions: boolean;
+  scorerPlayerIds: string[];
+  scorerSearch: string;
+  scorerShowSuggestions: boolean;
   players: MatchPlayerOption[];
   loadingPlayers: boolean;
   saving: boolean;
@@ -147,6 +150,41 @@ interface MatchForm {
                     <ion-icon name="close-circle"></ion-icon>
                   </button>
                 </div>
+              }
+            </div>
+
+            <div class="resolve-field resolve-field--autocomplete">
+              <label>Goleadores del partido</label>
+              <input
+                type="text"
+                [placeholder]="f.loadingPlayers ? 'Cargando...' : 'Añade los jugadores que marcaron'"
+                [(ngModel)]="f.scorerSearch"
+                (input)="f.scorerShowSuggestions = true"
+                (focus)="f.scorerShowSuggestions = true"
+                class="resolve-input" />
+              @if (f.scorerSearch && f.scorerShowSuggestions) {
+                <div class="autocomplete-list">
+                  @for (p of filterScorerPlayers(f); track p.id) {
+                    <button type="button" class="autocomplete-item" (click)="addScorer(f, p)">
+                      <span class="autocomplete-name">{{ p.name }}</span>
+                      <span class="autocomplete-team">{{ p.teamName }}</span>
+                    </button>
+                  }
+                </div>
+              }
+              @if (f.scorerPlayerIds.length) {
+                <div class="scorer-chips">
+                  @for (id of f.scorerPlayerIds; track id) {
+                    <span class="scorer-chip">
+                      {{ scorerName(f, id) }}
+                      <button type="button" class="scorer-chip__remove" (click)="removeScorer(f, id)">
+                        <ion-icon name="close"></ion-icon>
+                      </button>
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="resolve-field__loading">Sin goleadores (deja vacío para un 0-0).</p>
               }
             </div>
           </div>
@@ -428,6 +466,19 @@ interface MatchForm {
     :host-context(.dark) .motm-selected { background: #052e16; color: #4ade80; }
     .motm-clear { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 18px; margin-left: auto; }
 
+    .scorer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .scorer-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 8px 5px 10px; border-radius: 999px;
+      background: #eef2ff; color: #3730a3; font-weight: 700; font-size: 13px;
+    }
+    :host-context(.dark) .scorer-chip { background: #1e1b4b; color: #c7d2fe; }
+    .scorer-chip__remove {
+      background: none; border: none; cursor: pointer; color: inherit;
+      display: inline-flex; align-items: center; font-size: 15px; opacity: 0.7;
+    }
+    .scorer-chip__remove:hover { opacity: 1; }
+
     .resolve-ok {
       display: inline-flex;
       align-items: center;
@@ -558,6 +609,36 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     return found ? `${found.name} (${found.teamName})` : f.motmPlayerId;
   }
 
+  // --- Goalscorers (multi-select) --------------------------------------------
+
+  protected filterScorerPlayers(f: MatchForm): MatchPlayerOption[] {
+    const q = (f.scorerSearch || '').toLowerCase().trim();
+    const base = f.players.filter((p) => !f.scorerPlayerIds.includes(p.id));
+    if (!q) return base.slice(0, 10);
+    return base.filter((p) =>
+      p.name.toLowerCase().includes(q) || (p.teamName || '').toLowerCase().includes(q),
+    ).slice(0, 10);
+  }
+
+  protected addScorer(f: MatchForm, p: MatchPlayerOption): void {
+    if (!f.scorerPlayerIds.includes(p.id)) {
+      f.scorerPlayerIds = [...f.scorerPlayerIds, p.id];
+    }
+    f.scorerSearch = '';
+    f.scorerShowSuggestions = false;
+    this.cdr.markForCheck();
+  }
+
+  protected removeScorer(f: MatchForm, id: string): void {
+    f.scorerPlayerIds = f.scorerPlayerIds.filter((x) => x !== id);
+    this.cdr.markForCheck();
+  }
+
+  protected scorerName(f: MatchForm, id: string): string {
+    const found = f.players.find((p) => p.id === id);
+    return found ? found.name : id;
+  }
+
   protected async onSaveMatch(f: MatchForm): Promise<void> {
     f.saving = true;
     f.saved = false;
@@ -566,6 +647,7 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       await this.admin.resolveMatch(f.match.id, {
         totalCards: f.totalCards,
         motmPlayerId: f.motmPlayerId || null,
+        scorerPlayerIds: f.scorerPlayerIds,
       });
       f.saved = true;
       // Remove from list after short delay so admin sees confirmation
@@ -592,6 +674,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         motmPlayerId: m.motmPlayerId ?? '',
         motmSearch: '',
         motmShowSuggestions: false,
+        scorerPlayerIds: m.scorerPlayerIds ? [...m.scorerPlayerIds] : [],
+        scorerSearch: '',
+        scorerShowSuggestions: false,
         players: [],
         loadingPlayers: true,
         saving: false,

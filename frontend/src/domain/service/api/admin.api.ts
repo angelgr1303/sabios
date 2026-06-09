@@ -87,6 +87,7 @@ export interface PendingResolutionMatch {
   kickoffAt: string;
   totalCards?: number | null;
   motmPlayerId?: string | null;
+  scorerPlayerIds?: string[] | null;
 }
 
 export interface MatchPlayerOption {
@@ -198,7 +199,7 @@ export class AdminApi {
 
   public resolveMatch(
     matchId: string,
-    body: { totalCards?: number | null; motmPlayerId?: string | null },
+    body: { totalCards?: number | null; motmPlayerId?: string | null; scorerPlayerIds?: string[] | null },
   ): Promise<{ success: boolean }> {
     return this.api.post<{ success: boolean }>(`/admin/matches/${matchId}/resolve`, body);
   }

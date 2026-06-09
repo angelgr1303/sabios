@@ -4,6 +4,7 @@ import app.sabios.core.tournament.domain.model.match.Match;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 /**
  * Read model for matches pending admin resolution. Includes team names
@@ -23,6 +24,7 @@ public class PendingResolutionMatchView {
     public Instant kickoffAt;
     public Integer totalCards;
     public String motmPlayerId;
+    public List<String> scorerPlayerIds;
 
     public PendingResolutionMatchView() {
         // For frameworks needing a no-arg ctor.
@@ -43,5 +45,6 @@ public class PendingResolutionMatchView {
             : null;
         this.totalCards = match.totalCards();
         this.motmPlayerId = match.motmPlayerId();
+        this.scorerPlayerIds = match.scorerPlayerIdList();
     }
 }

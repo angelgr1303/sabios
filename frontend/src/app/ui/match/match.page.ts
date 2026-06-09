@@ -26,7 +26,7 @@ import { Match } from '@domain/model/match.model';
 import { League, isPro } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import {
-  Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload,
+  Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload,
   MatchPredictionPick, MatchCardsRange,
   parsePayload, serializePayload,
 } from '@domain/model/prediction.model';
@@ -47,6 +47,7 @@ interface MatchLike {
   status?: MatchStatus;
   totalCards?: number;
   motmPlayerId?: string;
+  scorerPlayerIds?: string[];
 }
 
 /**
@@ -330,7 +331,7 @@ interface MatchLike {
         <!-- PLATINUM match predictions OR locked teaser -->
         @if (selectedLeagueId) {
           @if (selectedLeague?.tier === 'platinum') {
-            <!-- PLATINUM user: prediction inputs for match_cards + match_mvp -->
+            <!-- PLATINUM user: collapsible prediction inputs (cards + MVP + goalscorer) -->
             <div class="px-4 mt-6">
               <h2 class="text-[11px] font-extrabold uppercase tracking-[0.18em] mb-2
                          inline-flex items-center gap-2 text-sabios-primary">
@@ -338,13 +339,23 @@ interface MatchLike {
                 Predicciones PLATINUM
               </h2>
 
-              <!-- match_cards -->
-              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
-                          px-4 py-4 mb-3">
-                <p class="text-sm font-bold text-sabios-primary mb-3">
-                  <span aria-hidden="true" class="inline-block w-3.5 h-5 rounded-sm bg-yellow-400 border border-yellow-500 mr-1"></span>
-                  Tarjetas del partido
-                </p>
+              <!-- match_cards (collapsible) -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card mb-3 overflow-hidden">
+                <button type="button" (click)="cardsOpen = !cardsOpen"
+                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                    <span aria-hidden="true" class="inline-block w-3.5 h-5 rounded-sm bg-yellow-400 border border-yellow-500 mr-2"></span>
+                    Tarjetas del partido
+                  </span>
+                  <span class="flex items-center gap-2">
+                    @if (myCardsPrediction) {
+                      <span class="text-xs font-bold text-sabios-accent">{{ cardsRangeLabel(myCardsPrediction.range) }}</span>
+                    }
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="cardsOpen"></ion-icon>
+                  </span>
+                </button>
+                @if (cardsOpen) {
+                <div class="px-4 pb-4">
                 @if (!isLockedYet()) {
                   <div class="flex gap-2">
                     @for (opt of cardsOptions; track opt.value) {
@@ -382,15 +393,27 @@ interface MatchLike {
                     <p class="text-sm text-sabios-muted text-center">No predijiste las tarjetas.</p>
                   }
                 }
+                </div>
+                }
               </div>
 
-              <!-- match_mvp -->
-              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card
-                          px-4 py-4">
-                <p class="text-sm font-bold text-sabios-primary mb-3">
-                  <span aria-hidden="true" class="mr-1">&#x2B50;</span>
-                  MVP del partido
-                </p>
+              <!-- match_mvp (collapsible) -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card mb-3 overflow-hidden">
+                <button type="button" (click)="mvpOpen = !mvpOpen"
+                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                    <span aria-hidden="true" class="mr-2">&#x2B50;</span>
+                    MVP del partido
+                  </span>
+                  <span class="flex items-center gap-2">
+                    @if (myMvpPrediction) {
+                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ mvpPlayerName(myMvpPrediction.playerId) }}</span>
+                    }
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="mvpOpen"></ion-icon>
+                  </span>
+                </button>
+                @if (mvpOpen) {
+                <div class="px-4 pb-4">
                 @if (!isLockedYet()) {
                   <!-- Home team -->
                   @if (homePlayers.length) {
@@ -457,6 +480,96 @@ interface MatchLike {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
                   }
                 }
+                </div>
+                }
+              </div>
+
+              <!-- match_scorer (collapsible) -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card overflow-hidden">
+                <button type="button" (click)="scorerOpen = !scorerOpen"
+                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                    <span aria-hidden="true" class="mr-2">&#x26BD;</span>
+                    Goleador del partido
+                  </span>
+                  <span class="flex items-center gap-2">
+                    @if (myScorerPrediction) {
+                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ scorerPlayerName(myScorerPrediction.playerId) }}</span>
+                    }
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="scorerOpen"></ion-icon>
+                  </span>
+                </button>
+                @if (scorerOpen) {
+                <div class="px-4 pb-4">
+                @if (!isLockedYet()) {
+                  <p class="text-xs text-sabios-muted mb-3">Elige un jugador: si marca al menos un gol, ganas puntos.</p>
+                  <!-- Home team -->
+                  @if (homePlayers.length) {
+                    <div class="mb-1">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        @for (p of homePlayers; track p.id) {
+                          <button type="button" (click)="selectedScorerPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                   ring-1"
+                            [class]="selectedScorerPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  <!-- Away team -->
+                  @if (awayPlayers.length) {
+                    <div class="mt-3">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        @for (p of awayPlayers; track p.id) {
+                          <button type="button" (click)="selectedScorerPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                   ring-1"
+                            [class]="selectedScorerPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @if (selectedScorerPlayerId && (!myScorerPrediction || myScorerPrediction.playerId !== selectedScorerPlayerId)) {
+                    <button
+                      type="button"
+                      (click)="submitScorerPrediction()"
+                      class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                             font-extrabold tracking-wide shadow-sabios-glow
+                             hover:brightness-105 active:scale-[0.98] transition-all">
+                      {{ t('common.save') }}
+                    </button>
+                  }
+                } @else {
+                  @if (myScorerPrediction) {
+                    <div class="flex items-center gap-2 text-sm flex-wrap">
+                      <span class="font-semibold text-sabios-primary">Tu prediccion:</span>
+                      <span class="px-2 py-1 rounded-lg bg-sabios-bg font-bold">{{ scorerPlayerName(myScorerPrediction.playerId) }}</span>
+                    </div>
+                    @if (matchScorerNames().length) {
+                      <p class="text-xs text-sabios-muted mt-2">Goleadores: {{ matchScorerNames().join(', ') }}</p>
+                    }
+                  } @else {
+                    <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
+                  }
+                }
+                </div>
+                }
               </div>
             </div>
           } @else {
@@ -494,6 +607,15 @@ interface MatchLike {
                       <div>
                         <p class="text-sm font-bold text-white/90">MVP del partido</p>
                         <p class="text-xs text-white/50">Predice el MVP</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl
+                                bg-white/[0.07] backdrop-blur-sm">
+                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center
+                                   text-lg" aria-hidden="true">&#x26BD;</span>
+                      <div>
+                        <p class="text-sm font-bold text-white/90">Goleador del partido</p>
+                        <p class="text-xs text-white/50">Predice quién marca gol</p>
                       </div>
                     </div>
                   </div>
@@ -646,6 +768,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
   /** PLATINUM: match_mvp prediction state. */
   public selectedMvpPlayerId = '';
   public myMvpPrediction: MatchMvpPayload | null = null;
+
+  /** PLATINUM: match_scorer prediction state. */
+  public selectedScorerPlayerId = '';
+  public myScorerPrediction: MatchScorerPayload | null = null;
+
+  /**
+   * Collapsed/expanded state for the PLATINUM per-match prediction cards.
+   * Collapsed by default so the page stays short — each card expands on tap.
+   */
+  public cardsOpen = false;
+  public mvpOpen = false;
+  public scorerOpen = false;
 
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
@@ -932,6 +1066,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       status: m.status,
       totalCards: m.totalCards,
       motmPlayerId: m.motmPlayerId,
+      scorerPlayerIds: m.scorerPlayerIds,
     };
   }
 
@@ -1002,6 +1137,17 @@ export class MatchDetailPage extends BasePage implements OnInit {
     } else {
       this.myMvpPrediction = null;
     }
+
+    const scorerPred = predictions.find((p) =>
+      p.leagueId === leagueId && p.type === 'match_scorer' && p.targetId === matchId,
+    );
+    if (scorerPred) {
+      const payload = parsePayload(scorerPred) as MatchScorerPayload | null;
+      this.myScorerPrediction = payload;
+      if (payload) this.selectedScorerPlayerId = payload.playerId;
+    } else {
+      this.myScorerPrediction = null;
+    }
   }
 
   protected cardsRangeLabel(range: MatchCardsRange): string {
@@ -1063,6 +1209,38 @@ export class MatchDetailPage extends BasePage implements OnInit {
   protected mvpPlayerName(playerId: string): string {
     const player = this.playerStore.syncById(playerId);
     return player?.name ?? 'Jugador desconocido';
+  }
+
+  protected async submitScorerPrediction(): Promise<void> {
+    if (!this.selectedLeagueId || !this.matchId || !this.selectedScorerPlayerId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.selectedLeagueId,
+        type: 'match_scorer',
+        targetId: this.matchId,
+        payloadJson: serializePayload(
+          { matchId: this.matchId, playerId: this.selectedScorerPlayerId } as MatchScorerPayload,
+          'match_scorer',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Prediccion guardada', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected scorerPlayerName(playerId: string): string {
+    const player = this.playerStore.syncById(playerId);
+    return player?.name ?? 'Jugador desconocido';
+  }
+
+  /** Names of the match's actual goalscorers (admin-resolved), for display. */
+  protected matchScorerNames(): string[] {
+    const ids = this.match?.scorerPlayerIds ?? [];
+    return ids.map((id) => this.playerStore.syncById(id)?.name ?? '—');
   }
 
   protected playerTeamCode(player: Player): string {

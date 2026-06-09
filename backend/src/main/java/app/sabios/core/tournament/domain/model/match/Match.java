@@ -2,9 +2,11 @@ package app.sabios.core.tournament.domain.model.match;
 
 import app.sabios.core.tournament.domain.command.match.FinishMatch;
 import app.sabios.core.tournament.domain.command.match.PostponeMatch;
+import app.sabios.core.tournament.domain.command.match.ResolveMatchData;
 import app.sabios.core.tournament.domain.command.match.ScheduleMatch;
 import app.sabios.core.tournament.domain.command.match.UpdateMatchScore;
 import app.sabios.core.tournament.domain.event.match.MatchFinished;
+import app.sabios.core.tournament.domain.event.match.MatchResolved;
 import app.sabios.core.tournament.domain.event.match.MatchKickedOff;
 import app.sabios.core.tournament.domain.event.match.MatchPostponed;
 import app.sabios.core.tournament.domain.event.match.MatchScheduled;
@@ -21,6 +23,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Aggregate representing a single fixture.
@@ -91,6 +95,15 @@ public class Match extends AggregateRoot {
 
     @Column(name = "motm_player_id", length = 36)
     private String motmPlayerId;
+
+    /**
+     * Comma-separated player ids who scored in this match (admin-resolved,
+     * since the football-data free tier does not expose per-match scorers).
+     * {@code null} = not resolved yet; an empty string = resolved with no
+     * scorers (e.g. a 0-0). Backs the {@code match_scorer} prediction scoring.
+     */
+    @Column(name = "scorer_player_ids", length = 2000)
+    private String scorerPlayerIds;
 
     @Column(name = "kickoff_notified_at")
     private LocalDateTime kickoffNotifiedAt;
@@ -181,10 +194,15 @@ public class Match extends AggregateRoot {
     }
 
     /**
-     * Admin-only resolution: sets post-match data (total cards and/or MOTM)
-     * that the API provider does not supply. Only allowed on finished matches.
+     * Admin-only resolution: sets post-match data (total cards, MOTM and/or
+     * goalscorers) that the API provider does not supply. Only allowed on
+     * finished matches. Each argument is optional ({@code null} = leave as-is)
+     * so the admin can fill fields incrementally.
+     *
+     * <p>Always emits {@link MatchResolved} so prediction scoring can (re)run
+     * for the match-level PLATINUM predictions that depend on this data.
      */
-    public void resolve(Integer totalCards, String motmPlayerId) {
+    public void resolve(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds) {
         if (!this.status.isFinished()) {
             throw new IllegalStateException("Can only resolve a finished match.");
         }
@@ -194,7 +212,20 @@ public class Match extends AggregateRoot {
         if (motmPlayerId != null && !motmPlayerId.isBlank()) {
             this.motmPlayerId = motmPlayerId;
         }
+        if (scorerPlayerIds != null) {
+            // Persist as a comma-separated list of distinct, non-blank ids.
+            this.scorerPlayerIds = scorerPlayerIds.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .distinct()
+                .reduce((a, b) -> a + "," + b)
+                .orElse("");
+        }
         touch();
+
+        DomainEventPublisher.publish(new MatchResolved(
+            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds)
+        ));
     }
 
     public void rescheduleKickoff(LocalDateTime newKickoffAt) {
@@ -219,6 +250,20 @@ public class Match extends AggregateRoot {
     public String winnerTeamId()     { return winnerTeamId; }
     public Integer totalCards()      { return totalCards; }
     public String motmPlayerId()     { return motmPlayerId; }
+
+    /** Raw persisted form: comma-separated scorer player ids, or {@code null}. */
+    public String scorerPlayerIds()  { return scorerPlayerIds; }
+
+    /** Parsed list of scorer player ids (empty when unset). */
+    public List<String> scorerPlayerIdList() {
+        if (scorerPlayerIds == null || scorerPlayerIds.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(scorerPlayerIds.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .toList();
+    }
     public LocalDateTime kickoffNotifiedAt()      { return kickoffNotifiedAt; }
     public LocalDateTime predictableNotifiedAt()  { return predictableNotifiedAt; }
 

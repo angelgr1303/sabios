@@ -47,6 +47,8 @@ export interface Match {
   totalCards?: number;
   /** MOTM player id (set after finish by ingestion). */
   motmPlayerId?: string;
+  /** Player ids who scored in the match (admin-resolved after finish). */
+  scorerPlayerIds?: string[];
 }
 
 export function emptyMatch(): Match {

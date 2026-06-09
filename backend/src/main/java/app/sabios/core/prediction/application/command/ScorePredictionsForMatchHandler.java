@@ -61,6 +61,11 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
                 prediction.markScored(points, clock);
                 repository.save(prediction);
                 totalScored++;
+            } else if (prediction.type().isMatchScorer() && snapshot.scorerPlayerIds() != null) {
+                int points = scoringService.scoreMatchScorer(prediction, snapshot.scorerPlayerIds());
+                prediction.markScored(points, clock);
+                repository.save(prediction);
+                totalScored++;
             }
         }
         return totalScored;

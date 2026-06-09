@@ -14,6 +14,7 @@ import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
+import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
 import app.sabios.core.prediction.domain.payload.SilverBallPayload;
 import app.sabios.core.prediction.domain.payload.ThirdPlacePayload;
@@ -72,6 +73,7 @@ public class ScoringService {
     public static final String K_SILVER_BALL                = "silver_ball";
     public static final String K_MATCH_CARDS_CORRECT        = "match_cards_correct";
     public static final String K_MATCH_MVP_CORRECT          = "match_mvp_correct";
+    public static final String K_MATCH_SCORER_CORRECT       = "match_scorer_correct";
 
     private final ScoringRuleRepository scoringRuleRepository;
     private final LeagueScoringRuleRepository leagueRuleRepository;
@@ -351,6 +353,24 @@ public class ScoringService {
         );
         int raw = Objects.equals(payload.playerId(), actualMotmPlayerId)
             ? rule(K_MATCH_MVP_CORRECT, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- match_scorer --------------------------------------------------------
+
+    /**
+     * PLATINUM-only. Awards {@link #K_MATCH_SCORER_CORRECT} (default 3 pts)
+     * when the predicted player is among the match's goalscorers. The set of
+     * scorers is supplied by the match snapshot (admin-resolved, since the
+     * football-data free tier does not expose per-match scorers).
+     */
+    public int scoreMatchScorer(Prediction prediction, Set<String> actualScorerPlayerIds) {
+        MatchScorerPayload payload = (MatchScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = actualScorerPlayerIds != null && actualScorerPlayerIds.contains(payload.playerId())
+            ? rule(K_MATCH_SCORER_CORRECT, prediction.leagueId())
             : 0;
         return applyJoker(prediction, raw);
     }

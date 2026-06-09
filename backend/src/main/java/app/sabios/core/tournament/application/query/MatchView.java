@@ -5,6 +5,7 @@ import app.sabios.core.tournament.domain.model.match.Match;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 /**
  * Read model for {@code Match}.
@@ -31,6 +32,7 @@ public class MatchView {
     public String winnerTeamId;
     public Integer totalCards;
     public String motmPlayerId;
+    public List<String> scorerPlayerIds;
 
     public MatchView() {
         // For frameworks needing a no-arg ctor.
@@ -76,5 +78,6 @@ public class MatchView {
         );
         this.totalCards = match.totalCards();
         this.motmPlayerId = match.motmPlayerId();
+        this.scorerPlayerIds = match.scorerPlayerIdList();
     }
 }
