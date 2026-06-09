@@ -372,6 +372,18 @@ h1, h2, h3, h4 {
 .dark .alert-button.alert-button-destructive {
   color: #dc2626 !important;
 }
+/* Text inputs (e.g. the rename-league prompt) inherit the inverted global
+   text color, rendering near-white on the forced light alert surface. Pin
+   them to navy-on-white so the typed name stays readable. */
+.dark .alert-input {
+  color: #0b1d3a !important;
+  background: #ffffff !important;
+  caret-color: #0b1d3a !important;
+  border-bottom-color: rgba(11, 29, 58, 0.3) !important;
+}
+.dark .alert-input::placeholder {
+  color: rgba(11, 29, 58, 0.45) !important;
+}
 
 /* Ionic action sheet (the bottom popup with "Crear / Unirse / Cancelar")
    reads white-on-white in dark mode because Ionic's tokens cascade off
