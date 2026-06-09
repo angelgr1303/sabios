@@ -59,7 +59,7 @@ public final class ScoringRuleCatalog {
         CATALOG.put("match_mvp_correct",
             new String[] { "MOTM del partido 👑", "PLATINUM — acertar el hombre del partido." });
         CATALOG.put("match_scorer_correct",
-            new String[] { "Goleador del partido 👑", "PLATINUM — acertar un jugador que marque gol en el partido." });
+            new String[] { "Goleador del partido 👑", "PLATINUM — puntos por cada gol que marque el jugador elegido." });
         CATALOG.put("final_score_exact",
             new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la gran final." });
     }

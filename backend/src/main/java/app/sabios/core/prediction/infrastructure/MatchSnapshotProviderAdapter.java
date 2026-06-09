@@ -7,9 +7,7 @@ import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.List;
 
 /**
  * Adapter that backs the prediction-owned {@link MatchSnapshotProvider} port
@@ -45,16 +43,18 @@ public class MatchSnapshotProviderAdapter implements MatchSnapshotProvider {
     }
 
     /**
-     * Parses the persisted comma-separated scorer player ids into a set.
-     * {@code null} means the match has not been resolved with scorers yet
-     * (scoring is skipped); a non-null set (possibly empty for a 0-0) means
-     * the admin has supplied the goalscorers and scoring may proceed.
+     * Parses the persisted comma-separated scorer player ids into a list,
+     * preserving multiplicity (a player listed twice scored a brace) so the
+     * match_scorer rule can award points per goal. {@code null} means the match
+     * has not been resolved with scorers yet (scoring is skipped); a non-null
+     * list (possibly empty for a 0-0) means the admin has supplied the
+     * goalscorers and scoring may proceed.
      */
-    private static Set<String> parseScorers(String csv) {
+    private static List<String> parseScorers(String csv) {
         if (csv == null) return null;
         return Arrays.stream(csv.split(","))
             .map(String::trim)
             .filter(s -> !s.isEmpty())
-            .collect(Collectors.toCollection(LinkedHashSet::new));
+            .toList();
     }
 }

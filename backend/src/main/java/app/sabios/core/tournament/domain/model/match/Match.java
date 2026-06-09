@@ -99,8 +99,10 @@ public class Match extends AggregateRoot {
     /**
      * Comma-separated player ids who scored in this match (admin-resolved,
      * since the football-data free tier does not expose per-match scorers).
-     * {@code null} = not resolved yet; an empty string = resolved with no
-     * scorers (e.g. a 0-0). Backs the {@code match_scorer} prediction scoring.
+     * Multiplicity is meaningful: a player listed N times scored N goals
+     * (a brace/hat-trick). {@code null} = not resolved yet; an empty string =
+     * resolved with no scorers (e.g. a 0-0). Backs the {@code match_scorer}
+     * prediction scoring, which awards points per goal.
      */
     @Column(name = "scorer_player_ids", length = 2000)
     private String scorerPlayerIds;
@@ -213,11 +215,12 @@ public class Match extends AggregateRoot {
             this.motmPlayerId = motmPlayerId;
         }
         if (scorerPlayerIds != null) {
-            // Persist as a comma-separated list of distinct, non-blank ids.
+            // Persist as a comma-separated list of non-blank ids, preserving
+            // multiplicity: a player listed twice scored a brace, three times a
+            // hat-trick. The match_scorer rule rewards each goal separately.
             this.scorerPlayerIds = scorerPlayerIds.stream()
                 .filter(s -> s != null && !s.isBlank())
                 .map(String::trim)
-                .distinct()
                 .reduce((a, b) -> a + "," + b)
                 .orElse("");
         }

@@ -502,7 +502,7 @@ interface MatchLike {
                 @if (scorerOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet()) {
-                  <p class="text-xs text-sabios-muted mb-3">Elige un jugador: si marca al menos un gol, ganas puntos.</p>
+                  <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada gol que marque (doblete = doble, triplete = triple).</p>
                   <!-- Home team -->
                   @if (homePlayers.length) {
                     <div class="mb-1">

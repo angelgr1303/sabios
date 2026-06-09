@@ -361,17 +361,18 @@ public class ScoringService {
 
     /**
      * PLATINUM-only. Awards {@link #K_MATCH_SCORER_CORRECT} (default 3 pts)
-     * when the predicted player is among the match's goalscorers. The set of
-     * scorers is supplied by the match snapshot (admin-resolved, since the
+     * <em>per goal</em> the predicted player scored in the match: a brace pays
+     * double, a hat-trick triple, and so on. The scorer list is supplied by the
+     * match snapshot with multiplicity preserved (admin-resolved, since the
      * football-data free tier does not expose per-match scorers).
      */
-    public int scoreMatchScorer(Prediction prediction, Set<String> actualScorerPlayerIds) {
+    public int scoreMatchScorer(Prediction prediction, List<String> actualScorerPlayerIds) {
         MatchScorerPayload payload = (MatchScorerPayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int raw = actualScorerPlayerIds != null && actualScorerPlayerIds.contains(payload.playerId())
-            ? rule(K_MATCH_SCORER_CORRECT, prediction.leagueId())
-            : 0;
+        long goals = actualScorerPlayerIds == null ? 0
+            : actualScorerPlayerIds.stream().filter(id -> id.equals(payload.playerId())).count();
+        int raw = (int) goals * rule(K_MATCH_SCORER_CORRECT, prediction.leagueId());
         return applyJoker(prediction, raw);
     }
 

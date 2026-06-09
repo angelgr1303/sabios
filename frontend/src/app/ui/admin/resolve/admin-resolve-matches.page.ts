@@ -174,15 +174,19 @@ interface MatchForm {
               }
               @if (f.scorerPlayerIds.length) {
                 <div class="scorer-chips">
-                  @for (id of f.scorerPlayerIds; track id) {
+                  @for (g of scorerGroups(f); track g.id) {
                     <span class="scorer-chip">
-                      {{ scorerName(f, id) }}
-                      <button type="button" class="scorer-chip__remove" (click)="removeScorer(f, id)">
-                        <ion-icon name="close"></ion-icon>
+                      <button type="button" class="scorer-chip__step" (click)="removeGoal(f, g.id)" aria-label="Quitar un gol">
+                        <ion-icon name="remove"></ion-icon>
+                      </button>
+                      {{ g.name }} <strong>×{{ g.count }}</strong>
+                      <button type="button" class="scorer-chip__step" (click)="addGoal(f, g.id)" aria-label="Añadir un gol">
+                        <ion-icon name="add"></ion-icon>
                       </button>
                     </span>
                   }
                 </div>
+                <p class="resolve-field__loading">Cada gol suma. Usa + para un doblete/triplete del mismo jugador.</p>
               } @else {
                 <p class="resolve-field__loading">Sin goleadores (deja vacío para un 0-0).</p>
               }
@@ -478,6 +482,13 @@ interface MatchForm {
       display: inline-flex; align-items: center; font-size: 15px; opacity: 0.7;
     }
     .scorer-chip__remove:hover { opacity: 1; }
+    .scorer-chip__step {
+      background: rgba(55, 48, 163, 0.12); border: none; cursor: pointer; color: inherit;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 999px; font-size: 14px; opacity: 0.85;
+    }
+    .scorer-chip__step:hover { opacity: 1; }
+    :host-context(.dark) .scorer-chip__step { background: rgba(199, 210, 254, 0.18); }
 
     .resolve-ok {
       display: inline-flex;
@@ -612,25 +623,42 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   // --- Goalscorers (multi-select) --------------------------------------------
 
   protected filterScorerPlayers(f: MatchForm): MatchPlayerOption[] {
+    // Players stay selectable even after being added — a brace/hat-trick is
+    // represented by adding the same player once per goal.
     const q = (f.scorerSearch || '').toLowerCase().trim();
-    const base = f.players.filter((p) => !f.scorerPlayerIds.includes(p.id));
-    if (!q) return base.slice(0, 10);
-    return base.filter((p) =>
+    if (!q) return f.players.slice(0, 10);
+    return f.players.filter((p) =>
       p.name.toLowerCase().includes(q) || (p.teamName || '').toLowerCase().includes(q),
     ).slice(0, 10);
   }
 
   protected addScorer(f: MatchForm, p: MatchPlayerOption): void {
-    if (!f.scorerPlayerIds.includes(p.id)) {
-      f.scorerPlayerIds = [...f.scorerPlayerIds, p.id];
-    }
+    // Append (no dedupe): each entry is one goal, so scoring pays 3 pts per goal.
+    f.scorerPlayerIds = [...f.scorerPlayerIds, p.id];
     f.scorerSearch = '';
     f.scorerShowSuggestions = false;
     this.cdr.markForCheck();
   }
 
-  protected removeScorer(f: MatchForm, id: string): void {
-    f.scorerPlayerIds = f.scorerPlayerIds.filter((x) => x !== id);
+  /** Goalscorers grouped by player with their goal count (e.g. Messi ×2). */
+  protected scorerGroups(f: MatchForm): { id: string; name: string; count: number }[] {
+    const counts = new Map<string, number>();
+    for (const id of f.scorerPlayerIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return [...counts.entries()].map(([id, count]) => ({ id, name: this.scorerName(f, id), count }));
+  }
+
+  protected addGoal(f: MatchForm, id: string): void {
+    f.scorerPlayerIds = [...f.scorerPlayerIds, id];
+    this.cdr.markForCheck();
+  }
+
+  /** Removes a single goal (one entry) for the player. */
+  protected removeGoal(f: MatchForm, id: string): void {
+    const i = f.scorerPlayerIds.indexOf(id);
+    if (i < 0) return;
+    const next = [...f.scorerPlayerIds];
+    next.splice(i, 1);
+    f.scorerPlayerIds = next;
     this.cdr.markForCheck();
   }
 

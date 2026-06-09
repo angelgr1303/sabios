@@ -14,7 +14,10 @@ public record MatchSnapshot(
     int awayGoals,
     Integer totalCards,
     String motmPlayerId,
-    java.util.Set<String> scorerPlayerIds
+    // Scorer ids with multiplicity preserved (a player listed twice scored a
+    // brace), so match_scorer can award points per goal. {@code null} until the
+    // match is resolved with scorers.
+    java.util.List<String> scorerPlayerIds
 ) {
     /** Backwards-compatible constructor for contexts that don't supply cards/motm/scorers. */
     public MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
