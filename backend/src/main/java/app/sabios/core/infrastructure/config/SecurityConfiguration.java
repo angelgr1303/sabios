@@ -124,7 +124,11 @@ public class SecurityConfiguration {
         config.setAllowedHeaders(List.of(
             HttpHeaders.AUTHORIZATION,
             HttpHeaders.CONTENT_TYPE,
-            "X-Requested-With"
+            "X-Requested-With",
+            // Avatar + league-crest uploads add this header to bypass the SW cache.
+            // It makes the request non-simple, so it must be on the CORS preflight
+            // allowlist or WebKit rejects the upload with "Load failed".
+            "ngsw-bypass"
         ));
         config.setExposedHeaders(List.of(
             "Retry-After",
