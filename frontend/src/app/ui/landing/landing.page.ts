@@ -676,6 +676,20 @@ interface BeforeInstallPromptEvent extends Event {
 
           <!-- Footer -->
           <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-2">
+            <div class="flex items-center justify-center gap-4 pb-1">
+              <a href="https://www.tiktok.com/@sabiosporra.com" target="_blank" rel="noopener"
+                 aria-label="Sabios Porra en TikTok"
+                 class="w-9 h-9 inline-flex items-center justify-center rounded-full ring-1 ring-white/20
+                        text-white/70 hover:text-white hover:ring-white/40 active:scale-95 transition-all">
+                <ion-icon name="logo-tiktok" class="text-lg"></ion-icon>
+              </a>
+              <a href="https://www.instagram.com/sabiosporra" target="_blank" rel="noopener"
+                 aria-label="Sabios Porra en Instagram"
+                 class="w-9 h-9 inline-flex items-center justify-center rounded-full ring-1 ring-white/20
+                        text-white/70 hover:text-white hover:ring-white/40 active:scale-95 transition-all">
+                <ion-icon name="logo-instagram" class="text-lg"></ion-icon>
+              </a>
+            </div>
             <p class="uppercase tracking-[0.22em]">{{ t('landing.footer.version', { version: version }) }}</p>
             <div class="flex items-center justify-center gap-3 flex-wrap">
               <a routerLink="/como-jugar" class="text-white/40 hover:text-white/60 underline cursor-pointer">Cómo jugar</a>

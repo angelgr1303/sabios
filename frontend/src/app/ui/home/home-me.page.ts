@@ -316,6 +316,24 @@ import { VERSION } from '../../../version';
           </button>
         </div>
 
+        <!-- Follow us on social -->
+        <div class="flex items-center justify-center gap-3 mt-5">
+          <a href="https://www.tiktok.com/@sabiosporra.com" target="_blank" rel="noopener"
+             aria-label="Sabios Porra en TikTok"
+             class="w-11 h-11 inline-flex items-center justify-center rounded-full
+                    ring-1 ring-sabios-muted/30 text-sabios-muted
+                    hover:text-sabios-primary hover:ring-sabios-accent active:scale-95 transition-all">
+            <ion-icon name="logo-tiktok" class="text-xl"></ion-icon>
+          </a>
+          <a href="https://www.instagram.com/sabiosporra" target="_blank" rel="noopener"
+             aria-label="Sabios Porra en Instagram"
+             class="w-11 h-11 inline-flex items-center justify-center rounded-full
+                    ring-1 ring-sabios-muted/30 text-sabios-muted
+                    hover:text-sabios-primary hover:ring-sabios-accent active:scale-95 transition-all">
+            <ion-icon name="logo-instagram" class="text-xl"></ion-icon>
+          </a>
+        </div>
+
         <!-- Footer tagline -->
         <div class="text-center text-[11px] text-sabios-muted mt-4 px-6">
           <p class="font-semibold tracking-wide">{{ t('me.footer') }}</p>
