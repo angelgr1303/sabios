@@ -79,7 +79,7 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
 
             <p class="mt-4 text-xs text-white/40">
               {{ t('auth.checkInbox.wrongEmail') }}
-              <span class="text-white/60">angel13almansa&#64;gmail.com</span>
+              <span class="text-white/60">contacto&#64;sabiosporra.com</span>
             </p>
           </div>
         </div>

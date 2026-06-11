@@ -98,9 +98,10 @@ interface ScoreRow {
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">El joker (comodín ×2)</h2>
         <p class="mb-4">
-          En las ligas PRO y PLATINUM cada jornada dispone de un <strong>joker</strong>: eliges una de tus
-          predicciones y, si aciertas, sus puntos se multiplican por dos. Es la herramienta para dar la
-          vuelta a un ranking ajustado, así que guárdalo para el partido en el que más confíes.
+          En PRO cada jornada dispone de un <strong>joker</strong> y en PLATINUM de <strong>dos</strong>:
+          eliges una de tus predicciones y, si aciertas, sus puntos se multiplican por dos. Es la
+          herramienta para dar la vuelta a un ranking ajustado, así que guárdalo para el partido en el
+          que más confíes.
         </p>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Niveles de liga</h2>
