@@ -166,7 +166,7 @@ function matchdayLabel(md: string): string {
           </div>
           @if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
-          } @else if (tournamentStarted()) {
+          } @else if (globalLocked()) {
             <ion-icon name="people" class="text-sabios-muted" title="Ver predicciones de la liga"></ion-icon>
           } @else {
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
@@ -187,7 +187,7 @@ function matchdayLabel(md: string): string {
         <div
           class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
                  flex flex-col overflow-hidden transition-all">
-          @if (groupStarted(g)) {
+          @if (groupLocked(g)) {
             <ion-icon
               name="lock-closed"
               class="absolute top-1 right-1 z-10 text-[11px] text-sabios-muted pointer-events-none"></ion-icon>
@@ -651,6 +651,23 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     );
   }
 
+  /**
+   * Global slots are "locked" (→ reveal) once the tournament starts, UNLESS a
+   * PLATINUM owner reopened the globals scope for this league. Mirrors the
+   * backend's `globalLockedForLeague`. When reopened we must route to `predict`
+   * (editable), not `reveal` — otherwise the reveal page, which the backend now
+   * reports as not-locked, bounces straight back to predict and the back button
+   * ping-pongs between the two.
+   */
+  protected globalLocked(): boolean {
+    return this.tournamentStarted() && !this.league?.globalsReopened;
+  }
+
+  /** A group slot is "locked" (→ reveal) once it starts, UNLESS the owner reopened groups. */
+  protected groupLocked(g: string): boolean {
+    return this.groupStarted(g) && !this.league?.groupsReopened;
+  }
+
   private rebuildMatchdays(matches: Match[]): void {
     this.allMatches = matches;
     const grouped: Record<string, Match[]> = {};
@@ -672,7 +689,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
       return;
     }
-    if (this.tournamentStarted()) {
+    if (this.globalLocked()) {
       // Bets are locked — show what every league member picked.
       await this.router.navigate(['/leagues', this.leagueId, 'reveal', slot.type]);
       return;
@@ -682,7 +699,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   protected async openGroupSlot(group: string): Promise<void> {
     if (!this.leagueId) return;
-    const action = this.groupStarted(group) ? 'reveal' : 'predict';
+    const action = this.groupLocked(group) ? 'reveal' : 'predict';
     await this.router.navigate(['/leagues', this.leagueId, action, 'group_winner'], {
       queryParams: { group },
     });
@@ -703,7 +720,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
       return;
     }
-    const action = this.groupStarted(group) ? 'reveal' : 'predict';
+    const action = this.groupLocked(group) ? 'reveal' : 'predict';
     await this.router.navigate(['/leagues', this.leagueId, action, 'group_third'], {
       queryParams: { group },
     });

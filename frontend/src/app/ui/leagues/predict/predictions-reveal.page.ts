@@ -185,9 +185,11 @@ export class PredictionsRevealPage extends BasePage implements OnInit {
         // Defensive: if reached before the tournament locked (e.g. deep link),
         // bounce to the editor so the user can still place their pick.
         if (!res.locked) {
-          await this.router.navigate(['/leagues', this.leagueId, 'predict', this.type], {
+          // Replace (not push) so the back button doesn't ping-pong between
+          // this reveal page and the editor — relevant once a PLATINUM owner
+          // reopens a scope and a member's cached lock state is briefly stale.
+          await this.router.replace(['/leagues', this.leagueId, 'predict', this.type], {
             queryParams: this.group ? { group: this.group } : {},
-            replaceUrl: true,
           });
           return;
         }

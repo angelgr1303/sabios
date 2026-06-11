@@ -25,6 +25,17 @@ export class Router {
     return this.angularRouter.navigateByUrl(url, extras);
   }
 
+  /**
+   * Navigate while REPLACING the page we're leaving in the tracked history, so
+   * a later `goBack()` skips it. Use for defensive on-load redirects (a page
+   * that decides it shouldn't be shown and bounces elsewhere) — otherwise the
+   * bounced-from page stays in history and the back button ping-pongs into it.
+   */
+  public replace(commands: unknown[], extras?: NavigationExtras): Promise<boolean> {
+    this.history.pop(); // drop the current (to-be-replaced) entry
+    return this.angularRouter.navigate(commands, { ...extras, replaceUrl: true });
+  }
+
   public canGoBack(): boolean {
     return this.history.length > 1;
   }
