@@ -310,6 +310,7 @@ export const ES: Translation = {
     empty: 'Sin partidos para predecir',
     save: 'Guardar predicción',
     yourPrediction: 'Tu predicción',
+    editDeadline: 'Tienes hasta el {{when}} para hacer esta predicción.',
     exactHint: 'Acierta el marcador exacto para llevarte 5 puntos.',
     noPrediction: 'No predijiste este partido.',
     whoGotItRight: 'Quién acertó',
