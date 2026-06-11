@@ -62,6 +62,13 @@ interface ScoreRow {
           pero no el resultado → puntos parciales; fallas → cero.
         </p>
 
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">Tarjetas del partido <span class="text-xs align-middle font-bold text-amber-600">PLATINUM</span></h2>
+        <p class="mb-4">
+          En las ligas PLATINUM puedes predecir el rango de tarjetas de cada partido: <strong>menos de 3</strong>,
+          <strong>entre 3 y 5</strong> o <strong>más de 5</strong>. A efectos de este recuento, una
+          <strong>tarjeta roja cuenta como dos tarjetas</strong>.
+        </p>
+
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Clasificación de los grupos</h2>
         <p class="mb-3">Predice el primero y el segundo de cada uno de los 12 grupos:</p>
         <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">

@@ -389,6 +389,7 @@ interface MatchLike {
                       </button>
                     }
                   </div>
+                  <p class="mt-2 text-xs text-sabios-muted">Una tarjeta roja cuenta como 2.</p>
                   @if (selectedCardsRange && (!myCardsPrediction || myCardsPrediction.range !== selectedCardsRange)) {
                     <button
                       type="button"

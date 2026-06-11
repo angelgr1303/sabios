@@ -177,7 +177,7 @@ interface MatchForm {
           <!-- Resolution form -->
           <div class="match-resolve-card__body">
             <div class="resolve-field">
-              <label>Tarjetas totales</label>
+              <label>Tarjetas totales <span style="font-weight:400;opacity:.6">(rojas cuentan como 2)</span></label>
               <input
                 type="number"
                 min="0"
