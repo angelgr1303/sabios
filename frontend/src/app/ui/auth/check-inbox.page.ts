@@ -34,7 +34,8 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
-        <!-- No back button — this is a dead-end until the user verifies. -->
+        <!-- No header back button; the "back to home" link below is the escape
+             hatch so a wrong-email registrant isn't stranded here. -->
 
         <div class="relative z-10 flex flex-col items-center justify-center px-6 pt-20"
              style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
@@ -81,6 +82,14 @@ import { defaultError, isNetworkError } from '@domain/function/bus.helper';
               {{ t('auth.checkInbox.wrongEmail') }}
               <span class="text-white/60">contacto&#64;sabiosporra.com</span>
             </p>
+
+            <button
+              type="button"
+              (click)="goHome()"
+              class="mt-4 text-sm text-white/60 underline underline-offset-4
+                     hover:text-white active:scale-[0.98] transition-all">
+              {{ t('auth.checkInbox.backHome') }}
+            </button>
           </div>
         </div>
       </div>
@@ -158,5 +167,17 @@ export class CheckInboxPage extends BasePage implements OnInit {
     }
     this.checking = false;
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Escape hatch: a user who registered with the wrong email would otherwise be
+   * stranded here. We can't send them to /home — UserGuard bounces unverified
+   * users straight back to this screen — so we log them out (clearing the token)
+   * and return to the public landing, where they can register again with the
+   * correct email or log into another account.
+   */
+  protected async goHome(): Promise<void> {
+    this.bootstrap.resetAllStores();
+    await this.router.navigate(['/']);
   }
 }

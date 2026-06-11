@@ -74,6 +74,7 @@
       "continue": "I've verified, continue",
       "checking": "Checking...",
       "wrongEmail": "Wrong email? Contact",
+      "backHome": "Back to home",
       "resendError": "Couldn't resend the email.",
       "notVerified": "You haven't verified your email yet. Check your inbox."
     },

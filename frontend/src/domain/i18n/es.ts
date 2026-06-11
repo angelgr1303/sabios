@@ -81,6 +81,7 @@ export const ES: Translation = {
       continue: 'Ya lo verifiqué, continuar',
       checking: 'Comprobando...',
       wrongEmail: '¿Email incorrecto? Contacta a',
+      backHome: 'Volver al inicio',
       resendError: 'No se pudo reenviar el email.',
       notVerified: 'Todavía no has verificado tu email. Revisa tu bandeja.',
     },
