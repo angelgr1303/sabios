@@ -324,3 +324,23 @@ export interface MatchPredictionPick {
   isLocked: boolean;
   isJoker: boolean;
 }
+
+/**
+ * One league member's pick for a tournament-wide / per-group prediction,
+ * returned by `GET /user/predictions/league/{leagueId}/tournament/{type}`.
+ * The raw `payloadJson` is decoded client-side (with the teams/players maps)
+ * so the reveal screen renders each pick the same way the owner sees it.
+ */
+export interface TournamentPredictionPick {
+  userId: string;
+  displayName: string;
+  payloadJson: string;
+  isJoker: boolean;
+  pointsAwarded: number;
+}
+
+/** Wire response for the tournament-wide reveal endpoint. */
+export interface TournamentPredictionsInLeague {
+  locked: boolean;
+  predictions: TournamentPredictionPick[];
+}

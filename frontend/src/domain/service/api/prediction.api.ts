@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { PredictionStore } from '@domain/store/prediction.store';
-import { Prediction, PredictionType, MatchPredictionPick } from '@domain/model/prediction.model';
+import { Prediction, PredictionType, MatchPredictionPick, TournamentPredictionsInLeague } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
 
 /** Wire response shape for the league-scoped per-match picks endpoint. */
@@ -70,6 +70,23 @@ export class PredictionApi {
   ): Promise<MatchPredictionsInLeague> {
     return this.api.get<MatchPredictionsInLeague>(
       `/predictions/league/${leagueId}/match/${matchId}`,
+    );
+  }
+
+  /**
+   * League-scoped picks for a tournament-wide / per-group prediction. Before
+   * the tournament starts the response contains only the caller's own pick;
+   * once the opening match kicks off (locked === true) it contains every
+   * member's pick. `group` is the group key for `group_winner` / `group_third`.
+   */
+  public async fetchTournamentInLeague(
+    leagueId: string,
+    type: PredictionType,
+    group?: string | null,
+  ): Promise<TournamentPredictionsInLeague> {
+    const suffix = group ? `?group=${encodeURIComponent(group)}` : '';
+    return this.api.get<TournamentPredictionsInLeague>(
+      `/predictions/league/${leagueId}/tournament/${type}${suffix}`,
     );
   }
 

@@ -165,8 +165,8 @@ function matchdayLabel(md: string): string {
           </div>
           @if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
-          } @else if (slot.locked) {
-            <app-locked-tag></app-locked-tag>
+          } @else if (tournamentStarted()) {
+            <ion-icon name="people" class="text-sabios-muted" title="Ver predicciones de la liga"></ion-icon>
           } @else {
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
           }
@@ -186,6 +186,11 @@ function matchdayLabel(md: string): string {
         <div
           class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
                  flex flex-col overflow-hidden transition-all">
+          @if (groupStarted(g)) {
+            <ion-icon
+              name="lock-closed"
+              class="absolute top-1 right-1 z-10 text-[11px] text-sabios-muted pointer-events-none"></ion-icon>
+          }
           <button
             type="button"
             (click)="openGroupSlot(g)"
@@ -614,7 +619,42 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     return isPlatinum(this.league);
   }
 
+  /** Raw fixtures — used to detect whether the tournament has kicked off. */
+  private allMatches: Match[] = [];
+
+  /** A fixture has kicked off if it is live/finished, or scheduled past kickoff. */
+  private hasKickedOff(m: Match): boolean {
+    return (
+      m.status === 'live' ||
+      m.status === 'finished' ||
+      (m.status === 'scheduled' && !!m.kickoffAt && new Date(m.kickoffAt).getTime() <= Date.now())
+    );
+  }
+
+  /**
+   * True once the tournament has started — i.e. any fixture has kicked off.
+   * Drives the switch from "edit" to "reveal everyone's picks" on the GLOBAL
+   * slots (champion, pichichi, …).
+   */
+  protected tournamentStarted(): boolean {
+    return this.allMatches.some((m) => this.hasKickedOff(m));
+  }
+
+  /**
+   * True once group {@code g}'s first group-stage fixture has kicked off. Each
+   * group's 1º/2º/3º bets close with that group's own opening match, so the
+   * group slots flip to "reveal" independently of the rest of the tournament.
+   */
+  protected groupStarted(g: string): boolean {
+    const ids = new Set(this.teams.filter((t) => t.groupKey === g).map((t) => t.id));
+    if (ids.size === 0) return false;
+    return this.allMatches.some(
+      (m) => m.stage === 'group' && (ids.has(m.homeTeamId) || ids.has(m.awayTeamId)) && this.hasKickedOff(m),
+    );
+  }
+
   private rebuildMatchdays(matches: Match[]): void {
+    this.allMatches = matches;
     const grouped: Record<string, Match[]> = {};
     for (const m of matches) {
       const key = m.matchday || 'OTHER';
@@ -630,7 +670,13 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   protected async openSlot(slot: PredictionSlot): Promise<void> {
     if (!this.leagueId) return;
     if (this.isSlotLocked(slot)) {
+      // Tier-gated for this league → still route to the upgrade upsell.
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+      return;
+    }
+    if (this.tournamentStarted()) {
+      // Bets are locked — show what every league member picked.
+      await this.router.navigate(['/leagues', this.leagueId, 'reveal', slot.type]);
       return;
     }
     await this.router.navigate(['/leagues', this.leagueId, 'predict', slot.type]);
@@ -638,7 +684,8 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   protected async openGroupSlot(group: string): Promise<void> {
     if (!this.leagueId) return;
-    await this.router.navigate(['/leagues', this.leagueId, 'predict', 'group_winner'], {
+    const action = this.groupStarted(group) ? 'reveal' : 'predict';
+    await this.router.navigate(['/leagues', this.leagueId, action, 'group_winner'], {
       queryParams: { group },
     });
   }
@@ -658,7 +705,8 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
       return;
     }
-    await this.router.navigate(['/leagues', this.leagueId, 'predict', 'group_third'], {
+    const action = this.groupStarted(group) ? 'reveal' : 'predict';
+    await this.router.navigate(['/leagues', this.leagueId, action, 'group_third'], {
       queryParams: { group },
     });
   }

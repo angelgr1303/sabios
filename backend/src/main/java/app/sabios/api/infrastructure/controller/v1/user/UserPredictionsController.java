@@ -14,6 +14,8 @@ import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshotRe
 import app.sabios.core.prediction.infrastructure.domain.model.PredictionHibernateRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
+import app.sabios.core.tournament.domain.model.team.Team;
+import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
@@ -30,11 +32,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * User-facing predictions controller.
@@ -56,6 +60,7 @@ public class UserPredictionsController {
     private final PredictionRepository repository;
     private final PredictionHibernateRepository predictionsImpl;
     private final MatchRepository matches;
+    private final TeamRepository teams;
     private final Session session;
     private final EmailVerificationGuard emailVerification;
     private final MembershipGuard membershipGuard;
@@ -67,6 +72,7 @@ public class UserPredictionsController {
         PredictionRepository repository,
         PredictionHibernateRepository predictionsImpl,
         MatchRepository matches,
+        TeamRepository teams,
         Session session,
         EmailVerificationGuard emailVerification,
         MembershipGuard membershipGuard,
@@ -77,6 +83,7 @@ public class UserPredictionsController {
         this.repository = repository;
         this.predictionsImpl = predictionsImpl;
         this.matches = matches;
+        this.teams = teams;
         this.session = session;
         this.emailVerification = emailVerification;
         this.membershipGuard = membershipGuard;
@@ -139,6 +146,91 @@ public class UserPredictionsController {
             "locked", locked,
             "predictions", visible
         );
+    }
+
+    /**
+     * All league members' picks for a tournament-wide prediction {@code type}
+     * (globals like {@code tournament_winner}, or a per-group slot when
+     * {@code group} is supplied for {@code group_winner} / {@code group_third}).
+     *
+     * <p>Mirrors the per-match reveal: before the tournament starts the response
+     * only contains the caller's own pick; once the opening match kicks off
+     * ({@code locked === true}) every member's pick is returned so the league can
+     * compare bets.</p>
+     */
+    @GetMapping("/league/{leagueId}/tournament/{type}")
+    public java.util.Map<String, Object> tournamentPredictions(
+        @PathVariable String leagueId,
+        @PathVariable String type,
+        @RequestParam(name = "group", required = false) String group,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+        boolean hasGroup = group != null && !group.isBlank();
+        // Per-group bets reveal once that group's first fixture starts; global
+        // bets reveal once the tournament's opening match starts.
+        boolean locked = hasGroup ? groupStarted(group) : tournamentStarted();
+
+        List<app.sabios.core.prediction.domain.model.Prediction> all = repository.findByLeagueAndType(leagueId, type);
+        if (hasGroup) {
+            final String g = group;
+            all = all.stream().filter(p -> g.equals(p.targetId())).toList();
+        }
+        List<app.sabios.core.prediction.domain.model.Prediction> visible = locked
+            ? all
+            : all.stream().filter(p -> me.id().equals(p.userId())).toList();
+
+        // Resolve display names once per distinct user (no N+1).
+        Map<String, String> nameCache = new HashMap<>();
+        List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
+        for (app.sabios.core.prediction.domain.model.Prediction p : visible) {
+            String displayName = nameCache.computeIfAbsent(p.userId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", p.userId());
+            row.put("displayName", displayName);
+            row.put("payloadJson", p.payloadJson());
+            row.put("isJoker", p.isJoker());
+            row.put("pointsAwarded", p.pointsAwarded());
+            predictions.add(row);
+        }
+
+        return java.util.Map.of(
+            "locked", locked,
+            "predictions", predictions
+        );
+    }
+
+    /**
+     * True once any fixture has kicked off (live / finished, or a scheduled
+     * match whose kickoff time has passed). Drives the tournament-wide reveal.
+     */
+    private boolean tournamentStarted() {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        return matches.all().stream().anyMatch(m -> kickedOff(m, now));
+    }
+
+    /** True once the given group's first group-stage fixture has kicked off. */
+    private boolean groupStarted(String group) {
+        Set<String> teamIds = teams.findByGroup(group).stream()
+            .map(Team::id)
+            .collect(Collectors.toSet());
+        if (teamIds.isEmpty()) {
+            return false;
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        return matches.all().stream().anyMatch(m ->
+            m.stage() != null && m.stage().isGroup()
+                && (teamIds.contains(m.homeTeamId()) || teamIds.contains(m.awayTeamId()))
+                && kickedOff(m, now)
+        );
+    }
+
+    private boolean kickedOff(Match m, java.time.LocalDateTime now) {
+        return m.status().isLive()
+            || m.status().isFinished()
+            || (m.status().isScheduled() && m.kickoffAt() != null && !m.kickoffAt().isAfter(now));
     }
 
     /**

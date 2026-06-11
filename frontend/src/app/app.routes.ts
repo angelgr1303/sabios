@@ -194,6 +194,12 @@ export const appRoutes: Routes = [
       import('@app/ui/leagues/predict/predict.page').then((m) => m.PredictPage),
   },
   {
+    path: 'leagues/:id/reveal/:type',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/predict/predictions-reveal.page').then((m) => m.PredictionsRevealPage),
+  },
+  {
     path: 'leagues/:id/upgrade',
     canActivate: [UserGuard],
     loadComponent: () =>
