@@ -157,6 +157,34 @@ export class LeagueApi {
   }
 
   /**
+   * Reopen (or re-close) predictions for a PLATINUM league (owner-only).
+   *
+   * `scope` selects which set of predictions: `globals` (tournament-wide picks)
+   * or `groups` (per-group picks). `reopened` is the explicit new state — the
+   * host turns it ON to let members edit again (others' picks stay hidden) and
+   * OFF to lock and reveal. Backend enforces owner + PLATINUM; this only calls.
+   *
+   * On success the locally-cached league flag is patched so the toggle reflects
+   * reality immediately, then the detail is re-fetched for authoritative state.
+   */
+  public async reopenPredictions(
+    leagueId: string,
+    scope: 'globals' | 'groups',
+    reopened: boolean,
+  ): Promise<void> {
+    await this.api.post(`/leagues/${leagueId}/reopen`, { scope, reopened });
+    const cached = this.store.syncById(leagueId);
+    if (cached) {
+      const patch = scope === 'globals'
+        ? { globalsReopened: reopened }
+        : { groupsReopened: reopened };
+      this.store.save({ ...cached, ...patch });
+      this.store.snapshot();
+    }
+    await this.fetchById(leagueId);
+  }
+
+  /**
    * Delete a league entirely (owner-only).
    */
   public async deleteLeague(id: string): Promise<void> {

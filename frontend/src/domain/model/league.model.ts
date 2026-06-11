@@ -29,6 +29,13 @@ export interface League {
   bannerColor?: string;
   motto?: string;
   crestImageUrl?: string;
+  /**
+   * PLATINUM host reopen flags. When `true`, members may edit those predictions
+   * again and others' picks stay hidden until the host closes them again.
+   * Default `false` (closed) — driven by the league-detail read model, never assumed.
+   */
+  globalsReopened?: boolean;
+  groupsReopened?: boolean;
 }
 
 export function emptyLeague(): League {

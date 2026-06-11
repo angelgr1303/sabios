@@ -3,8 +3,11 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 
+import { Router } from '@angular/router';
+
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
+import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
 import { League, isPlatinum } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
@@ -16,7 +19,7 @@ import { Toast } from '@domain/ionic/toast.ionic';
 @Component({
   selector: 'app-members-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, ScrollingModule, AvatarComponent, ProBadgeComponent],
+  imports: [CommonModule, IonicModule, ScrollingModule, AvatarComponent, ProBadgeComponent, LockedTagComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members.length === 0) {
@@ -117,6 +120,74 @@ import { Toast } from '@domain/ionic/toast.ionic';
       }
     }
 
+    <!-- Host control: reopen predictions. Visible to the league OWNER on every
+         tier. PLATINUM owners get functional, state-driven toggles (default
+         OFF/closed); non-PLATINUM owners see the same toggles PLATINUM-locked —
+         disabled, muted, with a lock badge + "Activar PLATINUM" CTA, mirroring
+         the cards/MVP/goleador locked-notice pattern in predict.page. -->
+    @if (isOwner) {
+      <div class="mx-2 mt-8 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-lg">👑</span>
+          <p class="font-bold text-sabios-primary">Reapertura de predicciones</p>
+          <app-pro-badge tier="platinum"></app-pro-badge>
+        </div>
+        <p class="text-xs text-sabios-muted mb-3">
+          Mientras estén reabiertas, los miembros pueden volver a editar esas
+          predicciones y las de los demás quedan ocultas hasta que las cierres.
+        </p>
+
+        <label class="flex items-center justify-between py-2 border-t border-slate-100"
+               [class.opacity-50]="!isPlatinumLeague()">
+          <span class="flex items-center gap-2 text-sm font-semibold text-sabios-primary">
+            Reabrir predicciones globales
+            @if (!isPlatinumLeague()) {
+              <app-locked-tag label="PLATINUM"></app-locked-tag>
+            }
+          </span>
+          <ion-toggle
+            [checked]="!!league?.globalsReopened"
+            [disabled]="!isPlatinumLeague()"
+            (ionChange)="onReopenToggle('globals', $event)">
+          </ion-toggle>
+        </label>
+
+        <label class="flex items-center justify-between py-2 border-t border-slate-100"
+               [class.opacity-50]="!isPlatinumLeague()">
+          <span class="flex items-center gap-2 text-sm font-semibold text-sabios-primary">
+            Reabrir predicciones de grupos
+            @if (!isPlatinumLeague()) {
+              <app-locked-tag label="PLATINUM"></app-locked-tag>
+            }
+          </span>
+          <ion-toggle
+            [checked]="!!league?.groupsReopened"
+            [disabled]="!isPlatinumLeague()"
+            (ionChange)="onReopenToggle('groups', $event)">
+          </ion-toggle>
+        </label>
+
+        @if (!isPlatinumLeague()) {
+          <div class="mt-3 pt-3 border-t border-slate-100 text-center">
+            <div class="text-3xl mb-1">🔒</div>
+            <h3 class="font-display text-base font-extrabold text-sabios-primary">Solo Liga PLATINUM</h3>
+            <p class="text-xs text-sabios-muted mt-1">
+              Reabrir predicciones es una función de Liga PLATINUM.
+            </p>
+            <button
+              type="button"
+              (click)="goUpgrade()"
+              class="mt-4 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl
+                     bg-sabios-gold text-sabios-primary font-extrabold tracking-wide
+                     shadow-sabios-glow hover:brightness-105 active:scale-[0.98] transition-all">
+              <ion-icon name="sparkles"></ion-icon>
+              Activar PLATINUM
+            </button>
+          </div>
+        }
+      </div>
+    }
+
     <!-- Owner-only destructive action lives ONLY inside the Members tab. -->
     @if (isOwner) {
       <div class="mx-2 mt-8 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
@@ -145,6 +216,7 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
   private readonly leagueApi = inject(LeagueApi);
   private readonly alert = inject(Alert);
   private readonly toast = inject(Toast);
+  private readonly router = inject(Router);
 
   public members: LeagueMember[] = [];
 
@@ -238,6 +310,57 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
 
   protected isPlatinumLeague(): boolean {
     return isPlatinum(this.league);
+  }
+
+  /** Routes a non-PLATINUM owner to the league upgrade page (same route predict.page uses). */
+  protected async goUpgrade(): Promise<void> {
+    if (!this.leagueId) return;
+    await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+  }
+
+  /**
+   * PLATINUM host toggle for reopening predictions. State-driven: the new value
+   * comes from the toggle event; on success we keep it and re-sync the league,
+   * on error we revert the league flag (which re-binds the toggle via
+   * `[checked]`) and surface the error. The early `current === next` guard
+   * swallows the synthetic `ionChange` fired when `[checked]` reverts.
+   */
+  protected async onReopenToggle(scope: 'globals' | 'groups', event: Event): Promise<void> {
+    if (!this.leagueId || !this.league) return;
+    // Defense-in-depth: non-PLATINUM toggles are disabled in the template, so a
+    // change shouldn't fire — but never let one reach the backend regardless.
+    if (!this.isPlatinumLeague()) return;
+    const next = (event as CustomEvent<{ checked: boolean }>).detail.checked;
+    const current = scope === 'globals'
+      ? !!this.league.globalsReopened
+      : !!this.league.groupsReopened;
+    if (current === next) return;
+
+    const leagueId = this.leagueId;
+    try {
+      await this.leagueApi.reopenPredictions(leagueId, scope, next);
+      // Re-sync the local reference so [checked] reflects authoritative state.
+      this.league = this.leagueApi.syncById(leagueId) ?? this.league;
+      this.cdr.markForCheck();
+      await this.toast.show(
+        next
+          ? 'Predicciones reabiertas'
+          : 'Predicciones cerradas',
+        'success',
+      );
+    } catch (err) {
+      // Revert: restore the prior flag so the toggle snaps back.
+      const reverted = scope === 'globals'
+        ? { ...this.league, globalsReopened: current }
+        : { ...this.league, groupsReopened: current };
+      this.league = reverted;
+      this.cdr.markForCheck();
+      await this.alert.show({
+        header: 'Error',
+        message: defaultError(err),
+        buttons: ['OK'],
+      });
+    }
   }
 
   protected async onCrestFileSelected(event: Event): Promise<void> {
