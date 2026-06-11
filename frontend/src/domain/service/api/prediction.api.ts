@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { PredictionStore } from '@domain/store/prediction.store';
-import { Prediction, PredictionType, MatchPredictionPick, TournamentPredictionsInLeague } from '@domain/model/prediction.model';
+import { Prediction, PredictionType, MatchPredictionPick, TournamentPredictionsInLeague, MatchPlatinumPredictionsInLeague } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
 
 /** Wire response shape for the league-scoped per-match picks endpoint. */
@@ -87,6 +87,21 @@ export class PredictionApi {
     const suffix = group ? `?group=${encodeURIComponent(group)}` : '';
     return this.api.get<TournamentPredictionsInLeague>(
       `/predictions/league/${leagueId}/tournament/${type}${suffix}`,
+    );
+  }
+
+  /**
+   * League-scoped PLATINUM per-match picks (cards / MVP / goalscorer). Before
+   * kickoff the response contains only the caller's own picks; after kickoff
+   * (locked === true) it contains every member's picks so the league can
+   * compare. Only PLATINUM leagues hold these, so other tiers get an empty list.
+   */
+  public async fetchMatchPlatinumInLeague(
+    leagueId: string,
+    matchId: string,
+  ): Promise<MatchPlatinumPredictionsInLeague> {
+    return this.api.get<MatchPlatinumPredictionsInLeague>(
+      `/predictions/league/${leagueId}/match/${matchId}/platinum`,
     );
   }
 

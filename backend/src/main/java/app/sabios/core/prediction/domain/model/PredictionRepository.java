@@ -41,6 +41,13 @@ public interface PredictionRepository {
      */
     List<MatchPredictionView> findMatchExactByLeagueAndMatch(String leagueId, String matchId);
 
+    /**
+     * All PLATINUM per-match predictions ({@code match_cards}, {@code match_mvp},
+     * {@code match_scorer}) for a given match in a given league. Powers the
+     * post-kickoff reveal of the league's card/MVP/goalscorer picks.
+     */
+    List<Prediction> findMatchLevelPlatinumByLeagueAndMatch(String leagueId, String matchId);
+
     /** Total prediction count (admin stats). */
     long count();
 

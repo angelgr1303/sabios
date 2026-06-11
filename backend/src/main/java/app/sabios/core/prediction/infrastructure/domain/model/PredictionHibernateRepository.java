@@ -151,6 +151,24 @@ public class PredictionHibernateRepository
         return rows.stream().map(this::toMatchView).toList();
     }
 
+    @Override
+    public List<Prediction> findMatchLevelPlatinumByLeagueAndMatch(String leagueId, String matchId) {
+        // matchId is stored in targetId for match_cards, match_mvp and match_scorer.
+        return em.createQuery(
+                "SELECT p FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId " +
+                "  AND p.targetId = :matchId " +
+                "  AND p.type.value IN (:cards, :mvp, :scorer)",
+                Prediction.class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchId", matchId)
+            .setParameter("cards", "match_cards")
+            .setParameter("mvp", "match_mvp")
+            .setParameter("scorer", "match_scorer")
+            .getResultList();
+    }
+
     private MatchPredictionView toMatchView(Object[] row) {
         String predictionId = (String) row[0];
         String userId = (String) row[1];

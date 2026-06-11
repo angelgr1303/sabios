@@ -149,6 +149,56 @@ public class UserPredictionsController {
     }
 
     /**
+     * League-scoped reveal of the PLATINUM per-match predictions
+     * ({@code match_cards}, {@code match_mvp}, {@code match_scorer}) for
+     * {@code matchId}. Mirrors {@link #matchPredictions}: before kickoff only the
+     * caller's own picks are returned; once the match kicks off every member's
+     * picks are revealed so the league can compare. These types only exist in
+     * PLATINUM leagues, so non-platinum leagues naturally yield an empty list.
+     *
+     * <p>Each row carries its {@code type} so the client can group the flat list
+     * back into cards / MVP / goalscorer sections.</p>
+     */
+    @GetMapping("/league/{leagueId}/match/{matchId}/platinum")
+    public java.util.Map<String, Object> matchPlatinumPredictions(
+        @PathVariable String leagueId,
+        @PathVariable String matchId,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+        Match match = matches.find(matchId);
+        boolean locked = match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
+
+        List<app.sabios.core.prediction.domain.model.Prediction> all =
+            repository.findMatchLevelPlatinumByLeagueAndMatch(leagueId, matchId);
+        List<app.sabios.core.prediction.domain.model.Prediction> visible = locked
+            ? all
+            : all.stream().filter(p -> me.id().equals(p.userId())).toList();
+
+        // Resolve display names once per distinct user (no N+1).
+        Map<String, String> nameCache = new HashMap<>();
+        List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
+        for (app.sabios.core.prediction.domain.model.Prediction p : visible) {
+            String displayName = nameCache.computeIfAbsent(p.userId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", p.userId());
+            row.put("displayName", displayName);
+            row.put("type", p.type().value());
+            row.put("payloadJson", p.payloadJson());
+            row.put("isJoker", p.isJoker());
+            row.put("pointsAwarded", p.pointsAwarded());
+            predictions.add(row);
+        }
+
+        return java.util.Map.of(
+            "locked", locked,
+            "predictions", predictions
+        );
+    }
+
+    /**
      * All league members' picks for a tournament-wide prediction {@code type}
      * (globals like {@code tournament_winner}, or a per-group slot when
      * {@code group} is supplied for {@code group_winner} / {@code group_third}).

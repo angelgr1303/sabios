@@ -344,3 +344,24 @@ export interface TournamentPredictionsInLeague {
   locked: boolean;
   predictions: TournamentPredictionPick[];
 }
+
+/**
+ * One league member's PLATINUM per-match pick (cards / MVP / goalscorer),
+ * returned by `GET /user/predictions/league/{leagueId}/match/{matchId}/platinum`.
+ * The flat list carries `type` so the client can split it back into the three
+ * per-match sections; `payloadJson` is decoded client-side like the score reveal.
+ */
+export interface MatchPlatinumPredictionPick {
+  userId: string;
+  displayName: string;
+  type: PredictionType;
+  payloadJson: string;
+  isJoker: boolean;
+  pointsAwarded: number;
+}
+
+/** Wire response for the PLATINUM per-match reveal endpoint. */
+export interface MatchPlatinumPredictionsInLeague {
+  locked: boolean;
+  predictions: MatchPlatinumPredictionPick[];
+}

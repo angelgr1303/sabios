@@ -28,12 +28,22 @@ import { League, isPro } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload,
-  MatchPredictionPick, MatchCardsRange,
+  MatchPredictionPick, MatchPlatinumPredictionPick, MatchCardsRange,
   parsePayload, serializePayload,
 } from '@domain/model/prediction.model';
+import { AuthStore } from '@domain/store/auth/auth.store';
 import { PlacePrediction } from '@domain/command/prediction.command';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
+
+/** One other member's revealed PLATINUM per-match pick, pre-labelled for display. */
+interface RevealPick {
+  userId: string;
+  displayName: string;
+  label: string;
+  isJoker: boolean;
+  pointsAwarded: number;
+}
 
 interface TeamLike { id?: string; code?: string; name?: string; crestUrl?: string }
 interface MatchLike {
@@ -401,6 +411,24 @@ interface MatchLike {
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste las tarjetas.</p>
                   }
+                  @if (othersCards.length) {
+                    <div class="mt-3 pt-3 reveal-sep">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-sabios-muted mb-2">Resto de la liga</p>
+                      @for (o of othersCards; track o.userId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                          <app-avatar [displayName]="o.displayName" [userId]="o.userId" [size]="28"></app-avatar>
+                          <span class="text-sm font-semibold text-sabios-primary truncate flex-1">{{ o.displayName }}</span>
+                          @if (o.isJoker) {
+                            <span class="text-[10px] uppercase font-extrabold text-sabios-accent">&#9733;</span>
+                          }
+                          <span class="text-sm font-bold text-sabios-primary">{{ o.label }}</span>
+                          @if (o.pointsAwarded > 0) {
+                            <app-points-pill [value]="o.pointsAwarded" prefix="+"></app-points-pill>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
                 }
                 </div>
                 }
@@ -487,6 +515,24 @@ interface MatchLike {
                     </div>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
+                  }
+                  @if (othersMvp.length) {
+                    <div class="mt-3 pt-3 reveal-sep">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-sabios-muted mb-2">Resto de la liga</p>
+                      @for (o of othersMvp; track o.userId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                          <app-avatar [displayName]="o.displayName" [userId]="o.userId" [size]="28"></app-avatar>
+                          <span class="text-sm font-semibold text-sabios-primary truncate flex-1">{{ o.displayName }}</span>
+                          @if (o.isJoker) {
+                            <span class="text-[10px] uppercase font-extrabold text-sabios-accent">&#9733;</span>
+                          }
+                          <span class="text-sm font-bold text-sabios-primary truncate max-w-[40%] text-right">{{ o.label }}</span>
+                          @if (o.pointsAwarded > 0) {
+                            <app-points-pill [value]="o.pointsAwarded" prefix="+"></app-points-pill>
+                          }
+                        </div>
+                      }
+                    </div>
                   }
                 }
                 </div>
@@ -575,6 +621,24 @@ interface MatchLike {
                     }
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
+                  }
+                  @if (othersScorer.length) {
+                    <div class="mt-3 pt-3 reveal-sep">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-sabios-muted mb-2">Resto de la liga</p>
+                      @for (o of othersScorer; track o.userId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                          <app-avatar [displayName]="o.displayName" [userId]="o.userId" [size]="28"></app-avatar>
+                          <span class="text-sm font-semibold text-sabios-primary truncate flex-1">{{ o.displayName }}</span>
+                          @if (o.isJoker) {
+                            <span class="text-[10px] uppercase font-extrabold text-sabios-accent">&#9733;</span>
+                          }
+                          <span class="text-sm font-bold text-sabios-primary truncate max-w-[40%] text-right">{{ o.label }}</span>
+                          @if (o.pointsAwarded > 0) {
+                            <app-points-pill [value]="o.pointsAwarded" prefix="+"></app-points-pill>
+                          }
+                        </div>
+                      }
+                    </div>
                   }
                 }
                 </div>
@@ -706,6 +770,8 @@ interface MatchLike {
     :host-context(.dark) .text-sabios-muted { color: #7a8aa3 !important; }
     :host-context(.dark) .bg-sabios-bg { background-color: #06121e !important; }
     :host-context(.dark) .ring-black\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
+    .reveal-sep { border-top: 1px solid rgba(0, 0, 0, 0.06); }
+    :host-context(.dark) .reveal-sep { border-top-color: rgba(255, 255, 255, 0.1); }
     :host-context(.dark) .sabios-league-chip {
       background: #0e1e34;
       color: #f5f7fb;
@@ -721,6 +787,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly predictionApi = inject(PredictionApi);
   private readonly reactionApi = inject(ReactionApi);
+  private readonly authStore = inject(AuthStore);
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
@@ -781,6 +848,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
   /** PLATINUM: match_scorer prediction state. */
   public selectedScorerPlayerId = '';
   public myScorerPrediction: MatchScorerPayload | null = null;
+
+  /**
+   * Other league members' PLATINUM per-match picks, revealed once the match
+   * kicks off (empty before lock, on non-platinum leagues, or when nobody else
+   * predicted). Self is excluded — the owner's pick already shows above.
+   */
+  public othersCards: RevealPick[] = [];
+  public othersMvp: RevealPick[] = [];
+  public othersScorer: RevealPick[] = [];
 
   /**
    * Collapsed/expanded state for the PLATINUM per-match prediction cards.
@@ -894,6 +970,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.selectedLeagueId = leagueId;
     this.editing = false;
     this.othersPredictions = [];
+    this.othersCards = [];
+    this.othersMvp = [];
+    this.othersScorer = [];
     // Re-derive "my prediction" from the current store snapshot for the new
     // league scope. The async `predictions$` subscription only fires when
     // state changes — but the store is keyed by prediction id, so if this
@@ -917,6 +996,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         await Promise.all([
           this.predictionApi.fetchForLeague(leagueId),
           this.fetchMatchInLeague(leagueId, matchId),
+          this.fetchMatchPlatinumInLeague(leagueId, matchId),
           this.reactionApi.fetchForMatch(leagueId, matchId),
         ]);
       } catch {
@@ -935,6 +1015,77 @@ export class MatchDetailPage extends BasePage implements OnInit {
       this.cdr.markForCheck();
     } catch {
       this.othersPredictions = [];
+    }
+  }
+
+  /**
+   * Fetches the other members' PLATINUM per-match picks (cards / MVP /
+   * goalscorer) once the match has kicked off, and splits the flat list into
+   * the three per-section arrays. No-op (cleared) for non-platinum leagues or
+   * before lock — the backend only reveals others' picks after kickoff.
+   */
+  private async fetchMatchPlatinumInLeague(leagueId: string, matchId: string): Promise<void> {
+    if (this.selectedLeague?.tier !== 'platinum') {
+      this.othersCards = [];
+      this.othersMvp = [];
+      this.othersScorer = [];
+      return;
+    }
+    try {
+      const result = await this.predictionApi.fetchMatchPlatinumInLeague(leagueId, matchId);
+      if (!result.locked) {
+        this.othersCards = [];
+        this.othersMvp = [];
+        this.othersScorer = [];
+        return;
+      }
+      const myId = this.authStore.syncMe()?.id ?? '';
+      const cards: RevealPick[] = [];
+      const mvp: RevealPick[] = [];
+      const scorer: RevealPick[] = [];
+      for (const p of result.predictions) {
+        if (p.userId === myId) continue; // self already shown above
+        const label = this.revealLabel(p);
+        if (!label) continue;
+        const row: RevealPick = {
+          userId: p.userId,
+          displayName: p.displayName,
+          label,
+          isJoker: p.isJoker,
+          pointsAwarded: p.pointsAwarded,
+        };
+        if (p.type === 'match_cards') cards.push(row);
+        else if (p.type === 'match_mvp') mvp.push(row);
+        else if (p.type === 'match_scorer') scorer.push(row);
+      }
+      this.othersCards = cards;
+      this.othersMvp = mvp;
+      this.othersScorer = scorer;
+      this.cdr.markForCheck();
+    } catch {
+      this.othersCards = [];
+      this.othersMvp = [];
+      this.othersScorer = [];
+    }
+  }
+
+  /** Human-readable label for a revealed PLATINUM pick (range or player name). */
+  private revealLabel(p: MatchPlatinumPredictionPick): string {
+    let payload: unknown;
+    try {
+      payload = JSON.parse(p.payloadJson);
+    } catch {
+      return '';
+    }
+    switch (p.type) {
+      case 'match_cards':
+        return this.cardsRangeLabel((payload as MatchCardsPayload).range);
+      case 'match_mvp':
+        return this.mvpPlayerName((payload as MatchMvpPayload).playerId);
+      case 'match_scorer':
+        return this.scorerPlayerName((payload as MatchScorerPayload).playerId);
+      default:
+        return '';
     }
   }
 
