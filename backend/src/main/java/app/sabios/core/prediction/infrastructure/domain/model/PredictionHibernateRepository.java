@@ -10,6 +10,7 @@ import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -76,6 +77,20 @@ public class PredictionHibernateRepository
             )
             .setParameter("leagueId", leagueId)
             .setParameter("type", type)
+            .getResultList();
+    }
+
+    @Override
+    public List<Prediction> findByLeagueAndTypes(String leagueId, Collection<String> types) {
+        if (types == null || types.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT p FROM Prediction p WHERE p.leagueId = :leagueId AND p.type.value IN :types",
+                Prediction.class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("types", types)
             .getResultList();
     }
 

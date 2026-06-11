@@ -1,20 +1,19 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
-import app.sabios.core.tournament.domain.model.team.Team;
-import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.shared.ddd.CommandHandler;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Upsert handler. Loads any existing prediction in the
@@ -33,16 +32,19 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
 
     private final PredictionRepository repository;
     private final MatchRepository matchRepository;
-    private final TeamRepository teamRepository;
+    private final PredictionStartGate startGate;
+    private final LeagueReopenState reopenState;
 
     public PlacePredictionHandler(
         PredictionRepository repository,
         MatchRepository matchRepository,
-        TeamRepository teamRepository
+        PredictionStartGate startGate,
+        LeagueReopenState reopenState
     ) {
         this.repository = repository;
         this.matchRepository = matchRepository;
-        this.teamRepository = teamRepository;
+        this.startGate = startGate;
+        this.reopenState = reopenState;
     }
 
     @Override
@@ -56,14 +58,16 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
                 }
             }
         } else if (GROUP_TYPES.contains(command.type())) {
-            // Per-group bets (1º/2º/3º) close with that group's first fixture.
-            if (command.targetId() != null && groupStarted(command.targetId())) {
+            // Per-group bets (1º/2º/3º) close with that group's first fixture —
+            // UNLESS this league's owner has explicitly reopened the groups scope.
+            if (command.targetId() != null && groupLockedForLeague(command.leagueId(), command.targetId())) {
                 throw new IllegalStateException("Group predictions are locked once the group starts.");
             }
-        } else if (!MATCH_BOUND_TYPES.contains(command.type()) && tournamentStarted()) {
+        } else if (!MATCH_BOUND_TYPES.contains(command.type()) && globalLockedForLeague(command.leagueId())) {
             // Global bets (champion, pichichi, …) close when the opening match
             // kicks off. Existing rows are already locked then, so this only
-            // guards brand-new rows the lock command never touched.
+            // guards brand-new rows the lock command never touched — UNLESS this
+            // league's owner has explicitly reopened the globals scope.
             throw new IllegalStateException("Tournament predictions are locked after the tournament starts.");
         }
 
@@ -82,39 +86,22 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
     }
 
     /**
-     * True once any fixture has kicked off — i.e. it is live, finished, or a
-     * still-scheduled match whose kickoff time has already passed (the brief
-     * window before the ingestion scheduler flips it to {@code live}).
-     * Postponed / cancelled fixtures don't count.
+     * Globals are locked for a league when the tournament has started AND the
+     * league owner has NOT explicitly reopened the globals scope. Defaults to
+     * locked: with {@code globalsReopened == false} (the default for every
+     * existing league) this is exactly {@code tournamentStarted()}.
      */
-    private boolean tournamentStarted() {
-        LocalDateTime now = LocalDateTime.now();
-        return matchRepository.all().stream().anyMatch(m -> kickedOff(m, now));
+    private boolean globalLockedForLeague(String leagueId) {
+        return startGate.tournamentStarted() && !reopenState.globalsReopened(leagueId);
     }
 
     /**
-     * True once the given group's first group-stage fixture has kicked off. A
-     * match belongs to a group when either team carries that {@code groupKey}.
+     * A group is locked for a league when that group has started AND the league
+     * owner has NOT explicitly reopened the groups scope. Defaults to locked:
+     * with {@code groupsReopened == false} this is exactly
+     * {@code groupStarted(group)}.
      */
-    private boolean groupStarted(String group) {
-        Set<String> teamIds = teamRepository.findByGroup(group).stream()
-            .map(Team::id)
-            .collect(Collectors.toSet());
-        if (teamIds.isEmpty()) {
-            return false;
-        }
-        LocalDateTime now = LocalDateTime.now();
-        return matchRepository.all().stream().anyMatch(m ->
-            m.stage() != null && m.stage().isGroup()
-                && (teamIds.contains(m.homeTeamId()) || teamIds.contains(m.awayTeamId()))
-                && kickedOff(m, now)
-        );
-    }
-
-    /** A fixture has kicked off if it is live/finished, or scheduled past its kickoff. */
-    private boolean kickedOff(Match m, LocalDateTime now) {
-        return m.status().isLive()
-            || m.status().isFinished()
-            || (m.status().isScheduled() && m.kickoffAt() != null && !m.kickoffAt().isAfter(now));
+    private boolean groupLockedForLeague(String leagueId, String group) {
+        return startGate.groupStarted(group) && !reopenState.groupsReopened(leagueId);
     }
 }

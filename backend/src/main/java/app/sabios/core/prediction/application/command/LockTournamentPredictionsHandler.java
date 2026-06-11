@@ -1,9 +1,10 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.ReopenScopeTypes;
 import app.sabios.core.prediction.domain.command.LockTournamentPredictions;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
-import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.shared.ddd.CommandHandler;
 import org.springframework.stereotype.Component;
 
@@ -31,29 +32,22 @@ public class LockTournamentPredictionsHandler implements CommandHandler<LockTour
 
     private final PredictionRepository repository;
     private final Clock clock;
+    private final LeagueReopenState reopenState;
 
-    public LockTournamentPredictionsHandler(PredictionRepository repository, Clock clock) {
+    public LockTournamentPredictionsHandler(
+        PredictionRepository repository,
+        Clock clock,
+        LeagueReopenState reopenState
+    ) {
         this.repository = repository;
         this.clock = clock;
+        this.reopenState = reopenState;
     }
-
-    /**
-     * Every tournament-wide prediction type — i.e. everything that is NOT
-     * tied to a specific match ({@code match_exact} / {@code match_mvp} /
-     * {@code match_cards} / {@code match_scorer}, which lock per-match at their
-     * own kickoff). Kept in sync with {@link PredictionType}.
-     */
-    private static final List<String> TOURNAMENT_TYPES = List.of(
-        PredictionType.TOURNAMENT_WINNER, PredictionType.TOP_SCORER, PredictionType.TOP_SCORER_TEAM,
-        PredictionType.MVP, PredictionType.GOLDEN_GLOVE, PredictionType.BEST_YOUNG_PLAYER, PredictionType.TOP_ASSISTER,
-        PredictionType.FINAL_MATCHUP, PredictionType.SEMIFINALISTS,
-        PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.FINAL_SCORE
-    );
 
     @Override
     public Object handle(LockTournamentPredictions command) {
         int locked = 0;
-        for (String type : TOURNAMENT_TYPES) {
+        for (String type : ReopenScopeTypes.GLOBAL_TYPES) {
             locked += lockAllOfType(type);
         }
         return locked;
@@ -66,6 +60,13 @@ public class LockTournamentPredictionsHandler implements CommandHandler<LockTour
             // Skip already-locked rows so re-firing this command (every match
             // kickoff) doesn't issue redundant writes.
             if (prediction.isLocked()) {
+                continue;
+            }
+            // SAFETY: skip ONLY leagues whose owner has explicitly reopened the
+            // globals scope — every other league still locks normally. With the
+            // flag false (the default) this never skips, so behavior is
+            // unchanged from before the reopen feature.
+            if (reopenState.globalsReopened(prediction.leagueId())) {
                 continue;
             }
             prediction.lock(clock);

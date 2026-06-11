@@ -3,6 +3,7 @@ package app.sabios.core.prediction.domain.model;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +24,13 @@ public interface PredictionRepository {
     List<Prediction> findByUserAndLeague(String userId, String leagueId);
 
     List<Prediction> findByLeagueAndType(String leagueId, String type);
+
+    /**
+     * All predictions in a league whose type is one of {@code types}. Used by
+     * the reopen unlock/relock handlers to operate on a whole scope at once.
+     * An empty {@code types} yields an empty list.
+     */
+    List<Prediction> findByLeagueAndTypes(String leagueId, Collection<String> types);
 
     List<Prediction> findByLeagueAndUserAndType(String leagueId, String userId, String type);
 

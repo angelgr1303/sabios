@@ -3,6 +3,8 @@ package app.sabios.api.infrastructure.controller.v1.user;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.league.application.MembershipGuard;
+import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.application.query.PredictionView;
@@ -14,8 +16,6 @@ import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshotRe
 import app.sabios.core.prediction.infrastructure.domain.model.PredictionHibernateRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
-import app.sabios.core.tournament.domain.model.team.Team;
-import app.sabios.core.tournament.domain.model.team.TeamRepository;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
@@ -38,7 +38,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * User-facing predictions controller.
@@ -60,35 +59,38 @@ public class UserPredictionsController {
     private final PredictionRepository repository;
     private final PredictionHibernateRepository predictionsImpl;
     private final MatchRepository matches;
-    private final TeamRepository teams;
     private final Session session;
     private final EmailVerificationGuard emailVerification;
     private final MembershipGuard membershipGuard;
     private final LeaderboardSnapshotRepository snapshotRepository;
     private final UserRepository userRepository;
+    private final LeagueReopenState reopenState;
+    private final PredictionStartGate startGate;
 
     public UserPredictionsController(
         CommandBus bus,
         PredictionRepository repository,
         PredictionHibernateRepository predictionsImpl,
         MatchRepository matches,
-        TeamRepository teams,
         Session session,
         EmailVerificationGuard emailVerification,
         MembershipGuard membershipGuard,
         LeaderboardSnapshotRepository snapshotRepository,
-        UserRepository userRepository
+        UserRepository userRepository,
+        LeagueReopenState reopenState,
+        PredictionStartGate startGate
     ) {
         this.bus = bus;
         this.repository = repository;
         this.predictionsImpl = predictionsImpl;
         this.matches = matches;
-        this.teams = teams;
         this.session = session;
         this.emailVerification = emailVerification;
         this.membershipGuard = membershipGuard;
         this.snapshotRepository = snapshotRepository;
         this.userRepository = userRepository;
+        this.reopenState = reopenState;
+        this.startGate = startGate;
     }
 
     @GetMapping("/{leagueId}")
@@ -219,8 +221,13 @@ public class UserPredictionsController {
         membershipGuard.requireActiveMember(leagueId, me.id());
         boolean hasGroup = group != null && !group.isBlank();
         // Per-group bets reveal once that group's first fixture starts; global
-        // bets reveal once the tournament's opening match starts.
-        boolean locked = hasGroup ? groupStarted(group) : tournamentStarted();
+        // bets reveal once the tournament's opening match starts. BUT if this
+        // league's owner has reopened the scope, it is unlocked again — which
+        // re-hides others' picks below (visible = locked ? all : onlyMine), the
+        // intended product behavior while editing is reopened.
+        boolean locked = hasGroup
+            ? groupLockedForLeague(leagueId, group)
+            : globalLockedForLeague(leagueId);
 
         List<app.sabios.core.prediction.domain.model.Prediction> all = repository.findByLeagueAndType(leagueId, type);
         if (hasGroup) {
@@ -253,34 +260,21 @@ public class UserPredictionsController {
     }
 
     /**
-     * True once any fixture has kicked off (live / finished, or a scheduled
-     * match whose kickoff time has passed). Drives the tournament-wide reveal.
+     * Globals are locked for a league when the tournament has started AND the
+     * owner has NOT explicitly reopened the globals scope. Default closed: with
+     * the flag false this is exactly {@code startGate.tournamentStarted()}.
      */
-    private boolean tournamentStarted() {
-        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-        return matches.all().stream().anyMatch(m -> kickedOff(m, now));
+    private boolean globalLockedForLeague(String leagueId) {
+        return startGate.tournamentStarted() && !reopenState.globalsReopened(leagueId);
     }
 
-    /** True once the given group's first group-stage fixture has kicked off. */
-    private boolean groupStarted(String group) {
-        Set<String> teamIds = teams.findByGroup(group).stream()
-            .map(Team::id)
-            .collect(Collectors.toSet());
-        if (teamIds.isEmpty()) {
-            return false;
-        }
-        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-        return matches.all().stream().anyMatch(m ->
-            m.stage() != null && m.stage().isGroup()
-                && (teamIds.contains(m.homeTeamId()) || teamIds.contains(m.awayTeamId()))
-                && kickedOff(m, now)
-        );
-    }
-
-    private boolean kickedOff(Match m, java.time.LocalDateTime now) {
-        return m.status().isLive()
-            || m.status().isFinished()
-            || (m.status().isScheduled() && m.kickoffAt() != null && !m.kickoffAt().isAfter(now));
+    /**
+     * A group is locked for a league when that group has started AND the owner
+     * has NOT explicitly reopened the groups scope. Default closed: with the
+     * flag false this is exactly {@code startGate.groupStarted(group)}.
+     */
+    private boolean groupLockedForLeague(String leagueId, String group) {
+        return startGate.groupStarted(group) && !reopenState.groupsReopened(leagueId);
     }
 
     /**

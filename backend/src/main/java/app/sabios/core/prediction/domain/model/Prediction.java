@@ -4,6 +4,7 @@ import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.event.PredictionLocked;
 import app.sabios.core.prediction.domain.event.PredictionPlaced;
+import app.sabios.core.prediction.domain.event.PredictionUnlocked;
 import app.sabios.core.prediction.domain.event.PredictionScored;
 import app.sabios.core.prediction.domain.event.PredictionUpdated;
 import app.sabios.shared.ddd.AggregateRoot;
@@ -147,6 +148,26 @@ public class Prediction extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new PredictionLocked(this.id));
+    }
+
+    /**
+     * Re-open a previously locked prediction so its payload becomes editable
+     * again. Used only when a league owner explicitly reopens a scope. The
+     * {@code lockedAt} invariant stays inside the aggregate — callers never
+     * mutate the field directly. Idempotent: a second call is a no-op.
+     *
+     * <p>SAFETY: refuses to un-finalize an already-SCORED prediction — once
+     * {@code scoredAt} is set the result is in, and a reopen must never reopen
+     * it for editing.</p>
+     */
+    public void unlock() {
+        if (this.lockedAt == null || this.scoredAt != null) {
+            return;
+        }
+        this.lockedAt = null;
+        touch();
+
+        DomainEventPublisher.publish(new PredictionUnlocked(this.id));
     }
 
     /**

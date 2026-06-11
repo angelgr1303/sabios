@@ -1,5 +1,6 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.domain.command.LockGroupPredictionsForMatch;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
@@ -30,17 +31,20 @@ public class LockGroupPredictionsForMatchHandler implements CommandHandler<LockG
     private final MatchRepository matches;
     private final TeamRepository teams;
     private final Clock clock;
+    private final LeagueReopenState reopenState;
 
     public LockGroupPredictionsForMatchHandler(
         PredictionRepository repository,
         MatchRepository matches,
         TeamRepository teams,
-        Clock clock
+        Clock clock,
+        LeagueReopenState reopenState
     ) {
         this.repository = repository;
         this.matches = matches;
         this.teams = teams;
         this.clock = clock;
+        this.reopenState = reopenState;
     }
 
     @Override
@@ -79,6 +83,13 @@ public class LockGroupPredictionsForMatchHandler implements CommandHandler<LockG
         List<Prediction> predictions = repository.findByType(type);
         for (Prediction prediction : predictions) {
             if (!group.equals(prediction.targetId()) || prediction.isLocked()) {
+                continue;
+            }
+            // SAFETY: skip ONLY leagues whose owner has explicitly reopened the
+            // groups scope — every other league still locks normally. With the
+            // flag false (the default) this never skips, so behavior is
+            // unchanged from before the reopen feature.
+            if (reopenState.groupsReopened(prediction.leagueId())) {
                 continue;
             }
             prediction.lock(clock);
