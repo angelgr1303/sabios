@@ -41,6 +41,13 @@ public interface MatchRepository {
     List<Match> findPendingResolution();
 
     /**
+     * Returns all finished matches, ordered by kickoff descending. Lets the
+     * admin score-correct any finished match, including ones already fully
+     * resolved (which {@link #findPendingResolution()} omits).
+     */
+    List<Match> findFinished();
+
+    /**
      * Returns scheduled matches whose kickoff falls in the window
      * [{@code from}, {@code to}) and whose {@code kickoffNotifiedAt} is still null.
      */

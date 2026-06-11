@@ -184,6 +184,59 @@ public class Match extends AggregateRoot {
         DomainEventPublisher.publish(new MatchFinished(command));
     }
 
+    /**
+     * Admin-only correction of a finished match's final score.
+     *
+     * <p>Built for the case where a match reached {@code finished} with a
+     * missing or wrong score (upstream reported FINISHED before populating the
+     * goals). Normal ingestion never re-sets the score once finished, so this is
+     * the only way to set it. Only allowed on already-finished matches.
+     *
+     * <p>For knockout stages the winner is derived from the score; a tie
+     * requires an explicit {@code winnerTeamId} (penalties / extra time). For
+     * group stages the winner stays {@code null}.
+     *
+     * <p>Re-emits {@link MatchFinished} on purpose so the full finish pipeline
+     * runs again: predictions are re-scored (now succeeds because goals are
+     * non-null; {@code Prediction.markScored} updates when the awarded points
+     * change), the leaderboard is re-snapshotted (idempotent upsert) and leagues
+     * receive a corrected push. Re-running these listeners is the intended
+     * behaviour of this correction tool.
+     */
+    public void correctScore(Integer homeGoals, Integer awayGoals, String winnerTeamId) {
+        if (!this.status.isFinished()) {
+            throw new IllegalStateException("Can only correct the score of a finished match.");
+        }
+        if (homeGoals == null || awayGoals == null || homeGoals < 0 || awayGoals < 0) {
+            throw new IllegalStateException("Corrected score must have non-null, non-negative goals.");
+        }
+
+        String resolvedWinner;
+        if (this.stage.isKnockout()) {
+            if (homeGoals > awayGoals) {
+                resolvedWinner = this.homeTeamId;
+            } else if (awayGoals > homeGoals) {
+                resolvedWinner = this.awayTeamId;
+            } else {
+                if (winnerTeamId == null || winnerTeamId.isBlank()) {
+                    throw new IllegalStateException("Knockout match tied on score must have a winner.");
+                }
+                resolvedWinner = winnerTeamId;
+            }
+        } else {
+            resolvedWinner = null;
+        }
+
+        this.homeGoals = homeGoals;
+        this.awayGoals = awayGoals;
+        this.winnerTeamId = resolvedWinner;
+        touch();
+
+        DomainEventPublisher.publish(new MatchFinished(
+            new FinishMatch(this.id, homeGoals, awayGoals, resolvedWinner)
+        ));
+    }
+
     public void postpone(PostponeMatch command) {
         if (this.status.isFinished()) {
             throw new IllegalStateException("Cannot postpone a finished match.");

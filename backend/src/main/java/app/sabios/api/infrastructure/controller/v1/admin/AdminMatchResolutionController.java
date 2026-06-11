@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.controller.v1.admin;
 
 import app.sabios.core.admin.application.query.PendingResolutionMatchView;
 import app.sabios.core.admin.application.query.TournamentAwardView;
+import app.sabios.core.admin.domain.command.CorrectMatchScore;
 import app.sabios.core.admin.domain.command.ResolveMatch;
 import app.sabios.core.admin.domain.command.SaveTournamentAwards;
 import app.sabios.core.tournament.domain.model.award.TournamentAward;
@@ -64,7 +65,19 @@ public class AdminMatchResolutionController {
 
     @GetMapping("/matches/pending-resolution")
     public List<PendingResolutionMatchView> pendingResolution() {
-        List<Match> matches = matchRepository.findPendingResolution();
+        return toViews(matchRepository.findPendingResolution());
+    }
+
+    /**
+     * Lists ALL finished matches (not just those still pending cards/MOTM/
+     * scorers) so the admin can score-correct any of them.
+     */
+    @GetMapping("/matches/finished")
+    public List<PendingResolutionMatchView> finished() {
+        return toViews(matchRepository.findFinished());
+    }
+
+    private List<PendingResolutionMatchView> toViews(List<Match> matches) {
         return matches.stream()
             .map(m -> {
                 String homeName = teamRepository.findBy(m.homeTeamId())
@@ -80,6 +93,19 @@ public class AdminMatchResolutionController {
     public Map<String, Object> resolve(@PathVariable String matchId,
                                        @RequestBody ResolveMatchRequest body) {
         bus.handle(new ResolveMatch(matchId, body.totalCards(), body.motmPlayerId(), body.scorerPlayerIds()));
+        return Map.of("success", true);
+    }
+
+    /**
+     * Sets or corrects the final score of an already-finished match. Re-runs
+     * the finish pipeline so predictions are re-scored and the leaderboard
+     * re-snapshotted. {@code winnerTeamId} is only needed for knockout matches
+     * tied on the score.
+     */
+    @PostMapping("/matches/{matchId}/score")
+    public Map<String, Object> correctScore(@PathVariable String matchId,
+                                            @RequestBody CorrectScoreRequest body) {
+        bus.handle(new CorrectMatchScore(matchId, body.homeGoals(), body.awayGoals(), body.winnerTeamId()));
         return Map.of("success", true);
     }
 
@@ -129,6 +155,8 @@ public class AdminMatchResolutionController {
     // --- Request DTOs ----------------------------------------------------------
 
     public record ResolveMatchRequest(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds) {}
+
+    public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId) {}
 
     public record SaveTournamentAwardsRequest(
         String mvpPlayerId,

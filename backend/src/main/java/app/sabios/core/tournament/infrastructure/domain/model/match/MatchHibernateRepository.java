@@ -93,6 +93,16 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
     }
 
     @Override
+    public List<Match> findFinished() {
+        return em.createQuery(
+                "SELECT m FROM Match m" +
+                    " WHERE m.status.value = 'finished'" +
+                    " ORDER BY m.kickoffAt DESC",
+                Match.class)
+            .getResultList();
+    }
+
+    @Override
     public List<Match> findScheduledKickoffBetweenNotNotified(LocalDateTime from, LocalDateTime to) {
         return em.createQuery(
                 "SELECT m FROM Match m" +

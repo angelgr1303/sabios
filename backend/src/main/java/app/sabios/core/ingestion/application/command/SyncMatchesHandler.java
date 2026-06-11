@@ -132,6 +132,18 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
         MatchStatus current = match.status();
 
         if (MatchStatus.FINISHED.equals(targetStatus) && !current.isFinished()) {
+            // Free-tier propagation lag: upstream can report FINISHED before
+            // score.fullTime is populated. Finishing with a null score is a
+            // dead end — once finished the score is never re-read, so the match
+            // is stuck with no score and predictions left unscored. Defer the
+            // finish; a later 5-min poll will finish it cleanly once the score
+            // is present. Catches null goals for ALL stages (group included),
+            // before the knockout/winner logic below.
+            if (upstream.homeGoals() == null || upstream.awayGoals() == null) {
+                log.warn("Deferring finish for match {}: upstream FINISHED but score not yet populated; will retry next sync.",
+                    match.externalId());
+                return;
+            }
             String winner = resolveWinner(match, upstream);
             if (match.stage().isKnockout() && winner == null) {
                 log.warn("Skipping finish for knockout match {}: tied score and no winner provided by upstream.",
