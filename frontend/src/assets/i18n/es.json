@@ -303,6 +303,8 @@
     "empty": "Sin partidos para predecir",
     "save": "Guardar predicción",
     "yourPrediction": "Tu predicción",
+    "editDeadline": "Tienes hasta el {{when}} para hacer esta predicción.",
+    "editDeadlineGroup": "Tienes hasta el {{when}} (primer partido del grupo) para hacer esta predicción.",
     "exactHint": "Acierta el marcador exacto para llevarte 5 puntos.",
     "noPrediction": "No predijiste este partido.",
     "whoGotItRight": "Quién acertó",

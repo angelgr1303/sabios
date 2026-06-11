@@ -1,4 +1,5 @@
 import { uuid } from '@domain/function/uuid.helper';
+import { serverTime } from '@domain/function/date.helper';
 
 export type MatchStatus =
   | 'scheduled'
@@ -83,7 +84,7 @@ export function isScheduled(m: Match): boolean {
  */
 export function isLocked(m: Match, now: Date | string | number = new Date()): boolean {
   if (m.status !== 'scheduled') return true;
-  const kickoff = new Date(m.kickoffAt).getTime();
+  const kickoff = serverTime(m.kickoffAt);
   const stamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
   return stamp >= kickoff;
 }

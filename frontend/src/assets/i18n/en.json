@@ -303,6 +303,8 @@
     "empty": "No matches to predict",
     "save": "Save prediction",
     "yourPrediction": "Your prediction",
+    "editDeadline": "You have until {{when}} to make this prediction.",
+    "editDeadlineGroup": "You have until {{when}} (the group's first match) to make this prediction.",
     "exactHint": "Nail the exact score to earn 5 points.",
     "noPrediction": "You didn't predict this match.",
     "whoGotItRight": "Who got it right",

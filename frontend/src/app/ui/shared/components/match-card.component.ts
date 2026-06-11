@@ -6,6 +6,7 @@ import { LockedTagComponent } from './locked-tag.component';
 import { LiveDotComponent } from './live-dot.component';
 import { FlagPipe } from './flag.pipe';
 import { TeamNamePipe } from './team-name.pipe';
+import { serverTime, parseServerDate } from '@domain/function/date.helper';
 
 // TODO(merge): Real models from sibling agent at `@domain/model/tournament/*`.
 interface TeamLike { id?: string; code?: string; name?: string; crestUrl?: string }
@@ -144,18 +145,18 @@ export class MatchCardComponent {
 
   protected locked(): boolean {
     if (!this.match?.kickoffAt) return false;
-    return new Date(this.match.kickoffAt).getTime() <= Date.now();
+    return serverTime(this.match.kickoffAt) <= Date.now();
   }
 
   protected kickoffDayLabel(): string {
     if (!this.match?.kickoffAt) return '';
-    const d = new Date(this.match.kickoffAt);
-    return d.toLocaleString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
+    return parseServerDate(this.match.kickoffAt)
+      .toLocaleString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
   }
 
   protected kickoffTimeLabel(): string {
     if (!this.match?.kickoffAt) return '';
-    const d = new Date(this.match.kickoffAt);
-    return d.toLocaleString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return parseServerDate(this.match.kickoffAt)
+      .toLocaleString('es-ES', { hour: '2-digit', minute: '2-digit' });
   }
 }

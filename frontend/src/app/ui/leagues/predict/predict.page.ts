@@ -13,6 +13,7 @@ import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
+import { serverTime, formatKickoff } from '@domain/function/date.helper';
 import { defaultError } from '@domain/function/bus.helper';
 
 import { TournamentApi } from '@domain/service/api/tournament.api';
@@ -298,6 +299,14 @@ function matchdayLabel(md: string): string {
             </div>
           </div>
 
+          @if (groupDeadlineLabel(); as deadline) {
+            <div class="mt-3 px-3 py-2 rounded-xl bg-sabios-accent/10 ring-1 ring-sabios-accent/20
+                        text-xs text-sabios-primary flex items-center gap-2">
+              <ion-icon name="time-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
+              <span>Tienes hasta el {{ deadline }} (primer partido del grupo) para hacer esta predicción.</span>
+            </div>
+          }
+
           <!-- 🥇 1º del grupo — card-list picker (consistente con 3º) -->
           <div class="mt-4">
             <div class="px-1 mb-2 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
@@ -395,6 +404,14 @@ function matchdayLabel(md: string): string {
               </div>
             </div>
           </div>
+
+          @if (groupDeadlineLabel(); as deadline) {
+            <div class="mt-3 px-3 py-2 rounded-xl bg-sabios-accent/10 ring-1 ring-sabios-accent/20
+                        text-xs text-sabios-primary flex items-center gap-2">
+              <ion-icon name="time-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
+              <span>Tienes hasta el {{ deadline }} (primer partido del grupo) para hacer esta predicción.</span>
+            </div>
+          }
 
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 ring-1 ring-black/5 overflow-hidden">
             @if (groupTeams(selectedGroup).length === 0) {
@@ -1322,14 +1339,28 @@ export class PredictPage extends BasePage implements OnInit {
   protected isLockedView(m: MatchView): boolean {
     if (m.status !== 'scheduled') return true;
     if (!m.kickoffAt) return false;
-    return new Date(m.kickoffAt).getTime() <= Date.now();
+    return serverTime(m.kickoffAt) <= Date.now();
   }
 
   protected kickoffLabel(m: MatchView): string {
-    if (!m.kickoffAt) return '';
-    return new Date(m.kickoffAt).toLocaleString('es-ES', {
-      weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
-    });
+    return m.kickoffAt ? formatKickoff(m.kickoffAt, { withZone: false }) : '';
+  }
+
+  /**
+   * Localized deadline for the currently-selected group's bets = its first
+   * group-stage fixture. Returns null if unknown or already started.
+   */
+  protected groupDeadlineLabel(): string | null {
+    const ids = new Set(this.teams.filter((t) => t.groupKey === this.selectedGroup).map((t) => t.id));
+    if (ids.size === 0) return null;
+    let earliest = Infinity;
+    for (const m of this.allMatches) {
+      if (m.stage !== 'group' || !m.kickoffAt) continue;
+      if (!ids.has(m.homeTeamId) && !ids.has(m.awayTeamId)) continue;
+      earliest = Math.min(earliest, serverTime(m.kickoffAt));
+    }
+    if (!isFinite(earliest) || Date.now() >= earliest) return null;
+    return formatKickoff(this.allMatches.find((m) => serverTime(m.kickoffAt) === earliest)!.kickoffAt, { long: true });
   }
 
   protected matchdayTitle(md: string): string {

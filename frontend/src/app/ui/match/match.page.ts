@@ -16,6 +16,7 @@ import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { uuid } from '@domain/function/uuid.helper';
+import { serverTime, formatKickoff } from '@domain/function/date.helper';
 import { MatchApi } from '@domain/service/api/match.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
@@ -164,6 +165,14 @@ interface MatchLike {
               <span class="text-sabios-accent">⭐</span>
               {{ t('predictions.yourPrediction') }}
             </h2>
+
+            @if (!isLockedYet()) {
+              <div class="mb-2 px-3 py-2 rounded-xl bg-sabios-accent/10 ring-1 ring-sabios-accent/20
+                          text-xs text-sabios-primary flex items-center gap-2">
+                <ion-icon name="time-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
+                <span>{{ t('predictions.editDeadline', { when: kickoffLabel() }) }}</span>
+              </div>
+            }
 
             @if (myPrediction && !editing) {
               <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
@@ -1076,14 +1085,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   protected isLockedYet(): boolean {
     if (!this.match?.kickoffAt) return false;
-    return new Date(this.match.kickoffAt).getTime() <= Date.now();
+    return serverTime(this.match.kickoffAt) <= Date.now();
   }
 
   protected kickoffLabel(): string {
-    if (!this.match?.kickoffAt) return '';
-    return new Date(this.match.kickoffAt).toLocaleString('es-ES', {
-      weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
-    });
+    return this.match?.kickoffAt ? formatKickoff(this.match.kickoffAt, { long: true }) : '';
   }
 
   // ---- MOTM player resolution ------------------------------------------------

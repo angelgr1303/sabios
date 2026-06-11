@@ -25,6 +25,7 @@ import {
   FinalScorePayload,
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
+import { serverTime, formatKickoff } from '@domain/function/date.helper';
 
 type PredictionType =
   | 'match_exact'
@@ -596,10 +597,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   }
 
   protected kickoffLabel(m: Match): string {
-    if (!m.kickoffAt) return '';
-    return new Date(m.kickoffAt).toLocaleString('es-ES', {
-      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
-    });
+    return m.kickoffAt ? formatKickoff(m.kickoffAt, { withZone: false }) : '';
   }
 
   protected isMatchLocked(m: Match): boolean {
@@ -627,7 +625,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     return (
       m.status === 'live' ||
       m.status === 'finished' ||
-      (m.status === 'scheduled' && !!m.kickoffAt && new Date(m.kickoffAt).getTime() <= Date.now())
+      (m.status === 'scheduled' && !!m.kickoffAt && serverTime(m.kickoffAt) <= Date.now())
     );
   }
 

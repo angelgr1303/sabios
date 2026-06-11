@@ -8,6 +8,7 @@ import { MatchCardComponent } from '@app/ui/shared/components/match-card.compone
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { LiveDotComponent } from '@app/ui/shared/components/live-dot.component';
 import { defer } from '@domain/function/promise.helper';
+import { serverTime, parseServerDate } from '@domain/function/date.helper';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { Match } from '@domain/model/match.model';
@@ -373,7 +374,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     if (!ms || ms.length === 0) return '';
     const first = ms[0];
     if (!first.kickoffAt) return '';
-    return new Date(first.kickoffAt).toLocaleDateString('es-ES', {
+    return parseServerDate(first.kickoffAt).toLocaleDateString('es-ES', {
       day: '2-digit', month: 'short',
     });
   }
@@ -381,7 +382,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   protected canPredict(m: MatchVm): boolean {
     if (m.status !== 'scheduled') return false;
     if (this.leagues.length === 0) return false;
-    return new Date(m.kickoffAt).getTime() > Date.now();
+    return serverTime(m.kickoffAt) > Date.now();
   }
 
   private passes(match: Match): boolean {
