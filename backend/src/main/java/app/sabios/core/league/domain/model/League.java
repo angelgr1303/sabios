@@ -9,9 +9,11 @@ import app.sabios.core.league.domain.event.LeagueCreated;
 import app.sabios.core.league.domain.event.LeagueCustomized;
 import app.sabios.core.league.domain.event.LeagueDeleted;
 import app.sabios.core.league.domain.event.LeagueRenamed;
+import app.sabios.core.league.domain.event.LeagueReopenChanged;
 import app.sabios.core.league.domain.event.LeagueTierChangedByAdmin;
 import app.sabios.core.league.domain.event.LeagueUpgradedToPro;
 import app.sabios.core.league.domain.exception.LeagueNameTooShortException;
+import app.sabios.core.league.domain.exception.LeagueRequiresPlatinumException;
 import app.sabios.core.league.domain.exception.LeagueRequiresProException;
 import app.sabios.core.league.domain.exception.NotLeagueOwnerException;
 import app.sabios.shared.ddd.AggregateRoot;
@@ -83,6 +85,17 @@ public class League extends AggregateRoot {
     @Column(name = "crest_image_url", length = 255)
     private String crestImageUrl;
 
+    // --- Reopen flags ----------------------------------------------------------
+    // SAFETY INVARIANT: both default to false. The columnDefinition default lets
+    // existing rows survive an hbm2ddl=update with a NOT NULL false, so nothing
+    // already-closed reopens on its own. Only an explicit owner action flips them.
+
+    @Column(name = "globals_reopened", nullable = false, columnDefinition = "boolean default false")
+    private boolean globalsReopened;
+
+    @Column(name = "groups_reopened", nullable = false, columnDefinition = "boolean default false")
+    private boolean groupsReopened;
+
     protected League() {
         // Hibernate requires a no-arg ctor.
     }
@@ -98,6 +111,8 @@ public class League extends AggregateRoot {
         this.crestEmoji = command.crestEmoji();
         this.bannerColor = command.bannerColor();
         this.motto = null;
+        this.globalsReopened = false;
+        this.groupsReopened = false;
 
         DomainEventPublisher.publish(new LeagueCreated(command));
     }
@@ -194,6 +209,48 @@ public class League extends AggregateRoot {
     public String bannerColor()    { return bannerColor; }
     public String motto()          { return motto; }
     public String crestImageUrl()  { return crestImageUrl; }
+    public boolean globalsReopened() { return globalsReopened; }
+    public boolean groupsReopened()  { return groupsReopened; }
+
+    /**
+     * Owner-only, PLATINUM-only toggle for the tournament-wide (global)
+     * predictions reopen flag. No-ops (no event) when already at the requested
+     * value so a duplicate request never re-emits {@link LeagueReopenChanged}.
+     */
+    public void setGlobalsReopened(boolean reopened, String requesterUserId) {
+        requireOwnerAndPlatinum(requesterUserId);
+        if (this.globalsReopened == reopened) {
+            return;
+        }
+        this.globalsReopened = reopened;
+        touch();
+        DomainEventPublisher.publish(
+            new LeagueReopenChanged(id, LeagueReopenScope.GLOBALS, reopened));
+    }
+
+    /**
+     * Owner-only, PLATINUM-only toggle for the per-group predictions reopen
+     * flag. No-ops (no event) when already at the requested value.
+     */
+    public void setGroupsReopened(boolean reopened, String requesterUserId) {
+        requireOwnerAndPlatinum(requesterUserId);
+        if (this.groupsReopened == reopened) {
+            return;
+        }
+        this.groupsReopened = reopened;
+        touch();
+        DomainEventPublisher.publish(
+            new LeagueReopenChanged(id, LeagueReopenScope.GROUPS, reopened));
+    }
+
+    private void requireOwnerAndPlatinum(String requesterUserId) {
+        if (!ownerUserId.equals(requesterUserId)) {
+            throw new NotLeagueOwnerException(id, requesterUserId);
+        }
+        if (!tier.isPlatinum()) {
+            throw new LeagueRequiresPlatinumException(id);
+        }
+    }
 
     /**
      * Updates the league's custom crest image URL. Only PLATINUM leagues

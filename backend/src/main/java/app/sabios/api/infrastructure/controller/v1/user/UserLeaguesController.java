@@ -11,6 +11,7 @@ import app.sabios.core.league.domain.command.JoinLeague;
 import app.sabios.core.league.domain.command.KickMember;
 import app.sabios.core.league.domain.command.LeaveLeague;
 import app.sabios.core.league.domain.command.RenameLeague;
+import app.sabios.core.league.domain.command.SetLeagueReopen;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.infrastructure.domain.model.LeagueHibernateRepository;
 import app.sabios.core.league.infrastructure.domain.model.MembershipHibernateRepository;
@@ -142,6 +143,23 @@ public class UserLeaguesController {
         return bus.handle(new CustomizeLeague(
             id, me.id(), body.crestEmoji(), body.bannerColor(), body.motto()
         ));
+    }
+
+    /**
+     * Re-open globals or per-group predictions for a league. PLATINUM-only and
+     * owner-only — both enforced inside the {@code League} aggregate, so this
+     * stays a one-line dispatch. {@code scope} is {@code "globals"} or
+     * {@code "groups"} (see {@code LeagueReopenScope}).
+     */
+    @PostMapping("/{id}/reopen")
+    public Object reopen(
+        @PathVariable String id,
+        @Valid @RequestBody ReopenLeagueRequest body,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        bus.handle(new SetLeagueReopen(id, me.id(), body.scope(), body.reopened()));
+        return Map.of("success", true);
     }
 
     @PostMapping("/{id}/leave")
@@ -348,6 +366,11 @@ public class UserLeaguesController {
 
     public record RenameLeagueRequest(
         @NotBlank @Size(min = 3, max = 30) String name
+    ) {}
+
+    public record ReopenLeagueRequest(
+        @NotBlank String scope,
+        boolean reopened
     ) {}
 
     public record CustomizeLeagueRequest(

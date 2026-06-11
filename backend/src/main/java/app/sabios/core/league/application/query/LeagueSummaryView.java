@@ -19,6 +19,8 @@ public class LeagueSummaryView {
     public String motto;
     public String inviteCode;
     public String crestImageUrl;
+    public boolean globalsReopened;
+    public boolean groupsReopened;
 
     public LeagueSummaryView(
         String id,
@@ -30,7 +32,9 @@ public class LeagueSummaryView {
         String bannerColor,
         String motto,
         String inviteCode,
-        String crestImageUrl
+        String crestImageUrl,
+        boolean globalsReopened,
+        boolean groupsReopened
     ) {
         this.id = id;
         this.name = name;
@@ -42,5 +46,7 @@ public class LeagueSummaryView {
         this.motto = motto;
         this.inviteCode = inviteCode;
         this.crestImageUrl = crestImageUrl;
+        this.globalsReopened = globalsReopened;
+        this.groupsReopened = groupsReopened;
     }
 }
