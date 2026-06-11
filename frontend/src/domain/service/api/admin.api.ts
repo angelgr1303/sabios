@@ -197,6 +197,11 @@ export class AdminApi {
     return this.api.get<PendingResolutionMatch[]>('/admin/matches/pending-resolution');
   }
 
+  /** All finished matches (not just those pending cards/MOTM/scorers). */
+  public finishedMatches(): Promise<PendingResolutionMatch[]> {
+    return this.api.get<PendingResolutionMatch[]>('/admin/matches/finished');
+  }
+
   public resolveMatch(
     matchId: string,
     body: { totalCards?: number | null; motmPlayerId?: string | null; scorerPlayerIds?: string[] | null },
@@ -206,6 +211,26 @@ export class AdminApi {
 
   public matchPlayers(matchId: string): Promise<MatchPlayerOption[]> {
     return this.api.get<MatchPlayerOption[]>(`/admin/matches/${matchId}/players`);
+  }
+
+  /**
+   * Sets or corrects a finished match's final score. A match can land in
+   * {@code finished} with a null/wrong score that ingestion will never fix;
+   * this lets an admin override it. {@code winnerTeamId} is only meaningful
+   * for a knockout draw decided on penalties.
+   */
+  public correctMatchScore(
+    matchId: string,
+    homeGoals: number,
+    awayGoals: number,
+    winnerTeamId?: string,
+  ): Promise<{ success: boolean }> {
+    const body: { homeGoals: number; awayGoals: number; winnerTeamId?: string } = {
+      homeGoals,
+      awayGoals,
+    };
+    if (winnerTeamId) body.winnerTeamId = winnerTeamId;
+    return this.api.post<{ success: boolean }>(`/admin/matches/${matchId}/score`, body);
   }
 
   // --- Tournament Awards ---------------------------------------------------

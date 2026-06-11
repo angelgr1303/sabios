@@ -20,9 +20,15 @@ import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
 
 type Tab = 'matches' | 'awards';
+type MatchSource = 'pending' | 'finished';
 
 interface MatchForm {
   match: PendingResolutionMatch;
+  scoreHome: number | null;
+  scoreAway: number | null;
+  scoreWinnerTeamId: string;
+  scoreSaving: boolean;
+  scoreSaved: boolean;
   totalCards: number | null;
   motmPlayerId: string;
   motmSearch: string;
@@ -84,10 +90,30 @@ interface MatchForm {
 
     <!-- =============== TAB: MATCHES =============== -->
     <ng-container *ngIf="activeTab === 'matches'">
-      <div *ngIf="busy" class="admin-card admin-empty">Cargando partidos pendientes...</div>
+      <!-- Source toggle: pending-resolution vs every finished match -->
+      <div class="match-source-toggle">
+        <button
+          type="button"
+          class="match-source-toggle__btn"
+          [class.match-source-toggle__btn--active]="matchSource === 'pending'"
+          (click)="switchMatchSource('pending')">
+          Pendientes
+        </button>
+        <button
+          type="button"
+          class="match-source-toggle__btn"
+          [class.match-source-toggle__btn--active]="matchSource === 'finished'"
+          (click)="switchMatchSource('finished')">
+          Todos los terminados
+        </button>
+      </div>
+
+      <div *ngIf="busy" class="admin-card admin-empty">Cargando partidos...</div>
 
       <div *ngIf="!busy && forms.length === 0" class="admin-card admin-empty">
-        Todos los partidos finalizados han sido resueltos.
+        {{ matchSource === 'pending'
+          ? 'Todos los partidos finalizados han sido resueltos.'
+          : 'No hay partidos terminados.' }}
       </div>
 
       <div class="match-grid" *ngIf="!busy && forms.length > 0">
@@ -103,6 +129,48 @@ interface MatchForm {
             </div>
             <div class="match-resolve-card__meta">
               {{ f.match.kickoffAt | date:'medium' }} · {{ f.match.stage }}
+            </div>
+          </div>
+
+          <!-- Score correction -->
+          <div class="score-edit">
+            <div class="score-edit__title">Resultado final</div>
+            <div class="score-edit__row">
+              <input
+                type="number"
+                min="0"
+                max="99"
+                [attr.aria-label]="f.match.homeTeamName"
+                [(ngModel)]="f.scoreHome" />
+              <span class="score-edit__sep">-</span>
+              <input
+                type="number"
+                min="0"
+                max="99"
+                [attr.aria-label]="f.match.awayTeamName"
+                [(ngModel)]="f.scoreAway" />
+            </div>
+
+            <div class="resolve-field" *ngIf="needsWinnerPicker(f)">
+              <label>Ganador (penaltis)</label>
+              <select [(ngModel)]="f.scoreWinnerTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
+                <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
+              </select>
+            </div>
+
+            <div class="score-edit__footer">
+              <span *ngIf="f.scoreSaved" class="resolve-ok">
+                <ion-icon name="checkmark-circle"></ion-icon> Guardado
+              </span>
+              <button
+                type="button"
+                class="admin-btn admin-btn--ghost"
+                [disabled]="f.scoreSaving"
+                (click)="onSaveScore(f)">
+                {{ f.scoreSaving ? 'Guardando...' : 'Guardar resultado' }}
+              </button>
             </div>
           </div>
 
@@ -328,6 +396,38 @@ interface MatchForm {
       border-radius: 99px;
     }
 
+    /* Match source toggle (pending vs all finished) */
+    .match-source-toggle {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.05);
+    }
+    :host-context(.dark) .match-source-toggle { background: rgba(255, 255, 255, 0.06); }
+    .match-source-toggle__btn {
+      padding: 7px 16px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 140ms;
+    }
+    .match-source-toggle__btn--active {
+      background: #fff;
+      color: #0b1d3a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+    :host-context(.dark) .match-source-toggle__btn { color: #94a3b8; }
+    :host-context(.dark) .match-source-toggle__btn--active {
+      background: #334155;
+      color: #f1f5f9;
+    }
+
     /* Match card grid */
     .match-grid {
       display: grid;
@@ -499,6 +599,62 @@ interface MatchForm {
       font-weight: 700;
     }
 
+    /* Score correction */
+    .score-edit {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    :host-context(.dark) .score-edit { border-bottom-color: #334155; }
+    .score-edit__title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+    :host-context(.dark) .score-edit__title { color: #94a3b8; }
+    .score-edit__row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .score-edit__row input {
+      width: 64px;
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0b1d3a;
+      outline: none;
+    }
+    .score-edit__row input:focus {
+      border-color: #f4c95d;
+      box-shadow: 0 0 0 3px rgba(244, 201, 93, 0.25);
+    }
+    :host-context(.dark) .score-edit__row input {
+      background: #0f172a;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    .score-edit__sep {
+      font-size: 20px;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+    .score-edit__footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
     /* Awards */
     .awards-card {
       padding: 20px;
@@ -539,6 +695,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public activeTab: Tab = 'matches';
   public busy = true;
   public forms: MatchForm[] = [];
+
+  /** Which list feeds the matches tab: still-pending vs every finished match. */
+  public matchSource: MatchSource = 'pending';
 
   // Awards tab
   public awardsBusy = false;
@@ -667,6 +826,55 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     return found ? found.name : id;
   }
 
+  // --- Score correction -------------------------------------------------------
+
+  /** Knockout match with a level score needs an explicit winner (penalties). */
+  protected needsWinnerPicker(f: MatchForm): boolean {
+    const knockout = f.match.stage !== 'group';
+    const draw = f.scoreHome != null && f.scoreAway != null && f.scoreHome === f.scoreAway;
+    return knockout && draw;
+  }
+
+  protected async onSaveScore(f: MatchForm): Promise<void> {
+    if (f.scoreHome == null || f.scoreAway == null) {
+      await this.alert.show({
+        header: 'Error',
+        message: 'Introduce ambos marcadores.',
+        buttons: ['OK'],
+      });
+      return;
+    }
+    if (this.needsWinnerPicker(f) && !f.scoreWinnerTeamId) {
+      await this.alert.show({
+        header: 'Error',
+        message: 'Empate en eliminatoria: selecciona el ganador por penaltis.',
+        buttons: ['OK'],
+      });
+      return;
+    }
+    f.scoreSaving = true;
+    f.scoreSaved = false;
+    this.cdr.markForCheck();
+    try {
+      await this.admin.correctMatchScore(
+        f.match.id,
+        f.scoreHome,
+        f.scoreAway,
+        this.needsWinnerPicker(f) ? f.scoreWinnerTeamId : undefined,
+      );
+      // Reflect the saved score in the card header immediately.
+      f.match.homeGoals = f.scoreHome;
+      f.match.awayGoals = f.scoreAway;
+      f.scoreSaved = true;
+      await this.toast.show('Resultado guardado', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      f.scoreSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   protected async onSaveMatch(f: MatchForm): Promise<void> {
     f.saving = true;
     f.saved = false;
@@ -678,11 +886,15 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         scorerPlayerIds: f.scorerPlayerIds,
       });
       f.saved = true;
-      // Remove from list after short delay so admin sees confirmation
-      setTimeout(() => {
-        this.forms = this.forms.filter((item) => item.match.id !== f.match.id);
-        this.cdr.markForCheck();
-      }, 1500);
+      // In the "pending" list a resolved match no longer belongs, so drop it
+      // after a short confirmation delay. In the "all finished" list the match
+      // isn't pending — keep it visible with its "Guardado" confirmation.
+      if (this.matchSource === 'pending') {
+        setTimeout(() => {
+          this.forms = this.forms.filter((item) => item.match.id !== f.match.id);
+          this.cdr.markForCheck();
+        }, 1500);
+      }
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     } finally {
@@ -691,25 +903,44 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     }
   }
 
+  /** Reloads the matches tab from the source the admin currently has selected. */
+  protected async switchMatchSource(source: MatchSource): Promise<void> {
+    if (this.matchSource === source && !this.busy) return;
+    this.matchSource = source;
+    await this.loadMatches();
+  }
+
+  /** Builds a fresh {@link MatchForm} for a match (shared by both lists). */
+  private toMatchForm(m: PendingResolutionMatch): MatchForm {
+    return {
+      match: m,
+      scoreHome: m.homeGoals ?? null,
+      scoreAway: m.awayGoals ?? null,
+      scoreWinnerTeamId: '',
+      scoreSaving: false,
+      scoreSaved: false,
+      totalCards: m.totalCards ?? null,
+      motmPlayerId: m.motmPlayerId ?? '',
+      motmSearch: '',
+      motmShowSuggestions: false,
+      scorerPlayerIds: m.scorerPlayerIds ? [...m.scorerPlayerIds] : [],
+      scorerSearch: '',
+      scorerShowSuggestions: false,
+      players: [],
+      loadingPlayers: true,
+      saving: false,
+      saved: false,
+    };
+  }
+
   private async loadMatches(): Promise<void> {
     this.busy = true;
     this.cdr.markForCheck();
     try {
-      const matches = await this.admin.pendingResolutionMatches();
-      this.forms = matches.map((m) => ({
-        match: m,
-        totalCards: m.totalCards ?? null,
-        motmPlayerId: m.motmPlayerId ?? '',
-        motmSearch: '',
-        motmShowSuggestions: false,
-        scorerPlayerIds: m.scorerPlayerIds ? [...m.scorerPlayerIds] : [],
-        scorerSearch: '',
-        scorerShowSuggestions: false,
-        players: [],
-        loadingPlayers: true,
-        saving: false,
-        saved: false,
-      }));
+      const matches = this.matchSource === 'finished'
+        ? await this.admin.finishedMatches()
+        : await this.admin.pendingResolutionMatches();
+      this.forms = matches.map((m) => this.toMatchForm(m));
       // Load players for each match in parallel
       await Promise.all(this.forms.map((f) => this.loadPlayersForMatch(f)));
     } finally {
