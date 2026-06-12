@@ -18,6 +18,7 @@ import app.sabios.shared.infrastructure.email.EmailService;
 import app.sabios.shared.infrastructure.push.PushService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -57,6 +58,16 @@ public class KickoffDigestScheduler {
     private final NotificationLogRepository logRepository;
     private final EmailService emailService;
     private final PushService pushService;
+
+    /**
+     * Whether to also deliver this digest over email. The push channel below
+     * carries the same nudge, so email is redundant and fans out to thousands
+     * of recipients per match — disabled by default to protect sender
+     * reputation / quota. Flip {@code app.notify.kickoff-digest.email-enabled}
+     * (env {@code KICKOFF_DIGEST_EMAIL}) to re-enable.
+     */
+    @Value("${app.notify.kickoff-digest.email-enabled:false}")
+    private boolean emailEnabled;
 
     public KickoffDigestScheduler(
         MatchRepository matchRepository,
@@ -158,7 +169,7 @@ public class KickoffDigestScheduler {
             }
 
             // Email digest.
-            if (user.emailNotificationsEnabled()) {
+            if (emailEnabled && user.emailNotificationsEnabled()) {
                 List<Map<String, Object>> rows = matches.stream()
                     .map(m -> Map.<String, Object>of(
                         "label", matchLabels.getOrDefault(m.id(), "Partido"),
