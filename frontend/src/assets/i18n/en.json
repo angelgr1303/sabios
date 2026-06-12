@@ -295,6 +295,12 @@
       "joker": "✓ Joker x2",
       "cta": "View plans →",
       "dismiss": "Not now"
+    },
+    "reopenUpsell": {
+      "title": "🔓 Ran out of time?",
+      "message": "Didn't get to finish your global picks or the groups that have already started? With a PLATINUM league you can reopen them.",
+      "cta": "Discover PLATINUM",
+      "dismiss": "Not now"
     }
   },
   "predictions": {

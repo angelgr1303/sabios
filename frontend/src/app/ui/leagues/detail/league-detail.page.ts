@@ -19,6 +19,7 @@ import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
 
 const INTERSTITIAL_KEY = 'sabios_interstitial_count';
+const REOPEN_UPSELL_KEY = 'sabios_reopen_upsell_seen';
 
 type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members' | 'scoring';
 
@@ -201,7 +202,30 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           </button>
         </div>
       }
-      @if (showInterstitial) {
+      @if (showReopenUpsell) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+             (click)="dismissReopenUpsell()">
+          <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
+                      ring-1 ring-white/20 shadow-sabios-card p-8 text-center text-white"
+               (click)="$event.stopPropagation()">
+            <h2 class="font-display text-2xl font-extrabold mb-4">{{ t('leagues.reopenUpsell.title') }}</h2>
+            <p class="text-sm text-white/90 mb-6">{{ t('leagues.reopenUpsell.message') }}</p>
+            <button type="button" (click)="goPlatinumFromUpsell()"
+              class="w-full py-3 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all text-base
+                     inline-flex items-center justify-center gap-2">
+              <span class="text-xl">👑</span>
+              {{ t('leagues.reopenUpsell.cta') }}
+            </button>
+            <button type="button" (click)="dismissReopenUpsell()"
+              class="mt-3 text-xs text-white/50 hover:text-white/70 transition-colors">
+              {{ t('leagues.reopenUpsell.dismiss') }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (showInterstitial && !showReopenUpsell) {
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
              (click)="dismissInterstitial()">
           <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
@@ -267,6 +291,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   public league: League | null = null;
   public segment: SegmentKey = 'leaderboard';
   public showInterstitial = false;
+  public showReopenUpsell = false;
 
   public readonly tabs: SegmentTab[] = [
     { key: 'leaderboard', label: 'Tabla',        icon: 'trophy' },
@@ -279,7 +304,10 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   public ngOnInit(): void {
     this.leagueId = this.paramOrNull('id');
     if (this.leagueId) {
-      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
+        this.league = l;
+        this.maybeShowReopenUpsell();
+      });
       defer(async () => {
         try {
           await this.leagueApi.fetchById(this.leagueId!);
@@ -409,6 +437,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
       if (this.interstitialChecked) return;
       if (leagues.length === 0) return;
       this.interstitialChecked = true;
+      if (this.showReopenUpsell) return; // upsell takes priority this visit
       if (leagues.some((l) => leagueIsPro(l))) return;
       this.showInterstitial = true;
       this.cdr.markForCheck();
@@ -422,6 +451,42 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected async goProFromInterstitial(): Promise<void> {
     this.showInterstitial = false;
+    this.cdr.markForCheck();
+    if (this.leagueId) {
+      await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+    }
+  }
+
+  private reopenUpsellChecked = false;
+
+  /**
+   * One-time-per-league PLATINUM upsell: when any member opens a FREE/PRO
+   * league, advertise that PLATINUM can reopen locked global/group predictions.
+   * Gated by a `${user}_${league}` localStorage flag so it shows once per league.
+   * Takes priority over the generic "Hazte PRO" interstitial.
+   */
+  private maybeShowReopenUpsell(): void {
+    if (this.reopenUpsellChecked) return;
+    const league = this.league;
+    const userId = this.currentUserId();
+    if (!league || !userId) return;
+    if (league.tier !== 'free' && league.tier !== 'pro') return;
+    this.reopenUpsellChecked = true;
+    const key = `${REOPEN_UPSELL_KEY}_${userId}_${league.id}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    this.showReopenUpsell = true;
+    this.showInterstitial = false; // never stack the two modals
+    this.cdr.markForCheck();
+  }
+
+  protected dismissReopenUpsell(): void {
+    this.showReopenUpsell = false;
+    this.cdr.markForCheck();
+  }
+
+  protected async goPlatinumFromUpsell(): Promise<void> {
+    this.showReopenUpsell = false;
     this.cdr.markForCheck();
     if (this.leagueId) {
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
