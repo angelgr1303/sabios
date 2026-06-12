@@ -132,6 +132,22 @@ class ScoringServiceTest {
         assertThat(points).isZero();
     }
 
+    @Test
+    void match_exact_joker_multiplier_zero_disables_doubling() {
+        // Host disabled the joker by setting joker_multiplier=0; an exact prediction
+        // must still award its base 5 points, NOT fall back to ×2 (=10).
+        List<ScoringRule> rules = new ArrayList<>(defaultRules());
+        rules.removeIf(r -> r.ruleKey().equals(ScoringService.K_JOKER_MULTIPLIER));
+        rules.add(rule(ScoringService.K_JOKER_MULTIPLIER, 0));
+        ScoringService disabledJoker =
+            new ScoringService(new InMemoryRules(rules), new NoOpLeagueRules(), payloads);
+        disabledJoker.refresh();
+
+        Prediction p = matchExactPrediction("m1", 2, 1, true);
+        int points = disabledJoker.scoreMatchExact(p, new MatchSnapshot("m1", 2, 1));
+        assertThat(points).isEqualTo(5);
+    }
+
     // --- group_winner --------------------------------------------------------
 
     @Test

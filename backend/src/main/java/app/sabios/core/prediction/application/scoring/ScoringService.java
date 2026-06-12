@@ -139,7 +139,11 @@ public class ScoringService {
             return rawPoints;
         }
         int multiplier = rule(K_JOKER_MULTIPLIER, prediction.leagueId());
-        return rawPoints * (multiplier > 0 ? multiplier : 2);
+        // A multiplier of 0 or 1 means the joker is disabled: the prediction keeps
+        // its base points with no bonus. Only multiply when a real bonus (>1) is set.
+        // (Previously a configured 0 wrongly fell back to ×2, so hosts could not turn
+        // the joker off — see the league that set joker_multiplier=0 yet still got ×2.)
+        return multiplier > 1 ? rawPoints * multiplier : rawPoints;
     }
 
     // --- match_exact ---------------------------------------------------------
