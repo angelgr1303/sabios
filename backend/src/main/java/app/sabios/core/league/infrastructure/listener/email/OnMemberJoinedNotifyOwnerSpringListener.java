@@ -7,7 +7,6 @@ import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
 import app.sabios.shared.ddd.SpringEvent;
 import app.sabios.shared.infrastructure.async.AsyncConfig;
-import app.sabios.shared.infrastructure.email.EmailService;
 import app.sabios.shared.infrastructure.push.PushService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,8 +21,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * When a new member joins a league, send the owner an email + push to let
- * them know their porra is growing.
+ * When a new member joins a league, send the owner a push notification to let
+ * them know their porra is growing. (Email was removed to protect sender quota
+ * — the push carries the same nudge.)
  */
 @Component
 public class OnMemberJoinedNotifyOwnerSpringListener {
@@ -32,18 +32,15 @@ public class OnMemberJoinedNotifyOwnerSpringListener {
 
     private final LeagueRepository leagueRepository;
     private final UserRepository userRepository;
-    private final EmailService emailService;
     private final PushService pushService;
 
     public OnMemberJoinedNotifyOwnerSpringListener(
         LeagueRepository leagueRepository,
         UserRepository userRepository,
-        EmailService emailService,
         PushService pushService
     ) {
         this.leagueRepository = leagueRepository;
         this.userRepository = userRepository;
-        this.emailService = emailService;
         this.pushService = pushService;
     }
 
@@ -69,20 +66,6 @@ public class OnMemberJoinedNotifyOwnerSpringListener {
 
         User joiner = userRepository.findBy(command.userId()).orElse(null);
         String joinerName = joiner == null || joiner.displayName() == null ? "Un sabio" : joiner.displayName();
-
-        if (owner.emailNotificationsEnabled()) {
-            emailService.send(
-                owner.email(),
-                joinerName + " se ha unido a " + league.name(),
-                "someone_joined_league",
-                Map.of(
-                    "ownerName", owner.displayName() == null ? "sabio" : owner.displayName(),
-                    "joinerName", joinerName,
-                    "leagueName", league.name(),
-                    "leagueUrl", emailService.baseUrl() + "/leagues/" + league.id()
-                )
-            );
-        }
 
         Map<String, String> data = new HashMap<>();
         data.put("type", "league_member_joined");
