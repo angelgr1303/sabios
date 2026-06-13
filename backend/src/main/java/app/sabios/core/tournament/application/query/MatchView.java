@@ -21,6 +21,7 @@ public class MatchView {
 
     public String id;
     public Integer externalId;
+    public String competitionCode;
     public String matchday;
     public String stage;
     public String homeTeamId;
@@ -40,6 +41,7 @@ public class MatchView {
 
     public MatchView(String id,
                      Integer externalId,
+                     String competitionCode,
                      String matchday,
                      String stage,
                      String homeTeamId,
@@ -51,6 +53,7 @@ public class MatchView {
                      String winnerTeamId) {
         this.id = id;
         this.externalId = externalId;
+        this.competitionCode = competitionCode;
         this.matchday = matchday;
         this.stage = stage;
         this.homeTeamId = homeTeamId;
@@ -66,6 +69,7 @@ public class MatchView {
         this(
             match.id(),
             match.externalId(),
+            match.competitionCode(),
             match.matchday(),
             match.stage().value(),
             match.homeTeamId(),

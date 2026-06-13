@@ -14,7 +14,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
-import { League, isFree as isLeagueFree, isPlatinum, isWorldCup } from '@domain/model/league.model';
+import { League, competitionOf, isFree as isLeagueFree, isPlatinum, isWorldCup } from '@domain/model/league.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
 import {
   Prediction, parsePayload,
@@ -406,7 +406,12 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   public ngOnInit(): void {
     if (this.leagueId) {
-      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
+        this.league = l;
+        // Competition may arrive after matches — re-scope the accordion to this
+        // league's competition so a WC league never shows PD/CL fixtures (and v.v.).
+        this.rebuildMatchdays(this.rawMatches);
+      });
       this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
         this.predictions = preds;
         this.recomputeSummaries();
@@ -421,6 +426,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       this.recomputeSummaries();
     });
     this.subscribe(this.tournamentApi.matches$(), (matches) => {
+      this.rawMatches = matches;
       this.rebuildMatchdays(matches);
     });
     defer(async () => {
@@ -641,6 +647,8 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   /** Raw fixtures — used to detect whether the tournament has kicked off. */
   private allMatches: Match[] = [];
+  /** Unfiltered matches from the global store; re-scoped per competition on rebuild. */
+  private rawMatches: Match[] = [];
 
   /** A fixture has kicked off if it is live/finished, or scheduled past kickoff. */
   private hasKickedOff(m: Match): boolean {
@@ -691,9 +699,13 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   }
 
   private rebuildMatchdays(matches: Match[]): void {
-    this.allMatches = matches;
+    // Scope to the league's competition (default WC) so fixtures from other
+    // competitions never bleed into this league's jornada accordion.
+    const code = competitionOf(this.league);
+    const scoped = matches.filter((m) => (m.competitionCode ?? 'WC') === code);
+    this.allMatches = scoped;
     const grouped: Record<string, Match[]> = {};
-    for (const m of matches) {
+    for (const m of scoped) {
       const key = m.matchday || 'OTHER';
       (grouped[key] ??= []).push(m);
     }

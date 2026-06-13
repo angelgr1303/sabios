@@ -35,6 +35,8 @@ export const MATCH_STAGE = {
 export interface Match {
   id: string;
   externalId: string;
+  /** Competition this fixture belongs to (WC | PD | CL). Absent → treat as WC. */
+  competitionCode?: string;
   matchday: string;
   stage: MatchStage;
   homeTeamId: string;

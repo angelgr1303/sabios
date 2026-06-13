@@ -8,6 +8,8 @@ import { Router } from '@domain/ionic/router';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { League, competitionOf } from '@domain/model/league.model';
 import { Match } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import {
@@ -63,12 +65,14 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly tournamentApi = inject(TournamentApi);
   private readonly predictionApi = inject(PredictionApi);
+  private readonly leagueApi = inject(LeagueApi);
 
   public matches: MatchVm[] = [];
   public predictionsByMatch: Record<string, PredictionLike> = {};
 
   private rawMatches: Match[] = [];
   private teams: Team[] = [];
+  private league: League | null = null;
 
   public ngOnInit(): void {
     this.subscribe(this.tournamentApi.teams$(), (t) => {
@@ -80,6 +84,10 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
       this.rebuild();
     });
     if (this.leagueId) {
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
+        this.league = l;
+        this.rebuild();
+      });
       this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
         this.rebuildPredictions(preds);
       });
@@ -106,7 +114,10 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
       return;
     }
     const byId = new Map(this.teams.map((t) => [t.id, t]));
-    const list: MatchVm[] = this.rawMatches.map((m) => ({
+    // Scope to the league's competition so a WC league never lists PD/CL fixtures.
+    const code = competitionOf(this.league);
+    const scoped = this.rawMatches.filter((m) => (m.competitionCode ?? 'WC') === code);
+    const list: MatchVm[] = scoped.map((m) => ({
       id: m.id,
       matchday: m.matchday,
       kickoffAt: m.kickoffAt,
