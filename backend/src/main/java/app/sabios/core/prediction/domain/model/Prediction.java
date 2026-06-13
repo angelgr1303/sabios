@@ -4,6 +4,7 @@ import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.event.PredictionLocked;
 import app.sabios.core.prediction.domain.event.PredictionPlaced;
+import app.sabios.core.prediction.domain.event.PredictionPowerUpApplied;
 import app.sabios.core.prediction.domain.event.PredictionUnlocked;
 import app.sabios.core.prediction.domain.event.PredictionScored;
 import app.sabios.core.prediction.domain.event.PredictionUpdated;
@@ -168,6 +169,26 @@ public class Prediction extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new PredictionUnlocked(this.id));
+    }
+
+    /**
+     * Overwrite the payload via a paid power-up (sabotage / repick). Unlike
+     * {@link #updatePayload}, this is allowed EVEN WHEN LOCKED — that is the whole
+     * point of the power-up: it edits a pick during the live window. It still
+     * refuses to touch an already-SCORED prediction (the result is in). The
+     * normal {@code updatePayload} lock guard is intentionally left unchanged.
+     *
+     * @param newPayloadJson the replacement payload
+     * @param byUserId       who applied the override (actor of the power-up)
+     */
+    public void applyPowerUpOverride(String newPayloadJson, String byUserId) {
+        if (this.scoredAt != null) {
+            throw new PredictionLockedException(this.id);
+        }
+        this.payloadJson = newPayloadJson;
+        touch();
+
+        DomainEventPublisher.publish(new PredictionPowerUpApplied(this.id, byUserId));
     }
 
     /**

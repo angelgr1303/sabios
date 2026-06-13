@@ -3,6 +3,7 @@ package app.sabios.payment.domain.model;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
 import app.sabios.payment.domain.command.MarkCheckoutCompleted;
 import app.sabios.payment.domain.event.CheckoutSessionCreated;
+import app.sabios.payment.domain.event.CoinsPurchased;
 import app.sabios.payment.domain.event.EntitlementUpgradedToPro;
 import app.sabios.shared.ddd.AggregateRoot;
 import app.sabios.shared.ddd.DomainEventPublisher;
@@ -43,14 +44,32 @@ import java.time.LocalDateTime;
 @Access(AccessType.FIELD)
 public class CheckoutSession extends AggregateRoot {
 
+    /** Distinguishes WHAT this checkout buys: {@code tier} (a league upgrade) or
+     *  {@code coinpack} (a SabiCoins pack). Defaults to {@code tier} so rows and
+     *  callers that predate this column behave exactly as before. */
+    public static final String PRODUCT_TIER = "tier";
+    public static final String PRODUCT_COINPACK = "coinpack";
+
     @Column(name = "stripe_session_id", length = 255, nullable = false, unique = true)
     private String stripeSessionId;
 
-    @Column(name = "league_id", length = 36, nullable = false)
+    // Nullable: coin-pack purchases are user-global and have no league. League
+    // upgrades still carry a leagueId. Pre-existing tier rows already have one.
+    @Column(name = "league_id", length = 36)
     private String leagueId;
 
     @Column(name = "user_id", length = 36, nullable = false)
     private String userId;
+
+    // Product discriminator ({@code tier} | {@code coinpack}). Defaults to
+    // {@code tier} at the DB level so pre-existing rows read back as tier upgrades.
+    @Column(name = "product", length = 16, columnDefinition = "varchar(16) default 'tier'")
+    private String product;
+
+    // The purchased coin pack ({@code small} | {@code medium} | {@code large})
+    // when {@code product == coinpack}; null for tier upgrades.
+    @Column(name = "coin_pack", length = 32)
+    private String coinPack;
 
     // The purchased tier ({@code pro} | {@code platinum}), captured at creation
     // from the same value used to pick the Stripe price. Stored locally so the
@@ -83,10 +102,17 @@ public class CheckoutSession extends AggregateRoot {
         this.leagueId = command.leagueId();
         this.userId = command.userId();
         this.tier = command.safeTier();
+        this.product = command.safeProduct();
+        this.coinPack = command.coinPack();
         this.status = CheckoutStatus.pending();
         this.completedAt = null;
 
         DomainEventPublisher.publish(new CheckoutSessionCreated(command, stripeSessionId, checkoutUrl));
+    }
+
+    /** @return {@code true} when this checkout buys a SabiCoins pack rather than a tier upgrade. */
+    public boolean isCoinPack() {
+        return PRODUCT_COINPACK.equals(product);
     }
 
     /**
@@ -108,12 +134,35 @@ public class CheckoutSession extends AggregateRoot {
         ));
     }
 
+    /**
+     * Mark a coin-pack session as completed and publish {@link CoinsPurchased}.
+     *
+     * <p>Mirror of {@link #markCompleted(LocalDateTime)} but for the coin-pack
+     * product: it does NOT upgrade any entitlement — instead a downstream
+     * AFTER_COMMIT listener credits the user's wallet.
+     *
+     * <p>Idempotent: a no-op on an already-completed session (no event
+     * re-published, no timestamp update).
+     */
+    public void markCoinsPurchased(LocalDateTime at) {
+        if (this.status.isCompleted()) {
+            return;
+        }
+        this.status = CheckoutStatus.completed();
+        this.completedAt = at;
+        touch();
+
+        DomainEventPublisher.publish(new CoinsPurchased(stripeSessionId, userId, coinPack));
+    }
+
     // --- Accessors -------------------------------------------------------------
 
     public String stripeSessionId() { return stripeSessionId; }
     public String leagueId()        { return leagueId; }
     public String userId()          { return userId; }
     public String tier()            { return tier; }
+    public String product()         { return product; }
+    public String coinPack()        { return coinPack; }
     public CheckoutStatus status()  { return status; }
     public LocalDateTime completedAt() { return completedAt; }
 }

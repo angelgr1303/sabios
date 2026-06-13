@@ -24,7 +24,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
-import { League, isPro } from '@domain/model/league.model';
+import { League, isPro, coinsEnabled } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload,
@@ -33,6 +33,9 @@ import {
 } from '@domain/model/prediction.model';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { PlacePrediction } from '@domain/command/prediction.command';
+import { PowerUpApi } from '@domain/service/api/powerup.api';
+import { WalletStore } from '@domain/store/wallet.store';
+import { POWER_UP_COST } from '@domain/model/powerup.model';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -201,6 +204,17 @@ interface MatchLike {
                   @if (myPrediction.pointsAwarded > 0) {
                     <app-points-pill [value]="myPrediction.pointsAwarded" prefix="+"></app-points-pill>
                   }
+                  @if (coinsOn() && match?.status !== 'finished') {
+                    <button
+                      type="button"
+                      (click)="shieldMyPick()"
+                      [attr.aria-label]="t('powerups.shield.toggle')"
+                      class="h-10 px-3 inline-flex items-center gap-1 rounded-full
+                             bg-sabios-bg text-sabios-primary ring-1 ring-black/5
+                             text-xs font-extrabold active:scale-95 transition-all">
+                      🛡️ 🪙{{ POWER_UP_COST.shield }}
+                    </button>
+                  }
                   @if (!isLockedYet()) {
                     <button
                       type="button"
@@ -314,9 +328,17 @@ interface MatchLike {
                       </app-avatar>
                     </div>
                     <ion-label>
-                      <h3 class="font-semibold">{{ p.displayName }}</h3>
+                      <h3 class="font-semibold flex items-center gap-1.5">
+                        {{ p.displayName }}
+                        @if (p.shielded) {
+                          <span class="text-sm" title="Protegido">🛡️</span>
+                        }
+                      </h3>
                       @if (p.isJoker) {
                         <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">{{ t('predictions.jokerLabel') }}</p>
+                      }
+                      @if (p.sabotagedByDisplayName) {
+                        <p class="text-xs text-sabios-danger font-bold">{{ t('powerups.attribution', { name: p.sabotagedByDisplayName }) }}</p>
                       }
                       <app-reaction-bar
                         [predictionId]="p.predictionId"
@@ -326,6 +348,15 @@ interface MatchLike {
                         [predictionOwnerId]="p.userId"
                         [leagueTier]="selectedLeague?.tier ?? 'free'">
                       </app-reaction-bar>
+                      @if (coinsOn() && powerUpWindowOpen() && !p.shielded && !p.sabotagedByDisplayName) {
+                        <button type="button" (click)="sabotagePick(p)"
+                          class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                                 text-[11px] font-extrabold uppercase tracking-wider
+                                 bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
+                                 active:scale-95 transition-all">
+                          {{ t('powerups.sabotage.cta') }} 🪙{{ POWER_UP_COST.sabotage }}
+                        </button>
+                      }
                     </ion-label>
                     <div slot="end" class="flex items-center gap-2">
                       @if (p.pointsAwarded > 0) {
@@ -517,6 +548,32 @@ interface MatchLike {
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
                   }
+                  @if (coinsOn() && powerUpWindowOpen() && myMvpPrediction) {
+                    @if (!repickingMvp) {
+                      <button type="button" (click)="repickingMvp = true"
+                        class="w-full mt-3 py-2 rounded-xl bg-sabios-bg text-sabios-primary ring-1 ring-black/5
+                               text-xs font-extrabold uppercase tracking-wider active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    } @else {
+                      <div class="mt-3 grid grid-cols-2 gap-1.5">
+                        @for (p of matchPlayers; track p.id) {
+                          <button type="button" (click)="selectedMvpPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
+                            [class]="selectedMvpPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                      <button type="button" (click)="repickMvp()"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    }
+                  }
                   @if (othersMvp.length) {
                     <div class="mt-3 pt-3 reveal-sep">
                       <p class="text-[11px] font-bold uppercase tracking-wider text-sabios-muted mb-2">Resto de la liga</p>
@@ -622,6 +679,32 @@ interface MatchLike {
                     }
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
+                  }
+                  @if (coinsOn() && powerUpWindowOpen() && myScorerPrediction) {
+                    @if (!repickingScorer) {
+                      <button type="button" (click)="repickingScorer = true"
+                        class="w-full mt-3 py-2 rounded-xl bg-sabios-bg text-sabios-primary ring-1 ring-black/5
+                               text-xs font-extrabold uppercase tracking-wider active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    } @else {
+                      <div class="mt-3 grid grid-cols-2 gap-1.5">
+                        @for (p of matchPlayers; track p.id) {
+                          <button type="button" (click)="selectedScorerPlayerId = p.id"
+                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
+                            [class]="selectedScorerPlayerId === p.id
+                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                            {{ p.name }}
+                          </button>
+                        }
+                      </div>
+                      <button type="button" (click)="repickScorer()"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    }
                   }
                   @if (othersScorer.length) {
                     <div class="mt-3 pt-3 reveal-sep">
@@ -789,6 +872,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly predictionApi = inject(PredictionApi);
   private readonly reactionApi = inject(ReactionApi);
   private readonly authStore = inject(AuthStore);
+  private readonly powerUpApi = inject(PowerUpApi);
+  private readonly walletStore = inject(WalletStore);
+
+  /** Display-only power-up costs (the authoritative debit is server-side). */
+  protected readonly POWER_UP_COST = POWER_UP_COST;
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
@@ -866,6 +954,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public cardsOpen = false;
   public mvpOpen = false;
   public scorerOpen = false;
+
+  /** Paid-repick edit mode (post-lock player re-selection for MVP / scorer). */
+  public repickingMvp = false;
+  public repickingScorer = false;
 
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
@@ -970,6 +1062,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (this.selectedLeagueId === leagueId) return;
     this.selectedLeagueId = leagueId;
     this.editing = false;
+    this.repickingMvp = false;
+    this.repickingScorer = false;
     this.othersPredictions = [];
     this.othersCards = [];
     this.othersMvp = [];
@@ -1410,5 +1504,190 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const leagueId = this.selectedLeagueId ?? this.leagues[0]?.id;
     if (!leagueId) return;
     await this.router.navigate(['/leagues', leagueId, 'upgrade']);
+  }
+
+  // ---- Power-ups (SabiCoins) --------------------------------------------------
+
+  /** True when the selected league has the coin economy enabled. */
+  protected coinsOn(): boolean {
+    return coinsEnabled(this.selectedLeague);
+  }
+
+  /**
+   * Power-up action window: opens once the match has kicked off (picks locked)
+   * and stays open until the result is final. Mirrors the backend
+   * {@code PowerUpWindow} (window opens at lock; closes when scored — proxied
+   * here by "not finished"). The lock flag is the FE mirror of the server lock.
+   */
+  protected powerUpWindowOpen(): boolean {
+    return this.isLockedYet() && this.match?.status !== 'finished';
+  }
+
+  /** Current SabiCoins balance (for the insufficient-coins pre-check). */
+  private balance(): number {
+    return this.walletStore.syncBalance();
+  }
+
+  /**
+   * Sabotage a league-mate's match_exact pick: confirm cost, then prompt for the
+   * new score, then spend. Only callable inside the power-up window.
+   *
+   * Strings are inline Spanish (this page renders i18n in the template via the
+   * `*transloco="let t"` ref; TS code uses literal Spanish, matching the rest of
+   * this file). New `powerups.*` keys live in es.ts + en.json for the template.
+   */
+  protected async sabotagePick(p: MatchPredictionPick): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.matchId) return;
+    if (p.shielded) {
+      await this.toast.show('Esta predicción está protegida con un escudo.', 'info');
+      return;
+    }
+    const cost = POWER_UP_COST.sabotage;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const ok = await this.alert.confirm('Cambiar su predicción',
+      `Vas a cambiar la predicción de ${p.displayName} por 🪙${cost} SabiCoins. ¿Seguro?`);
+    if (!ok) return;
+
+    const data = await this.promptScore();
+    if (!data) return;
+
+    const payload = serializePayload(
+      { matchId: this.matchId, homeGoals: data.home, awayGoals: data.away } as MatchExactPayload,
+      'match_exact',
+    );
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.spendSabotage(leagueId, p.userId, p.predictionId, payload),
+        'Aplicando...',
+      );
+      await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
+      await this.fetchMatchInLeague(leagueId, this.matchId);
+    } catch (err) {
+      await this.alert.show({ header: 'Cambiar su predicción', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /** Activate a shield on the user's own match_exact pick. */
+  protected async shieldMyPick(): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.myPrediction) return;
+    const cost = POWER_UP_COST.shield;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const ok = await this.alert.confirm('Proteger predicción',
+      `Activa un escudo en tu predicción por 🪙${cost} SabiCoins. Nadie podrá cambiarla.`);
+    if (!ok) return;
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.activateShield(leagueId, this.myPrediction.id),
+        'Aplicando...',
+      );
+      await this.toast.show('Escudo activado 🛡️', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Proteger predicción', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /** Repick the user's own MVP after the jornada started (paid, bypasses lock). */
+  protected async repickMvp(): Promise<void> {
+    if (!this.selectedMvpPlayerId) {
+      await this.toast.show('Elige un jugador primero.', 'info');
+      return;
+    }
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedMvpPlayerId } as MatchMvpPayload,
+      'match_mvp',
+    );
+    await this.repick('match_mvp', payload);
+  }
+
+  /** Repick the user's own goalscorer after the jornada started (paid). */
+  protected async repickScorer(): Promise<void> {
+    if (!this.selectedScorerPlayerId) {
+      await this.toast.show('Elige un jugador primero.', 'info');
+      return;
+    }
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedScorerPlayerId } as MatchScorerPayload,
+      'match_scorer',
+    );
+    await this.repick('match_scorer', payload);
+  }
+
+  private async repick(type: 'match_mvp' | 'match_scorer', payload: string): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.matchId) return;
+    const own = this.predictionApi.syncByLeague(leagueId).find(
+      (p) => p.type === type && p.targetId === this.matchId,
+    );
+    if (!own) {
+      await this.toast.show('No tienes una predicción que cambiar.', 'info');
+      return;
+    }
+    const cost = POWER_UP_COST.repick;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const ok = await this.alert.confirm('Cambiar mi predicción',
+      `Cambia tu elección por 🪙${cost} SabiCoins, aunque la jornada ya empezó.`);
+    if (!ok) return;
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.repick(leagueId, own.id, payload),
+        'Aplicando...',
+      );
+      await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Cambiar mi predicción', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /** Prompt for a replacement score (sabotage value picker). */
+  private promptScore(): Promise<{ home: number; away: number } | null> {
+    return new Promise((resolve) => {
+      void this.alert.show({
+        header: 'Nuevo marcador',
+        message: 'Elige el marcador que quieres ponerle.',
+        inputs: [
+          { name: 'home', type: 'number', min: 0, max: 9, placeholder: '0' },
+          { name: 'away', type: 'number', min: 0, max: 9, placeholder: '0' },
+        ],
+        buttons: [
+          { text: 'Cancelar', role: 'cancel', handler: () => resolve(null) },
+          {
+            text: 'Confirmar',
+            handler: (v: { home?: string; away?: string }) => {
+              const home = Number(v?.home);
+              const away = Number(v?.away);
+              if (Number.isNaN(home) || Number.isNaN(away) || home < 0 || away < 0) {
+                resolve(null);
+                return false;
+              }
+              resolve({ home, away });
+              return true;
+            },
+          },
+        ],
+      });
+    });
+  }
+
+  /** Insufficient-coins alert with a shortcut to the shop. */
+  private async notEnoughCoins(): Promise<void> {
+    await this.alert.show({
+      header: 'SabiCoins insuficientes',
+      message: 'No tienes suficientes SabiCoins para esta acción.',
+      buttons: [
+        { text: 'Ahora no', role: 'cancel' },
+        { text: 'Conseguir más', handler: () => { void this.router.navigate(['/home/tienda']); } },
+      ],
+    });
   }
 }

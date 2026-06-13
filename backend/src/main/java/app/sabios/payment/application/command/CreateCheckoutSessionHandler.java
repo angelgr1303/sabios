@@ -32,9 +32,9 @@ public class CreateCheckoutSessionHandler implements CommandHandler<CreateChecko
 
     @Override
     public Object handle(CreateCheckoutSession command) {
-        StripeSessionResponse stripe = stripeClient.createCheckoutSession(
-            command.leagueId(), command.userId(), command.safeTier()
-        );
+        StripeSessionResponse stripe = command.isCoinPack()
+            ? stripeClient.createCoinPackCheckoutSession(command.userId(), command.coinPack())
+            : stripeClient.createCheckoutSession(command.leagueId(), command.userId(), command.safeTier());
         CheckoutSession session = new CheckoutSession(command, stripe.id(), stripe.url());
         repository.save(session);
         return stripe.url();

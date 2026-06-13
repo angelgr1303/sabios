@@ -36,6 +36,10 @@ import { defer } from '@domain/function/promise.helper';
           <ion-icon name="football"></ion-icon>
           <ion-label>{{ t('home.tabs.matches') }}</ion-label>
         </ion-tab-button>
+        <ion-tab-button tab="tienda">
+          <ion-icon name="storefront"></ion-icon>
+          <ion-label>{{ t('home.tabs.tienda') }}</ion-label>
+        </ion-tab-button>
         <ion-tab-button tab="me">
           <ion-icon name="person"></ion-icon>
           <ion-label>{{ t('home.tabs.me') }}</ion-label>

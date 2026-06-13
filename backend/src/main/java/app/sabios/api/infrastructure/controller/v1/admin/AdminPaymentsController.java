@@ -66,9 +66,12 @@ public class AdminPaymentsController {
     }
 
     private AdminCheckoutSessionView toView(CheckoutSession cs) {
-        String leagueName = leagueRepository.findBy(cs.leagueId())
-            .map(l -> l.name())
-            .orElse("(eliminada)");
+        // Coin-pack checkouts are user-global and carry no leagueId.
+        String leagueName = cs.leagueId() == null
+            ? "(SabiCoins)"
+            : leagueRepository.findBy(cs.leagueId())
+                .map(l -> l.name())
+                .orElse("(eliminada)");
         String userEmail = userRepository.findBy(cs.userId())
             .map(u -> u.email())
             .orElse("(eliminado)");

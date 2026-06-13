@@ -15,6 +15,8 @@ import app.sabios.core.prediction.domain.model.PredictionRepository;
 import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshot;
 import app.sabios.core.prediction.domain.model.leaderboard.LeaderboardSnapshotRepository;
 import app.sabios.core.prediction.infrastructure.domain.model.PredictionHibernateRepository;
+import app.sabios.core.powerup.domain.model.PowerUpUsage;
+import app.sabios.core.powerup.domain.model.PowerUpUsageRepository;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.core.user.application.EmailVerificationGuard;
@@ -68,6 +70,7 @@ public class UserPredictionsController {
     private final LeagueReopenState reopenState;
     private final PredictionStartGate startGate;
     private final LeagueCompetition leagueCompetition;
+    private final PowerUpUsageRepository powerUps;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -81,7 +84,8 @@ public class UserPredictionsController {
         UserRepository userRepository,
         LeagueReopenState reopenState,
         PredictionStartGate startGate,
-        LeagueCompetition leagueCompetition
+        LeagueCompetition leagueCompetition,
+        PowerUpUsageRepository powerUps
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -95,6 +99,7 @@ public class UserPredictionsController {
         this.reopenState = reopenState;
         this.startGate = startGate;
         this.leagueCompetition = leagueCompetition;
+        this.powerUps = powerUps;
     }
 
     @GetMapping("/{leagueId}")
@@ -148,10 +153,58 @@ public class UserPredictionsController {
             ? all
             : all.stream().filter(p -> me.id().equals(p.userId())).toList();
 
+        // Power-up reveal enrichment: a "cambiado por X" attribution + a 🛡 flag.
+        // Only meaningful once the picks are revealed (locked) so we don't leak
+        // who shielded/sabotaged before kickoff.
+        List<String> ids = visible.stream().map(MatchPredictionView::predictionId).toList();
+        Map<String, String> sabotagedBy = locked ? sabotageAttribution(ids) : Map.of();
+        Set<String> shielded = locked ? shieldedPredictionIds(ids) : Set.of();
+
+        List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
+        for (MatchPredictionView v : visible) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("predictionId", v.predictionId());
+            row.put("userId", v.userId());
+            row.put("displayName", v.displayName());
+            row.put("homeGoals", v.homeGoals());
+            row.put("awayGoals", v.awayGoals());
+            row.put("pointsAwarded", v.pointsAwarded());
+            row.put("isLocked", v.isLocked());
+            row.put("isJoker", v.isJoker());
+            row.put("sabotagedByDisplayName", sabotagedBy.get(v.predictionId()));
+            row.put("shielded", shielded.contains(v.predictionId()));
+            predictions.add(row);
+        }
+
         return java.util.Map.of(
             "locked", locked,
-            "predictions", visible
+            "predictions", predictions
         );
+    }
+
+    /**
+     * Maps {@code predictionId -> actor displayName} for every applied sabotage
+     * over the given predictions. Drives the "Cambiado por {name}" reveal chip.
+     */
+    private Map<String, String> sabotageAttribution(List<String> predictionIds) {
+        List<PowerUpUsage> sabotages = powerUps.findAppliedSabotagesForPredictions(predictionIds);
+        Map<String, String> nameCache = new HashMap<>();
+        Map<String, String> out = new HashMap<>();
+        for (PowerUpUsage s : sabotages) {
+            String name = nameCache.computeIfAbsent(s.actorUserId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            out.put(s.targetPredictionId(), name);
+        }
+        return out;
+    }
+
+    /** Set of prediction ids that hold an active shield. */
+    private Set<String> shieldedPredictionIds(List<String> predictionIds) {
+        Set<String> out = new java.util.HashSet<>();
+        for (PowerUpUsage s : powerUps.findActiveShieldsForPredictions(predictionIds)) {
+            out.add(s.targetPredictionId());
+        }
+        return out;
     }
 
     /**
@@ -182,6 +235,12 @@ public class UserPredictionsController {
             ? all
             : all.stream().filter(p -> me.id().equals(p.userId())).toList();
 
+        // Power-up reveal enrichment over the visible PLATINUM per-match picks.
+        List<String> ids = visible.stream()
+            .map(app.sabios.core.prediction.domain.model.Prediction::id).toList();
+        Map<String, String> sabotagedBy = locked ? sabotageAttribution(ids) : Map.of();
+        Set<String> shielded = locked ? shieldedPredictionIds(ids) : Set.of();
+
         // Resolve display names once per distinct user (no N+1).
         Map<String, String> nameCache = new HashMap<>();
         List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
@@ -189,12 +248,15 @@ public class UserPredictionsController {
             String displayName = nameCache.computeIfAbsent(p.userId(),
                 uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
             Map<String, Object> row = new LinkedHashMap<>();
+            row.put("predictionId", p.id());
             row.put("userId", p.userId());
             row.put("displayName", displayName);
             row.put("type", p.type().value());
             row.put("payloadJson", p.payloadJson());
             row.put("isJoker", p.isJoker());
             row.put("pointsAwarded", p.pointsAwarded());
+            row.put("sabotagedByDisplayName", sabotagedBy.get(p.id()));
+            row.put("shielded", shielded.contains(p.id()));
             predictions.add(row);
         }
 

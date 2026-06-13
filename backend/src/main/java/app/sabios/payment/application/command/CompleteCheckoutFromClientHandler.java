@@ -72,7 +72,11 @@ public class CompleteCheckoutFromClientHandler implements CommandHandler<Complet
             return null;
         }
 
-        aggregate.markCompleted(LocalDateTime.now());
+        if (aggregate.isCoinPack()) {
+            aggregate.markCoinsPurchased(LocalDateTime.now());
+        } else {
+            aggregate.markCompleted(LocalDateTime.now());
+        }
         repository.save(aggregate);
         return null;
     }

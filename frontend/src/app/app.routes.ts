@@ -143,6 +143,11 @@ export const appRoutes: Routes = [
           import('@app/ui/home/home-matches.page').then((m) => m.HomeMatchesPage),
       },
       {
+        path: 'tienda',
+        loadComponent: () =>
+          import('@app/ui/home/home-tienda.page').then((m) => m.HomeTiendaPage),
+      },
+      {
         path: 'me',
         loadComponent: () =>
           import('@app/ui/home/home-me.page').then((m) => m.HomeMePage),

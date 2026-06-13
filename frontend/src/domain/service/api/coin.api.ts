@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from '../network/api.client';
 import { WalletStore } from '@domain/store/wallet.store';
-import { Wallet } from '@domain/model/wallet.model';
+import { Wallet, CoinPackId } from '@domain/model/wallet.model';
 
 /** One row of the user's SabiCoins ledger history. Mirrors backend `CoinLedgerEntryView`. */
 export interface CoinLedgerEntry {
@@ -21,6 +21,17 @@ export interface CoinLedgerEntry {
 interface WalletViewResponse {
   userId: string;
   balance: number;
+}
+
+/** Server response to `POST /user/coins/checkout/{pack}`. */
+export interface CoinCheckoutSession {
+  /** Stripe-hosted checkout URL to redirect to. Absent when {@link devUnlock}. */
+  checkoutUrl?: string;
+  /**
+   * Dev-mode flag: when `true` (Stripe price not configured for this pack), no
+   * real charge happened. The client should just refetch the wallet.
+   */
+  devUnlock?: boolean;
 }
 
 /**
@@ -46,5 +57,16 @@ export class CoinApi {
   /** Fetches a newest-first page of the user's coin ledger history. */
   public async fetchHistory(limit = 50, offset = 0): Promise<CoinLedgerEntry[]> {
     return await this.api.get<CoinLedgerEntry[]>('/user/coins/history', { limit, offset });
+  }
+
+  /**
+   * Starts a Stripe Checkout for a SabiCoins pack.
+   *
+   * Returns `{ checkoutUrl }` to redirect to Stripe, or `{ devUnlock: true }`
+   * when Stripe isn't configured for the pack (dev) — in which case no charge
+   * happened and the caller should refetch the wallet.
+   */
+  public async createCheckoutSession(pack: CoinPackId): Promise<CoinCheckoutSession> {
+    return await this.api.post<CoinCheckoutSession>(`/user/coins/checkout/${pack}`, {});
   }
 }

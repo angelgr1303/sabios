@@ -12,6 +12,7 @@ import { EntitlementStore } from '@domain/store/entitlement.store';
 import { LeaderboardStore } from '@domain/store/leaderboard.store';
 import { UserStore } from '@domain/store/user.store';
 import { WalletStore } from '@domain/store/wallet.store';
+import { PowerUpStore } from '@domain/store/powerup.store';
 
 import { MeApi } from '@domain/service/api/me.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
@@ -42,6 +43,7 @@ export class SabiosBootstrap {
   private readonly entitlementStore = inject(EntitlementStore);
   private readonly leaderboardStore = inject(LeaderboardStore);
   private readonly walletStore = inject(WalletStore);
+  private readonly powerUpStore = inject(PowerUpStore);
 
   private static readonly REFRESH_TIMEOUT_MS = 10000;
 
@@ -155,6 +157,7 @@ export class SabiosBootstrap {
     this.leaderboardStore.reset();
     this.walletStore.reset();
     this.walletStore.snapshot();
+    this.powerUpStore.reset();
     // Public stores (tournament/teams/players/matches) are intentionally kept.
   }
 }

@@ -22,7 +22,10 @@ import { LeagueApi } from '@domain/service/api/league.api';
 import { Match } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
-import { League } from '@domain/model/league.model';
+import { League, coinsEnabled } from '@domain/model/league.model';
+import { PowerUpApi } from '@domain/service/api/powerup.api';
+import { WalletStore } from '@domain/store/wallet.store';
+import { POWER_UP_COST } from '@domain/model/powerup.model';
 import {
   Prediction, PredictionType, parsePayload, serializePayload,
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
@@ -192,6 +195,18 @@ function matchdayLabel(md: string): string {
                      hover:brightness-105 active:scale-[0.98] transition-all
                      disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
               Guardar predicción
+            </button>
+          }
+
+          <!-- Shield power-up: protect this pick from sabotage (SabiCoins) -->
+          @if (coinsOn() && predictionIdForMatch(singleMatch.id)) {
+            <button
+              type="button"
+              (click)="shieldMatch(singleMatch.id)"
+              class="mt-3 w-full py-2.5 rounded-2xl bg-white text-sabios-primary ring-1 ring-black/5
+                     font-extrabold tracking-wide active:scale-[0.98] transition-all
+                     inline-flex items-center justify-center gap-2">
+              🛡️ <span>Proteger predicción</span> 🪙{{ POWER_UP_COST.shield }}
             </button>
           }
         }
@@ -990,6 +1005,11 @@ export class PredictPage extends BasePage implements OnInit {
   private readonly tournamentApi = inject(TournamentApi);
   private readonly predictionApi = inject(PredictionApi);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly powerUpApi = inject(PowerUpApi);
+  private readonly walletStore = inject(WalletStore);
+
+  /** Display-only power-up costs (authoritative debit is server-side). */
+  protected readonly POWER_UP_COST = POWER_UP_COST;
 
   public leagueId: string | null = null;
   public type: PredictionType = 'match_exact';
@@ -1229,6 +1249,52 @@ export class PredictPage extends BasePage implements OnInit {
 
   protected entryFor(matchId: string): { home: number | null; away: number | null } {
     return this.matchPredictions[matchId] ??= { home: null, away: null };
+  }
+
+  // ---- Power-ups (shield) ----------------------------------------------------
+
+  /** True when the current league has the SabiCoins economy enabled. */
+  protected coinsOn(): boolean {
+    return coinsEnabled(this.league);
+  }
+
+  /** The user's own match_exact prediction id for a match, if it exists. */
+  protected predictionIdForMatch(matchId: string): string | null {
+    const own = this.myPredictions.find(
+      (p) => p.type === 'match_exact' && p.targetId === matchId,
+    );
+    return own?.id ?? null;
+  }
+
+  /** Activate a shield on the user's own pick for {@code matchId}. */
+  protected async shieldMatch(matchId: string): Promise<void> {
+    const leagueId = this.leagueId;
+    const predictionId = this.predictionIdForMatch(matchId);
+    if (!leagueId || !predictionId) {
+      await this.toast.show('No tienes una predicción que proteger.', 'info');
+      return;
+    }
+    const cost = POWER_UP_COST.shield;
+    if (this.walletStore.syncBalance() < cost) {
+      await this.alert.show({
+        header: 'SabiCoins insuficientes',
+        message: 'No tienes suficientes SabiCoins para esta acción.',
+        buttons: [
+          { text: 'Ahora no', role: 'cancel' },
+          { text: 'Conseguir más', handler: () => { void this.router.navigate(['/home/tienda']); } },
+        ],
+      });
+      return;
+    }
+    const ok = await this.alert.confirm('Proteger predicción',
+      `Activa un escudo en tu predicción por 🪙${cost} SabiCoins. Nadie podrá cambiarla.`);
+    if (!ok) return;
+    try {
+      await this.loading.wrap(this.powerUpApi.activateShield(leagueId, predictionId), 'Aplicando...');
+      await this.toast.show('Escudo activado 🛡️', 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Proteger predicción', message: defaultError(err), buttons: ['OK'] });
+    }
   }
 
   protected setHome(matchId: string, value: number | string | null): void {

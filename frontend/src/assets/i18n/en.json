@@ -114,6 +114,7 @@
     "tabs": {
       "leagues": "My leagues",
       "matches": "Matches",
+      "tienda": "Shop",
       "me": "Me"
     },
     "welcome": "Welcome!",
@@ -134,6 +135,32 @@
       "body": "We'll let you know when someone joins your league and when your points are ready.",
       "later": "Maybe later",
       "enable": "Yes, enable"
+    }
+  },
+  "tienda": {
+    "title": "SabiCoins Shop",
+    "subtitle": "The in-game currency for power-ups.",
+    "balance": "Your balance:",
+    "coins": "SabiCoins",
+    "whatAre": {
+      "title": "What are SabiCoins?",
+      "body": "SabiCoins are the in-game currency inside Sabios. They are not real money and cannot be withdrawn or exchanged for cash."
+    },
+    "howEarn": "You earn them for free by getting your predictions right.",
+    "howBuy": "You can also buy them here to get more.",
+    "spendOn": "They're used for power-ups: change a rival's prediction, a protection shield, or swap your MVP/scorer pick.",
+    "notGambling": "IMPORTANT: SabiCoins are NOT a bet, there is NO chance involved and there are NO cash prizes. They only unlock in-game features.",
+    "pack": {
+      "small": "Small pack",
+      "medium": "Medium pack · +10% extra",
+      "large": "Large pack · +25% extra"
+    },
+    "buy": "Buy",
+    "purchasedToast": "SabiCoins added to your balance!",
+    "disclaimer": "No real-money betting · No chance · No cash prizes. SabiCoins are only used inside the app.",
+    "unavailable": {
+      "title": "Payments unavailable",
+      "body": "Buying SabiCoins will be connected in the next version."
     }
   },
   "matches": {
@@ -396,6 +423,26 @@
       "group_third": "Group third place",
       "match_exact": "Exact score"
     }
+  },
+  "powerups": {
+    "sabotage": {
+      "cta": "Change their pick",
+      "confirm": "You're about to change {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?"
+    },
+    "shield": {
+      "toggle": "Protect pick",
+      "active": "Shield activated 🛡️",
+      "confirm": "Activate a shield on your pick for 🪙{{cost}} SabiCoins. Nobody can change it.",
+      "blocks": "This pick is protected by a shield."
+    },
+    "repick": {
+      "cta": "Change my pick",
+      "confirm": "Change your choice for 🪙{{cost}} SabiCoins, even after the round started."
+    },
+    "attribution": "Changed by {{name}}",
+    "insufficientCoins": "Not enough SabiCoins",
+    "buyMore": "Get more",
+    "spentToast": "You spent 🪙{{cost}} SabiCoins."
   },
   "match": {
     "groupStage": "Group stage",

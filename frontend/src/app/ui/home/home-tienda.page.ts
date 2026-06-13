@@ -1,0 +1,174 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { IonicModule } from '@ionic/angular';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+
+import { BasePage } from '@app/ui/shared/base/base.page';
+import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
+import { CoinApi } from '@domain/service/api/coin.api';
+import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
+import { defaultError } from '@domain/function/bus.helper';
+
+/**
+ * Tienda — the SabiCoins coin shop tab.
+ *
+ * Top: a prominent, legally-careful explainer that SabiCoins are an in-game
+ * currency (earned by winning predictions + optionally bought), NOT a bet, NOT
+ * a game of chance, and carry NO money prizes. Below: the purchasable packs.
+ *
+ * Buying hits {@link CoinApi.createCheckoutSession}: a `checkoutUrl` redirects
+ * to Stripe; a `devUnlock` (Stripe unconfigured in dev) just refetches the
+ * wallet and toasts. Mirrors the premium upgrade flow.
+ */
+@Component({
+  selector: 'app-home-tienda-page',
+  standalone: true,
+  imports: [CommonModule, IonicModule, TranslocoModule, CoinBalanceChipComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+    <ion-header class="ion-no-border">
+      <ion-toolbar style="--background: transparent; --border-width: 0;">
+        <ion-title style="--color: transparent;">{{ t('home.tabs.tienda') }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content [fullscreen]="true" class="ion-no-padding">
+      <!-- Hero band -->
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-12"
+           style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
+        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/25 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
+
+        <div class="relative flex flex-col items-center text-center gap-3 pt-4">
+          <div class="relative">
+            <div class="absolute inset-0 rounded-full bg-amber-400/30 blur-2xl"></div>
+            <div class="relative w-16 h-16 rounded-full bg-sabios-gold ring-4 ring-white/20
+                        flex items-center justify-center text-3xl shadow-sabios-glow">
+              🪙
+            </div>
+          </div>
+          <div>
+            <h1 class="font-display text-2xl font-extrabold tracking-tight">{{ t('tienda.title') }}</h1>
+            <p class="text-sm text-white/70 max-w-xs mx-auto">{{ t('tienda.subtitle') }}</p>
+          </div>
+          <div class="mt-1 inline-flex items-center gap-2">
+            <span class="text-xs text-white/70">{{ t('tienda.balance') }}</span>
+            <app-coin-balance-chip></app-coin-balance-chip>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="-mt-6 px-4 pb-28 relative z-10 flex flex-col gap-4">
+
+        <!-- Explainer: what are SabiCoins / NOT gambling -->
+        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+              <ion-icon name="help-circle" class="text-xl text-amber-600"></ion-icon>
+            </div>
+            <h2 class="font-display text-lg font-extrabold text-sabios-primary">{{ t('tienda.whatAre.title') }}</h2>
+          </div>
+          <p class="text-sm text-sabios-primary/90 leading-snug mb-3">{{ t('tienda.whatAre.body') }}</p>
+
+          <ul class="space-y-2 mb-3">
+            <li class="flex items-start gap-2">
+              <ion-icon name="checkmark-circle" class="text-sabios-success text-base mt-0.5"></ion-icon>
+              <span class="text-sm text-sabios-primary leading-snug">{{ t('tienda.howEarn') }}</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <ion-icon name="checkmark-circle" class="text-sabios-success text-base mt-0.5"></ion-icon>
+              <span class="text-sm text-sabios-primary leading-snug">{{ t('tienda.howBuy') }}</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <ion-icon name="flash" class="text-sabios-accent text-base mt-0.5"></ion-icon>
+              <span class="text-sm text-sabios-primary leading-snug">{{ t('tienda.spendOn') }}</span>
+            </li>
+          </ul>
+
+          <!-- NOT gambling callout -->
+          <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-3 flex items-start gap-2">
+            <ion-icon name="shield-checkmark" class="text-amber-600 text-lg mt-0.5"></ion-icon>
+            <p class="text-xs text-amber-900 leading-snug font-semibold">{{ t('tienda.notGambling') }}</p>
+          </div>
+        </div>
+
+        <!-- Pack cards -->
+        <div class="grid grid-cols-1 gap-3">
+          @for (pack of packs; track pack.id) {
+            <div class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
+                        flex items-center gap-4 overflow-hidden">
+              @if (pack.bonusLabel) {
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-sabios-gold
+                             text-sabios-primary text-[10px] font-extrabold tracking-wider shadow-sabios-glow">
+                  {{ pack.bonusLabel }}
+                </span>
+              }
+              <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">
+                🪙
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-display text-xl font-extrabold text-sabios-primary leading-none">
+                  {{ pack.coins }} <span class="text-sm font-bold text-sabios-muted">{{ t('tienda.coins') }}</span>
+                </div>
+                <div class="text-xs text-sabios-muted mt-1">{{ t('tienda.pack.' + pack.id) }}</div>
+              </div>
+              <button
+                type="button"
+                (click)="buy(pack)"
+                class="shrink-0 px-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                       font-extrabold tracking-wide shadow-sabios-glow
+                       hover:brightness-105 active:scale-[0.97] transition-all
+                       inline-flex items-center gap-1.5">
+                <span>{{ pack.priceEur.toFixed(2) }} €</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <p class="text-center text-[11px] text-sabios-muted px-4 mt-1">{{ t('tienda.disclaimer') }}</p>
+      </div>
+    </ion-content>
+    </ng-container>
+  `,
+  styles: [`
+    ion-content { --background: var(--sabios-bg); }
+  `],
+})
+export class HomeTiendaPage extends BasePage implements OnInit {
+  private readonly coinApi = inject(CoinApi);
+  private readonly transloco = inject(TranslocoService);
+
+  public readonly packs: CoinPack[] = COIN_PACKS;
+
+  public ngOnInit(): void {
+    // Hydrate the balance chip with the authoritative server balance.
+    void this.coinApi.fetchWallet().catch(() => undefined);
+  }
+
+  protected async buy(pack: CoinPack): Promise<void> {
+    try {
+      const session = await this.loading.wrap(
+        this.coinApi.createCheckoutSession(pack.id as CoinPackId),
+        this.transloco.translate('common.loading'),
+      );
+      if (session.devUnlock) {
+        await this.coinApi.fetchWallet();
+        await this.toast.show(this.transloco.translate('tienda.purchasedToast'), 'success');
+        return;
+      }
+      if (!session.checkoutUrl) {
+        await this.alert.show({
+          header: this.transloco.translate('tienda.unavailable.title'),
+          message: this.transloco.translate('tienda.unavailable.body'),
+          buttons: ['OK'],
+        });
+        return;
+      }
+      window.location.href = session.checkoutUrl;
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+}

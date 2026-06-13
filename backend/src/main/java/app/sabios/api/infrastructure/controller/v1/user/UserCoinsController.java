@@ -2,18 +2,27 @@ package app.sabios.api.infrastructure.controller.v1.user;
 
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
+import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.wallet.application.query.CoinLedgerEntryView;
 import app.sabios.core.wallet.application.query.WalletView;
 import app.sabios.core.wallet.infrastructure.domain.model.coin.CoinLedgerEntryHibernateRepository;
+import app.sabios.payment.domain.command.CreateCheckoutSession;
+import app.sabios.payment.infrastructure.StripeClient;
+import app.sabios.shared.ddd.CommandBus;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Thin user-facing read controller for the SabiCoins wallet.
@@ -35,12 +44,26 @@ public class UserCoinsController {
 
     private static final int MAX_PAGE_SIZE = 100;
 
+    private static final Set<String> VALID_PACKS = Set.of("small", "medium", "large");
+
     private final Session session;
     private final CoinLedgerEntryHibernateRepository ledger;
+    private final CommandBus bus;
+    private final EmailVerificationGuard emailVerification;
+    private final StripeClient stripeClient;
 
-    public UserCoinsController(Session session, CoinLedgerEntryHibernateRepository ledger) {
+    public UserCoinsController(
+        Session session,
+        CoinLedgerEntryHibernateRepository ledger,
+        CommandBus bus,
+        EmailVerificationGuard emailVerification,
+        StripeClient stripeClient
+    ) {
         this.session = session;
         this.ledger = ledger;
+        this.bus = bus;
+        this.emailVerification = emailVerification;
+        this.stripeClient = stripeClient;
     }
 
     @GetMapping("/balance")
@@ -63,5 +86,39 @@ public class UserCoinsController {
             .stream()
             .map(CoinLedgerEntryView::from)
             .toList();
+    }
+
+    /**
+     * Start a Stripe Checkout for a SabiCoins pack.
+     *
+     * <p>{@code POST /api/v1/user/coins/checkout/{pack}} where {@code pack} is
+     * {@code small} | {@code medium} | {@code large}. Like the premium upgrade,
+     * checkout requires a verified email — we don't take money from a user whose
+     * email we couldn't validate.</p>
+     *
+     * <p>Returns {@code { "checkoutUrl": "https://..." }} normally. When Stripe
+     * is not configured for this pack (dev), returns {@code { "devUnlock": true }}
+     * and does NOT create a Stripe session — the client refetches the wallet.</p>
+     */
+    @PostMapping("/checkout/{pack}")
+    public Map<String, Object> checkout(@PathVariable String pack, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        emailVerification.requireVerified(me.id());
+
+        String coinPack = pack == null ? "" : pack.toLowerCase();
+        if (!VALID_PACKS.contains(coinPack)) {
+            throw new IllegalArgumentException("Unknown coin pack: " + pack);
+        }
+
+        // Dev fallback: no Stripe price for this pack → no real charge. Mirrors
+        // the premium devUnlock contract so the client shows a friendly message.
+        if (!stripeClient.isCoinPackCheckoutConfigured(coinPack)) {
+            return Map.of("devUnlock", true);
+        }
+
+        String url = (String) bus.handle(new CreateCheckoutSession(
+            UUID.randomUUID().toString(), null, me.id(), null, "coinpack", coinPack
+        ));
+        return Map.of("checkoutUrl", url);
     }
 }

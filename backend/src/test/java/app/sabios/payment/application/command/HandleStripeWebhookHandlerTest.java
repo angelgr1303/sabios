@@ -84,7 +84,7 @@ class HandleStripeWebhookHandlerTest {
         Session stripeSession = stripeSessionWith("cs_test_42", "league-1", "user-1");
         Event event = eventWith("checkout.session.completed", stripeSession);
 
-        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "cs", "cm", "cl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) {
                 return event;
@@ -141,7 +141,7 @@ class HandleStripeWebhookHandlerTest {
             @Override public long sumRevenueFromCompleted(int proPriceEur, int platPriceEur) { return repo.sumRevenueFromCompleted(proPriceEur, platPriceEur); }
         };
 
-        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "cs", "cm", "cl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) {
                 return event;
@@ -160,7 +160,7 @@ class HandleStripeWebhookHandlerTest {
 
     @Test
     void invalid_signature_throws() {
-        StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
+        StripeClient client = new StripeClient("k", "p", "pl", "cs", "cm", "cl", "s", "c", "w") {
             @Override
             public Event verifyWebhook(String payload, String signature) throws SignatureVerificationException {
                 throw new SignatureVerificationException("bad signature", "sig");

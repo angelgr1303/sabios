@@ -121,6 +121,7 @@ export const ES: Translation = {
     tabs: {
       leagues: 'Mis ligas',
       matches: 'Partidos',
+      tienda: 'Tienda',
       me: 'Yo',
     },
     welcome: '¡Bienvenido!',
@@ -141,6 +142,32 @@ export const ES: Translation = {
       body: 'Te avisaremos cuando alguien se una a tu liga y cuando tus puntos estén listos.',
       later: 'Más tarde',
       enable: 'Sí, activar',
+    },
+  },
+  tienda: {
+    title: 'Tienda de SabiCoins',
+    subtitle: 'La moneda del juego para usar power-ups.',
+    balance: 'Tu saldo:',
+    coins: 'SabiCoins',
+    whatAre: {
+      title: '¿Qué son los SabiCoins?',
+      body: 'Los SabiCoins son la moneda del juego dentro de Sabios. No son dinero real, no se pueden retirar ni canjear por dinero.',
+    },
+    howEarn: 'Se consiguen gratis acertando tus predicciones.',
+    howBuy: 'También puedes comprarlos aquí para tener más.',
+    spendOn: 'Sirven para power-ups: cambiar la predicción de un rival, escudo de protección, o cambiar tu MVP/goleador.',
+    notGambling: 'IMPORTANTE: los SabiCoins NO son una apuesta, NO hay azar y NO dan premios en dinero. Solo desbloquean funciones dentro del juego.',
+    pack: {
+      small: 'Pack pequeño',
+      medium: 'Pack mediano · +10% extra',
+      large: 'Pack grande · +25% extra',
+    },
+    buy: 'Comprar',
+    purchasedToast: '¡SabiCoins añadidos a tu saldo!',
+    disclaimer: 'Sin apuestas con dinero real · Sin azar · Sin premios en metálico. Los SabiCoins solo se usan dentro de la app.',
+    unavailable: {
+      title: 'Pagos no disponibles',
+      body: 'La compra de SabiCoins se conectará en la siguiente versión.',
     },
   },
   matches: {
@@ -403,6 +430,26 @@ export const ES: Translation = {
       group_third: 'Tercero de grupo',
       match_exact: 'Marcador exacto',
     },
+  },
+  powerups: {
+    sabotage: {
+      cta: 'Cambiar su predicción',
+      confirm: 'Vas a cambiar la predicción de {{name}} por 🪙{{cost}} SabiCoins. ¿Seguro?',
+    },
+    shield: {
+      toggle: 'Proteger predicción',
+      active: 'Escudo activado 🛡️',
+      confirm: 'Activa un escudo en tu predicción por 🪙{{cost}} SabiCoins. Nadie podrá cambiarla.',
+      blocks: 'Esta predicción está protegida con un escudo.',
+    },
+    repick: {
+      cta: 'Cambiar mi predicción',
+      confirm: 'Cambia tu elección por 🪙{{cost}} SabiCoins, aunque la jornada ya empezó.',
+    },
+    attribution: 'Cambiado por {{name}}',
+    insufficientCoins: 'SabiCoins insuficientes',
+    buyMore: 'Conseguir más',
+    spentToast: 'Has gastado 🪙{{cost}} SabiCoins.',
   },
   match: {
     groupStage: 'Fase de grupos',

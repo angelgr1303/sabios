@@ -4,7 +4,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { Router } from '@domain/ionic/router';
 
-type NavKey = 'leagues' | 'matches' | 'me';
+type NavKey = 'leagues' | 'matches' | 'tienda' | 'me';
 
 interface NavItem { key: NavKey; label: string; icon: string; route: string }
 
@@ -110,9 +110,10 @@ export class AppFooterComponent {
   private readonly router = inject(Router);
 
   protected readonly items: NavItem[] = [
-    { key: 'leagues', label: 'Mis ligas', icon: 'people',   route: '/home/leagues' },
-    { key: 'matches', label: 'Partidos',  icon: 'football', route: '/home/matches' },
-    { key: 'me',      label: 'Yo',        icon: 'person',   route: '/home/me' },
+    { key: 'leagues', label: 'Mis ligas', icon: 'people',     route: '/home/leagues' },
+    { key: 'matches', label: 'Partidos',  icon: 'football',   route: '/home/matches' },
+    { key: 'tienda',  label: 'Tienda',    icon: 'storefront', route: '/home/tienda' },
+    { key: 'me',      label: 'Yo',        icon: 'person',     route: '/home/me' },
   ];
 
   protected async go(item: NavItem): Promise<void> {

@@ -323,6 +323,10 @@ export interface MatchPredictionPick {
   pointsAwarded: number;
   isLocked: boolean;
   isJoker: boolean;
+  /** Power-up reveal: actor display name if this pick was sabotaged ("Cambiado por X"). */
+  sabotagedByDisplayName?: string;
+  /** Power-up reveal: true if this pick is protected by a shield. */
+  shielded?: boolean;
 }
 
 /**
@@ -352,12 +356,17 @@ export interface TournamentPredictionsInLeague {
  * per-match sections; `payloadJson` is decoded client-side like the score reveal.
  */
 export interface MatchPlatinumPredictionPick {
+  predictionId?: string;
   userId: string;
   displayName: string;
   type: PredictionType;
   payloadJson: string;
   isJoker: boolean;
   pointsAwarded: number;
+  /** Power-up reveal: actor display name if this pick was sabotaged. */
+  sabotagedByDisplayName?: string;
+  /** Power-up reveal: true if this pick is protected by a shield. */
+  shielded?: boolean;
 }
 
 /** Wire response for the PLATINUM per-match reveal endpoint. */

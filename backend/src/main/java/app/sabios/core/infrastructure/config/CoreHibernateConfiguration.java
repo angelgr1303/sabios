@@ -55,6 +55,7 @@ public class CoreHibernateConfiguration {
             "app.sabios.core.achievement.domain.model",
             "app.sabios.core.wallet.domain.model.coin",
             "app.sabios.core.wallet.domain.model.account",
+            "app.sabios.core.powerup.domain.model",
             "app.sabios.core.audit.domain.model",
             "app.sabios.core.security.domain.model",
             "app.sabios.notification.domain.model",

@@ -17,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -67,18 +66,8 @@ public class HandleStripeWebhookHandler implements CommandHandler<HandleStripeWe
 
         Session stripeSession = (Session) extractDataObject(event);
 
-        String leagueId = stripeSession.getClientReferenceId();
-        Map<String, String> metadata = stripeSession.getMetadata();
-        if (leagueId == null && metadata != null) {
-            leagueId = metadata.get("leagueId");
-        }
-        String userId = metadata != null ? metadata.get("userId") : null;
-        if (leagueId == null || userId == null) {
-            log.warn("Stripe checkout.session.completed missing leagueId/userId metadata (stripeSessionId={})",
-                stripeSession.getId());
-            return null;
-        }
-
+        // Resolve our local aggregate first — it is the source of truth for WHAT
+        // was bought (tier vs coinpack), independent of Stripe metadata drift.
         Optional<CheckoutSession> maybe = repository.findByStripeSessionId(stripeSession.getId());
         if (maybe.isEmpty()) {
             log.warn("Received checkout.session.completed for unknown stripeSessionId={} — no-op",
@@ -92,7 +81,14 @@ public class HandleStripeWebhookHandler implements CommandHandler<HandleStripeWe
             return null;
         }
 
-        aggregate.markCompleted(LocalDateTime.now());
+        if (aggregate.isCoinPack()) {
+            // Coin packs are user-global (no leagueId). Crediting happens in an
+            // AFTER_COMMIT listener on the published CoinsPurchased event.
+            aggregate.markCoinsPurchased(LocalDateTime.now());
+        } else {
+            // Tier upgrade — UNCHANGED behaviour: publishes EntitlementUpgradedToPro.
+            aggregate.markCompleted(LocalDateTime.now());
+        }
         repository.save(aggregate);
         return null;
     }

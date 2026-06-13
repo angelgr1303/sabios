@@ -61,7 +61,7 @@ class CreateCheckoutSessionHandlerTest {
     }
 
     private static StripeClient stubClient(String stripeId, String url) {
-        return new StripeClient("", "", "", "", "", "") {
+        return new StripeClient("", "", "", "", "", "", "", "", "") {
             @Override
             public StripeSessionResponse createCheckoutSession(String leagueId, String userId, String tier) {
                 return new StripeSessionResponse(stripeId, url);
