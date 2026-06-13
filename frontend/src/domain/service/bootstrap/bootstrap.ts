@@ -15,6 +15,7 @@ import { WalletStore } from '@domain/store/wallet.store';
 import { PowerUpStore } from '@domain/store/powerup.store';
 
 import { MeApi } from '@domain/service/api/me.api';
+import { CoinApi } from '@domain/service/api/coin.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { ThemeService } from '@domain/service/theme/theme.service';
@@ -31,6 +32,7 @@ import { ThemeService } from '@domain/service/theme/theme.service';
 export class SabiosBootstrap {
   private readonly authStore = inject(AuthStore);
   private readonly meApi = inject(MeApi);
+  private readonly coinApi = inject(CoinApi);
   private readonly tournamentApi = inject(TournamentApi);
   private readonly push = inject(PushNotificationsService);
   private readonly themeService = inject(ThemeService);
@@ -117,6 +119,10 @@ export class SabiosBootstrap {
     try {
       await this.meApi.fetchMe();
       const user = this.meApi.syncMe();
+      // Hydrate the SabiCoins balance app-wide on boot — otherwise the wallet
+      // reads 0 until the user opens the Tienda, which made power-up actions
+      // wrongly report "not enough coins".
+      void this.coinApi.fetchWallet().catch(() => undefined);
       if (user?.pushNotificationsEnabled && this.push.isSupported()
           && Notification.permission === 'granted') {
         try { await this.push.activate(); } catch { /* swallow */ }
