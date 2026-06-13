@@ -19,5 +19,6 @@ public record AdminUserView(
     LocalDateTime createdAt,
     long leagueCount,
     long membershipCount,
-    long predictionCount
+    long predictionCount,
+    int coinBalance
 ) {}

@@ -157,6 +157,15 @@ export const ES: Translation = {
     howBuy: 'También puedes comprarlos aquí para tener más.',
     spendOn: 'Sirven para power-ups: cambiar la predicción de un rival, escudo de protección, o cambiar tu MVP/goleador.',
     notGambling: 'IMPORTANTE: los SabiCoins NO son una apuesta, NO hay azar y NO dan premios en dinero. Solo desbloquean funciones dentro del juego.',
+    rewards: {
+      title: 'Cuánto ganas por acertar',
+      subtitle: 'SabiCoins que recibes por cada predicción acertada.',
+      matchExact: 'Resultado exacto',
+      matchMvp: 'MVP del partido',
+      matchScorer: 'Goleador del partido',
+      matchCards: 'Tarjetas del partido',
+      globalCorrect: 'Predicción de temporada (campeón, pichichi…)',
+    },
     pack: {
       small: 'Pack pequeño',
       medium: 'Pack mediano · +10% extra',
@@ -429,6 +438,13 @@ export const ES: Translation = {
       group_winner: 'Ganador de grupo',
       group_third: 'Tercero de grupo',
       match_exact: 'Marcador exacto',
+      league_winner: 'Ganador',
+      league_runner_up: 'Segundo',
+      league_third: 'Tercero',
+      league_europa: 'Europa League',
+      league_conference: 'Conference',
+      league_relegation: 'Descenso',
+      league_table: 'Clasificación completa',
     },
   },
   powerups: {
@@ -438,7 +454,9 @@ export const ES: Translation = {
     },
     shield: {
       toggle: 'Proteger predicción',
+      protect: 'Proteger mi predicción',
       active: 'Escudo activado 🛡️',
+      activeShort: 'Protegida',
       confirm: 'Activa un escudo en tu predicción por 🪙{{cost}} SabiCoins. Nadie podrá cambiarla.',
       blocks: 'Esta predicción está protegida con un escudo.',
     },
@@ -459,6 +477,11 @@ export const ES: Translation = {
     cards: 'tarjetas',
     mvp: 'MVP:',
     joinOrCreate: 'Únete o crea una liga para predecir.',
+    predictors: {
+      title: 'Quién pronosticó',
+      subtitle: 'Aún no se revelan los pronósticos — cámbialos antes de que empiece el partido.',
+      empty: 'Nadie más ha pronosticado todavía.',
+    },
   },
   premium: {
     title: 'Sabios Premium',

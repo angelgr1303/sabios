@@ -51,6 +51,10 @@ public class ScoreTournamentPredictionsHandler implements CommandHandler<ScoreTo
         if (command.bestYoungPlayerId() != null) {
             total += scoreBestYoungPlayer(command.bestYoungPlayerId());
         }
+        // TODO: season resolution + scoring computation for the club competition
+        //       league_* globals (winner / runner-up / third / europa / conference /
+        //       relegation / table). Resolution happens at season end (out of scope);
+        //       only the rule keys + defaults are registered today.
         return total;
     }
 

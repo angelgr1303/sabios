@@ -21,5 +21,7 @@ public record AdminLeagueView(
     int maxMembers,
     String crestEmoji,
     String bannerColor,
-    String motto
+    String motto,
+    String competitionCode,
+    boolean coinsEnabled
 ) {}

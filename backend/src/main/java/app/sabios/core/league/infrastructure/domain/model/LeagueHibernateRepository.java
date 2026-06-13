@@ -155,7 +155,8 @@ public class LeagueHibernateRepository
                 + "  l.id, l.name, l.tier.value, l.ownerUserId, "
                 + "  (SELECT u.email FROM User u WHERE u.id = l.ownerUserId), "
                 + "  (SELECT COUNT(m.id) FROM Membership m WHERE m.leagueId = l.id AND m.status.value = :active), "
-                + "  l.inviteCode, l.createdAt, l.maxMembers, l.crestEmoji, l.bannerColor, l.motto"
+                + "  l.inviteCode, l.createdAt, l.maxMembers, l.crestEmoji, l.bannerColor, l.motto, "
+                + "  l.competitionCode, l.coinsEnabled"
                 + ") FROM League l "
         );
         boolean hasFilter = false;

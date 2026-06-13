@@ -165,6 +165,7 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
                 {{ t('leagues.settings.reopenGlobals') }}
               </span>
               <ion-toggle
+                color="warning"
                 [checked]="!!league?.globalsReopened"
                 (ionChange)="onReopen('globals', $event)"
                 [attr.aria-label]="t('leagues.settings.reopenGlobals')">
@@ -176,6 +177,7 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
                 {{ t('leagues.settings.reopenGroups') }}
               </span>
               <ion-toggle
+                color="warning"
                 [checked]="!!league?.groupsReopened"
                 (ionChange)="onReopen('groups', $event)"
                 [attr.aria-label]="t('leagues.settings.reopenGroups')">

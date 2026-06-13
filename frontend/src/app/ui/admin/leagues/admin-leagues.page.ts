@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 import { AdminApi, AdminLeagueRow, AdminPage } from '@domain/service/api/admin.api';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header.component';
+import { competitionLabel } from '@app/ui/admin/shared/competition-label';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 
@@ -54,6 +55,8 @@ type TierFilter = '' | 'free' | 'pro' | 'platinum';
           <tr>
             <th>Nombre</th>
             <th>Tier</th>
+            <th>Competición</th>
+            <th>Coins</th>
             <th>Owner</th>
             <th>Miembros</th>
             <th>Invite</th>
@@ -63,7 +66,7 @@ type TierFilter = '' | 'free' | 'pro' | 'platinum';
         </thead>
         <tbody>
           <tr *ngIf="data.rows.length === 0">
-            <td colspan="7" class="admin-empty">Sin resultados.</td>
+            <td colspan="9" class="admin-empty">Sin resultados.</td>
           </tr>
           <tr *ngFor="let row of data.rows; trackBy: trackById">
             <td>
@@ -81,6 +84,21 @@ type TierFilter = '' | 'free' | 'pro' | 'platinum';
                     [class.admin-badge--gold]="row.tier === 'pro'"
                     [class.admin-badge--purple]="row.tier === 'platinum'">
                 {{ row.tier | uppercase }}
+              </span>
+            </td>
+            <td>
+              <span class="admin-badge"
+                    [class.admin-badge--gold]="(row.competitionCode || 'WC') === 'WC'"
+                    [class.admin-badge--red]="row.competitionCode === 'PD'"
+                    [class.admin-badge--blue]="row.competitionCode === 'CL'">
+                {{ competitionLabel(row.competitionCode) }}
+              </span>
+            </td>
+            <td>
+              <span class="admin-badge"
+                    [class.admin-badge--green]="row.coinsEnabled"
+                    [class.admin-badge--muted]="!row.coinsEnabled">
+                {{ row.coinsEnabled ? '🪙 ON' : 'OFF' }}
               </span>
             </td>
             <td>
@@ -205,6 +223,8 @@ export class AdminLeaguesPage extends BasePage implements OnInit {
   public data: AdminPage<AdminLeagueRow> | null = null;
   public busy = true;
   public openPopover: string | null = null;
+
+  protected readonly competitionLabel = competitionLabel;
 
   public ngOnInit(): void {
     defer(async () => this.load());

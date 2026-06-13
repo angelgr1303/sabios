@@ -204,16 +204,26 @@ interface MatchLike {
                   @if (myPrediction.pointsAwarded > 0) {
                     <app-points-pill [value]="myPrediction.pointsAwarded" prefix="+"></app-points-pill>
                   }
-                  @if (coinsOn() && match?.status !== 'finished') {
-                    <button
-                      type="button"
-                      (click)="shieldMyPick()"
-                      [attr.aria-label]="t('powerups.shield.toggle')"
-                      class="h-10 px-3 inline-flex items-center gap-1 rounded-full
-                             bg-sabios-bg text-sabios-primary ring-1 ring-black/5
-                             text-xs font-extrabold active:scale-95 transition-all">
-                      🛡️ 🪙{{ POWER_UP_COST.shield }}
-                    </button>
+                  @if (coinsOn() && !isLockedYet()) {
+                    @if (myPredictorRow?.shielded) {
+                      <span
+                        [title]="t('powerups.shield.active')"
+                        class="h-10 px-3 inline-flex items-center gap-1 rounded-full
+                               bg-sabios-success/15 text-sabios-success ring-1 ring-sabios-success/30
+                               text-xs font-extrabold">
+                        🛡️ {{ t('powerups.shield.activeShort') }}
+                      </span>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="shieldMyPick()"
+                        [attr.aria-label]="t('powerups.shield.protect')"
+                        class="h-10 px-3 inline-flex items-center gap-1 rounded-full
+                               bg-sabios-bg text-sabios-primary ring-1 ring-black/5
+                               text-xs font-extrabold active:scale-95 transition-all">
+                        🛡️ 🪙{{ POWER_UP_COST.shield }}
+                      </button>
+                    }
                   }
                   @if (!isLockedYet()) {
                     <button
@@ -299,13 +309,62 @@ interface MatchLike {
           </div>
         }
 
-        <!-- Who got it right (post-lock only, league-scoped) -->
-        @if (selectedLeagueId) {
+        <!-- Pre-match "Quién pronosticó" panel (coins-enabled leagues only):
+             the roster of who predicted, sabotageable before this match starts. -->
+        @if (selectedLeagueId && showPredictorsPanel()) {
+          <div class="px-4 mt-6">
+            <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mb-1">
+              {{ t('match.predictors.title') }}
+            </h2>
+            <p class="text-xs text-sabios-muted mb-2">{{ t('match.predictors.subtitle') }}</p>
+            @if (predictors.length === 0) {
+              <div class="sabios-card px-4 py-4 text-sabios-muted text-sm text-center">
+                {{ t('match.predictors.empty') }}
+              </div>
+            } @else {
+              <ion-list inset="true" class="sabios-card">
+                @for (p of predictors; track p.userId) {
+                  <ion-item lines="full" class="reaction-item">
+                    <div slot="start">
+                      <app-avatar
+                        [displayName]="p.displayName"
+                        [userId]="p.userId"
+                        [size]="36">
+                      </app-avatar>
+                    </div>
+                    <ion-label>
+                      <h3 class="font-semibold flex items-center gap-1.5">
+                        {{ p.displayName }}
+                        @if (p.shielded) {
+                          <span class="text-sm" [title]="t('powerups.shield.active')">🛡️</span>
+                        }
+                      </h3>
+                      @if (!p.shielded) {
+                        <button type="button" (click)="sabotagePick(p)"
+                          class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                                 text-[11px] font-extrabold uppercase tracking-wider
+                                 bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
+                                 active:scale-95 transition-all">
+                          {{ t('powerups.sabotage.cta') }} 🪙{{ POWER_UP_COST.sabotage }}
+                        </button>
+                      }
+                    </ion-label>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+          </div>
+        }
+
+        <!-- Who got it right (league-scoped). Hidden only while the pre-match
+             "Quién pronosticó" panel is showing (coins-enabled, pre-kickoff);
+             otherwise shows the locked hint pre-reveal then the reveal list. -->
+        @if (selectedLeagueId && !showPredictorsPanel()) {
           <div class="px-4 mt-6">
             <h2 class="text-sm font-semibold text-sabios-muted uppercase tracking-wider mb-2">
               {{ t('predictions.whoGotItRight') }}
             </h2>
-            @if (!isLockedYet()) {
+            @if (!revealed) {
               <div class="sabios-card px-4 py-4 text-sabios-muted text-sm text-center flex items-center justify-center gap-2">
                 <ion-icon name="lock-closed-outline"></ion-icon>
                 {{ t('predictions.lockedHint') }}
@@ -348,19 +407,10 @@ interface MatchLike {
                         [predictionOwnerId]="p.userId"
                         [leagueTier]="selectedLeague?.tier ?? 'free'">
                       </app-reaction-bar>
-                      @if (coinsOn() && powerUpWindowOpen() && !p.shielded && !p.sabotagedByDisplayName) {
-                        <button type="button" (click)="sabotagePick(p)"
-                          class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
-                                 text-[11px] font-extrabold uppercase tracking-wider
-                                 bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
-                                 active:scale-95 transition-all">
-                          {{ t('powerups.sabotage.cta') }} 🪙{{ POWER_UP_COST.sabotage }}
-                        </button>
-                      }
                     </ion-label>
                     <div slot="end" class="flex items-center gap-2">
-                      @if (p.pointsAwarded > 0) {
-                        <app-points-pill [value]="p.pointsAwarded" prefix="+"></app-points-pill>
+                      @if ((p.pointsAwarded ?? 0) > 0) {
+                        <app-points-pill [value]="p.pointsAwarded ?? 0" prefix="+"></app-points-pill>
                       }
                       <span class="font-bold text-sabios-primary">
                         {{ p.homeGoals }} - {{ p.awayGoals }}
@@ -527,14 +577,25 @@ interface MatchLike {
                     </div>
                   }
                   @if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
-                    <button
-                      type="button"
-                      (click)="submitMvpPrediction()"
-                      class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
-                             font-extrabold tracking-wide shadow-sabios-glow
-                             hover:brightness-105 active:scale-[0.98] transition-all">
-                      {{ t('common.save') }}
-                    </button>
+                    @if (repickWindowOpen() && myMvpPrediction) {
+                      <button
+                        type="button"
+                        (click)="repickMvp()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="submitMvpPrediction()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('common.save') }}
+                      </button>
+                    }
                   }
                 } @else {
                   @if (myMvpPrediction) {
@@ -547,32 +608,6 @@ interface MatchLike {
                     </div>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
-                  }
-                  @if (coinsOn() && powerUpWindowOpen() && myMvpPrediction) {
-                    @if (!repickingMvp) {
-                      <button type="button" (click)="repickingMvp = true"
-                        class="w-full mt-3 py-2 rounded-xl bg-sabios-bg text-sabios-primary ring-1 ring-black/5
-                               text-xs font-extrabold uppercase tracking-wider active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
-                      </button>
-                    } @else {
-                      <div class="mt-3 grid grid-cols-2 gap-1.5">
-                        @for (p of matchPlayers; track p.id) {
-                          <button type="button" (click)="selectedMvpPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
-                            [class]="selectedMvpPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
-                      <button type="button" (click)="repickMvp()"
-                        class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
-                               font-extrabold tracking-wide shadow-sabios-glow active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
-                      </button>
-                    }
                   }
                   @if (othersMvp.length) {
                     <div class="mt-3 pt-3 reveal-sep">
@@ -659,14 +694,25 @@ interface MatchLike {
                     </div>
                   }
                   @if (selectedScorerPlayerId && (!myScorerPrediction || myScorerPrediction.playerId !== selectedScorerPlayerId)) {
-                    <button
-                      type="button"
-                      (click)="submitScorerPrediction()"
-                      class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
-                             font-extrabold tracking-wide shadow-sabios-glow
-                             hover:brightness-105 active:scale-[0.98] transition-all">
-                      {{ t('common.save') }}
-                    </button>
+                    @if (repickWindowOpen() && myScorerPrediction) {
+                      <button
+                        type="button"
+                        (click)="repickScorer()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="submitScorerPrediction()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('common.save') }}
+                      </button>
+                    }
                   }
                 } @else {
                   @if (myScorerPrediction) {
@@ -679,32 +725,6 @@ interface MatchLike {
                     }
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
-                  }
-                  @if (coinsOn() && powerUpWindowOpen() && myScorerPrediction) {
-                    @if (!repickingScorer) {
-                      <button type="button" (click)="repickingScorer = true"
-                        class="w-full mt-3 py-2 rounded-xl bg-sabios-bg text-sabios-primary ring-1 ring-black/5
-                               text-xs font-extrabold uppercase tracking-wider active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
-                      </button>
-                    } @else {
-                      <div class="mt-3 grid grid-cols-2 gap-1.5">
-                        @for (p of matchPlayers; track p.id) {
-                          <button type="button" (click)="selectedScorerPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
-                            [class]="selectedScorerPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
-                      <button type="button" (click)="repickScorer()"
-                        class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
-                               font-extrabold tracking-wide shadow-sabios-glow active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
-                      </button>
-                    }
                   }
                   @if (othersScorer.length) {
                     <div class="mt-3 pt-3 reveal-sep">
@@ -897,8 +917,24 @@ export class MatchDetailPage extends BasePage implements OnInit {
     | { id: string; homeGoals: number; awayGoals: number; pointsAwarded: number; isJoker: boolean }
     | null = null;
 
-  /** Everyone-else's picks in the selected league (post-lock only). */
+  /** Everyone-else's picks in the selected league (post-reveal only). */
   public othersPredictions: MatchPredictionPick[] = [];
+
+  /**
+   * Pre-reveal roster of league-mates who predicted (coins-enabled leagues
+   * only): names without scores, each sabotageable before THIS match kicks off.
+   * Excludes self. Empty after reveal or when coins are disabled.
+   */
+  public predictors: MatchPredictionPick[] = [];
+
+  /**
+   * The caller's own pre-reveal roster row — its `shielded` flag drives the
+   * "Proteger mi predicción" button's active state before the match kicks off.
+   */
+  public myPredictorRow: MatchPredictionPick | null = null;
+
+  /** True once THIS match kicked off (actual picks/scores revealed by backend). */
+  public revealed = false;
 
   /** Inline-edit state. */
   public editing = false;
@@ -1065,6 +1101,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.repickingMvp = false;
     this.repickingScorer = false;
     this.othersPredictions = [];
+    this.predictors = [];
+    this.myPredictorRow = null;
+    this.revealed = false;
     this.othersCards = [];
     this.othersMvp = [];
     this.othersScorer = [];
@@ -1103,13 +1142,38 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private async fetchMatchInLeague(leagueId: string, matchId: string): Promise<void> {
     try {
       const result = await this.predictionApi.fetchMatchInLeague(leagueId, matchId);
-      // We only render the "Quién acertó" list when locked; before kickoff
-      // the response is just the caller's own pick which the predictions
-      // store already exposes via the standard fetchForLeague path.
-      this.othersPredictions = result.locked ? result.predictions : [];
+      // `revealed` is the new field (match kicked off → scores visible). Legacy
+      // WC / non-coins responses omit it, so fall back to the old `locked`
+      // semantics to preserve the existing "reveal at kickoff" behaviour there.
+      this.revealed = result.revealed ?? result.locked;
+
+      // The caller's OWN roster row carries `shielded:true` even before reveal
+      // (the backend exposes the shield state to its owner pre-kickoff). Always
+      // recompute it from the latest response so the "tu predicción" card's
+      // shield control flips to the active state right after a purchase.
+      const myId = this.authStore.syncMe()?.id ?? '';
+      this.myPredictorRow = result.predictions.find((p) => p.userId === myId) ?? null;
+
+      if (this.revealed) {
+        // After the match kicks off: full "Quién acertó" reveal (scores +
+        // correctness + sabotage attribution).
+        this.othersPredictions = result.predictions;
+        this.predictors = [];
+      } else {
+        // Pre-reveal: in a coins-enabled league the backend returns the full
+        // roster of who predicted (names, no scores) so rivals can be
+        // sabotaged before kickoff. Exclude self — the user's own row is the
+        // "tu predicción" card above with its own shield control.
+        this.othersPredictions = [];
+        this.predictors = result.predictions.filter(
+          (p) => (p.predicted ?? true) && p.userId !== myId,
+        );
+      }
       this.cdr.markForCheck();
     } catch {
       this.othersPredictions = [];
+      this.predictors = [];
+      this.myPredictorRow = null;
     }
   }
 
@@ -1523,6 +1587,25 @@ export class MatchDetailPage extends BasePage implements OnInit {
     return this.isLockedYet() && this.match?.status !== 'finished';
   }
 
+  /**
+   * Repick / sabotage / shield window: opens while the league has coins enabled
+   * and THIS match has NOT yet kicked off. Mirrors the backend power-up deadline
+   * (the match's own kickoff). Once the match starts the pick is frozen.
+   */
+  protected repickWindowOpen(): boolean {
+    return this.coinsOn() && !this.isLockedYet();
+  }
+
+  /**
+   * Show the pre-match "Quién pronosticó" roster (instead of the "Quién acertó"
+   * reveal/locked-hint card) when the league has coins enabled and THIS match
+   * hasn't kicked off / revealed yet. Non-coins leagues keep their original
+   * "Quién acertó" card untouched.
+   */
+  protected showPredictorsPanel(): boolean {
+    return this.coinsOn() && !this.isLockedYet() && !this.revealed;
+  }
+
   /** Current SabiCoins balance (for the insufficient-coins pre-check). */
   private balance(): number {
     return this.walletStore.syncBalance();
@@ -1589,6 +1672,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         'Aplicando...',
       );
       await this.toast.show('Escudo activado 🛡️', 'success');
+      // Refresh the per-match roster so the owner's shield badge flips to active.
+      if (this.matchId) await this.fetchMatchInLeague(leagueId, this.matchId);
     } catch (err) {
       await this.alert.show({ header: 'Proteger predicción', message: defaultError(err), buttons: ['OK'] });
     }

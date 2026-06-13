@@ -158,7 +158,9 @@ public class League extends AggregateRoot {
         if (!ownerUserId.equals(command.requesterUserId())) {
             throw new NotLeagueOwnerException(id, command.requesterUserId());
         }
-        if (!tier.isPro()) {
+        // Any PAID tier (PRO or PLATINUM) can customize — PLATINUM is a superset
+        // of PRO. Using isPro() alone wrongly rejected PLATINUM leagues (409).
+        if (!tier.isPaid()) {
             throw new LeagueRequiresProException(id);
         }
         if (command.crestEmoji() != null) this.crestEmoji = command.crestEmoji();

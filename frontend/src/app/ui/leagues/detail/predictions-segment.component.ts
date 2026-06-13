@@ -24,6 +24,7 @@ import {
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
   ThirdPlacePayload, SilverBallPayload, MatchCardsPayload,
   FinalScorePayload,
+  LeagueWinnerPayload, LeagueTeamSetPayload,
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
@@ -45,7 +46,14 @@ type PredictionType =
   | 'semifinalists'
   | 'third_place'
   | 'silver_ball'
-  | 'final_score';
+  | 'final_score'
+  | 'league_winner'
+  | 'league_runner_up'
+  | 'league_third'
+  | 'league_europa'
+  | 'league_conference'
+  | 'league_relegation'
+  | 'league_table';
 
 interface PredictionSlot {
   type: PredictionType;
@@ -56,6 +64,8 @@ interface PredictionSlot {
   proOnly?: boolean;
   /** Stricter gate: only PLATINUM leagues unlock this slot. */
   platinumOnly?: boolean;
+  /** Slot is shown but not yet wired to a predict-page picker ("próximamente"). */
+  comingSoon?: boolean;
   locked?: boolean;
   filled?: boolean;
   summary?: string;
@@ -77,6 +87,25 @@ const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'third_place',            label: 'Tercer lugar',           description: 'Equipo que queda 3ro',            icon: 'medal',       emoji: '🥉', proOnly: true, platinumOnly: true },
   { type: 'silver_ball',            label: 'Balón de Plata',         description: '2do mejor jugador',               icon: 'star-half',   emoji: '🥈', proOnly: true, platinumOnly: true },
   { type: 'final_score',            label: 'Resultado de la final',  description: 'Marcador exacto de la final',     icon: 'ribbon',      emoji: '🏅', proOnly: true, platinumOnly: true },
+];
+
+/**
+ * Club competition (LaLiga / Champions) season-long globals. Mirrors the WC set
+ * but with the final-table picks. Single-team slots (campeón / segundo / tercero)
+ * route like `tournament_winner`; multi-team slots (Europa / Conference / descenso)
+ * route like `semifinalists`. The full-table slot is PLATINUM and rendered as
+ * "próximamente" (its ordered picker is not built on the predict page yet).
+ */
+const LEAGUE_GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
+  { type: 'league_winner',     label: 'Ganador',                  description: 'El campeón de la liga',            icon: 'trophy',     emoji: '🏆' },
+  { type: 'top_scorer',        label: 'Pichichi',                 description: 'Máximo goleador',                  icon: 'football',   emoji: '⚽' },
+  { type: 'golden_glove',      label: 'Zamora',                   description: 'Portero menos goleado',            icon: 'hand-right', emoji: '🧤', proOnly: true },
+  { type: 'league_runner_up',  label: 'Segundo',                  description: 'El subcampeón',                    icon: 'medal',      emoji: '🥈', proOnly: true },
+  { type: 'league_third',      label: 'Tercero',                  description: 'El tercer clasificado',            icon: 'medal',      emoji: '🥉', proOnly: true },
+  { type: 'league_europa',     label: 'Europa League',            description: 'Clasificados a Europa League',     icon: 'shield',     emoji: '🌟', proOnly: true },
+  { type: 'league_conference', label: 'Conference',               description: 'Clasificado a Conference League',  icon: 'shield-half', emoji: '✨', proOnly: true },
+  { type: 'league_relegation', label: 'Descenso',                 description: 'Los 3 equipos que bajan',          icon: 'trending-down', emoji: '⬇️', proOnly: true },
+  { type: 'league_table',      label: 'Clasificación completa',   description: 'PLATINUM — próximamente',          icon: 'list',       emoji: '📊', proOnly: true, platinumOnly: true, comingSoon: true },
 ];
 
 /** Optional summary parts attached to a slot when the user has placed a pick. */
@@ -138,8 +167,8 @@ function matchdayLabel(md: string): string {
         <button
           type="button"
           (click)="openSlot(slot)"
-          [class.opacity-60]="isSlotLocked(slot)"
-          [class.cursor-not-allowed]="isSlotLocked(slot)"
+          [class.opacity-60]="isSlotLocked(slot) || slot.comingSoon"
+          [class.cursor-not-allowed]="isSlotLocked(slot) || slot.comingSoon"
           class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                  hover:bg-sabios-bg transition-colors text-left">
           <div class="w-11 h-11 rounded-xl bg-sabios-bg flex items-center justify-center text-2xl">
@@ -165,7 +194,9 @@ function matchdayLabel(md: string): string {
               <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
             }
           </div>
-          @if (isSlotLocked(slot)) {
+          @if (slot.comingSoon) {
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sabios-muted">Próximamente</span>
+          } @else if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
           } @else if (globalLocked()) {
             <ion-icon name="people" class="text-sabios-muted" title="Ver predicciones de la liga"></ion-icon>
@@ -359,7 +390,9 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     return this.teamNamePipe.transform(code, fallback ?? null);
   }
 
-  /** Per-instance copy so we can attach `pick` summaries without leaking. */
+  /** Per-instance copy so we can attach `pick` summaries without leaking.
+   *  Defaults to the World Cup set; re-scoped to the club-competition set once
+   *  the league loads (see {@link rebuildGlobalSlots}). */
   public globalSlots: PredictionSlot[] = GLOBAL_SLOT_TEMPLATES.map((s) => ({ ...s }));
   public readonly groups = GROUP_KEYS;
   public matchdays: string[] = [];
@@ -411,6 +444,10 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         // Competition may arrive after matches — re-scope the accordion to this
         // league's competition so a WC league never shows PD/CL fixtures (and v.v.).
         this.rebuildMatchdays(this.rawMatches);
+        // Re-scope the global slots to this league's competition (WC vs club),
+        // then re-attach the user's picks to the new slot set.
+        this.rebuildGlobalSlots();
+        this.recomputeSummaries();
       });
       this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
         this.predictions = preds;
@@ -456,6 +493,19 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         }
       });
     }
+  }
+
+  /**
+   * Re-scopes {@link globalSlots} to the league's competition: World Cup keeps
+   * its historical globals; club competitions (LaLiga / Champions) get the
+   * final-table globals instead. Existing pick summaries are dropped here and
+   * re-attached by the next {@link recomputeSummaries} pass.
+   */
+  private rebuildGlobalSlots(): void {
+    const template = this.isWorldCup(this.league)
+      ? GLOBAL_SLOT_TEMPLATES
+      : LEAGUE_GLOBAL_SLOT_TEMPLATES;
+    this.globalSlots = template.map((s) => ({ ...s }));
   }
 
   /**
@@ -575,6 +625,32 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         case 'final_score': {
           const fs = payload as FinalScorePayload;
           this.setSlotPick('final_score', { text: `${fs.homeGoals}–${fs.awayGoals}` });
+          break;
+        }
+        // --- Club competition (LaLiga / Champions) globals ---
+        case 'league_winner':
+        case 'league_runner_up':
+        case 'league_third': {
+          const team = teamById.get((payload as LeagueWinnerPayload).teamId);
+          this.setSlotPick(p.type,
+            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+          break;
+        }
+        case 'league_europa':
+        case 'league_conference':
+        case 'league_relegation': {
+          const set = payload as LeagueTeamSetPayload;
+          const codes = (set.teamIds ?? [])
+            .map((id) => teamById.get(id)?.code)
+            .filter((c): c is string => !!c);
+          if (codes.length > 0) {
+            this.setSlotPick(p.type, { text: codes.join(' · ') });
+          }
+          break;
+        }
+        case 'league_table': {
+          // Ordered-standings picker isn't built on the predict page yet — the
+          // slot shows "próximamente". Nothing to summarise.
           break;
         }
       }
@@ -718,6 +794,10 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
 
   protected async openSlot(slot: PredictionSlot): Promise<void> {
     if (!this.leagueId) return;
+    if (slot.comingSoon) {
+      // Not yet wired to a predict-page picker (e.g. the full-table picker).
+      return;
+    }
     if (this.isSlotLocked(slot)) {
       // Tier-gated for this league → still route to the upgrade upsell.
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);

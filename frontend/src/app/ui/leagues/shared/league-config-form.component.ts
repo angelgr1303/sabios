@@ -30,6 +30,7 @@ import { TranslocoModule } from '@ngneat/transloco';
             <p class="text-xs text-sabios-muted mt-0.5">{{ t('leagues.config.coinsHint') }}</p>
           </div>
           <ion-toggle
+            color="warning"
             [checked]="coinsEnabled"
             [disabled]="disabled"
             (ionChange)="onCoinsChange($event)"

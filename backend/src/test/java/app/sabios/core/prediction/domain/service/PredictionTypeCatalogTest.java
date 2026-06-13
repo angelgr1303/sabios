@@ -37,12 +37,39 @@ class PredictionTypeCatalogTest {
     }
 
     @Test
-    void league_keeps_globals_and_per_match_types() {
+    void league_excludes_the_dropped_wc_globals() {
+        // The club product drops the WC-shaped tournament/player globals in favour
+        // of the final-table picks below.
+        Set<String> league = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
+        assertThat(league).doesNotContain(
+            PredictionType.TOURNAMENT_WINNER, PredictionType.MVP, PredictionType.BEST_YOUNG_PLAYER,
+            PredictionType.TOP_ASSISTER, PredictionType.TOP_SCORER_TEAM
+        );
+    }
+
+    @Test
+    void league_keeps_per_match_types_and_the_new_season_globals() {
         Set<String> league = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
         assertThat(league).contains(
+            // Per-match
             PredictionType.MATCH_EXACT, PredictionType.MATCH_CARDS,
             PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER,
-            PredictionType.TOURNAMENT_WINNER, PredictionType.TOP_SCORER, PredictionType.MVP
+            // Final-table globals
+            PredictionType.LEAGUE_WINNER, PredictionType.LEAGUE_RUNNER_UP, PredictionType.LEAGUE_THIRD,
+            PredictionType.LEAGUE_EUROPA, PredictionType.LEAGUE_CONFERENCE, PredictionType.LEAGUE_RELEGATION,
+            PredictionType.LEAGUE_TABLE,
+            // Reused player awards: Pichichi + Zamora
+            PredictionType.TOP_SCORER, PredictionType.GOLDEN_GLOVE
+        );
+    }
+
+    @Test
+    void worldCup_does_not_offer_the_new_league_globals() {
+        Set<String> wc = PredictionTypeCatalog.typesFor(CompetitionFormat.WC_GROUPS_KO);
+        assertThat(wc).doesNotContain(
+            PredictionType.LEAGUE_WINNER, PredictionType.LEAGUE_RUNNER_UP, PredictionType.LEAGUE_THIRD,
+            PredictionType.LEAGUE_EUROPA, PredictionType.LEAGUE_CONFERENCE, PredictionType.LEAGUE_RELEGATION,
+            PredictionType.LEAGUE_TABLE
         );
     }
 

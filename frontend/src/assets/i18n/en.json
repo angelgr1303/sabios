@@ -150,6 +150,15 @@
     "howBuy": "You can also buy them here to get more.",
     "spendOn": "They're used for power-ups: change a rival's prediction, a protection shield, or swap your MVP/scorer pick.",
     "notGambling": "IMPORTANT: SabiCoins are NOT a bet, there is NO chance involved and there are NO cash prizes. They only unlock in-game features.",
+    "rewards": {
+      "title": "How much you earn",
+      "subtitle": "SabiCoins you get for each correct prediction.",
+      "matchExact": "Exact score",
+      "matchMvp": "Match MVP",
+      "matchScorer": "Match scorer",
+      "matchCards": "Match cards",
+      "globalCorrect": "Season prediction (champion, top scorer…)"
+    },
     "pack": {
       "small": "Small pack",
       "medium": "Medium pack · +10% extra",
@@ -421,7 +430,14 @@
       "final_score": "Final score",
       "group_winner": "Group winner",
       "group_third": "Group third place",
-      "match_exact": "Exact score"
+      "match_exact": "Exact score",
+      "league_winner": "Champion",
+      "league_runner_up": "Runner-up",
+      "league_third": "Third place",
+      "league_europa": "Europa League",
+      "league_conference": "Conference",
+      "league_relegation": "Relegation",
+      "league_table": "Full table"
     }
   },
   "powerups": {
@@ -431,7 +447,9 @@
     },
     "shield": {
       "toggle": "Protect pick",
+      "protect": "Protect my pick",
       "active": "Shield activated 🛡️",
+      "activeShort": "Protected",
       "confirm": "Activate a shield on your pick for 🪙{{cost}} SabiCoins. Nobody can change it.",
       "blocks": "This pick is protected by a shield."
     },
@@ -451,7 +469,12 @@
     "vs": "vs",
     "cards": "cards",
     "mvp": "MVP:",
-    "joinOrCreate": "Join or create a league to predict."
+    "joinOrCreate": "Join or create a league to predict.",
+    "predictors": {
+      "title": "Who predicted",
+      "subtitle": "Picks aren't revealed yet — change them before the match starts.",
+      "empty": "Nobody else has predicted yet."
+    }
   },
   "premium": {
     "title": "Sabios Premium",

@@ -61,9 +61,10 @@ public class RepickAfterLockHandler implements CommandHandler<RepickAfterLock> {
         if (target.isScored()) {
             throw PowerUpException.alreadyScored();
         }
-        // Repick only makes sense (and only costs coins) once the jornada has
-        // started — before that the user edits for free via the normal flow.
-        if (!window.matchStarted(command.leagueId(), target)) {
+        // Hard deadline: MVP/scorer can be changed only BEFORE the match kicks
+        // off (lineup news, late injuries). Once the match starts it's frozen,
+        // even with coins. Free editing already closed at the jornada start.
+        if (window.matchKickedOff(target)) {
             throw PowerUpException.windowClosed();
         }
 

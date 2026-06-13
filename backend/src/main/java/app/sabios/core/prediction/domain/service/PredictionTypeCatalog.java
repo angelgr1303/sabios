@@ -38,18 +38,25 @@ public final class PredictionTypeCatalog {
     );
 
     /**
-     * Club competitions: season globals + per-match types. Excludes every
-     * group/bracket type (group_winner, group_third, semifinalists, final_matchup,
-     * third_place, silver_ball, final_score) — those are World-Cup-bracket only.
+     * Club competitions (LaLiga / Champions): season globals + per-match types.
+     *
+     * <p>Globals are the final-table picks (winner / runner-up / 3rd / Europa /
+     * Conference / relegation / full table) plus the Pichichi ({@code top_scorer})
+     * and Zamora ({@code golden_glove}) player awards. Excludes every WC-bracket
+     * global (group_winner, group_third, semifinalists, final_matchup, third_place,
+     * silver_ball, final_score, tournament_winner) and the WC-only player globals
+     * the club product dropped (mvp, best_young_player, top_assister, top_scorer_team).
      */
     private static final Set<String> LEAGUE_TYPES = Set.of(
         // Per-jornada per-match
         PredictionType.MATCH_EXACT, PredictionType.MATCH_CARDS,
         PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER,
-        // Season-long globals
-        PredictionType.TOURNAMENT_WINNER, PredictionType.TOP_SCORER, PredictionType.TOP_SCORER_TEAM,
-        PredictionType.MVP, PredictionType.GOLDEN_GLOVE, PredictionType.BEST_YOUNG_PLAYER,
-        PredictionType.TOP_ASSISTER
+        // Season-long final-table globals
+        PredictionType.LEAGUE_WINNER, PredictionType.LEAGUE_RUNNER_UP, PredictionType.LEAGUE_THIRD,
+        PredictionType.LEAGUE_EUROPA, PredictionType.LEAGUE_CONFERENCE, PredictionType.LEAGUE_RELEGATION,
+        PredictionType.LEAGUE_TABLE,
+        // Reused player-award globals: Pichichi + Zamora
+        PredictionType.TOP_SCORER, PredictionType.GOLDEN_GLOVE
     );
 
     /** Returns the set of allowed prediction type values for a competition format value. */

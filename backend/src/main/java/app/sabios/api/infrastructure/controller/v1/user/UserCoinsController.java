@@ -5,6 +5,7 @@ import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.wallet.application.query.CoinLedgerEntryView;
 import app.sabios.core.wallet.application.query.WalletView;
+import app.sabios.core.wallet.infrastructure.config.CoinRewardConfig;
 import app.sabios.core.wallet.infrastructure.domain.model.coin.CoinLedgerEntryHibernateRepository;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
 import app.sabios.payment.infrastructure.StripeClient;
@@ -51,19 +52,38 @@ public class UserCoinsController {
     private final CommandBus bus;
     private final EmailVerificationGuard emailVerification;
     private final StripeClient stripeClient;
+    private final CoinRewardConfig rewards;
 
     public UserCoinsController(
         Session session,
         CoinLedgerEntryHibernateRepository ledger,
         CommandBus bus,
         EmailVerificationGuard emailVerification,
-        StripeClient stripeClient
+        StripeClient stripeClient,
+        CoinRewardConfig rewards
     ) {
         this.session = session;
         this.ledger = ledger;
         this.bus = bus;
         this.emailVerification = emailVerification;
         this.stripeClient = stripeClient;
+        this.rewards = rewards;
+    }
+
+    /**
+     * The fixed SabiCoins awarded for getting each kind of prediction right, so
+     * the app can tell users exactly what they earn. App-level constants (not
+     * per-league); see {@link CoinRewardConfig}.
+     */
+    @GetMapping("/rewards")
+    public Map<String, Integer> rewards() {
+        return Map.of(
+            "matchExact", rewards.matchExact(),
+            "matchMvp", rewards.matchMvp(),
+            "matchScorer", rewards.matchScorer(),
+            "matchCards", rewards.matchCards(),
+            "globalCorrect", rewards.globalCorrect()
+        );
     }
 
     @GetMapping("/balance")

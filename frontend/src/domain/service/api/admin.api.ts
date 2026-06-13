@@ -33,6 +33,7 @@ export interface AdminUserRow {
   leagueCount: number;
   membershipCount: number;
   predictionCount: number;
+  coinBalance: number;
 }
 
 export interface AdminLeagueRow {
@@ -48,6 +49,8 @@ export interface AdminLeagueRow {
   crestEmoji?: string | null;
   bannerColor?: string | null;
   motto?: string | null;
+  competitionCode: string;
+  coinsEnabled: boolean;
 }
 
 export interface AdminCheckoutSessionRow {
@@ -82,6 +85,7 @@ export interface PendingResolutionMatch {
   awayTeamId: string;
   homeTeamName: string;
   awayTeamName: string;
+  competitionCode: string;
   homeGoals: number;
   awayGoals: number;
   kickoffAt: string;
@@ -141,6 +145,26 @@ export class AdminApi {
     return this.api.post<void>(`/admin/users/${userId}/anonymize`, {});
   }
 
+  /** Current SabiCoins balance for a single user (on-demand refresh). */
+  public userCoins(userId: string): Promise<{ balance: number }> {
+    return this.api.get<{ balance: number }>(`/admin/users/${userId}/coins`);
+  }
+
+  /**
+   * Adjust a user's SabiCoins. Positive amount credits, negative debits.
+   * Returns the new balance.
+   */
+  public adjustUserCoins(
+    userId: string,
+    amount: number,
+    reason?: string,
+  ): Promise<{ balance: number; reason: string }> {
+    return this.api.post<{ balance: number; reason: string }>(
+      `/admin/users/${userId}/coins/adjust`,
+      { amount, reason },
+    );
+  }
+
   // --- Leagues --------------------------------------------------------------
 
   public leagues(
@@ -174,6 +198,16 @@ export class AdminApi {
   public triggerSync(): Promise<{ success: boolean; competitionCode: string; syncedAt: string }> {
     return this.api.post<{ success: boolean; competitionCode: string; syncedAt: string }>(
       '/admin/tournament/sync',
+      {},
+    );
+  }
+
+  /** Triggers a sync for a specific competition code (WC / PD / CL). */
+  public triggerSyncFor(
+    code: string,
+  ): Promise<{ success: boolean; competitionCode: string; syncedAt: string }> {
+    return this.api.post<{ success: boolean; competitionCode: string; syncedAt: string }>(
+      `/admin/tournament/sync-now/${code}`,
       {},
     );
   }

@@ -15,6 +15,7 @@ public class PendingResolutionMatchView {
     public String id;
     public String matchday;
     public String stage;
+    public String competitionCode;
     public String homeTeamId;
     public String awayTeamId;
     public String homeTeamName;
@@ -34,6 +35,7 @@ public class PendingResolutionMatchView {
         this.id = match.id();
         this.matchday = match.matchday();
         this.stage = match.stage().value();
+        this.competitionCode = match.competitionCode();
         this.homeTeamId = match.homeTeamId();
         this.awayTeamId = match.awayTeamId();
         this.homeTeamName = homeTeamName;

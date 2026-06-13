@@ -68,9 +68,10 @@ public class SabotagePredictionHandler implements CommandHandler<SabotagePredict
         if (target.isScored()) {
             throw PowerUpException.alreadyScored();
         }
-        // The sabotage window opens once the jornada/match has started (picks are
-        // locked) — that is exactly when flipping a rival's pick has value.
-        if (!window.matchStarted(command.leagueId(), target)) {
+        // Hard deadline: you can change a rival's pick only BEFORE the match
+        // kicks off. Once that match is underway the pick is frozen, even with
+        // coins. (Free editing already closed earlier at the jornada start.)
+        if (window.matchKickedOff(target)) {
             throw PowerUpException.windowClosed();
         }
         // A shielded pick is immune — reject with NO charge.

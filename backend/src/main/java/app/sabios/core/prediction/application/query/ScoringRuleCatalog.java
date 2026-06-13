@@ -62,6 +62,21 @@ public final class ScoringRuleCatalog {
             new String[] { "Goleador del partido 👑", "PLATINUM — puntos por cada gol que marque el jugador elegido." });
         CATALOG.put("final_score_exact",
             new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la gran final." });
+        // --- Club competition (LaLiga / Champions) season globals ---
+        CATALOG.put("league_winner",
+            new String[] { "Ganador de la liga", "Acertar el equipo campeón de la liga." });
+        CATALOG.put("league_runner_up",
+            new String[] { "Segundo (PRO)", "PRO/PLATINUM — acertar el subcampeón de la liga." });
+        CATALOG.put("league_third",
+            new String[] { "Tercero (PRO)", "PRO/PLATINUM — acertar el tercer clasificado de la liga." });
+        CATALOG.put("league_europa_per_team",
+            new String[] { "Europa League (PRO)", "PRO/PLATINUM — puntos por cada equipo acertado de los clasificados a Europa League." });
+        CATALOG.put("league_conference_per_team",
+            new String[] { "Conference League (PRO)", "PRO/PLATINUM — puntos por acertar el clasificado a Conference League." });
+        CATALOG.put("league_relegation_per_team",
+            new String[] { "Descenso (PRO)", "PRO/PLATINUM — puntos por cada equipo acertado de los 3 que descienden." });
+        CATALOG.put("league_table_per_position",
+            new String[] { "Clasificación completa 👑", "PLATINUM — puntos por cada posición exacta de la clasificación final." });
     }
 
     private ScoringRuleCatalog() {}

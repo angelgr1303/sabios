@@ -23,6 +23,15 @@ interface WalletViewResponse {
   balance: number;
 }
 
+/** Server response to `GET /user/coins/rewards` — coins earned per correct prediction. */
+export interface CoinRewards {
+  matchExact: number;
+  matchMvp: number;
+  matchScorer: number;
+  matchCards: number;
+  globalCorrect: number;
+}
+
 /** Server response to `POST /user/coins/checkout/{pack}`. */
 export interface CoinCheckoutSession {
   /** Stripe-hosted checkout URL to redirect to. Absent when {@link devUnlock}. */
@@ -57,6 +66,11 @@ export class CoinApi {
   /** Fetches a newest-first page of the user's coin ledger history. */
   public async fetchHistory(limit = 50, offset = 0): Promise<CoinLedgerEntry[]> {
     return await this.api.get<CoinLedgerEntry[]>('/user/coins/history', { limit, offset });
+  }
+
+  /** Fetches how many SabiCoins each correct prediction awards (app-level constants). */
+  public async fetchRewards(): Promise<CoinRewards> {
+    return await this.api.get<CoinRewards>('/user/coins/rewards');
   }
 
   /**

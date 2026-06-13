@@ -5,7 +5,7 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
-import { CoinApi } from '@domain/service/api/coin.api';
+import { CoinApi, CoinRewards } from '@domain/service/api/coin.api';
 import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
 import { defaultError } from '@domain/function/bus.helper';
 
@@ -70,7 +70,7 @@ import { defaultError } from '@domain/function/bus.helper';
             </div>
             <h2 class="font-display text-lg font-extrabold text-sabios-primary">{{ t('tienda.whatAre.title') }}</h2>
           </div>
-          <p class="text-sm text-sabios-primary/90 leading-snug mb-3">{{ t('tienda.whatAre.body') }}</p>
+          <p class="text-sm text-sabios-primary leading-snug mb-3">{{ t('tienda.whatAre.body') }}</p>
 
           <ul class="space-y-2 mb-3">
             <li class="flex items-start gap-2">
@@ -93,6 +93,22 @@ import { defaultError } from '@domain/function/bus.helper';
             <p class="text-xs text-amber-900 leading-snug font-semibold">{{ t('tienda.notGambling') }}</p>
           </div>
         </div>
+
+        <!-- Rewards per correct prediction -->
+        @if (rewards) {
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+            <h2 class="font-display text-lg font-extrabold text-sabios-primary mb-1">{{ t('tienda.rewards.title') }}</h2>
+            <p class="text-xs text-sabios-muted mb-3">{{ t('tienda.rewards.subtitle') }}</p>
+            <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+              @for (r of rewardRows(); track r.key) {
+                <li class="flex items-center justify-between py-2">
+                  <span class="text-sm text-sabios-primary">{{ t(r.key) }}</span>
+                  <span class="text-sm font-extrabold text-sabios-gold">+{{ r.amount }} 🪙</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
 
         <!-- Pack cards -->
         <div class="grid grid-cols-1 gap-3">
@@ -141,10 +157,26 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   private readonly transloco = inject(TranslocoService);
 
   public readonly packs: CoinPack[] = COIN_PACKS;
+  protected rewards: CoinRewards | null = null;
 
   public ngOnInit(): void {
     // Hydrate the balance chip with the authoritative server balance.
     void this.coinApi.fetchWallet().catch(() => undefined);
+    // Show users exactly how many SabiCoins each correct prediction awards.
+    void this.coinApi.fetchRewards().then((r) => (this.rewards = r)).catch(() => undefined);
+  }
+
+  /** Reward rows in display order, mapping each to its i18n label key. */
+  protected rewardRows(): Array<{ key: string; amount: number }> {
+    const r = this.rewards;
+    if (!r) return [];
+    return [
+      { key: 'tienda.rewards.matchExact', amount: r.matchExact },
+      { key: 'tienda.rewards.matchMvp', amount: r.matchMvp },
+      { key: 'tienda.rewards.matchScorer', amount: r.matchScorer },
+      { key: 'tienda.rewards.matchCards', amount: r.matchCards },
+      { key: 'tienda.rewards.globalCorrect', amount: r.globalCorrect },
+    ];
   }
 
   protected async buy(pack: CoinPack): Promise<void> {

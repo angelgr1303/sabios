@@ -22,6 +22,7 @@ import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.user.domain.model.User;
 import app.sabios.core.user.domain.model.UserRepository;
+import app.sabios.core.wallet.application.LeagueCoinsState;
 import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -71,6 +72,7 @@ public class UserPredictionsController {
     private final PredictionStartGate startGate;
     private final LeagueCompetition leagueCompetition;
     private final PowerUpUsageRepository powerUps;
+    private final LeagueCoinsState leagueCoins;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -85,7 +87,8 @@ public class UserPredictionsController {
         LeagueReopenState reopenState,
         PredictionStartGate startGate,
         LeagueCompetition leagueCompetition,
-        PowerUpUsageRepository powerUps
+        PowerUpUsageRepository powerUps,
+        LeagueCoinsState leagueCoins
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -100,6 +103,7 @@ public class UserPredictionsController {
         this.startGate = startGate;
         this.leagueCompetition = leagueCompetition;
         this.powerUps = powerUps;
+        this.leagueCoins = leagueCoins;
     }
 
     @GetMapping("/{leagueId}")
@@ -146,40 +150,61 @@ public class UserPredictionsController {
         SessionUser me = session.me(request);
         membershipGuard.requireActiveMember(leagueId, me.id());
         Match match = matches.find(matchId);
+        // Two distinct gates:
+        //  - locked  : free editing closed (jornada start for PD/CL, kickoff for WC).
+        //  - revealed: the match itself has kicked off → actual picks become visible.
+        // Between them is the fantasy "quién pronosticó" window: in coin leagues we
+        // expose WHO predicted (names) so rivals can blind-sabotage, but NOT the
+        // picks themselves until the match starts.
         boolean locked = matchLocked(leagueId, match);
+        boolean revealed = matchKickedOff(match);
+        boolean coinsOn = leagueCoins.coinsEnabled(leagueId);
 
         List<MatchPredictionView> all = repository.findMatchExactByLeagueAndMatch(leagueId, matchId);
-        List<MatchPredictionView> visible = locked
+        // Roster: everyone once revealed; in coin leagues the full predictor list
+        // pre-match (names only); otherwise just the caller's own pick.
+        List<MatchPredictionView> roster = (revealed || coinsOn)
             ? all
             : all.stream().filter(p -> me.id().equals(p.userId())).toList();
 
-        // Power-up reveal enrichment: a "cambiado por X" attribution + a 🛡 flag.
-        // Only meaningful once the picks are revealed (locked) so we don't leak
-        // who shielded/sabotaged before kickoff.
-        List<String> ids = visible.stream().map(MatchPredictionView::predictionId).toList();
-        Map<String, String> sabotagedBy = locked ? sabotageAttribution(ids) : Map.of();
-        Set<String> shielded = locked ? shieldedPredictionIds(ids) : Set.of();
+        // Attribution / shield only on reveal (don't leak who sabotaged/shielded
+        // during the live window). Shield on the caller's OWN pick is shown early
+        // so they can see their protection is active.
+        List<String> ids = roster.stream().map(MatchPredictionView::predictionId).toList();
+        Map<String, String> sabotagedBy = revealed ? sabotageAttribution(ids) : Map.of();
+        Set<String> shielded = shieldedPredictionIds(ids);
 
-        List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
-        for (MatchPredictionView v : visible) {
+        List<Map<String, Object>> predictions = new ArrayList<>(roster.size());
+        for (MatchPredictionView v : roster) {
+            boolean own = me.id().equals(v.userId());
+            boolean showScore = revealed || own;   // own pick always visible to you
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("predictionId", v.predictionId());
             row.put("userId", v.userId());
             row.put("displayName", v.displayName());
-            row.put("homeGoals", v.homeGoals());
-            row.put("awayGoals", v.awayGoals());
-            row.put("pointsAwarded", v.pointsAwarded());
+            row.put("predicted", true);
+            row.put("homeGoals", showScore ? v.homeGoals() : null);
+            row.put("awayGoals", showScore ? v.awayGoals() : null);
+            row.put("pointsAwarded", revealed ? v.pointsAwarded() : null);
             row.put("isLocked", v.isLocked());
-            row.put("isJoker", v.isJoker());
+            row.put("isJoker", showScore && v.isJoker());
             row.put("sabotagedByDisplayName", sabotagedBy.get(v.predictionId()));
-            row.put("shielded", shielded.contains(v.predictionId()));
+            // Shield visible to its owner pre-reveal, and to everyone on reveal.
+            row.put("shielded", (revealed || own) && shielded.contains(v.predictionId()));
             predictions.add(row);
         }
 
         return java.util.Map.of(
             "locked", locked,
+            "revealed", revealed,
             "predictions", predictions
         );
+    }
+
+    /** True once the match's own kickoff has passed (actual-pick reveal gate). */
+    private boolean matchKickedOff(Match match) {
+        return match.kickoffAt() != null
+            && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
     }
 
     /**

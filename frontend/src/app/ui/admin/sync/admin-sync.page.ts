@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { AdminApi, AdminSyncStatus } from '@domain/service/api/admin.api';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header.component';
+import { competitionLabel } from '@app/ui/admin/shared/competition-label';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
 
@@ -27,17 +28,20 @@ import { defaultError } from '@domain/function/bus.helper';
       <div class="admin-card admin-pad">
         <h2 class="admin-card__title">Sync manual</h2>
         <p class="admin-card__desc">
-          Reintenta tournament + teams + matches + scorers para Mundial 2026
-          (código WC). Tarda unos segundos según el rate limit del proveedor.
+          Reintenta tournament + teams + matches + scorers para la competición
+          elegida. Tarda unos segundos según el rate limit del proveedor.
         </p>
-        <button
-          type="button"
-          class="admin-btn admin-btn--primary admin-btn--lg"
-          (click)="onTrigger()"
-          [disabled]="syncing">
-          <ion-icon name="sync-outline" [class.admin-spin]="syncing"></ion-icon>
-          {{ syncing ? 'Sincronizando…' : 'Disparar sync ahora' }}
-        </button>
+        <div class="sync-btn-row">
+          <button
+            type="button"
+            class="admin-btn admin-btn--primary admin-btn--lg"
+            *ngFor="let c of competitions"
+            (click)="onTrigger(c.code)"
+            [disabled]="syncing">
+            <ion-icon name="sync-outline" [class.admin-spin]="syncingCode === c.code"></ion-icon>
+            {{ syncingCode === c.code ? 'Sincronizando…' : c.label + ' (' + c.code + ')' }}
+          </button>
+        </div>
       </div>
 
       <div class="admin-card admin-pad">
@@ -53,7 +57,7 @@ import { defaultError } from '@domain/function/bus.helper';
         </p>
         <p class="admin-status" *ngIf="status && status.lastCompetitionCode">
           <ion-icon name="flag-outline"></ion-icon>
-          Competición: <strong>{{ status.lastCompetitionCode }}</strong>
+          Competición: <strong>{{ competitionLabel(status.lastCompetitionCode) }} ({{ status.lastCompetitionCode }})</strong>
         </p>
         <p class="admin-card__desc" *ngIf="!status || !status.lastSyncAt">
           Pulsa "Disparar sync ahora" para forzar una actualización.
@@ -97,6 +101,7 @@ import { defaultError } from '@domain/function/bus.helper';
       cursor: pointer;
     }
     .admin-btn--lg { padding: 12px 18px; }
+    .sync-btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
     .admin-btn[disabled] { opacity: 0.6; cursor: not-allowed; }
     .admin-btn--primary {
       background: linear-gradient(135deg, #f4c95d, #d6a52e);
@@ -125,21 +130,34 @@ export class AdminSyncPage extends BasePage implements OnInit {
 
   public status: AdminSyncStatus | null = null;
   public syncing = false;
+  public syncingCode: string | null = null;
+
+  protected readonly competitionLabel = competitionLabel;
+
+  /** Competitions the admin can sync on demand. */
+  public readonly competitions: { code: string; label: string }[] = [
+    { code: 'WC', label: 'Mundial' },
+    { code: 'PD', label: 'LaLiga' },
+    { code: 'CL', label: 'Champions' },
+  ];
 
   public ngOnInit(): void {
     defer(async () => this.refreshStatus());
   }
 
-  protected async onTrigger(): Promise<void> {
+  protected async onTrigger(code: string): Promise<void> {
     this.syncing = true;
+    this.syncingCode = code;
+    this.cdr.markForCheck();
     try {
-      const result = await this.admin.triggerSync();
+      const result = await this.admin.triggerSyncFor(code);
       this.status = { lastSyncAt: result.syncedAt, lastCompetitionCode: result.competitionCode };
-      await this.toast.show('Sync completado', 'success');
+      await this.toast.show(`Sync ${code} completado`, 'success');
     } catch (err) {
       await this.alert.show({ header: 'Sync falló', message: defaultError(err), buttons: ['OK'] });
     } finally {
       this.syncing = false;
+      this.syncingCode = null;
       this.cdr.markForCheck();
     }
   }

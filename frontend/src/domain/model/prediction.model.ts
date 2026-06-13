@@ -27,6 +27,16 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `match_mvp`             — predict MOTM player for a match
  *  - `match_scorer`          — predict a goalscorer for a match
  *  - `final_score`           — exact score of the final (home/away)
+ *
+ * Club competition (LaLiga / Champions) season-long globals:
+ *  - `league_winner`         — FREE — league champion
+ *  - `league_runner_up`      — PRO — 2nd in the final table
+ *  - `league_third`          — PRO — 3rd in the final table
+ *  - `league_europa`         — PRO — teams qualified to Europa League (up to 2)
+ *  - `league_conference`     — PRO — team qualified to Conference League (1)
+ *  - `league_relegation`     — PRO — 3 relegated teams
+ *  - `league_table`          — PLATINUM — full ordered final standings
+ *  (Pichichi reuses `top_scorer`, Zamora reuses `golden_glove`.)
  */
 export type PredictionType =
   | 'match_exact'
@@ -46,7 +56,14 @@ export type PredictionType =
   | 'semifinalists'
   | 'third_place'
   | 'silver_ball'
-  | 'final_score';
+  | 'final_score'
+  | 'league_winner'
+  | 'league_runner_up'
+  | 'league_third'
+  | 'league_europa'
+  | 'league_conference'
+  | 'league_relegation'
+  | 'league_table';
 
 export const PREDICTION_TYPE = {
   MATCH_EXACT: 'match_exact' as PredictionType,
@@ -67,6 +84,13 @@ export const PREDICTION_TYPE = {
   THIRD_PLACE: 'third_place' as PredictionType,
   SILVER_BALL: 'silver_ball' as PredictionType,
   FINAL_SCORE: 'final_score' as PredictionType,
+  LEAGUE_WINNER: 'league_winner' as PredictionType,
+  LEAGUE_RUNNER_UP: 'league_runner_up' as PredictionType,
+  LEAGUE_THIRD: 'league_third' as PredictionType,
+  LEAGUE_EUROPA: 'league_europa' as PredictionType,
+  LEAGUE_CONFERENCE: 'league_conference' as PredictionType,
+  LEAGUE_RELEGATION: 'league_relegation' as PredictionType,
+  LEAGUE_TABLE: 'league_table' as PredictionType,
 };
 
 /** Prediction types reserved for PRO (or PLATINUM) leagues. */
@@ -77,6 +101,14 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'top_assister',
   'group_third',
   'semifinalists',
+  // Club competition PRO globals (league_winner stays FREE).
+  'league_runner_up',
+  'league_third',
+  'league_europa',
+  'league_conference',
+  'league_relegation',
+  // league_table is PLATINUM-only but, like the others, also pro+ gated.
+  'league_table',
 ];
 
 /** Prediction types reserved for PLATINUM leagues only.
@@ -88,6 +120,8 @@ export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'match_mvp',
   'match_scorer',
   'final_score',
+  // Club competition PLATINUM global.
+  'league_table',
 ];
 
 export function isProOnly(type: PredictionType): boolean {
@@ -195,6 +229,29 @@ export interface FinalScorePayload {
   awayGoals: number;
 }
 
+/**
+ * Club competition single final-table position — shared by `league_winner`
+ * (FREE), `league_runner_up` (PRO) and `league_third` (PRO). Same `{ teamId }`
+ * shape as {@link TournamentWinnerPayload}.
+ */
+export interface LeagueWinnerPayload {
+  teamId: string;
+}
+
+/**
+ * Club competition order-independent team set — `league_europa` (up to 2),
+ * `league_conference` (1) and `league_relegation` (3). Same shape as
+ * {@link SemifinalistsPayload}.
+ */
+export interface LeagueTeamSetPayload {
+  teamIds: string[];
+}
+
+/** Club competition PLATINUM — full ordered final standings (1st → last). */
+export interface LeagueTablePayload {
+  teamIds: string[];
+}
+
 /** Union of all concrete payload shapes (one per type). */
 export type PredictionPayload =
   | MatchExactPayload
@@ -214,7 +271,10 @@ export type PredictionPayload =
   | SemifinalistsPayload
   | ThirdPlacePayload
   | SilverBallPayload
-  | FinalScorePayload;
+  | FinalScorePayload
+  | LeagueWinnerPayload
+  | LeagueTeamSetPayload
+  | LeagueTablePayload;
 
 // --- Aggregate --------------------------------------------------------------
 
@@ -318,9 +378,15 @@ export interface MatchPredictionPick {
   predictionId: string;
   userId: string;
   displayName: string;
-  homeGoals: number;
-  awayGoals: number;
-  pointsAwarded: number;
+  /**
+   * True once this member has placed a pick for the match. In a coins-enabled
+   * league the pre-match roster lists every predictor by name with `predicted`
+   * true but `homeGoals`/`awayGoals` null until the match reveals.
+   */
+  predicted?: boolean;
+  homeGoals: number | null;
+  awayGoals: number | null;
+  pointsAwarded: number | null;
   isLocked: boolean;
   isJoker: boolean;
   /** Power-up reveal: actor display name if this pick was sabotaged ("Cambiado por X"). */

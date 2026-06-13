@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonicModule } from '@ionic/angular';
+import { AlertController, IonicModule } from '@ionic/angular';
 
 import { AdminApi, AdminPage, AdminUserRow } from '@domain/service/api/admin.api';
 import { BasePage } from '@app/ui/shared/base/base.page';
@@ -57,13 +57,14 @@ import { defaultError } from '@domain/function/bus.helper';
             <th>Ligas (own)</th>
             <th>Membresías</th>
             <th>Predicciones</th>
+            <th>SabiCoins</th>
             <th>Alta</th>
             <th class="admin-table__actions">Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngIf="data.rows.length === 0">
-            <td colspan="10" class="admin-empty">Sin resultados.</td>
+            <td colspan="11" class="admin-empty">Sin resultados.</td>
           </tr>
           <tr *ngFor="let row of data.rows; trackBy: trackById">
             <td class="admin-mono">{{ row.id.slice(0, 8) }}</td>
@@ -85,8 +86,16 @@ import { defaultError } from '@domain/function/bus.helper';
             <td>{{ row.leagueCount }}</td>
             <td>{{ row.membershipCount }}</td>
             <td>{{ row.predictionCount }}</td>
+            <td><span class="admin-coins">🪙 {{ row.coinBalance }}</span></td>
             <td>{{ row.createdAt | date:'short' }}</td>
             <td class="admin-table__actions">
+              <button
+                type="button"
+                class="admin-btn admin-btn--ghost"
+                title="Ajustar SabiCoins"
+                (click)="onAdjustCoins(row)">
+                <ion-icon name="cash-outline"></ion-icon>
+              </button>
               <button
                 *ngIf="!isAdmin(row)"
                 type="button"
@@ -134,10 +143,15 @@ import { defaultError } from '@domain/function/bus.helper';
       </div>
     </div>
   `,
-  styleUrl: '../shared/admin-table.styles.css',
+  styleUrls: ['../shared/admin-table.styles.css'],
+  styles: [`
+    .admin-coins { font-weight: 700; white-space: nowrap; color: #92400e; }
+    :host-context(.dark) .admin-coins { color: #f4c95d; }
+  `],
 })
 export class AdminUsersPage extends BasePage implements OnInit {
   private readonly admin = inject(AdminApi);
+  private readonly alertController = inject(AlertController);
 
   public query = '';
   public page = 0;
@@ -209,6 +223,47 @@ export class AdminUsersPage extends BasePage implements OnInit {
       await this.loading.wrap(this.admin.anonymizeUser(row.id), 'Anonimizando…');
       await this.toast.show('Cuenta anonimizada', 'success');
       await this.load();
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected async onAdjustCoins(row: AdminUserRow): Promise<void> {
+    const alert = await this.alertController.create({
+      header: 'Ajustar SabiCoins',
+      message: `Saldo actual de ${row.email}: ${row.coinBalance} 🪙. Introduce una cantidad con signo (positiva acredita, negativa descuenta).`,
+      inputs: [
+        { name: 'amount', type: 'number', placeholder: 'Cantidad (p.ej. 50 o -20)' },
+        { name: 'reason', type: 'text', placeholder: 'Motivo (opcional)' },
+      ],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Aplicar',
+          handler: (values: { amount?: string; reason?: string }) => {
+            const amount = Number(values?.amount);
+            if (!Number.isFinite(amount) || amount === 0) {
+              void this.toast.show('Introduce una cantidad distinta de 0', 'error');
+              return false;
+            }
+            void this.applyCoinAdjust(row, Math.trunc(amount), (values?.reason || '').trim());
+            return true;
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async applyCoinAdjust(row: AdminUserRow, amount: number, reason: string): Promise<void> {
+    try {
+      const res = await this.loading.wrap(
+        this.admin.adjustUserCoins(row.id, amount, reason || undefined),
+        'Ajustando…',
+      );
+      row.coinBalance = res.balance;
+      await this.toast.show(`Saldo actualizado: ${res.balance} 🪙`, 'success');
+      this.cdr.markForCheck();
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }

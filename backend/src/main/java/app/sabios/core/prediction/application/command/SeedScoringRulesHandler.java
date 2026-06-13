@@ -86,6 +86,15 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_MATCH_SCORER_CORRECT,       3); // per goal the predicted goalscorer scored (brace = 6, hat-trick = 9…)
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
+        // --- Club competition (LaLiga / Champions) season globals ---
+        // Registered + configurable now; season-end resolution/computation is out of scope.
+        values.put(ScoringService.K_LEAGUE_WINNER,             30); // FREE — champion
+        values.put(ScoringService.K_LEAGUE_RUNNER_UP,          20); // PRO — 2nd
+        values.put(ScoringService.K_LEAGUE_THIRD,              15); // PRO — 3rd
+        values.put(ScoringService.K_LEAGUE_EUROPA_PER_TEAM,    10); // PRO — per correct Europa League team (up to 2)
+        values.put(ScoringService.K_LEAGUE_CONFERENCE_PER_TEAM,10); // PRO — per correct Conference League team (1)
+        values.put(ScoringService.K_LEAGUE_RELEGATION_PER_TEAM,10); // PRO — per correct relegated team (3)
+        values.put(ScoringService.K_LEAGUE_TABLE_PER_POSITION,  5); // PLATINUM — per exact final position
         // --- Multipliers ---
         values.put(ScoringService.K_JOKER_MULTIPLIER,           2); // ×2 on a single prediction per matchday (PRO)
         return values;

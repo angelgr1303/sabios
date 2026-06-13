@@ -146,6 +146,7 @@ import { Toast } from '@domain/ionic/toast.ionic';
             }
           </span>
           <ion-toggle
+            color="warning"
             [checked]="!!league?.globalsReopened"
             [disabled]="!isPlatinumLeague()"
             (ionChange)="onReopenToggle('globals', $event)">
@@ -161,6 +162,7 @@ import { Toast } from '@domain/ionic/toast.ionic';
             }
           </span>
           <ion-toggle
+            color="warning"
             [checked]="!!league?.groupsReopened"
             [disabled]="!isPlatinumLeague()"
             (ionChange)="onReopenToggle('groups', $event)">

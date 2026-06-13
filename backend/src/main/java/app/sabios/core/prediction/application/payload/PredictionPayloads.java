@@ -5,6 +5,9 @@ import app.sabios.core.prediction.domain.payload.FinalMatchupPayload;
 import app.sabios.core.prediction.domain.payload.FinalScorePayload;
 import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
+import app.sabios.core.prediction.domain.payload.LeagueTablePayload;
+import app.sabios.core.prediction.domain.payload.LeagueTeamSetPayload;
+import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
@@ -66,6 +69,17 @@ public class PredictionPayloads {
             if (type.isMatchCards())              return objectMapper.readValue(json, MatchCardsPayload.class);
             if (type.isMatchMvp())                return objectMapper.readValue(json, MatchMvpPayload.class);
             if (type.isMatchScorer())             return objectMapper.readValue(json, MatchScorerPayload.class);
+            // Club competition (LaLiga / Champions) season globals.
+            // Single final-table position — all { teamId }.
+            if (type.isLeagueWinner())            return objectMapper.readValue(json, LeagueWinnerPayload.class);
+            if (type.isLeagueRunnerUp())          return objectMapper.readValue(json, LeagueWinnerPayload.class);
+            if (type.isLeagueThird())             return objectMapper.readValue(json, LeagueWinnerPayload.class);
+            // Order-independent team sets — { teamIds }.
+            if (type.isLeagueEuropa())            return objectMapper.readValue(json, LeagueTeamSetPayload.class);
+            if (type.isLeagueConference())        return objectMapper.readValue(json, LeagueTeamSetPayload.class);
+            if (type.isLeagueRelegation())        return objectMapper.readValue(json, LeagueTeamSetPayload.class);
+            // Ordered full standings — { teamIds } (position significant).
+            if (type.isLeagueTable())             return objectMapper.readValue(json, LeagueTablePayload.class);
             throw new IllegalArgumentException(
                 "No payload deserializer registered for prediction type: " + type.value()
             );

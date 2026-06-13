@@ -11,6 +11,7 @@ import {
 } from '@domain/service/api/admin.api';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header.component';
+import { competitionLabel } from '@app/ui/admin/shared/competition-label';
 import { firstValueFrom } from 'rxjs';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -128,7 +129,8 @@ interface MatchForm {
               <span class="match-resolve-card__team">{{ f.match.awayTeamName }}</span>
             </div>
             <div class="match-resolve-card__meta">
-              {{ f.match.kickoffAt | date:'medium' }} · {{ f.match.stage }}
+              <span class="match-comp-badge">{{ competitionLabel(f.match.competitionCode) }}</span>
+              · {{ f.match.kickoffAt | date:'medium' }} · {{ f.match.stage }}
             </div>
           </div>
 
@@ -482,6 +484,16 @@ interface MatchForm {
       color: #94a3b8;
       margin-top: 4px;
     }
+    .match-comp-badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 11px;
+      background: rgba(244, 201, 93, 0.25);
+      color: #92400e;
+    }
+    :host-context(.dark) .match-comp-badge { color: #f4c95d; }
 
     .match-resolve-card__body {
       padding: 14px 16px;
@@ -695,6 +707,8 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public activeTab: Tab = 'matches';
   public busy = true;
   public forms: MatchForm[] = [];
+
+  protected readonly competitionLabel = competitionLabel;
 
   /** Which list feeds the matches tab: still-pending vs every finished match. */
   public matchSource: MatchSource = 'pending';

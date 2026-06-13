@@ -56,6 +56,19 @@ public class PowerUpWindow {
     }
 
     /**
+     * True once the prediction's OWN match has kicked off. This is the hard
+     * deadline for every coin action (sabotage / repick): you may change a pick
+     * only BEFORE its match starts — once the match is underway it's frozen,
+     * even with coins (independent of the earlier jornada-level free-edit lock).
+     */
+    public boolean matchKickedOff(Prediction prediction) {
+        Match match = matches.findBy(prediction.targetId()).orElse(null);
+        return match != null
+            && match.kickoffAt() != null
+            && !match.kickoffAt().isAfter(LocalDateTime.now());
+    }
+
+    /**
      * All prediction ids in {@code leagueId} that belong to the same matchday as
      * {@code prediction}'s match — used to scope the per-actor-per-matchday
      * sabotage cap. For the World Cup (no matchday) it falls back to the single

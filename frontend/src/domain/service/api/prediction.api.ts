@@ -8,7 +8,14 @@ import { PlacePrediction } from '@domain/command/prediction.command';
 
 /** Wire response shape for the league-scoped per-match picks endpoint. */
 export interface MatchPredictionsInLeague {
+  /** Free editing closed (jornada start for PD/CL, kickoff for WC). */
   locked: boolean;
+  /**
+   * The match itself has kicked off → actual picks/scores are visible. Between
+   * jornada-start and kickoff, a coins-enabled league still returns the full
+   * roster of who predicted (names only) so rivals can be sabotaged.
+   */
+  revealed?: boolean;
   predictions: MatchPredictionPick[];
 }
 
