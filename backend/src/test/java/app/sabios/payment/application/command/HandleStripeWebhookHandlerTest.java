@@ -138,6 +138,7 @@ class HandleStripeWebhookHandlerTest {
             @Override public long countCompletedSince(java.time.LocalDateTime since) { return repo.countCompletedSince(since); }
             @Override public List<CheckoutSession> findPage(String status, int page, int size) { return repo.findPage(status, page, size); }
             @Override public long countPage(String status) { return repo.countPage(status); }
+            @Override public long sumRevenueFromCompleted(int proPriceEur, int platPriceEur) { return repo.sumRevenueFromCompleted(proPriceEur, platPriceEur); }
         };
 
         StripeClient client = new StripeClient("k", "p", "pl", "s", "c", "w") {
@@ -239,5 +240,6 @@ class HandleStripeWebhookHandlerTest {
         @Override public long countCompletedSince(java.time.LocalDateTime since) { return 0L; }
         @Override public List<CheckoutSession> findPage(String status, int page, int size) { return List.of(); }
         @Override public long countPage(String status) { return 0L; }
+        @Override public long sumRevenueFromCompleted(int proPriceEur, int platPriceEur) { return 0L; }
     }
 }

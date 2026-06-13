@@ -1,5 +1,8 @@
 package app.sabios.core.prediction.command;
 
+import app.sabios.core.prediction.application.LeagueCompetition;
+import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.command.PlacePredictionHandler;
 import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
@@ -8,8 +11,10 @@ import app.sabios.core.prediction.domain.model.PredictionLockedException;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
 import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -32,7 +37,7 @@ class PlacePredictionHandlerTest {
     @Test
     void creates_new_prediction_when_slot_is_empty() {
         InMemoryRepo repo = new InMemoryRepo();
-        PlacePredictionHandler handler = new PlacePredictionHandler(repo);
+        PlacePredictionHandler handler = newHandler(repo);
 
         PlacePrediction cmd = placeMatchExact("p1", "u1", "L1", "m1", 2, 1, false);
         handler.handle(cmd);
@@ -47,7 +52,7 @@ class PlacePredictionHandlerTest {
     @Test
     void updates_existing_prediction_in_same_slot() {
         InMemoryRepo repo = new InMemoryRepo();
-        PlacePredictionHandler handler = new PlacePredictionHandler(repo);
+        PlacePredictionHandler handler = newHandler(repo);
 
         handler.handle(placeMatchExact("p1", "u1", "L1", "m1", 2, 1, false));
         // Second place for same slot — different score, joker on.
@@ -64,7 +69,7 @@ class PlacePredictionHandlerTest {
     @Test
     void throws_PredictionLockedException_after_lock() {
         InMemoryRepo repo = new InMemoryRepo();
-        PlacePredictionHandler handler = new PlacePredictionHandler(repo);
+        PlacePredictionHandler handler = newHandler(repo);
 
         handler.handle(placeMatchExact("p1", "u1", "L1", "m1", 2, 1, false));
         repo.predictions.get(0).lock(fixedClock);
@@ -77,12 +82,32 @@ class PlacePredictionHandlerTest {
     @Test
     void different_user_same_match_creates_separate_predictions() {
         InMemoryRepo repo = new InMemoryRepo();
-        PlacePredictionHandler handler = new PlacePredictionHandler(repo);
+        PlacePredictionHandler handler = newHandler(repo);
 
         handler.handle(placeMatchExact("p1", "u1", "L1", "m1", 2, 1, false));
         handler.handle(placeMatchExact("p2", "u2", "L1", "m1", 0, 0, false));
 
         assertThat(repo.predictions).hasSize(2);
+    }
+
+    /**
+     * Builds a handler for a default World Cup league: per-match locking, full
+     * type set. Cross-context collaborators are mocked — the match repo returns
+     * empty so no kickoff/matchday lock interferes with the pure upsert/lock
+     * tests below.
+     */
+    private PlacePredictionHandler newHandler(InMemoryRepo repo) {
+        LeagueCompetition competition = Mockito.mock(LeagueCompetition.class);
+        Mockito.when(competition.competitionCode(Mockito.anyString())).thenReturn("WC");
+        Mockito.when(competition.format(Mockito.anyString())).thenReturn("wc_groups_ko");
+        Mockito.when(competition.locksPerMatchday(Mockito.anyString())).thenReturn(false);
+        return new PlacePredictionHandler(
+            repo,
+            Mockito.mock(MatchRepository.class),
+            Mockito.mock(PredictionStartGate.class),
+            Mockito.mock(LeagueReopenState.class),
+            competition
+        );
     }
 
     private PlacePrediction placeMatchExact(
@@ -136,6 +161,12 @@ class PlacePredictionHandlerTest {
                 .toList();
         }
 
+        @Override public java.util.List<Prediction> findByLeagueAndTypes(String leagueId, java.util.Collection<String> types) {
+            return predictions.stream()
+                .filter(p -> p.leagueId().equals(leagueId) && types.contains(p.type().value()))
+                .toList();
+        }
+
         @Override public java.util.List<Prediction> findByLeagueAndUserAndType(String leagueId, String userId, String type) {
             return predictions.stream()
                 .filter(p -> p.leagueId().equals(leagueId)
@@ -166,6 +197,11 @@ class PlacePredictionHandlerTest {
         @Override
         public java.util.List<app.sabios.core.prediction.application.query.MatchPredictionView>
             findMatchExactByLeagueAndMatch(String leagueId, String matchId) {
+            return java.util.List.of();
+        }
+
+        @Override
+        public java.util.List<Prediction> findMatchLevelPlatinumByLeagueAndMatch(String leagueId, String matchId) {
             return java.util.List.of();
         }
 

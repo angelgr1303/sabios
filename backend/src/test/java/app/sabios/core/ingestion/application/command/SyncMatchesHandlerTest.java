@@ -155,6 +155,10 @@ class SyncMatchesHandlerTest {
         @Override public List<Match> findByMatchday(String matchday) { return List.of(); }
         @Override public List<Match> upcoming(int limit) { return List.of(); }
         @Override public List<Match> liveOrScheduledTilNowPlus(Duration window) { return List.of(); }
+        @Override public List<Match> findPendingResolution() { return List.of(); }
+        @Override public List<Match> findFinished() { return List.of(); }
+        @Override public List<Match> findScheduledKickoffBetweenNotNotified(java.time.LocalDateTime from, java.time.LocalDateTime to) { return List.of(); }
+        @Override public List<Match> findNewlyPredictable() { return List.of(); }
         @Override public List<Match> all() { return new ArrayList<>(byId.values()); }
     }
 

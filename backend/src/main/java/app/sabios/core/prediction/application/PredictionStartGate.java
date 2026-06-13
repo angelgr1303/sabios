@@ -45,6 +45,37 @@ public class PredictionStartGate {
     }
 
     /**
+     * Competition-scoped variant of {@link #tournamentStarted()}: true once any
+     * fixture <em>of the given competition</em> has kicked off. Needed once
+     * multiple competitions share the match table — a WC league's globals must
+     * not lock just because a LaLiga fixture started. With only WC ingested this
+     * is identical to {@link #tournamentStarted()}.
+     */
+    public boolean competitionStarted(String competitionCode) {
+        LocalDateTime now = LocalDateTime.now();
+        return matches.all().stream()
+            .filter(m -> competitionCode == null || competitionCode.equals(m.competitionCode()))
+            .anyMatch(m -> kickedOff(m, now));
+    }
+
+    /**
+     * Fantasy-style lock predicate for club competitions (PD/CL): true once the
+     * FIRST fixture of {@code (competitionCode, matchday)} has kicked off, so the
+     * whole jornada locks together regardless of each match's individual kickoff.
+     * Never used by the World Cup path.
+     */
+    public boolean matchdayStarted(String competitionCode, String matchday) {
+        if (matchday == null || matchday.isBlank()) {
+            return false;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        return matches.all().stream()
+            .filter(m -> competitionCode == null || competitionCode.equals(m.competitionCode()))
+            .filter(m -> matchday.equals(m.matchday()))
+            .anyMatch(m -> kickedOff(m, now));
+    }
+
+    /**
      * True once the given group's first group-stage fixture has kicked off. A
      * match belongs to a group when either team carries that {@code groupKey}.
      */

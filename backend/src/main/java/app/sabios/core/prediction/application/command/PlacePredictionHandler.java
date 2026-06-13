@@ -1,11 +1,13 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.service.PredictionTypeCatalog;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.shared.ddd.CommandHandler;
@@ -34,40 +36,64 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
     private final MatchRepository matchRepository;
     private final PredictionStartGate startGate;
     private final LeagueReopenState reopenState;
+    private final LeagueCompetition competition;
 
     public PlacePredictionHandler(
         PredictionRepository repository,
         MatchRepository matchRepository,
         PredictionStartGate startGate,
-        LeagueReopenState reopenState
+        LeagueReopenState reopenState,
+        LeagueCompetition competition
     ) {
         this.repository = repository;
         this.matchRepository = matchRepository;
         this.startGate = startGate;
         this.reopenState = reopenState;
+        this.competition = competition;
     }
 
     @Override
     public Object handle(PlacePrediction command) {
+        // Competition context for this league (defaults to WC when unknown).
+        String code = competition.competitionCode(command.leagueId());
+        String format = competition.format(command.leagueId());
+        boolean perMatchday = competition.locksPerMatchday(command.leagueId());
+
+        // F1 — type gating: reject types this competition doesn't offer (e.g. a
+        // LaLiga league can't place group_winner / semifinalists). WC offers the
+        // full set, so World Cup behaviour is unchanged.
+        if (!PredictionTypeCatalog.isAllowed(format, command.type())) {
+            throw new IllegalStateException(
+                "Prediction type '" + command.type() + "' is not available for this competition.");
+        }
+
         if (MATCH_BOUND_TYPES.contains(command.type()) && command.targetId() != null) {
             Optional<Match> maybeMatch = matchRepository.findBy(command.targetId());
             if (maybeMatch.isPresent()) {
                 Match match = maybeMatch.get();
-                if (match.kickoffAt() != null && match.kickoffAt().isBefore(LocalDateTime.now())) {
+                if (perMatchday) {
+                    // PD/CL — fantasy lock: the whole jornada closes at its first
+                    // kickoff, so individual matches stay editable until then.
+                    if (startGate.matchdayStarted(code, match.matchday())) {
+                        throw new IllegalStateException("Predictions are locked once the jornada starts.");
+                    }
+                } else if (match.kickoffAt() != null && match.kickoffAt().isBefore(LocalDateTime.now())) {
+                    // WC — per-match lock (unchanged).
                     throw new IllegalStateException("Predictions are locked after kickoff.");
                 }
             }
         } else if (GROUP_TYPES.contains(command.type())) {
             // Per-group bets (1º/2º/3º) close with that group's first fixture —
             // UNLESS this league's owner has explicitly reopened the groups scope.
+            // Only reachable for WC (gated out for club competitions above).
             if (command.targetId() != null && groupLockedForLeague(command.leagueId(), command.targetId())) {
                 throw new IllegalStateException("Group predictions are locked once the group starts.");
             }
-        } else if (!MATCH_BOUND_TYPES.contains(command.type()) && globalLockedForLeague(command.leagueId())) {
-            // Global bets (champion, pichichi, …) close when the opening match
-            // kicks off. Existing rows are already locked then, so this only
-            // guards brand-new rows the lock command never touched — UNLESS this
-            // league's owner has explicitly reopened the globals scope.
+        } else if (!MATCH_BOUND_TYPES.contains(command.type()) && globalLockedForLeague(command.leagueId(), code)) {
+            // Global bets (champion, pichichi, …) close when the competition's
+            // opening match kicks off. Existing rows are already locked then, so
+            // this only guards brand-new rows the lock command never touched —
+            // UNLESS this league's owner has explicitly reopened the globals scope.
             throw new IllegalStateException("Tournament predictions are locked after the tournament starts.");
         }
 
@@ -91,8 +117,8 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
      * locked: with {@code globalsReopened == false} (the default for every
      * existing league) this is exactly {@code tournamentStarted()}.
      */
-    private boolean globalLockedForLeague(String leagueId) {
-        return startGate.tournamentStarted() && !reopenState.globalsReopened(leagueId);
+    private boolean globalLockedForLeague(String leagueId, String competitionCode) {
+        return startGate.competitionStarted(competitionCode) && !reopenState.globalsReopened(leagueId);
     }
 
     /**

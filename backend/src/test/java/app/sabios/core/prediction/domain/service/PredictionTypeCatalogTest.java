@@ -1,0 +1,60 @@
+package app.sabios.core.prediction.domain.service;
+
+import app.sabios.core.prediction.domain.model.PredictionType;
+import app.sabios.core.tournament.domain.model.tournament.CompetitionFormat;
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PredictionTypeCatalogTest {
+
+    /** Every defined PredictionType, as a non-regression guard for WC. */
+    private static final Set<String> ALL_TYPES = Set.of(
+        PredictionType.MATCH_EXACT, PredictionType.GROUP_WINNER, PredictionType.TOURNAMENT_WINNER,
+        PredictionType.TOP_SCORER, PredictionType.FINAL_MATCHUP, PredictionType.TOP_SCORER_TEAM,
+        PredictionType.MVP, PredictionType.GOLDEN_GLOVE, PredictionType.BEST_YOUNG_PLAYER,
+        PredictionType.TOP_ASSISTER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
+        PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.MATCH_CARDS,
+        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.FINAL_SCORE
+    );
+
+    @Test
+    void worldCup_offers_the_full_type_set_unchanged() {
+        assertThat(PredictionTypeCatalog.typesFor(CompetitionFormat.WC_GROUPS_KO))
+            .containsExactlyInAnyOrderElementsOf(ALL_TYPES);
+    }
+
+    @Test
+    void league_excludes_all_group_and_bracket_types() {
+        Set<String> league = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
+        assertThat(league).doesNotContain(
+            PredictionType.GROUP_WINNER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
+            PredictionType.FINAL_MATCHUP, PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL,
+            PredictionType.FINAL_SCORE
+        );
+    }
+
+    @Test
+    void league_keeps_globals_and_per_match_types() {
+        Set<String> league = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
+        assertThat(league).contains(
+            PredictionType.MATCH_EXACT, PredictionType.MATCH_CARDS,
+            PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER,
+            PredictionType.TOURNAMENT_WINNER, PredictionType.TOP_SCORER, PredictionType.MVP
+        );
+    }
+
+    @Test
+    void champions_uses_the_same_league_set() {
+        assertThat(PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE_KO))
+            .containsExactlyInAnyOrderElementsOf(PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE));
+    }
+
+    @Test
+    void isAllowed_gates_group_winner_in_league_but_allows_in_wc() {
+        assertThat(PredictionTypeCatalog.isAllowed(CompetitionFormat.WC_GROUPS_KO, PredictionType.GROUP_WINNER)).isTrue();
+        assertThat(PredictionTypeCatalog.isAllowed(CompetitionFormat.LEAGUE, PredictionType.GROUP_WINNER)).isFalse();
+    }
+}
