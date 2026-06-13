@@ -33,7 +33,7 @@ import { TranslocoModule } from '@ngneat/transloco';
             [checked]="coinsEnabled"
             [disabled]="disabled"
             (ionChange)="onCoinsChange($event)"
-            aria-label="{{ t('leagues.config.coinsToggle') }}">
+            [attr.aria-label]="t('leagues.config.coinsToggle')">
           </ion-toggle>
         </div>
       </div>

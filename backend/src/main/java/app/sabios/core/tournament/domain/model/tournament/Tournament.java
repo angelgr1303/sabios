@@ -117,9 +117,14 @@ public class Tournament extends AggregateRoot {
     public LocalDate endDate()          { return endDate; }
     public TournamentStage currentStage() { return currentStage; }
 
-    /** Never null for rows created through the ctor; falls back to WC for any
-     *  legacy row that predates the column. */
+    /**
+     * The competition format. Derived authoritatively from {@code competitionCode}
+     * (the single source of truth) rather than the stored column, so a row whose
+     * {@code format} was set to the hbm2ddl column-default ('wc_groups_ko') before
+     * this field existed — e.g. a pre-existing PD/CL tournament — still reports the
+     * correct format. The stored column is a denormalised cache, never trusted on read.
+     */
     public CompetitionFormat format() {
-        return format != null ? format : CompetitionFormat.forCompetitionCode(competitionCode);
+        return CompetitionFormat.forCompetitionCode(competitionCode);
     }
 }
