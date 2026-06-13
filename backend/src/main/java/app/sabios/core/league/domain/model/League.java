@@ -96,6 +96,18 @@ public class League extends AggregateRoot {
     @Column(name = "groups_reopened", nullable = false, columnDefinition = "boolean default false")
     private boolean groupsReopened;
 
+    // --- Club-competitions + coin economy --------------------------------------
+    // SAFETY: competition_code defaults to 'WC' and coins_enabled to false so
+    // every existing league survives hbm2ddl=update as a World-Cup league with
+    // the coin economy OFF — byte-for-byte legacy behaviour.
+
+    @Column(name = "competition_code", length = 16, nullable = false,
+        columnDefinition = "varchar(16) default 'WC'")
+    private String competitionCode;
+
+    @Column(name = "coins_enabled", nullable = false, columnDefinition = "boolean default false")
+    private boolean coinsEnabled;
+
     protected League() {
         // Hibernate requires a no-arg ctor.
     }
@@ -113,8 +125,20 @@ public class League extends AggregateRoot {
         this.motto = null;
         this.globalsReopened = false;
         this.groupsReopened = false;
+        this.competitionCode = normalizeCompetition(command.competitionCode());
+        this.coinsEnabled = command.coinsEnabled();
 
         DomainEventPublisher.publish(new LeagueCreated(command));
+    }
+
+    /** Allowed competitions: WC (legacy default), PD (LaLiga), CL (Champions). */
+    private static String normalizeCompetition(String code) {
+        if (code == null || code.isBlank()) return "WC";
+        String upper = code.trim().toUpperCase();
+        if (!upper.equals("WC") && !upper.equals("PD") && !upper.equals("CL")) {
+            throw new IllegalArgumentException("Unsupported competition code: " + code);
+        }
+        return upper;
     }
 
     public void rename(RenameLeague command) {
@@ -211,6 +235,8 @@ public class League extends AggregateRoot {
     public String crestImageUrl()  { return crestImageUrl; }
     public boolean globalsReopened() { return globalsReopened; }
     public boolean groupsReopened()  { return groupsReopened; }
+    public String competitionCode()  { return competitionCode != null ? competitionCode : "WC"; }
+    public boolean coinsEnabled()    { return coinsEnabled; }
 
     /**
      * Owner-only, PLATINUM-only toggle for the tournament-wide (global)

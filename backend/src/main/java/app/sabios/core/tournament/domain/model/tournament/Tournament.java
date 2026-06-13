@@ -52,6 +52,15 @@ public class Tournament extends AggregateRoot {
     @Embedded
     private TournamentStage currentStage;
 
+    /**
+     * Structural shape of this competition (group+KO vs round-robin league).
+     * Derived from {@code competitionCode} at init so existing rows keep the
+     * legacy {@code wc_groups_ko} behaviour. Drives prediction-type gating and
+     * the per-match vs per-matchday lock strategy.
+     */
+    @Embedded
+    private CompetitionFormat format;
+
     protected Tournament() {
         // Hibernate requires a no-arg ctor.
     }
@@ -64,6 +73,7 @@ public class Tournament extends AggregateRoot {
         this.startDate = command.startDate();
         this.endDate = command.endDate();
         this.currentStage = TournamentStage.pre();
+        this.format = CompetitionFormat.forCompetitionCode(command.competitionCode());
 
         DomainEventPublisher.publish(new TournamentInitialized(command));
     }
@@ -106,4 +116,10 @@ public class Tournament extends AggregateRoot {
     public LocalDate startDate()        { return startDate; }
     public LocalDate endDate()          { return endDate; }
     public TournamentStage currentStage() { return currentStage; }
+
+    /** Never null for rows created through the ctor; falls back to WC for any
+     *  legacy row that predates the column. */
+    public CompetitionFormat format() {
+        return format != null ? format : CompetitionFormat.forCompetitionCode(competitionCode);
+    }
 }

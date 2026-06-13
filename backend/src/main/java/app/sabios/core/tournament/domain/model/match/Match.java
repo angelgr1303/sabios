@@ -47,14 +47,16 @@ import java.util.List;
         // idx_match_status — list-by-status (live / finished feeds).
         @Index(name = "idx_match_status", columnList = "status"),
         // idx_match_status_kickoff — "now / next" feeds: live-then-upcoming
-        // ordered by kickoff_at. NOTE: a tournament_id column is not yet
-        // modelled on Match — the spec asked for (tournamentId, kickoffAt) but
-        // adding the field is out of scope; revisit when multi-tournament
-        // partitioning lands.
+        // ordered by kickoff_at.
         @Index(name = "idx_match_status_kickoff", columnList = "status,kickoff_at"),
         // idx_match_matchday — predictions segment groups matches by matchday
         // for the accordion list.
-        @Index(name = "idx_match_matchday", columnList = "matchday")
+        @Index(name = "idx_match_matchday", columnList = "matchday"),
+        // idx_match_comp_matchday — per-competition matchday/jornada feed +
+        // the matchday-lock gate (first kickoff of a competition's matchday).
+        @Index(name = "idx_match_comp_matchday", columnList = "competition_code,matchday"),
+        // idx_match_comp_status_kickoff — per-competition "now / next" feeds.
+        @Index(name = "idx_match_comp_status_kickoff", columnList = "competition_code,status,kickoff_at")
     }
 )
 @Access(AccessType.FIELD)
@@ -65,6 +67,16 @@ public class Match extends AggregateRoot {
 
     @Column(name = "matchday", length = 20, nullable = false)
     private String matchday;
+
+    /**
+     * Upstream competition this fixture belongs to (WC, PD, CL). Scopes matches
+     * per competition so leagues bound to different competitions don't bleed.
+     * Defaults to {@code 'WC'} so every existing row survives hbm2ddl=update as a
+     * World Cup fixture, preserving legacy behaviour.
+     */
+    @Column(name = "competition_code", length = 16, nullable = false,
+        columnDefinition = "varchar(16) default 'WC'")
+    private String competitionCode;
 
     @Embedded
     private MatchStage stage;
@@ -121,6 +133,7 @@ public class Match extends AggregateRoot {
         super(command.id());
         this.externalId = command.externalId();
         this.matchday = command.matchday();
+        this.competitionCode = command.competitionCode() != null ? command.competitionCode() : "WC";
         this.stage = MatchStage.of(command.stage());
         this.homeTeamId = command.homeTeamId();
         this.awayTeamId = command.awayTeamId();
@@ -296,6 +309,7 @@ public class Match extends AggregateRoot {
 
     public Integer externalId()      { return externalId; }
     public String matchday()         { return matchday; }
+    public String competitionCode()  { return competitionCode != null ? competitionCode : "WC"; }
     public MatchStage stage()        { return stage; }
     public String homeTeamId()       { return homeTeamId; }
     public String awayTeamId()       { return awayTeamId; }

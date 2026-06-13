@@ -71,7 +71,7 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
         List<FootballDataMatch> upstream = provider.fetchMatches(command.competitionCode());
         int processed = 0;
         for (FootballDataMatch m : upstream) {
-            applyOne(m);
+            applyOne(m, command.competitionCode());
             // PERF: periodically flush + clear the persistence context so the
             // 1st-level cache doesn't grow unbounded over a 60+ match WC sync.
             // batch_size=50 also kicks in on flush thanks to hibernate.jdbc.batch_size.
@@ -86,7 +86,7 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
         return null;
     }
 
-    private void applyOne(FootballDataMatch upstream) {
+    private void applyOne(FootballDataMatch upstream, String competitionCode) {
         Optional<Team> home = teams.findByExternalId(upstream.homeTeamExternalId());
         Optional<Team> away = teams.findByExternalId(upstream.awayTeamExternalId());
         if (home.isEmpty() || away.isEmpty()) {
@@ -112,7 +112,8 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
                 stage,
                 home.get().id(),
                 away.get().id(),
-                upstream.kickoffAt()
+                upstream.kickoffAt(),
+                competitionCode
             ));
             matches.save(scheduled);
             applyStatusTransition(scheduled, upstream);

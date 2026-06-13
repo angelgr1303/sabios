@@ -1,5 +1,5 @@
 import { uuid } from '@domain/function/uuid.helper';
-import { League } from '@domain/model/league.model';
+import { CompetitionCode, League } from '@domain/model/league.model';
 
 /** `POST /user/leagues/create`. */
 export interface CreateLeague {
@@ -7,10 +7,24 @@ export interface CreateLeague {
   name: string;
   crestEmoji?: string;
   bannerColor?: string;
+  /** WC (default) | PD (LaLiga) | CL (Champions). Chosen in step 0 of the wizard. */
+  competitionCode?: CompetitionCode;
+  /** Initial config: enable the coin economy. Defaults to false ("configure later"). */
+  coinsEnabled?: boolean;
 }
 
 export function emptyCreateLeague(): CreateLeague {
-  return { id: uuid(), name: '' };
+  return { id: uuid(), name: '', coinsEnabled: false };
+}
+
+/** `POST /user/leagues/{id}/settings`. Per-league config changed from the gear menu. */
+export interface UpdateLeagueSettings {
+  id: string;
+  coinsEnabled?: boolean;
+}
+
+export function updateLeagueSettingsFromEntity(league: League): UpdateLeagueSettings {
+  return { id: league.id, coinsEnabled: !!league.coinsEnabled };
 }
 
 /** `POST /user/leagues/join`. */

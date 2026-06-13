@@ -110,7 +110,8 @@ public class UserLeaguesController {
         SessionUser me = session.me(request);
         emailVerification.requireVerified(me.id());
         return bus.handle(new CreateLeague(
-            body.id(), body.name(), me.id(), body.crestEmoji(), body.bannerColor()
+            body.id(), body.name(), me.id(), body.crestEmoji(), body.bannerColor(),
+            body.competitionCode(), body.coinsEnabled() != null && body.coinsEnabled()
         ));
     }
 
@@ -357,7 +358,11 @@ public class UserLeaguesController {
         @NotBlank String id,
         @NotBlank @Size(min = 3, max = 30) String name,
         @Size(min = 1, max = 4) String crestEmoji,
-        @Size(min = 4, max = 9) String bannerColor
+        @Size(min = 4, max = 9) String bannerColor,
+        // Optional: WC (default) | PD (LaLiga) | CL (Champions). Validated in the aggregate.
+        @Size(max = 16) String competitionCode,
+        // Optional initial config; defaults to false ("configure later").
+        Boolean coinsEnabled
     ) {}
 
     public record JoinLeagueRequest(

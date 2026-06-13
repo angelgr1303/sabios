@@ -16,6 +16,13 @@ public record ScheduleMatch(
     String stage,
     String homeTeamId,
     String awayTeamId,
-    LocalDateTime kickoffAt
+    LocalDateTime kickoffAt,
+    String competitionCode
 ) implements Command {
+
+    /** Back-compat ctor for callers that predate multi-competition: defaults to WC. */
+    public ScheduleMatch(String id, Integer externalId, String matchday, String stage,
+                         String homeTeamId, String awayTeamId, LocalDateTime kickoffAt) {
+        this(id, externalId, matchday, stage, homeTeamId, awayTeamId, kickoffAt, "WC");
+    }
 }

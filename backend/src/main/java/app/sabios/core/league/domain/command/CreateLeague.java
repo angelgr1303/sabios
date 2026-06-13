@@ -14,6 +14,18 @@ public record CreateLeague(
     String name,
     String ownerUserId,
     String crestEmoji,
-    String bannerColor
+    String bannerColor,
+    String competitionCode,
+    boolean coinsEnabled
 ) implements Command {
+
+    /**
+     * Back-compat ctor for callers that predate club-competitions: defaults the
+     * league to the World Cup ({@code competitionCode=null} → WC in the aggregate)
+     * with coins off. Used by admin creation and existing tests.
+     */
+    public CreateLeague(String id, String name, String ownerUserId,
+                        String crestEmoji, String bannerColor) {
+        this(id, name, ownerUserId, crestEmoji, bannerColor, null, false);
+    }
 }

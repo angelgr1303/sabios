@@ -14,6 +14,19 @@ export const PRO_TIER_MAX_MEMBERS = 10;
 export const PLATINUM_TIER_MAX_MEMBERS = 99999;
 
 /**
+ * Competition a league is bound to. `WC` = World Cup (legacy default, group
+ * stage + knockout). `PD` = LaLiga (round-robin jornadas). `CL` = Champions
+ * (league phase + knockout). String-literal union, never a TS enum.
+ */
+export type CompetitionCode = 'WC' | 'PD' | 'CL';
+
+export const COMPETITION = {
+  WORLD_CUP: 'WC' as CompetitionCode,
+  LALIGA: 'PD' as CompetitionCode,
+  CHAMPIONS: 'CL' as CompetitionCode,
+};
+
+/**
  * A private "peña" — a group of friends sharing predictions for the tournament.
  *
  * Mirrors `core/league/League` on the backend.
@@ -36,6 +49,17 @@ export interface League {
    */
   globalsReopened?: boolean;
   groupsReopened?: boolean;
+  /**
+   * Competition this league is bound to. Absent on legacy read models → treat
+   * as World Cup (`WC`). Immutable after creation.
+   */
+  competitionCode?: CompetitionCode;
+  /**
+   * Whether the in-game coin economy (SabiCoins + power-ups) is enabled for this
+   * league. Default `false` (off) — fail-safe; World Cup leagues never enable it
+   * unless the owner explicitly turns it on.
+   */
+  coinsEnabled?: boolean;
 }
 
 export function emptyLeague(): League {
@@ -66,4 +90,28 @@ export function maxMembersForTier(tier: LeagueTier): number {
   if (tier === 'platinum') return PLATINUM_TIER_MAX_MEMBERS;
   if (tier === 'pro') return PRO_TIER_MAX_MEMBERS;
   return FREE_TIER_MAX_MEMBERS;
+}
+
+/** Competition the league is bound to, defaulting to World Cup for legacy rows. */
+export function competitionOf(league: League | null | undefined): CompetitionCode {
+  return league?.competitionCode ?? 'WC';
+}
+
+/** True for World Cup leagues (group stage + per-match locking). */
+export function isWorldCup(league: League | null | undefined): boolean {
+  return competitionOf(league) === 'WC';
+}
+
+/**
+ * True for club competitions (PD/CL) that use fantasy-style jornada locking
+ * (predictions close at the start of the matchday, not per match).
+ */
+export function isFantasyLocked(league: League | null | undefined): boolean {
+  const code = competitionOf(league);
+  return code === 'PD' || code === 'CL';
+}
+
+/** True when the coin economy (SabiCoins + power-ups) is enabled for this league. */
+export function coinsEnabled(league: League | null | undefined): boolean {
+  return !!league?.coinsEnabled;
 }
