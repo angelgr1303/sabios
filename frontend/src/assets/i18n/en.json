@@ -14,7 +14,9 @@
     "or": "or",
     "retry": "Try again",
     "retryLater": "Try again in a moment",
-    "copied": "✓ URL copied"
+    "copied": "✓ URL copied",
+    "on": "On",
+    "off": "Off"
   },
   "auth": {
     "login": {
@@ -238,25 +240,38 @@
   "leagues": {
     "create": {
       "title": "Create league",
-      "step1": "Step 1 / 2",
-      "step1Title": "Details",
-      "step1Subtitle": "Give your league a name, emoji, and color.",
+      "stepOf": "Step {{current}} / {{total}}",
+      "competitionTitle": "Competition",
+      "competitionSubtitle": "Choose which competition your league plays on.",
+      "competitionLabel": "Competition",
+      "laliga": "LaLiga",
+      "laligaDesc": "Spanish league · matchday by matchday",
+      "champions": "Champions League",
+      "championsDesc": "European league phase + knockouts",
+      "detailsTitle": "Details",
+      "detailsSubtitle": "Give your league a name, emoji, and color.",
       "yourLeague": "Your league",
       "noName": "No name",
       "nameLabel": "Name",
-      "namePlaceholder": "My World Cup crew",
+      "namePlaceholder": "My crew",
       "emojiLabel": "Crest (emoji)",
       "colorLabel": "Banner color",
       "colorNavy": "Navy",
       "colorGold": "Gold",
       "colorGreen": "Green",
       "colorRed": "Red",
-      "step2": "Step 2 / 2",
-      "step2Title": "Confirm",
-      "step2Subtitle": "Review and create your league.",
+      "configTitle": "Initial setup",
+      "configSubtitle": "Tune how your league works. You can change this later.",
+      "configureLater": "Configure later",
+      "reviewTitle": "Confirm",
+      "reviewSubtitle": "Review and create your league.",
       "ownerNote": "As the owner, you'll be able to share the invite code after creation and invite your crew.",
       "submit": "Create league",
       "createdToast": "League created. Let's predict!"
+    },
+    "config": {
+      "coinsToggle": "Enable SabiCoins",
+      "coinsHint": "In-league coin economy and power-ups. No real-money prizes."
     },
     "join": {
       "title": "Join a league",
@@ -285,7 +300,8 @@
       "deleteConfirmTitle": "Delete this league?",
       "deleteToast": "League deleted",
       "deleteError": "Couldn't delete",
-      "copied": "Copied"
+      "copied": "Copied",
+      "settingsAria": "League settings"
     },
     "interstitial": {
       "title": "⚡ Go PRO",
@@ -301,6 +317,37 @@
       "message": "Didn't get to finish your global picks or the groups that have already started? With a PLATINUM league you can reopen them.",
       "cta": "Discover PLATINUM",
       "dismiss": "Not now"
+    },
+    "settings": {
+      "title": "League settings",
+      "generalSection": "General",
+      "nameLabel": "League name",
+      "competitionLabel": "Competition",
+      "competitionWC": "World Cup 2026",
+      "competitionImmutable": "The competition can't be changed.",
+      "rename": "Rename",
+      "renameSaved": "Name updated",
+      "renameError": "Couldn't change the name",
+      "personalizeSection": "Personalize",
+      "mottoLabel": "Motto",
+      "mottoPlaceholder": "Your crew's motto",
+      "saveCustomize": "Save personalization",
+      "customizeSaved": "Personalization saved",
+      "customizeError": "Couldn't save",
+      "customizeProOnly": "Personalizing requires a PRO league or higher.",
+      "coinsSection": "SabiCoins",
+      "coinsSaved": "Settings saved",
+      "coinsError": "Couldn't save settings",
+      "reopenSection": "Reopen predictions",
+      "reopenGlobals": "Global predictions",
+      "reopenGroups": "Group predictions",
+      "reopenPlatinumOnly": "Reopening predictions requires a PLATINUM league.",
+      "reopenSaved": "Predictions updated",
+      "reopenError": "Couldn't update",
+      "dangerSection": "Danger zone",
+      "deleteLeague": "Delete league",
+      "deleteHint": "This action can't be undone.",
+      "ownerOnly": "Only the owner can view settings."
     }
   },
   "predictions": {

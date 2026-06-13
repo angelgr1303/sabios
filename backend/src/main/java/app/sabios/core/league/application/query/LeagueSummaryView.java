@@ -21,6 +21,8 @@ public class LeagueSummaryView {
     public String crestImageUrl;
     public boolean globalsReopened;
     public boolean groupsReopened;
+    public String competitionCode;
+    public boolean coinsEnabled;
 
     public LeagueSummaryView(
         String id,
@@ -34,7 +36,9 @@ public class LeagueSummaryView {
         String inviteCode,
         String crestImageUrl,
         boolean globalsReopened,
-        boolean groupsReopened
+        boolean groupsReopened,
+        String competitionCode,
+        boolean coinsEnabled
     ) {
         this.id = id;
         this.name = name;
@@ -48,5 +52,7 @@ public class LeagueSummaryView {
         this.crestImageUrl = crestImageUrl;
         this.globalsReopened = globalsReopened;
         this.groupsReopened = groupsReopened;
+        this.competitionCode = competitionCode;
+        this.coinsEnabled = coinsEnabled;
     }
 }

@@ -3,6 +3,7 @@ package app.sabios.api.infrastructure.controller.v1.user;
 import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.league.application.MembershipGuard;
+import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
@@ -66,6 +67,7 @@ public class UserPredictionsController {
     private final UserRepository userRepository;
     private final LeagueReopenState reopenState;
     private final PredictionStartGate startGate;
+    private final LeagueCompetition leagueCompetition;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -78,7 +80,8 @@ public class UserPredictionsController {
         LeaderboardSnapshotRepository snapshotRepository,
         UserRepository userRepository,
         LeagueReopenState reopenState,
-        PredictionStartGate startGate
+        PredictionStartGate startGate,
+        LeagueCompetition leagueCompetition
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -91,6 +94,7 @@ public class UserPredictionsController {
         this.userRepository = userRepository;
         this.reopenState = reopenState;
         this.startGate = startGate;
+        this.leagueCompetition = leagueCompetition;
     }
 
     @GetMapping("/{leagueId}")
@@ -137,7 +141,7 @@ public class UserPredictionsController {
         SessionUser me = session.me(request);
         membershipGuard.requireActiveMember(leagueId, me.id());
         Match match = matches.find(matchId);
-        boolean locked = match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
+        boolean locked = matchLocked(leagueId, match);
 
         List<MatchPredictionView> all = repository.findMatchExactByLeagueAndMatch(leagueId, matchId);
         List<MatchPredictionView> visible = locked
@@ -170,7 +174,7 @@ public class UserPredictionsController {
         SessionUser me = session.me(request);
         membershipGuard.requireActiveMember(leagueId, me.id());
         Match match = matches.find(matchId);
-        boolean locked = match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
+        boolean locked = matchLocked(leagueId, match);
 
         List<app.sabios.core.prediction.domain.model.Prediction> all =
             repository.findMatchLevelPlatinumByLeagueAndMatch(leagueId, matchId);
@@ -257,6 +261,29 @@ public class UserPredictionsController {
             "locked", locked,
             "predictions", predictions
         );
+    }
+
+    /**
+     * Decides whether a per-match prediction is revealed (locked) for a league.
+     *
+     * <ul>
+     *   <li><b>World Cup (and any non-per-matchday format):</b> unchanged — a
+     *       match is locked once its own kickoff time has passed.</li>
+     *   <li><b>Club competitions (PD/CL):</b> fantasy-style — the match is locked
+     *       once its whole jornada has started, i.e. the first fixture of
+     *       {@code (competitionCode, matchday)} has kicked off, via
+     *       {@code startGate.matchdayStarted(code, matchday)}.</li>
+     * </ul>
+     *
+     * <p>The competition is resolved through the {@link LeagueCompetition} port,
+     * which fails safe to WC, so a league with no/unknown competition keeps the
+     * legacy kickoff-passed rule.</p>
+     */
+    private boolean matchLocked(String leagueId, Match match) {
+        if (leagueCompetition.locksPerMatchday(leagueId)) {
+            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday());
+        }
+        return match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
     }
 
     /**

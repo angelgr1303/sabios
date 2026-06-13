@@ -12,6 +12,7 @@ import app.sabios.core.league.domain.command.KickMember;
 import app.sabios.core.league.domain.command.LeaveLeague;
 import app.sabios.core.league.domain.command.RenameLeague;
 import app.sabios.core.league.domain.command.SetLeagueReopen;
+import app.sabios.core.league.domain.command.UpdateLeagueSettings;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.infrastructure.domain.model.LeagueHibernateRepository;
 import app.sabios.core.league.infrastructure.domain.model.MembershipHibernateRepository;
@@ -160,6 +161,24 @@ public class UserLeaguesController {
     ) {
         SessionUser me = session.me(request);
         bus.handle(new SetLeagueReopen(id, me.id(), body.scope(), body.reopened()));
+        return Map.of("success", true);
+    }
+
+    /**
+     * Update per-league configuration (gear/settings menu). Owner-only — enforced
+     * inside the {@code League} aggregate — so this stays a one-line dispatch. The
+     * competition is immutable and is never accepted here. Requires a verified
+     * email like the other state-changing endpoints.
+     */
+    @PostMapping("/{id}/settings")
+    public Object updateSettings(
+        @PathVariable String id,
+        @Valid @RequestBody UpdateLeagueSettingsRequest body,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        emailVerification.requireVerified(me.id());
+        bus.handle(new UpdateLeagueSettings(id, me.id(), body.coinsEnabled()));
         return Map.of("success", true);
     }
 
@@ -376,6 +395,11 @@ public class UserLeaguesController {
     public record ReopenLeagueRequest(
         @NotBlank String scope,
         boolean reopened
+    ) {}
+
+    public record UpdateLeagueSettingsRequest(
+        // Optional: leave null to keep the current value. Competition is immutable.
+        Boolean coinsEnabled
     ) {}
 
     public record CustomizeLeagueRequest(

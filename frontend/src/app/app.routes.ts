@@ -205,6 +205,12 @@ export const appRoutes: Routes = [
     loadComponent: () =>
       import('@app/ui/premium/upgrade.page').then((m) => m.UpgradePage),
   },
+  {
+    path: 'leagues/:id/settings',
+    canActivate: [UserGuard],
+    loadComponent: () =>
+      import('@app/ui/leagues/settings/league-settings.page').then((m) => m.LeagueSettingsPage),
+  },
 
   // -------------------------------------------------------------------------
   // Premium return URLs (Stripe Checkout success / cancel). Anonymous-safe so

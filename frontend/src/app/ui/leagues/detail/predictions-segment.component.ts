@@ -14,7 +14,8 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
-import { League, isFree as isLeagueFree, isPlatinum } from '@domain/model/league.model';
+import { League, isFree as isLeagueFree, isPlatinum, isWorldCup } from '@domain/model/league.model';
+import { matchdayLocked } from '@domain/function/lock.helper';
 import {
   Prediction, parsePayload,
   MatchExactPayload, GroupWinnerPayload, GroupThirdPayload,
@@ -175,7 +176,8 @@ function matchdayLabel(md: string): string {
       }
     </div>
 
-    <!-- Group winners -->
+    <!-- Group winners — World Cup only; club competitions (PD/CL) have no group stage. -->
+    @if (isWorldCup(league)) {
     <div class="flex items-center gap-3 mt-6 mb-2 px-2">
       <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
         Por grupos
@@ -251,6 +253,7 @@ function matchdayLabel(md: string): string {
         </div>
       }
     </div>
+    }
 
     <!-- Per-match predictions -->
     <div class="flex items-center gap-3 mt-6 mb-2 px-2">
@@ -326,7 +329,7 @@ function matchdayLabel(md: string): string {
                         </span>
                       }
                       <div class="flex items-center gap-1">
-                        @if (isMatchLocked(m)) {
+                        @if (rowLocked(m, md)) {
                           <app-locked-tag></app-locked-tag>
                         }
                         <ion-icon name="chevron-forward" class="text-sabios-muted text-sm"></ion-icon>
@@ -601,6 +604,25 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   }
 
   protected isMatchLocked(m: Match): boolean {
+    return isMatchLocked(m);
+  }
+
+  /** True for World Cup leagues (group stage + per-match locking). */
+  protected isWorldCup(league: League | null | undefined): boolean {
+    return isWorldCup(league);
+  }
+
+  /**
+   * Whether a per-match row is locked (→ read-only reveal). World Cup keeps the
+   * per-match kickoff rule; club competitions (PD/CL) use fantasy-style jornada
+   * locking, so the whole matchday locks once its first fixture kicks off
+   * ({@link matchdayLocked}). Both decisions mirror the backend's
+   * `UserPredictionsController.matchLocked`.
+   */
+  protected rowLocked(m: Match, md: string): boolean {
+    if (!isWorldCup(this.league)) {
+      return matchdayLocked(md, this.matchesByMatchday[md] ?? [], this.league);
+    }
     return isMatchLocked(m);
   }
 

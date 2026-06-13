@@ -7,10 +7,12 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { LeagueConfigFormComponent } from '@app/ui/leagues/shared/league-config-form.component';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { uuid } from '@domain/function/uuid.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { CompetitionCode } from '@domain/model/league.model';
 
 interface CreateLeagueForm {
   id: string;
@@ -19,7 +21,7 @@ interface CreateLeagueForm {
   bannerColorKey: 'primary' | 'accent' | 'success' | 'danger';
 }
 
-function emptyCreateLeague(): CreateLeagueForm {
+function emptyCreateLeagueForm(): CreateLeagueForm {
   return { id: uuid(), name: '', crestEmoji: '⚽', bannerColorKey: 'primary' };
 }
 
@@ -32,15 +34,33 @@ const BANNER_PRESETS: { key: CreateLeagueForm['bannerColorKey']; label: string; 
 
 const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅', '🐺', '⭐', '👑'];
 
+/** Selectable competitions in the new flow (World Cup is hidden / legacy-only). */
+interface CompetitionOption {
+  code: CompetitionCode;
+  nameKey: string;
+  descKey: string;
+  emoji: string;
+}
+
+const COMPETITION_OPTIONS: CompetitionOption[] = [
+  { code: 'PD', nameKey: 'leagues.create.laliga',    descKey: 'leagues.create.laligaDesc',    emoji: '🇪🇸' },
+  { code: 'CL', nameKey: 'leagues.create.champions', descKey: 'leagues.create.championsDesc', emoji: '⭐' },
+];
+
+type WizardStep = 1 | 2 | 3 | 4;
+const TOTAL_STEPS = 4;
+
 /**
- * Two-step wizard:
- *   1. Pick name + emoji crest + banner color.
- *   2. Review and confirm.
+ * Four-step league creation wizard:
+ *   1. Competition — pick LaLiga (PD) or Champions (CL).
+ *   2. Details — name + emoji crest + banner color.
+ *   3. Config — initial per-league settings (SabiCoins), or "configurar más tarde".
+ *   4. Review — confirm competition + coins state, then create.
  */
 @Component({
   selector: 'app-create-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, TranslocoModule],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, LeagueConfigFormComponent, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -50,19 +70,66 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
       <div class="max-w-md mx-auto flex flex-col gap-5">
         <!-- Step indicator -->
         <div class="flex items-center gap-2 mt-1">
-          <div class="flex-1 h-1.5 rounded-full"
-               [class.bg-sabios-gold]="step >= 1"
-               [class.bg-slate-200]="step < 1"></div>
-          <div class="flex-1 h-1.5 rounded-full"
-               [class.bg-sabios-gold]="step >= 2"
-               [class.bg-slate-200]="step < 2"></div>
+          @for (s of stepBars; track s) {
+            <div class="flex-1 h-1.5 rounded-full"
+                 [class.bg-sabios-gold]="step >= s"
+                 [class.bg-slate-200]="step < s"></div>
+          }
         </div>
 
+        <!-- STEP 1: Competition -->
         @if (step === 1) {
           <div>
-            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ t('leagues.create.step1') }}</p>
-            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.step1Title') }}</h2>
-            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.step1Subtitle') }}</p>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.competitionTitle') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.competitionSubtitle') }}</p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            @for (c of competitions; track c.code) {
+              <button
+                type="button"
+                (click)="selectCompetition(c.code)"
+                [class.ring-sabios-primary]="competitionCode === c.code"
+                [class.ring-2]="competitionCode === c.code"
+                [class.ring-slate-200]="competitionCode !== c.code"
+                [class.ring-1]="competitionCode !== c.code"
+                class="flex items-center gap-4 rounded-2xl bg-white px-4 py-4 text-left
+                       hover:bg-sabios-bg active:scale-[0.98] transition-all shadow-sabios-card">
+                <div class="w-12 h-12 rounded-xl bg-sabios-bg flex items-center justify-center text-2xl shrink-0">
+                  {{ c.emoji }}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="font-display font-extrabold text-sabios-primary">{{ t(c.nameKey) }}</p>
+                  <p class="text-xs text-sabios-muted">{{ t(c.descKey) }}</p>
+                </div>
+                @if (competitionCode === c.code) {
+                  <ion-icon name="checkmark-circle" class="text-sabios-success text-2xl"></ion-icon>
+                }
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="next()"
+            [disabled]="!competitionCode"
+            class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
+                   inline-flex items-center justify-center gap-2">
+            {{ t('common.next') }}
+            <ion-icon name="arrow-forward"></ion-icon>
+          </button>
+        }
+
+        <!-- STEP 2: Details -->
+        @if (step === 2) {
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.detailsTitle') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.detailsSubtitle') }}</p>
           </div>
 
           <!-- Live preview card -->
@@ -148,25 +215,79 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
             </div>
           </form>
 
-          <button
-            type="button"
-            (click)="next()"
-            [disabled]="form.invalid"
-            class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
-                   inline-flex items-center justify-center gap-2">
-            {{ t('common.next') }}
-            <ion-icon name="arrow-forward"></ion-icon>
-          </button>
+          <div class="flex gap-3">
+            <button
+              type="button"
+              (click)="back()"
+              class="flex-1 py-3.5 rounded-2xl bg-white ring-1 ring-slate-200 text-sabios-primary
+                     font-bold hover:bg-sabios-bg active:scale-[0.98] transition-all">
+              {{ t('common.back') }}
+            </button>
+            <button
+              type="button"
+              (click)="next()"
+              [disabled]="form.invalid"
+              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
+                     inline-flex items-center justify-center gap-2">
+              {{ t('common.next') }}
+              <ion-icon name="arrow-forward"></ion-icon>
+            </button>
+          </div>
         }
 
-        @if (step === 2) {
+        <!-- STEP 3: Config -->
+        @if (step === 3) {
           <div>
-            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ t('leagues.create.step2') }}</p>
-            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.step2Title') }}</h2>
-            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.step2Subtitle') }}</p>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.configTitle') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.configSubtitle') }}</p>
+          </div>
+
+          <app-league-config-form
+            [coinsEnabled]="coinsEnabled"
+            (coinsEnabledChange)="coinsEnabled = $event">
+          </app-league-config-form>
+
+          <button
+            type="button"
+            (click)="configureLater()"
+            class="w-full py-3 rounded-2xl bg-white ring-1 ring-slate-200 text-sabios-muted
+                   font-bold hover:bg-sabios-bg active:scale-[0.98] transition-all
+                   inline-flex items-center justify-center gap-2">
+            <ion-icon name="time-outline"></ion-icon>
+            {{ t('leagues.create.configureLater') }}
+          </button>
+
+          <div class="flex gap-3">
+            <button
+              type="button"
+              (click)="back()"
+              class="flex-1 py-3.5 rounded-2xl bg-white ring-1 ring-slate-200 text-sabios-primary
+                     font-bold hover:bg-sabios-bg active:scale-[0.98] transition-all">
+              {{ t('common.back') }}
+            </button>
+            <button
+              type="button"
+              (click)="next()"
+              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     inline-flex items-center justify-center gap-2">
+              {{ t('common.next') }}
+              <ion-icon name="arrow-forward"></ion-icon>
+            </button>
+          </div>
+        }
+
+        <!-- STEP 4: Review -->
+        @if (step === 4) {
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
+            <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.reviewTitle') }}</h2>
+            <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.reviewSubtitle') }}</p>
           </div>
 
           <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5">
@@ -180,8 +301,27 @@ const EMOJI_SUGGESTIONS = ['⚽', '🏆', '🥇', '🔥', '🦁', '🐂', '🦅'
                 </div>
               </div>
             </div>
-            <div class="px-5 py-4 bg-white text-sm text-sabios-muted">
-              {{ t('leagues.create.ownerNote') }}
+            <div class="bg-white divide-y divide-slate-100">
+              <!-- Competition -->
+              <div class="px-5 py-3 flex items-center justify-between">
+                <span class="text-sm text-sabios-muted">{{ t('leagues.create.competitionLabel') }}</span>
+                <span class="text-sm font-bold text-sabios-primary inline-flex items-center gap-1.5">
+                  {{ selectedCompetition()?.emoji }} {{ t(selectedCompetition()?.nameKey || '') }}
+                </span>
+              </div>
+              <!-- Coins -->
+              <div class="px-5 py-3 flex items-center justify-between">
+                <span class="text-sm text-sabios-muted">{{ t('leagues.config.coinsToggle') }}</span>
+                <span class="text-sm font-bold inline-flex items-center gap-1.5"
+                      [class.text-sabios-success]="coinsEnabled"
+                      [class.text-sabios-muted]="!coinsEnabled">
+                  <ion-icon [name]="coinsEnabled ? 'checkmark-circle' : 'remove-circle-outline'"></ion-icon>
+                  {{ coinsEnabled ? t('common.on') : t('common.off') }}
+                </span>
+              </div>
+              <div class="px-5 py-4 text-sm text-sabios-muted">
+                {{ t('leagues.create.ownerNote') }}
+              </div>
             </div>
           </div>
 
@@ -215,9 +355,15 @@ export class CreateLeaguePage extends BasePage implements OnInit {
 
   public readonly presets = BANNER_PRESETS;
   public readonly emojis = EMOJI_SUGGESTIONS;
+  public readonly competitions = COMPETITION_OPTIONS;
+  public readonly stepBars = Array.from({ length: TOTAL_STEPS }, (_, i) => (i + 1) as WizardStep);
+
   public form!: FormGroup;
-  public step: 1 | 2 = 1;
-  private command: CreateLeagueForm = emptyCreateLeague();
+  public step: WizardStep = 1;
+  /** Default to a real competition (LaLiga) so submit always has one. */
+  public competitionCode: CompetitionCode = 'PD';
+  public coinsEnabled = false;
+  private command: CreateLeagueForm = emptyCreateLeagueForm();
 
   public ngOnInit(): void {
     this.form = this.formBuilder.build(this.command as unknown as Record<string, unknown>, [
@@ -227,17 +373,40 @@ export class CreateLeaguePage extends BasePage implements OnInit {
     ]);
   }
 
+  protected stepLabel(): string {
+    return this.transloco.translate('leagues.create.stepOf', { current: this.step, total: TOTAL_STEPS });
+  }
+
+  protected selectCompetition(code: CompetitionCode): void {
+    this.competitionCode = code;
+  }
+
+  protected selectedCompetition(): CompetitionOption | undefined {
+    return this.competitions.find((c) => c.code === this.competitionCode);
+  }
+
   protected setBanner(key: CreateLeagueForm['bannerColorKey']): void {
     this.form.patchValue({ bannerColorKey: key });
   }
 
   protected next(): void {
-    if (this.form.invalid) return;
-    this.step = 2;
+    if (this.step === 1 && !this.competitionCode) return;
+    if (this.step === 2 && this.form.invalid) return;
+    if (this.step < TOTAL_STEPS) {
+      this.step = (this.step + 1) as WizardStep;
+    }
   }
 
   protected back(): void {
-    this.step = 1;
+    if (this.step > 1) {
+      this.step = (this.step - 1) as WizardStep;
+    }
+  }
+
+  /** Skip config: coins stay off (default) and jump straight to review. */
+  protected configureLater(): void {
+    this.coinsEnabled = false;
+    this.step = 4;
   }
 
   protected livePreviewBanner(): string {
@@ -273,6 +442,8 @@ export class CreateLeaguePage extends BasePage implements OnInit {
           name: value.name,
           crestEmoji: value.crestEmoji,
           bannerColor: bannerHex,
+          competitionCode: this.competitionCode,
+          coinsEnabled: this.coinsEnabled,
         }),
         'Creando liga...',
       );

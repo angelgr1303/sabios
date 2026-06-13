@@ -14,6 +14,7 @@ import {
   KickMember,
   LeaveLeague,
   RenameLeague,
+  UpdateLeagueSettings,
 } from '@domain/command/league.command';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -133,6 +134,24 @@ export class LeagueApi {
 
   public async rename(command: RenameLeague): Promise<void> {
     await this.api.post(`/leagues/${command.id}/rename`, { name: command.name });
+    await this.fetchById(command.id);
+  }
+
+  /**
+   * Update per-league configuration from the gear/settings menu (owner-only).
+   * Sends only the configurable fields; the competition is immutable and never
+   * sent. Patches the locally-cached league for instant UI feedback, then
+   * re-fetches the authoritative detail.
+   */
+  public async updateSettings(command: UpdateLeagueSettings): Promise<void> {
+    await this.api.post(`/leagues/${command.id}/settings`, {
+      coinsEnabled: command.coinsEnabled,
+    });
+    const cached = this.store.syncById(command.id);
+    if (cached) {
+      this.store.save({ ...cached, coinsEnabled: command.coinsEnabled });
+      this.store.snapshot();
+    }
     await this.fetchById(command.id);
   }
 

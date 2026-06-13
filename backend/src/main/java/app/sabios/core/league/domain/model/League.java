@@ -4,12 +4,14 @@ import app.sabios.core.league.domain.command.CreateLeague;
 import app.sabios.core.league.domain.command.CustomizeLeague;
 import app.sabios.core.league.domain.command.DeleteLeague;
 import app.sabios.core.league.domain.command.RenameLeague;
+import app.sabios.core.league.domain.command.UpdateLeagueSettings;
 import app.sabios.core.league.domain.command.UpgradeLeagueToPro;
 import app.sabios.core.league.domain.event.LeagueCreated;
 import app.sabios.core.league.domain.event.LeagueCustomized;
 import app.sabios.core.league.domain.event.LeagueDeleted;
 import app.sabios.core.league.domain.event.LeagueRenamed;
 import app.sabios.core.league.domain.event.LeagueReopenChanged;
+import app.sabios.core.league.domain.event.LeagueSettingsChanged;
 import app.sabios.core.league.domain.event.LeagueTierChangedByAdmin;
 import app.sabios.core.league.domain.event.LeagueUpgradedToPro;
 import app.sabios.core.league.domain.exception.LeagueNameTooShortException;
@@ -165,6 +167,33 @@ public class League extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new LeagueCustomized(command));
+    }
+
+    /**
+     * Owner-only per-league configuration update from the settings (gear) menu.
+     *
+     * <p>Applies only the non-null fields of the command. Currently the only
+     * configurable field is {@code coinsEnabled}. The competition a league is
+     * bound to is IMMUTABLE and is deliberately not touched here.</p>
+     *
+     * <p>No-ops (no event) when nothing actually changes, mirroring
+     * {@link #setGlobalsReopened(boolean, String)}, so a redundant save never
+     * re-emits {@link LeagueSettingsChanged}.</p>
+     */
+    public void updateSettings(UpdateLeagueSettings command) {
+        if (!ownerUserId.equals(command.requesterUserId())) {
+            throw new NotLeagueOwnerException(id, command.requesterUserId());
+        }
+        boolean changed = false;
+        if (command.coinsEnabled() != null && this.coinsEnabled != command.coinsEnabled()) {
+            this.coinsEnabled = command.coinsEnabled();
+            changed = true;
+        }
+        if (!changed) {
+            return;
+        }
+        touch();
+        DomainEventPublisher.publish(new LeagueSettingsChanged(id, this.coinsEnabled));
     }
 
     /**

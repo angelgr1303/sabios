@@ -55,6 +55,11 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       <ion-button trailing (click)="shareInvite()">
         <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
       </ion-button>
+      @if (isOwner()) {
+        <ion-button trailing (click)="openSettings()" [attr.aria-label]="t('leagues.detail.settingsAria')">
+          <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+        </ion-button>
+      }
     </app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
@@ -346,6 +351,11 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   protected async goUpgrade(): Promise<void> {
     if (!this.leagueId) return;
     await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+  }
+
+  protected async openSettings(): Promise<void> {
+    if (!this.leagueId) return;
+    await this.router.navigate(['/leagues', this.leagueId, 'settings']);
   }
 
   /**
