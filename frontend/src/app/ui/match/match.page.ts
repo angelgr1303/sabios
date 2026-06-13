@@ -11,10 +11,10 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
-import { TranslocoModule } from '@ngneat/transloco';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
-import { defaultError } from '@domain/function/bus.helper';
+import { defaultError, isHttpBusErrorResponse, isNetworkError } from '@domain/function/bus.helper';
 import { uuid } from '@domain/function/uuid.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
 import { MatchApi } from '@domain/service/api/match.api';
@@ -335,12 +335,18 @@ interface MatchLike {
                     <ion-label>
                       <h3 class="font-semibold flex items-center gap-1.5">
                         {{ p.displayName }}
-                        @if (p.shielded) {
-                          <span class="text-sm" [title]="t('powerups.shield.active')">🛡️</span>
-                        }
                       </h3>
-                      @if (!p.shielded) {
-                        <button type="button" (click)="sabotagePick(p)"
+                      @if (p.shielded) {
+                        <!-- Shield deters sabotage: a protected rival can't be
+                             changed, so show a static badge instead of the CTA. -->
+                        <span class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                                     text-[11px] font-extrabold uppercase tracking-wider
+                                     bg-sabios-success/15 text-sabios-success ring-1 ring-sabios-success/30"
+                              [title]="t('powerups.shield.active')">
+                          🛡️ {{ t('powerups.shield.activeShort') }}
+                        </span>
+                      } @else {
+                        <button type="button" (click)="openSabotageModal(p)"
                           class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
                                  text-[11px] font-extrabold uppercase tracking-wider
                                  bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
@@ -820,10 +826,124 @@ interface MatchLike {
         </div>
       }
     </ion-content>
+
+    <!-- Sabotage modal: change a rival's match_exact pick with the same score
+         picker the user uses for their own prediction, using local state so it
+         never touches the user's own edit bindings. -->
+    <ion-modal
+      [isOpen]="sabotageOpen"
+      [initialBreakpoint]="1"
+      [breakpoints]="[0, 1]"
+      (didDismiss)="closeSabotageModal()">
+      <ng-template>
+        <div class="sabotage-sheet">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-display font-extrabold text-sabios-primary">
+              {{ t('powerups.sabotage.cta') }}
+            </h2>
+            <button type="button" (click)="closeSabotageModal()"
+              [attr.aria-label]="t('common.cancel')"
+              class="w-9 h-9 inline-flex items-center justify-center rounded-full
+                     bg-sabios-bg text-sabios-muted active:scale-95 transition-all">
+              <ion-icon name="close"></ion-icon>
+            </button>
+          </div>
+
+          @if (sabotageTarget) {
+            <p class="text-sm text-sabios-muted mb-4">
+              {{ t('powerups.sabotage.modalSubtitle', { name: sabotageTarget.displayName }) }}
+            </p>
+          }
+
+          <!-- Match context (mirrors the scoreboard layout) -->
+          <div class="flex items-center justify-around gap-3 mb-5">
+            <div class="flex-1 flex flex-col items-center gap-1.5">
+              <span class="text-4xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+              <div class="text-xs font-bold text-sabios-primary">{{ match?.homeTeam?.code }}</div>
+            </div>
+            <span class="text-sabios-muted font-bold text-sm uppercase tracking-wider">{{ t('match.vs') }}</span>
+            <div class="flex-1 flex flex-col items-center gap-1.5">
+              <span class="text-4xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+              <div class="text-xs font-bold text-sabios-primary">{{ match?.awayTeam?.code }}</div>
+            </div>
+          </div>
+
+          <!-- Score steppers (local modal state) -->
+          <div class="flex items-center justify-center gap-5 mb-6">
+            <div class="flex flex-col items-center gap-2">
+              <button type="button" (click)="bumpSabotage('home', 1)"
+                class="sabios-stepper-btn" aria-label="+">
+                <ion-icon name="chevron-up"></ion-icon>
+              </button>
+              <span class="sabios-stepper-value">{{ sabotageHome }}</span>
+              <button type="button" (click)="bumpSabotage('home', -1)"
+                class="sabios-stepper-btn" aria-label="-">
+                <ion-icon name="chevron-down"></ion-icon>
+              </button>
+            </div>
+            <span class="text-sabios-primary font-extrabold text-3xl pb-1">–</span>
+            <div class="flex flex-col items-center gap-2">
+              <button type="button" (click)="bumpSabotage('away', 1)"
+                class="sabios-stepper-btn" aria-label="+">
+                <ion-icon name="chevron-up"></ion-icon>
+              </button>
+              <span class="sabios-stepper-value">{{ sabotageAway }}</span>
+              <button type="button" (click)="bumpSabotage('away', -1)"
+                class="sabios-stepper-btn" aria-label="-">
+                <ion-icon name="chevron-down"></ion-icon>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="closeSabotageModal()"
+              class="flex-1 py-3 rounded-xl bg-sabios-bg text-sabios-primary font-semibold
+                     hover:brightness-95 active:scale-[0.98] transition-all">
+              {{ t('common.cancel') }}
+            </button>
+            <button type="button" (click)="confirmSabotage()"
+              class="flex-1 py-3 rounded-xl bg-sabios-danger text-white
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all">
+              {{ t('powerups.sabotage.confirmCta', { cost: POWER_UP_COST.sabotage }) }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </ion-modal>
+
     <app-footer active="matches"></app-footer>
     </ng-container>
   `,
   styles: [`
+    .sabotage-sheet {
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+      background: var(--sabios-card, #fff);
+    }
+    .sabios-stepper-btn {
+      width: 48px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: var(--sabios-bg, #f5f7fb);
+      color: var(--sabios-primary, #0b1d3a);
+      font-size: 20px;
+      transition: transform 120ms, filter 120ms;
+    }
+    .sabios-stepper-btn:active { transform: scale(0.92); filter: brightness(0.95); }
+    .sabios-stepper-value {
+      min-width: 56px;
+      text-align: center;
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--sabios-primary, #0b1d3a);
+      line-height: 1;
+    }
+    :host-context(.dark) .sabotage-sheet { background: #0e1e34; }
+    :host-context(.dark) .sabios-stepper-btn { background: #06121e; color: #f5f7fb; }
+    :host-context(.dark) .sabios-stepper-value { color: #f5f7fb; }
     .sabios-league-chip {
       padding: 6px 14px;
       border-radius: 999px;
@@ -894,9 +1014,16 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly powerUpApi = inject(PowerUpApi);
   private readonly walletStore = inject(WalletStore);
+  private readonly transloco = inject(TranslocoService);
 
   /** Display-only power-up costs (the authoritative debit is server-side). */
   protected readonly POWER_UP_COST = POWER_UP_COST;
+
+  /** Sabotage modal state (local — never reuses the user's own edit bindings). */
+  public sabotageOpen = false;
+  public sabotageTarget: MatchPredictionPick | null = null;
+  public sabotageHome = 0;
+  public sabotageAway = 0;
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
@@ -1104,6 +1231,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.predictors = [];
     this.myPredictorRow = null;
     this.revealed = false;
+    this.closeSabotageModal();
     this.othersCards = [];
     this.othersMvp = [];
     this.othersScorer = [];
@@ -1619,38 +1747,64 @@ export class MatchDetailPage extends BasePage implements OnInit {
    * `*transloco="let t"` ref; TS code uses literal Spanish, matching the rest of
    * this file). New `powerups.*` keys live in es.ts + en.json for the template.
    */
-  protected async sabotagePick(p: MatchPredictionPick): Promise<void> {
-    const leagueId = this.selectedLeagueId;
-    if (!leagueId || !this.matchId) return;
+  /**
+   * Open the sabotage modal for a rival's match_exact pick. Pre-checks the
+   * shield + balance before showing the score picker. Uses local modal state so
+   * the user's own edit bindings (`editHome`/`editAway`) are never touched.
+   */
+  protected async openSabotageModal(p: MatchPredictionPick): Promise<void> {
+    if (!this.selectedLeagueId || !this.matchId) return;
     if (p.shielded) {
       await this.toast.show('Esta predicción está protegida con un escudo.', 'info');
       return;
     }
-    const cost = POWER_UP_COST.sabotage;
-    if (this.balance() < cost) {
+    if (this.balance() < POWER_UP_COST.sabotage) {
       await this.notEnoughCoins();
       return;
     }
-    const ok = await this.alert.confirm('Cambiar su predicción',
-      `Vas a cambiar la predicción de ${p.displayName} por 🪙${cost} SabiCoins. ¿Seguro?`);
-    if (!ok) return;
+    this.sabotageTarget = p;
+    this.sabotageHome = 0;
+    this.sabotageAway = 0;
+    this.sabotageOpen = true;
+    this.cdr.markForCheck();
+  }
 
-    const data = await this.promptScore();
-    if (!data) return;
+  protected closeSabotageModal(): void {
+    this.sabotageOpen = false;
+    this.sabotageTarget = null;
+    this.cdr.markForCheck();
+  }
 
+  /** Step a sabotage score field within [0, 9]. */
+  protected bumpSabotage(side: 'home' | 'away', delta: number): void {
+    if (side === 'home') {
+      this.sabotageHome = Math.min(9, Math.max(0, this.sabotageHome + delta));
+    } else {
+      this.sabotageAway = Math.min(9, Math.max(0, this.sabotageAway + delta));
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Confirm the sabotage: spend coins, refetch, then close the modal. */
+  protected async confirmSabotage(): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    const target = this.sabotageTarget;
+    if (!leagueId || !this.matchId || !target) return;
+    const cost = POWER_UP_COST.sabotage;
     const payload = serializePayload(
-      { matchId: this.matchId, homeGoals: data.home, awayGoals: data.away } as MatchExactPayload,
+      { matchId: this.matchId, homeGoals: this.sabotageHome, awayGoals: this.sabotageAway } as MatchExactPayload,
       'match_exact',
     );
     try {
       await this.loading.wrap(
-        this.powerUpApi.spendSabotage(leagueId, p.userId, p.predictionId, payload),
+        this.powerUpApi.spendSabotage(leagueId, target.userId, target.predictionId, payload),
         'Aplicando...',
       );
       await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
+      this.closeSabotageModal();
       await this.fetchMatchInLeague(leagueId, this.matchId);
     } catch (err) {
-      await this.alert.show({ header: 'Cambiar su predicción', message: defaultError(err), buttons: ['OK'] });
+      await this.handlePowerUpError(err, 'Cambiar su predicción');
     }
   }
 
@@ -1675,7 +1829,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       // Refresh the per-match roster so the owner's shield badge flips to active.
       if (this.matchId) await this.fetchMatchInLeague(leagueId, this.matchId);
     } catch (err) {
-      await this.alert.show({ header: 'Proteger predicción', message: defaultError(err), buttons: ['OK'] });
+      await this.handlePowerUpError(err, 'Proteger predicción');
     }
   }
 
@@ -1730,38 +1884,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
       );
       await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
     } catch (err) {
-      await this.alert.show({ header: 'Cambiar mi predicción', message: defaultError(err), buttons: ['OK'] });
+      await this.handlePowerUpError(err, 'Cambiar mi predicción');
     }
-  }
-
-  /** Prompt for a replacement score (sabotage value picker). */
-  private promptScore(): Promise<{ home: number; away: number } | null> {
-    return new Promise((resolve) => {
-      void this.alert.show({
-        header: 'Nuevo marcador',
-        message: 'Elige el marcador que quieres ponerle.',
-        inputs: [
-          { name: 'home', type: 'number', min: 0, max: 9, placeholder: '0' },
-          { name: 'away', type: 'number', min: 0, max: 9, placeholder: '0' },
-        ],
-        buttons: [
-          { text: 'Cancelar', role: 'cancel', handler: () => resolve(null) },
-          {
-            text: 'Confirmar',
-            handler: (v: { home?: string; away?: string }) => {
-              const home = Number(v?.home);
-              const away = Number(v?.away);
-              if (Number.isNaN(home) || Number.isNaN(away) || home < 0 || away < 0) {
-                resolve(null);
-                return false;
-              }
-              resolve({ home, away });
-              return true;
-            },
-          },
-        ],
-      });
-    });
   }
 
   /** Insufficient-coins alert with a shortcut to the shop. */
@@ -1774,5 +1898,43 @@ export class MatchDetailPage extends BasePage implements OnInit {
         { text: 'Conseguir más', handler: () => { void this.router.navigate(['/home/tienda']); } },
       ],
     });
+  }
+
+  /**
+   * Map a backend power-up error to a friendly toast/alert. Known `code`s get a
+   * tailored message; insufficient-coins reuses the Tienda shortcut; anything
+   * else falls back to the raw backend message.
+   */
+  private async handlePowerUpError(err: unknown, header: string): Promise<void> {
+    if (isNetworkError(err)) return; // ApiClient already shows the offline modal
+    const code = this.powerUpErrorCode(err);
+    switch (code) {
+      case 'POWERUP_VICTIM_SHIELDED':
+        await this.toast.show(this.transloco.translate('powerups.errors.victimShielded'), 'info');
+        return;
+      case 'POWERUP_ALREADY_SABOTAGED':
+        await this.toast.show(this.transloco.translate('powerups.errors.alreadySabotaged'), 'info');
+        return;
+      case 'POWERUP_WINDOW_CLOSED':
+        await this.toast.show(this.transloco.translate('powerups.errors.windowClosed'), 'info');
+        return;
+      case 'INSUFFICIENT_COINS':
+      case 'POWERUP_INSUFFICIENT_COINS':
+        await this.notEnoughCoins();
+        return;
+      default:
+        await this.alert.show({ header, message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /** Extracts the first structured backend error code, if any. */
+  private powerUpErrorCode(err: unknown): string | null {
+    if (isHttpBusErrorResponse(err)) {
+      const first = err.error.errors[0];
+      if (first?.code) return first.code;
+      // Some insufficient-coins errors carry the marker in the message only.
+      if (/insufficient|insuficiente/i.test(first?.message ?? '')) return 'INSUFFICIENT_COINS';
+    }
+    return null;
   }
 }

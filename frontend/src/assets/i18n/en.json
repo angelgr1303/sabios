@@ -443,7 +443,9 @@
   "powerups": {
     "sabotage": {
       "cta": "Change their pick",
-      "confirm": "You're about to change {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?"
+      "confirm": "You're about to change {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?",
+      "modalSubtitle": "Choose the score you'll set on {{name}}'s prediction.",
+      "confirmCta": "Change for 🪙{{cost}}"
     },
     "shield": {
       "toggle": "Protect pick",
@@ -460,7 +462,12 @@
     "attribution": "Changed by {{name}}",
     "insufficientCoins": "Not enough SabiCoins",
     "buyMore": "Get more",
-    "spentToast": "You spent 🪙{{cost}} SabiCoins."
+    "spentToast": "You spent 🪙{{cost}} SabiCoins.",
+    "errors": {
+      "victimShielded": "That player has a shield, you can't change their prediction.",
+      "alreadySabotaged": "That prediction was already changed.",
+      "windowClosed": "You can no longer change it (the match has started)."
+    }
   },
   "match": {
     "groupStage": "Group stage",

@@ -188,9 +188,12 @@ public class UserPredictionsController {
             row.put("pointsAwarded", revealed ? v.pointsAwarded() : null);
             row.put("isLocked", v.isLocked());
             row.put("isJoker", showScore && v.isJoker());
+            // Sabotage stays hidden until the match reveals (kept the surprise).
             row.put("sabotagedByDisplayName", sabotagedBy.get(v.predictionId()));
-            // Shield visible to its owner pre-reveal, and to everyone on reveal.
-            row.put("shielded", (revealed || own) && shielded.contains(v.predictionId()));
+            // Shields are visible to everyone (a deterrent) — they only reveal that a
+            // pick is protected, never the pick itself. Lets rivals avoid wasting a
+            // sabotage on a shielded pick.
+            row.put("shielded", shielded.contains(v.predictionId()));
             predictions.add(row);
         }
 

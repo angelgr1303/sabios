@@ -451,6 +451,8 @@ export const ES: Translation = {
     sabotage: {
       cta: 'Cambiar su predicción',
       confirm: 'Vas a cambiar la predicción de {{name}} por 🪙{{cost}} SabiCoins. ¿Seguro?',
+      modalSubtitle: 'Elige el marcador que le pondrás a la predicción de {{name}}.',
+      confirmCta: 'Cambiar por 🪙{{cost}}',
     },
     shield: {
       toggle: 'Proteger predicción',
@@ -468,6 +470,11 @@ export const ES: Translation = {
     insufficientCoins: 'SabiCoins insuficientes',
     buyMore: 'Conseguir más',
     spentToast: 'Has gastado 🪙{{cost}} SabiCoins.',
+    errors: {
+      victimShielded: 'Ese jugador tiene escudo, no puedes cambiar su predicción.',
+      alreadySabotaged: 'Esa predicción ya fue cambiada.',
+      windowClosed: 'Ya no se puede cambiar (el partido ha empezado).',
+    },
   },
   match: {
     groupStage: 'Fase de grupos',
