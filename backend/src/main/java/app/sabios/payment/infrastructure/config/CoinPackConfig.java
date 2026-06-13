@@ -3,6 +3,8 @@ package app.sabios.payment.infrastructure.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+
 /**
  * Server-authoritative mapping of coin-pack id → granted SabiCoins amount,
  * bound from {@code app.coins.pack.*} in {@code application.properties}
@@ -25,6 +27,15 @@ public class CoinPackConfig {
     @Value("${app.coins.pack.large}")
     private int large;
 
+    @Value("${app.coins.pack.price.small}")
+    private BigDecimal priceSmall;
+
+    @Value("${app.coins.pack.price.medium}")
+    private BigDecimal priceMedium;
+
+    @Value("${app.coins.pack.price.large}")
+    private BigDecimal priceLarge;
+
     /**
      * Resolve the granted coin amount for a pack id.
      *
@@ -45,4 +56,29 @@ public class CoinPackConfig {
     public int small()  { return small; }
     public int medium() { return medium; }
     public int large()  { return large; }
+
+    /** The canonical ordered list of pack ids. */
+    public static java.util.List<String> packIds() {
+        return java.util.List.of("small", "medium", "large");
+    }
+
+    /**
+     * Resolve the base (non-sale) EUR price for a pack id.
+     *
+     * @param coinPack {@code small} | {@code medium} | {@code large}
+     * @return the base price, or {@code null} for an unknown/null pack.
+     */
+    public BigDecimal basePriceFor(String coinPack) {
+        if (coinPack == null) return null;
+        return switch (coinPack.toLowerCase()) {
+            case "small"  -> priceSmall;
+            case "medium" -> priceMedium;
+            case "large"  -> priceLarge;
+            default -> null;
+        };
+    }
+
+    public BigDecimal priceSmall()  { return priceSmall; }
+    public BigDecimal priceMedium() { return priceMedium; }
+    public BigDecimal priceLarge()  { return priceLarge; }
 }

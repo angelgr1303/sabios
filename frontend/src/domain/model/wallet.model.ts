@@ -21,6 +21,14 @@ export interface CoinPack {
   priceEur: number;
   /** Optional marketing label, e.g. "+10%". */
   bonusLabel?: string;
+  /**
+   * Discounted price (EUR) when an admin sale is live for this pack. When set
+   * (and {@link onSale}), the Tienda shows it prominently with {@link priceEur}
+   * struck through. The granted {@link coins} amount is unchanged.
+   */
+  salePriceEur?: number;
+  /** True when an admin sale is currently effective for this pack. */
+  onSale?: boolean;
 }
 
 /**

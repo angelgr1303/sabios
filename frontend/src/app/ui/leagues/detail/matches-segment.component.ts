@@ -20,8 +20,8 @@ import { defer } from '@domain/function/promise.helper';
 interface MatchVm {
   id: string;
   matchday: string;
-  homeTeam: { code: string; name: string };
-  awayTeam: { code: string; name: string };
+  homeTeam: { code: string; name: string; crestUrl?: string };
+  awayTeam: { code: string; name: string; crestUrl?: string };
   homeGoals?: number;
   awayGoals?: number;
   kickoffAt: string;
@@ -117,6 +117,9 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
     // Scope to the league's competition so a WC league never lists PD/CL fixtures.
     const code = competitionOf(this.league);
     const scoped = this.rawMatches.filter((m) => (m.competitionCode ?? 'WC') === code);
+    // Club competitions show real crest images; the World Cup keeps flag emojis
+    // (no crestUrl passed → the card/badge falls back to the flag).
+    const club = code !== 'WC';
     const list: MatchVm[] = scoped.map((m) => ({
       id: m.id,
       matchday: m.matchday,
@@ -124,8 +127,8 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
       status: m.status,
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
-      homeTeam: { code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '' },
-      awayTeam: { code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '' },
+      homeTeam: { code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '', crestUrl: club ? byId.get(m.homeTeamId)?.crestUrl : undefined },
+      awayTeam: { code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '', crestUrl: club ? byId.get(m.awayTeamId)?.crestUrl : undefined },
     }));
     list.sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
     this.matches = list;

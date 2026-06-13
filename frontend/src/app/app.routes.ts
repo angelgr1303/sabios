@@ -274,6 +274,11 @@ export const appRoutes: Routes = [
           import('@app/ui/admin/payments/admin-payments.page').then((m) => m.AdminPaymentsPage),
       },
       {
+        path: 'coins',
+        loadComponent: () =>
+          import('@app/ui/admin/coins/admin-coins.page').then((m) => m.AdminCoinsPage),
+      },
+      {
         path: 'sync',
         loadComponent: () =>
           import('@app/ui/admin/sync/admin-sync.page').then((m) => m.AdminSyncPage),

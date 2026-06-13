@@ -173,6 +173,7 @@ export const ES: Translation = {
       large: 'Pack grande · +25% extra',
     },
     buy: 'Comprar',
+    onSale: 'OFERTA',
     purchasedToast: '¡SabiCoins añadidos a tu saldo!',
     disclaimer: 'Sin apuestas con dinero real · Sin azar · Sin premios en metálico. Los SabiCoins solo se usan dentro de la app.',
     unavailable: {

@@ -65,6 +65,17 @@ export interface AdminCheckoutSessionRow {
   completedAt?: string | null;
 }
 
+export interface AdminCoinPackRow {
+  id: 'small' | 'medium' | 'large';
+  coins: number;
+  basePriceEur: number;
+  salePriceEur?: number | null;
+  saleStripePriceId?: string | null;
+  activeUntil?: string | null;
+  active: boolean;
+  onSale: boolean;
+}
+
 export interface AdminPage<T> {
   rows: T[];
   total: number;
@@ -191,6 +202,23 @@ export class AdminApi {
 
   public forceCompleteCheckout(checkoutSessionId: string): Promise<void> {
     return this.api.post<void>(`/admin/checkout-sessions/${checkoutSessionId}/mark-completed`, {});
+  }
+
+  // --- SabiCoins offers -----------------------------------------------------
+
+  public coinPacks(): Promise<AdminCoinPackRow[]> {
+    return this.api.get<AdminCoinPackRow[]>('/admin/coins/packs');
+  }
+
+  public setCoinPackPromo(
+    pack: string,
+    body: { salePriceEur: number; saleStripePriceId?: string; activeUntil?: string },
+  ): Promise<{ success: boolean }> {
+    return this.api.post<{ success: boolean }>(`/admin/coins/packs/${pack}/promo`, body);
+  }
+
+  public clearCoinPackPromo(pack: string): Promise<{ success: boolean }> {
+    return this.api.post<{ success: boolean }>(`/admin/coins/packs/${pack}/promo/clear`, {});
   }
 
   // --- Sync -----------------------------------------------------------------

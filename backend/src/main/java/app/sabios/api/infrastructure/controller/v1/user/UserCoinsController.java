@@ -7,6 +7,7 @@ import app.sabios.core.wallet.application.query.CoinLedgerEntryView;
 import app.sabios.core.wallet.application.query.WalletView;
 import app.sabios.core.wallet.infrastructure.config.CoinRewardConfig;
 import app.sabios.core.wallet.infrastructure.domain.model.coin.CoinLedgerEntryHibernateRepository;
+import app.sabios.payment.application.query.CoinPackCatalog;
 import app.sabios.payment.domain.command.CreateCheckoutSession;
 import app.sabios.payment.infrastructure.StripeClient;
 import app.sabios.shared.ddd.CommandBus;
@@ -53,6 +54,7 @@ public class UserCoinsController {
     private final EmailVerificationGuard emailVerification;
     private final StripeClient stripeClient;
     private final CoinRewardConfig rewards;
+    private final CoinPackCatalog packCatalog;
 
     public UserCoinsController(
         Session session,
@@ -60,7 +62,8 @@ public class UserCoinsController {
         CommandBus bus,
         EmailVerificationGuard emailVerification,
         StripeClient stripeClient,
-        CoinRewardConfig rewards
+        CoinRewardConfig rewards,
+        CoinPackCatalog packCatalog
     ) {
         this.session = session;
         this.ledger = ledger;
@@ -68,6 +71,7 @@ public class UserCoinsController {
         this.emailVerification = emailVerification;
         this.stripeClient = stripeClient;
         this.rewards = rewards;
+        this.packCatalog = packCatalog;
     }
 
     /**
@@ -85,6 +89,28 @@ public class UserCoinsController {
             "matchCards", rewards.matchCards(),
             "globalCorrect", rewards.globalCorrect()
         );
+    }
+
+    /**
+     * The purchasable SabiCoins packs with their CURRENT prices, so the Tienda
+     * reflects any admin sale. Each row: {@code {id, coins, basePriceEur,
+     * salePriceEur?, onSale}}. The granted coin amount and pricing are
+     * server-authoritative; the Stripe price id is intentionally NOT exposed.
+     */
+    @GetMapping("/packs")
+    public List<Map<String, Object>> packs() {
+        return packCatalog.all().stream()
+            .map(p -> {
+                java.util.LinkedHashMap<String, Object> row = new java.util.LinkedHashMap<>();
+                row.put("id", p.id());
+                row.put("coins", p.coins());
+                row.put("basePriceEur", p.basePriceEur());
+                // Only surface the sale price when the promo is actually live.
+                row.put("salePriceEur", p.onSale() ? p.salePriceEur() : null);
+                row.put("onSale", p.onSale());
+                return (Map<String, Object>) row;
+            })
+            .toList();
     }
 
     @GetMapping("/balance")
@@ -131,14 +157,20 @@ public class UserCoinsController {
             throw new IllegalArgumentException("Unknown coin pack: " + pack);
         }
 
+        // An active admin sale may supply a discounted Stripe price id to charge
+        // instead of the base price. Resolved server-side — never from the client.
+        String salePriceId = packCatalog.effectiveSaleStripePriceId(coinPack).orElse(null);
+
         // Dev fallback: no Stripe price for this pack → no real charge. Mirrors
         // the premium devUnlock contract so the client shows a friendly message.
-        if (!stripeClient.isCoinPackCheckoutConfigured(coinPack)) {
+        // A sale that carries its own (configured) Stripe price still charges.
+        boolean configured = (salePriceId != null) || stripeClient.isCoinPackCheckoutConfigured(coinPack);
+        if (!configured) {
             return Map.of("devUnlock", true);
         }
 
         String url = (String) bus.handle(new CreateCheckoutSession(
-            UUID.randomUUID().toString(), null, me.id(), null, "coinpack", coinPack
+            UUID.randomUUID().toString(), null, me.id(), null, "coinpack", coinPack, salePriceId
         ));
         return Map.of("checkoutUrl", url);
     }

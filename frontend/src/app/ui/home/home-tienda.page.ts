@@ -46,8 +46,9 @@ import { defaultError } from '@domain/function/bus.helper';
           <div class="relative">
             <div class="absolute inset-0 rounded-full bg-amber-400/30 blur-2xl"></div>
             <div class="relative w-16 h-16 rounded-full bg-sabios-gold ring-4 ring-white/20
-                        flex items-center justify-center text-3xl shadow-sabios-glow">
-              🪙
+                        flex items-center justify-center shadow-sabios-glow">
+              <img src="assets/icons/sabicoin.svg" alt="" width="36" height="36"
+                   style="width:36px;height:36px;" />
             </div>
           </div>
           <div>
@@ -107,7 +108,11 @@ import { defaultError } from '@domain/function/bus.helper';
               @for (r of rewardRows(); track r.key) {
                 <li class="flex items-center justify-between py-2">
                   <span class="text-sm text-sabios-primary">{{ t(r.key) }}</span>
-                  <span class="text-sm font-extrabold text-sabios-gold">+{{ r.amount }} 🪙</span>
+                  <span class="inline-flex items-center gap-1 text-sm font-extrabold text-sabios-gold">
+                    +{{ r.amount }}
+                    <img src="assets/icons/sabicoin.svg" alt="" width="16" height="16"
+                         style="width:16px;height:16px;" />
+                  </span>
                 </li>
               }
             </ul>
@@ -120,14 +125,20 @@ import { defaultError } from '@domain/function/bus.helper';
             <div appAnimateIn variant="pop" [animateInIndex]="i + 2"
                  class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
                         flex items-center gap-4 overflow-hidden">
-              @if (pack.bonusLabel) {
+              @if (pack.onSale) {
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-sabios-accent
+                             text-white text-[10px] font-extrabold tracking-wider shadow-sabios-glow">
+                  {{ t('tienda.onSale') }}
+                </span>
+              } @else if (pack.bonusLabel) {
                 <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-sabios-gold
                              text-sabios-primary text-[10px] font-extrabold tracking-wider shadow-sabios-glow">
                   {{ pack.bonusLabel }}
                 </span>
               }
-              <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">
-                🪙
+              <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                <img src="assets/icons/sabicoin.svg" alt="" width="28" height="28"
+                     style="width:28px;height:28px;" />
               </div>
               <div class="flex-1 min-w-0">
                 <div class="font-display text-xl font-extrabold text-sabios-primary leading-none">
@@ -141,8 +152,15 @@ import { defaultError } from '@domain/function/bus.helper';
                 class="shrink-0 px-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                        font-extrabold tracking-wide shadow-sabios-glow
                        hover:brightness-105 active:scale-[0.97] transition-all
-                       inline-flex items-center gap-1.5">
-                <span>{{ pack.priceEur.toFixed(2) }} €</span>
+                       inline-flex flex-col items-center leading-tight gap-0.5">
+                @if (pack.onSale && pack.salePriceEur != null) {
+                  <span class="text-[11px] font-bold text-sabios-primary/60 line-through">
+                    {{ pack.priceEur.toFixed(2) }} €
+                  </span>
+                  <span>{{ pack.salePriceEur.toFixed(2) }} €</span>
+                } @else {
+                  <span>{{ pack.priceEur.toFixed(2) }} €</span>
+                }
               </button>
             </div>
           }
@@ -161,7 +179,9 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   private readonly coinApi = inject(CoinApi);
   private readonly transloco = inject(TranslocoService);
 
-  public readonly packs: CoinPack[] = COIN_PACKS;
+  /** Pack catalog with live prices. Seeded with the static catalog so the UI
+   *  renders instantly, then replaced with the server's (sale-aware) prices. */
+  public packs: CoinPack[] = COIN_PACKS;
   protected rewards: CoinRewards | null = null;
 
   public ngOnInit(): void {
@@ -169,6 +189,14 @@ export class HomeTiendaPage extends BasePage implements OnInit {
     void this.coinApi.fetchWallet().catch(() => undefined);
     // Show users exactly how many SabiCoins each correct prediction awards.
     void this.coinApi.fetchRewards().then((r) => (this.rewards = r)).catch(() => undefined);
+    // Pull current prices so any live admin sale is reflected (with strike-through).
+    void this.coinApi
+      .fetchPacks()
+      .then((p) => {
+        this.packs = p;
+        this.cdr.markForCheck();
+      })
+      .catch(() => undefined);
   }
 
   /** Reward rows in display order, mapping each to its i18n label key. */

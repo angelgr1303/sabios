@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from '../network/api.client';
 import { WalletStore } from '@domain/store/wallet.store';
-import { Wallet, CoinPackId } from '@domain/model/wallet.model';
+import { Wallet, CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
 
 /** One row of the user's SabiCoins ledger history. Mirrors backend `CoinLedgerEntryView`. */
 export interface CoinLedgerEntry {
@@ -31,6 +31,16 @@ export interface CoinRewards {
   matchScorer: number;
   matchCards: number;
   globalCorrect: number;
+}
+
+/** One pack row from `GET /user/coins/packs`. Mirrors the backend pack view. */
+interface CoinPackResponse {
+  id: CoinPackId;
+  coins: number;
+  basePriceEur: number;
+  /** Present + non-null only when a sale is live. */
+  salePriceEur?: number | null;
+  onSale: boolean;
 }
 
 /** Server response to `POST /user/coins/checkout/{pack}`. */
@@ -72,6 +82,32 @@ export class CoinApi {
   /** Fetches how many SabiCoins each correct prediction awards (app-level constants). */
   public async fetchRewards(): Promise<CoinRewards> {
     return await this.api.get<CoinRewards>('/user/coins/rewards');
+  }
+
+  /**
+   * Fetches the purchasable packs with their CURRENT (server-authoritative)
+   * prices, so the Tienda reflects any live admin sale. The marketing
+   * `bonusLabel` stays client-side ({@link COIN_PACKS}); base/sale prices and
+   * coin amounts come from the server. Falls back to the static catalog if the
+   * endpoint is unavailable.
+   */
+  public async fetchPacks(): Promise<CoinPack[]> {
+    try {
+      const rows = await this.api.get<CoinPackResponse[]>('/user/coins/packs');
+      return rows.map((row) => {
+        const fallback = COIN_PACKS.find((p) => p.id === row.id);
+        return {
+          id: row.id,
+          coins: row.coins,
+          priceEur: row.basePriceEur,
+          bonusLabel: fallback?.bonusLabel,
+          salePriceEur: row.salePriceEur ?? undefined,
+          onSale: row.onSale,
+        } satisfies CoinPack;
+      });
+    } catch {
+      return COIN_PACKS;
+    }
   }
 
   /**

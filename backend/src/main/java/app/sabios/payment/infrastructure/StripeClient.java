@@ -129,11 +129,24 @@ public class StripeClient {
      * @param coinPack {@code small} | {@code medium} | {@code large}
      */
     public StripeSessionResponse createCoinPackCheckoutSession(String userId, String coinPack) {
+        return createCoinPackCheckoutSession(userId, coinPack, null);
+    }
+
+    /**
+     * Variant that charges {@code priceIdOverride} instead of the pack's base
+     * Stripe price — used when an admin sale supplies a discounted price id.
+     * When {@code priceIdOverride} is null/blank the base price applies.
+     *
+     * @param priceIdOverride a server-resolved Stripe price id, or null for base price
+     */
+    public StripeSessionResponse createCoinPackCheckoutSession(String userId, String coinPack, String priceIdOverride) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new StripeNotConfiguredException();
         }
 
-        String priceId = coinPriceFor(coinPack);
+        String priceId = (priceIdOverride != null && !priceIdOverride.isBlank())
+            ? priceIdOverride
+            : coinPriceFor(coinPack);
 
         SessionCreateParams params = SessionCreateParams.builder()
             .setMode(SessionCreateParams.Mode.PAYMENT)

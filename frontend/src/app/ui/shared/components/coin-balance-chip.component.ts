@@ -38,7 +38,8 @@ import { countUp, pulse } from '@domain/function/animation.helper';
       class="inline-flex items-center gap-1.5 rounded-full px-3 py-1
              bg-amber-100 text-amber-800 ring-1 ring-amber-300/60
              text-xs font-bold tracking-wide leading-[1.25rem]">
-      <span aria-hidden="true">🪙</span>
+      <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14"
+           class="-ml-0.5" style="width:14px;height:14px;" />
       <span #count>{{ display }}</span>
     </span>
   `,

@@ -20,8 +20,8 @@ type Filter = 'upcoming' | 'live' | 'finished';
 interface MatchVm {
   id: string;
   matchday: string;
-  homeTeam: { id: string; code: string; name: string };
-  awayTeam: { id: string; code: string; name: string };
+  homeTeam: { id: string; code: string; name: string; crestUrl?: string };
+  awayTeam: { id: string; code: string; name: string; crestUrl?: string };
   homeGoals?: number;
   awayGoals?: number;
   kickoffAt: string;
@@ -342,6 +342,8 @@ export class HomeMatchesPage extends BasePage implements OnInit {
       const key = match.matchday || 'OTHER';
       const homeTeam = teams.get(match.homeTeamId);
       const awayTeam = teams.get(match.awayTeamId);
+      // Club fixtures (PD/CL) show real crest images; WC keeps flag emojis.
+      const club = (match.competitionCode ?? 'WC') !== 'WC';
       const vm: MatchVm = {
         id: match.id,
         matchday: match.matchday,
@@ -349,8 +351,8 @@ export class HomeMatchesPage extends BasePage implements OnInit {
         status: match.status,
         homeGoals: match.homeGoals,
         awayGoals: match.awayGoals,
-        homeTeam: { id: match.homeTeamId, code: homeTeam?.code ?? '', name: homeTeam?.name ?? '' },
-        awayTeam: { id: match.awayTeamId, code: awayTeam?.code ?? '', name: awayTeam?.name ?? '' },
+        homeTeam: { id: match.homeTeamId, code: homeTeam?.code ?? '', name: homeTeam?.name ?? '', crestUrl: club ? homeTeam?.crestUrl : undefined },
+        awayTeam: { id: match.awayTeamId, code: awayTeam?.code ?? '', name: awayTeam?.name ?? '', crestUrl: club ? awayTeam?.crestUrl : undefined },
       };
       (out[key] ??= []).push(vm);
     }

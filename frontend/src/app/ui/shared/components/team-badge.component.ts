@@ -26,7 +26,12 @@ interface TeamLike {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="inline-flex items-center gap-2 align-middle">
-      @if (team?.code) {
+      @if (team?.crestUrl) {
+        <!-- Club teams (LaLiga/Champions) ship a crest image; country teams (WC)
+             pass no crestUrl and fall through to the flag emoji below. -->
+        <img [src]="team!.crestUrl!" alt="" loading="lazy"
+             class="w-6 h-6 object-contain select-none" />
+      } @else if (team?.code) {
         <span class="text-2xl leading-none select-none" aria-hidden="true">
           {{ team!.code! | flag }}
         </span>

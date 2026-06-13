@@ -19,7 +19,14 @@ public record CreateCheckoutSession(
     /** {@code tier} (league upgrade) or {@code coinpack} (SabiCoins pack). Defaults to {@code tier}. */
     String product,
     /** {@code small} | {@code medium} | {@code large} when product is {@code coinpack}; null otherwise. */
-    String coinPack
+    String coinPack,
+    /**
+     * Optional Stripe price id to charge for a coin pack, overriding the pack's
+     * base price id — set by the checkout flow when an admin sale supplies a
+     * discounted Stripe price. Null = charge the base price. Server-resolved;
+     * never accepted from the client.
+     */
+    String coinPriceIdOverride
 ) implements Command {
 
     /**
@@ -28,7 +35,17 @@ public record CreateCheckoutSession(
      * default to the {@code tier} product with no coin pack.
      */
     public CreateCheckoutSession(String id, String leagueId, String userId, String tier) {
-        this(id, leagueId, userId, tier, "tier", null);
+        this(id, leagueId, userId, tier, "tier", null, null);
+    }
+
+    /**
+     * Back-compat ctor for the pre-sale coin-pack callers (and tests) that pass
+     * {@code (id, leagueId, userId, tier, product, coinPack)} with no price
+     * override — charges the pack's base Stripe price.
+     */
+    public CreateCheckoutSession(String id, String leagueId, String userId,
+                                 String tier, String product, String coinPack) {
+        this(id, leagueId, userId, tier, product, coinPack, null);
     }
 
     public String safeTier() {

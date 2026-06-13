@@ -181,6 +181,7 @@ export class AdminLayoutComponent {
     { path: 'users',     label: 'Usuarios',  icon: 'people-outline' },
     { path: 'leagues',   label: 'Ligas',     icon: 'trophy-outline' },
     { path: 'payments',  label: 'Pagos',     icon: 'card-outline' },
+    { path: 'coins',     label: 'SabiCoins', icon: 'cash-outline' },
     { path: 'sync',      label: 'Sync',      icon: 'sync-outline' },
     { path: 'resolve',   label: 'Resoluciones', icon: 'clipboard-outline' },
     { path: 'scoring',   label: 'Scoring',   icon: 'calculator-outline' },

@@ -97,7 +97,11 @@ interface MatchLike {
 
           <div class="flex items-center justify-around mt-4 gap-3">
             <div class="flex-1 flex flex-col items-center gap-2">
-              <span class="text-6xl leading-none">{{ (match.homeTeam?.code || '') | flag }}</span>
+              @if (match.homeTeam?.crestUrl) {
+                <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-16 h-16 object-contain mx-auto" />
+              } @else {
+                <span class="text-6xl leading-none">{{ (match.homeTeam?.code || '') | flag }}</span>
+              }
               <div class="font-semibold">{{ match.homeTeam?.code }}</div>
             </div>
 
@@ -110,7 +114,11 @@ interface MatchLike {
             </div>
 
             <div class="flex-1 flex flex-col items-center gap-2">
-              <span class="text-6xl leading-none">{{ (match.awayTeam?.code || '') | flag }}</span>
+              @if (match.awayTeam?.crestUrl) {
+                <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-16 h-16 object-contain mx-auto" />
+              } @else {
+                <span class="text-6xl leading-none">{{ (match.awayTeam?.code || '') | flag }}</span>
+              }
               <div class="font-semibold">{{ match.awayTeam?.code }}</div>
             </div>
           </div>
@@ -558,7 +566,11 @@ interface MatchLike {
                   @if (homePlayers.length) {
                     <div class="mb-1">
                       <div class="flex items-center gap-2 mb-2 px-1">
-                        <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        @if (match.homeTeam?.crestUrl) {
+                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
                       </div>
                       <div class="grid grid-cols-2 gap-1.5">
@@ -579,7 +591,11 @@ interface MatchLike {
                   @if (awayPlayers.length) {
                     <div class="mt-3">
                       <div class="flex items-center gap-2 mb-2 px-1">
-                        <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        @if (match.awayTeam?.crestUrl) {
+                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
                       </div>
                       <div class="grid grid-cols-2 gap-1.5">
@@ -675,7 +691,11 @@ interface MatchLike {
                   @if (homePlayers.length) {
                     <div class="mb-1">
                       <div class="flex items-center gap-2 mb-2 px-1">
-                        <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        @if (match.homeTeam?.crestUrl) {
+                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
                       </div>
                       <div class="grid grid-cols-2 gap-1.5">
@@ -696,7 +716,11 @@ interface MatchLike {
                   @if (awayPlayers.length) {
                     <div class="mt-3">
                       <div class="flex items-center gap-2 mb-2 px-1">
-                        <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        @if (match.awayTeam?.crestUrl) {
+                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
                       </div>
                       <div class="grid grid-cols-2 gap-1.5">
@@ -873,12 +897,20 @@ interface MatchLike {
           <!-- Match context (mirrors the scoreboard layout) -->
           <div class="flex items-center justify-around gap-3 mb-5">
             <div class="flex-1 flex flex-col items-center gap-1.5">
-              <span class="text-4xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+              @if (match?.homeTeam?.crestUrl) {
+                <img [src]="match!.homeTeam!.crestUrl!" alt="" class="w-10 h-10 object-contain mx-auto" />
+              } @else {
+                <span class="text-4xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+              }
               <div class="text-xs font-bold text-sabios-primary">{{ match?.homeTeam?.code }}</div>
             </div>
             <span class="text-sabios-muted font-bold text-sm uppercase tracking-wider">{{ t('match.vs') }}</span>
             <div class="flex-1 flex flex-col items-center gap-1.5">
-              <span class="text-4xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+              @if (match?.awayTeam?.crestUrl) {
+                <img [src]="match!.awayTeam!.crestUrl!" alt="" class="w-10 h-10 object-contain mx-auto" />
+              } @else {
+                <span class="text-4xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+              }
               <div class="text-xs font-bold text-sabios-primary">{{ match?.awayTeam?.code }}</div>
             </div>
           </div>
@@ -1516,12 +1548,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private enrich(m: Match): MatchLike {
     const home = this.teamStore.syncById(m.homeTeamId);
     const away = this.teamStore.syncById(m.awayTeamId);
+    // Club fixtures (PD/CL) carry a crest image; the World Cup keeps flag emojis
+    // (crestUrl left undefined → the template renders the flag).
+    const club = (m.competitionCode ?? 'WC') !== 'WC';
     return {
       id: m.id,
       matchday: m.matchday,
       stage: m.stage,
-      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: home.crestUrl } : { code: '???' },
-      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: away.crestUrl } : { code: '???' },
+      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: club ? home.crestUrl : undefined } : { code: '???' },
+      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: club ? away.crestUrl : undefined } : { code: '???' },
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
       kickoffAt: m.kickoffAt,
