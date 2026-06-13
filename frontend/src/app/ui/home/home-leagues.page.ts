@@ -5,6 +5,7 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { LeagueCardComponent } from '@app/ui/shared/components/league-card.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { CountdownChipComponent } from '@app/ui/shared/components/countdown-chip.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -29,6 +30,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
     CommonModule, IonicModule, TranslocoModule,
     LeagueCardComponent, EmptyStateComponent,
     CountdownChipComponent, AvatarComponent,
+    AnimateInDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -100,8 +102,9 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
           </div>
         } @else {
           <div class="flex flex-col gap-4">
-            @for (league of leagues; track league.id) {
+            @for (league of leagues; track league.id; let i = $index) {
               <app-league-card
+                appAnimateIn [animateInIndex]="i"
                 [league]="league"
                 [mySummary]="summaryFor(league.id)"
                 (click)="openLeague(league.id)">

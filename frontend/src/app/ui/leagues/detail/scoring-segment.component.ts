@@ -101,17 +101,14 @@ interface ScoringRuleView {
          z-60 so it sits above the global footer (z-40). Pads its bottom by
          the footer height + safe-area so the Guardar button is always
          tappable. -->
-    @if (editingRule) {
-      <div class="fixed inset-0 z-[60] flex items-end" (click)="closeEditor()">
-        <!-- Backdrop -->
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
-        <!-- Sheet -->
-        <div class="relative w-full bg-white rounded-t-3xl shadow-2xl p-6
-                    animate-slide-up max-h-[85vh] overflow-y-auto"
-             style="padding-bottom: calc(2rem + 72px + env(safe-area-inset-bottom));"
-             (click)="$event.stopPropagation()">
-          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
-
+    <!-- Rule editor — Ionic sheet modal: half-screen + swipe-down to close. -->
+    <ion-modal class="sb-rule-sheet" [isOpen]="!!editingRule"
+               [initialBreakpoint]="0.6" [breakpoints]="[0, 0.6, 0.95]"
+               handle="true" (ionModalDidDismiss)="closeEditor()">
+      <ng-template>
+        @if (editingRule) {
+        <div class="bg-white h-full overflow-y-auto p-6"
+             style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
           <div class="flex items-center gap-3 mb-2">
             <div class="w-12 h-12 rounded-2xl bg-sabios-bg flex items-center justify-center text-2xl">
               {{ iconFor(editingRule.ruleKey) }}
@@ -174,8 +171,9 @@ interface ScoringRuleView {
             </button>
           </div>
         </div>
-      </div>
-    }
+        }
+      </ng-template>
+    </ion-modal>
   `,
   styles: [`
     @keyframes slide-up {

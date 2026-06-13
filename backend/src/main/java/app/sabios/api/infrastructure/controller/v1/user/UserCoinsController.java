@@ -79,6 +79,7 @@ public class UserCoinsController {
     public Map<String, Integer> rewards() {
         return Map.of(
             "matchExact", rewards.matchExact(),
+            "matchOutcome", rewards.matchOutcome(),
             "matchMvp", rewards.matchMvp(),
             "matchScorer", rewards.matchScorer(),
             "matchCards", rewards.matchCards(),

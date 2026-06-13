@@ -26,6 +26,7 @@ interface WalletViewResponse {
 /** Server response to `GET /user/coins/rewards` — coins earned per correct prediction. */
 export interface CoinRewards {
   matchExact: number;
+  matchOutcome: number;
   matchMvp: number;
   matchScorer: number;
   matchCards: number;

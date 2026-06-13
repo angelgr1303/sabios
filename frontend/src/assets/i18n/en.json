@@ -154,6 +154,7 @@
       "title": "How much you earn",
       "subtitle": "SabiCoins you get for each correct prediction.",
       "matchExact": "Exact score",
+      "matchOutcome": "Correct 1X2 (outcome)",
       "matchMvp": "Match MVP",
       "matchScorer": "Match scorer",
       "matchCards": "Match cards",
@@ -445,7 +446,9 @@
       "cta": "Change their pick",
       "confirm": "You're about to change {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?",
       "modalSubtitle": "Choose the score you'll set on {{name}}'s prediction.",
-      "confirmCta": "Change for 🪙{{cost}}"
+      "confirmCta": "Change for 🪙{{cost}}",
+      "alreadyByYou": "You already changed this player's prediction",
+      "alreadyByYouShort": "Already changed"
     },
     "shield": {
       "toggle": "Protect pick",

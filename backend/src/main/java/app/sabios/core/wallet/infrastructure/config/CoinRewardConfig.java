@@ -32,6 +32,11 @@ public class CoinRewardConfig {
     @Value("${app.coins.reward.matchExact}")
     private int matchExact;
 
+    /** Reward for a match_exact pick that got only the 1X2 outcome right (not the
+     *  exact score). Lower than {@link #matchExact}. */
+    @Value("${app.coins.reward.matchOutcome:5}")
+    private int matchOutcome;
+
     @Value("${app.coins.reward.matchMvp}")
     private int matchMvp;
 
@@ -79,6 +84,7 @@ public class CoinRewardConfig {
     }
 
     public int matchExact()    { return matchExact; }
+    public int matchOutcome()  { return matchOutcome; }
     public int matchMvp()      { return matchMvp; }
     public int matchScorer()   { return matchScorer; }
     public int matchCards()    { return matchCards; }

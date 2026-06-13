@@ -393,6 +393,8 @@ export interface MatchPredictionPick {
   sabotagedByDisplayName?: string;
   /** Power-up reveal: true if this pick is protected by a shield. */
   shielded?: boolean;
+  /** True if the CURRENT user already sabotaged this pick (only the actor sees this). */
+  sabotagedByMe?: boolean;
 }
 
 /**
@@ -433,6 +435,8 @@ export interface MatchPlatinumPredictionPick {
   sabotagedByDisplayName?: string;
   /** Power-up reveal: true if this pick is protected by a shield. */
   shielded?: boolean;
+  /** True if the CURRENT user already sabotaged this pick (only the actor sees this). */
+  sabotagedByMe?: boolean;
 }
 
 /** Wire response for the PLATINUM per-match reveal endpoint. */

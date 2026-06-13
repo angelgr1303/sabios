@@ -173,6 +173,10 @@ public class UserPredictionsController {
         List<String> ids = roster.stream().map(MatchPredictionView::predictionId).toList();
         Map<String, String> sabotagedBy = revealed ? sabotageAttribution(ids) : Map.of();
         Set<String> shielded = shieldedPredictionIds(ids);
+        // Picks the CURRENT user has already sabotaged. Exposed pre-reveal too, but
+        // ONLY to the actor (their own sabotages) — so they don't change a pick
+        // twice, while the victim still gets the surprise at reveal.
+        Set<String> sabotagedByMe = sabotagedByActor(ids, me.id());
 
         List<Map<String, Object>> predictions = new ArrayList<>(roster.size());
         for (MatchPredictionView v : roster) {
@@ -194,6 +198,7 @@ public class UserPredictionsController {
             // pick is protected, never the pick itself. Lets rivals avoid wasting a
             // sabotage on a shielded pick.
             row.put("shielded", shielded.contains(v.predictionId()));
+            row.put("sabotagedByMe", sabotagedByMe.contains(v.predictionId()));
             predictions.add(row);
         }
 
@@ -222,6 +227,19 @@ public class UserPredictionsController {
             String name = nameCache.computeIfAbsent(s.actorUserId(),
                 uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
             out.put(s.targetPredictionId(), name);
+        }
+        return out;
+    }
+
+    /** Prediction ids that {@code actorUserId} has already sabotaged (so the UI can
+     *  stop them changing the same pick twice). Per-viewer: never exposes another
+     *  player's sabotage, preserving the victim's reveal surprise. */
+    private Set<String> sabotagedByActor(List<String> predictionIds, String actorUserId) {
+        Set<String> out = new java.util.HashSet<>();
+        for (PowerUpUsage s : powerUps.findAppliedSabotagesForPredictions(predictionIds)) {
+            if (actorUserId.equals(s.actorUserId())) {
+                out.add(s.targetPredictionId());
+            }
         }
         return out;
     }

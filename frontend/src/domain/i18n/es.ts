@@ -161,6 +161,7 @@ export const ES: Translation = {
       title: 'Cuánto ganas por acertar',
       subtitle: 'SabiCoins que recibes por cada predicción acertada.',
       matchExact: 'Resultado exacto',
+      matchOutcome: 'Acertar el 1X2 (signo)',
       matchMvp: 'MVP del partido',
       matchScorer: 'Goleador del partido',
       matchCards: 'Tarjetas del partido',
@@ -453,6 +454,8 @@ export const ES: Translation = {
       confirm: 'Vas a cambiar la predicción de {{name}} por 🪙{{cost}} SabiCoins. ¿Seguro?',
       modalSubtitle: 'Elige el marcador que le pondrás a la predicción de {{name}}.',
       confirmCta: 'Cambiar por 🪙{{cost}}',
+      alreadyByYou: 'Ya le has cambiado la predicción a este jugador',
+      alreadyByYouShort: 'Ya la cambiaste',
     },
     shield: {
       toggle: 'Proteger predicción',

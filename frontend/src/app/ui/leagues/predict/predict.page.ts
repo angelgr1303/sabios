@@ -15,6 +15,7 @@ import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { coinFly } from '@domain/function/animation.helper';
 
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
@@ -202,7 +203,7 @@ function matchdayLabel(md: string): string {
           @if (coinsOn() && predictionIdForMatch(singleMatch.id)) {
             <button
               type="button"
-              (click)="shieldMatch(singleMatch.id)"
+              (click)="shieldMatch(singleMatch.id, $event)"
               class="mt-3 w-full py-2.5 rounded-2xl bg-white text-sabios-primary ring-1 ring-black/5
                      font-extrabold tracking-wide active:scale-[0.98] transition-all
                      inline-flex items-center justify-center gap-2">
@@ -1267,8 +1268,9 @@ export class PredictPage extends BasePage implements OnInit {
   }
 
   /** Activate a shield on the user's own pick for {@code matchId}. */
-  protected async shieldMatch(matchId: string): Promise<void> {
+  protected async shieldMatch(matchId: string, event?: Event): Promise<void> {
     const leagueId = this.leagueId;
+    const anchor = event?.currentTarget as HTMLElement | undefined;
     const predictionId = this.predictionIdForMatch(matchId);
     if (!leagueId || !predictionId) {
       await this.toast.show('No tienes una predicción que proteger.', 'info');
@@ -1291,6 +1293,7 @@ export class PredictPage extends BasePage implements OnInit {
     if (!ok) return;
     try {
       await this.loading.wrap(this.powerUpApi.activateShield(leagueId, predictionId), 'Aplicando...');
+      coinFly(anchor);
       await this.toast.show('Escudo activado 🛡️', 'success');
     } catch (err) {
       await this.alert.show({ header: 'Proteger predicción', message: defaultError(err), buttons: ['OK'] });

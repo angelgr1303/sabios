@@ -5,8 +5,10 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { CoinApi, CoinRewards } from '@domain/service/api/coin.api';
 import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
+import { coinFly } from '@domain/function/animation.helper';
 import { defaultError } from '@domain/function/bus.helper';
 
 /**
@@ -23,7 +25,7 @@ import { defaultError } from '@domain/function/bus.helper';
 @Component({
   selector: 'app-home-tienda-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslocoModule, CoinBalanceChipComponent],
+  imports: [CommonModule, IonicModule, TranslocoModule, CoinBalanceChipComponent, AnimateInDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -63,7 +65,8 @@ import { defaultError } from '@domain/function/bus.helper';
       <div class="-mt-6 px-4 pb-28 relative z-10 flex flex-col gap-4">
 
         <!-- Explainer: what are SabiCoins / NOT gambling -->
-        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+        <div appAnimateIn [animateInIndex]="0"
+             class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
           <div class="flex items-center gap-3 mb-3">
             <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
               <ion-icon name="help-circle" class="text-xl text-amber-600"></ion-icon>
@@ -96,7 +99,8 @@ import { defaultError } from '@domain/function/bus.helper';
 
         <!-- Rewards per correct prediction -->
         @if (rewards) {
-          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+          <div appAnimateIn [animateInIndex]="1"
+               class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
             <h2 class="font-display text-lg font-extrabold text-sabios-primary mb-1">{{ t('tienda.rewards.title') }}</h2>
             <p class="text-xs text-sabios-muted mb-3">{{ t('tienda.rewards.subtitle') }}</p>
             <ul class="divide-y divide-slate-100 dark:divide-slate-700">
@@ -112,8 +116,9 @@ import { defaultError } from '@domain/function/bus.helper';
 
         <!-- Pack cards -->
         <div class="grid grid-cols-1 gap-3">
-          @for (pack of packs; track pack.id) {
-            <div class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
+          @for (pack of packs; track pack.id; let i = $index) {
+            <div appAnimateIn variant="pop" [animateInIndex]="i + 2"
+                 class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
                         flex items-center gap-4 overflow-hidden">
               @if (pack.bonusLabel) {
                 <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-sabios-gold
@@ -132,7 +137,7 @@ import { defaultError } from '@domain/function/bus.helper';
               </div>
               <button
                 type="button"
-                (click)="buy(pack)"
+                (click)="buy(pack, $event)"
                 class="shrink-0 px-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                        font-extrabold tracking-wide shadow-sabios-glow
                        hover:brightness-105 active:scale-[0.97] transition-all
@@ -172,6 +177,7 @@ export class HomeTiendaPage extends BasePage implements OnInit {
     if (!r) return [];
     return [
       { key: 'tienda.rewards.matchExact', amount: r.matchExact },
+      { key: 'tienda.rewards.matchOutcome', amount: r.matchOutcome },
       { key: 'tienda.rewards.matchMvp', amount: r.matchMvp },
       { key: 'tienda.rewards.matchScorer', amount: r.matchScorer },
       { key: 'tienda.rewards.matchCards', amount: r.matchCards },
@@ -179,13 +185,15 @@ export class HomeTiendaPage extends BasePage implements OnInit {
     ];
   }
 
-  protected async buy(pack: CoinPack): Promise<void> {
+  protected async buy(pack: CoinPack, event?: Event): Promise<void> {
     try {
       const session = await this.loading.wrap(
         this.coinApi.createCheckoutSession(pack.id as CoinPackId),
         this.transloco.translate('common.loading'),
       );
       if (session.devUnlock) {
+        // Coins-fly feedback from the pressed button before the balance ticks up.
+        coinFly(event?.currentTarget as HTMLElement | undefined);
         await this.coinApi.fetchWallet();
         await this.toast.show(this.transloco.translate('tienda.purchasedToast'), 'success');
         return;

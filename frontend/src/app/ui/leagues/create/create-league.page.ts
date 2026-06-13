@@ -8,6 +8,7 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { LeagueConfigFormComponent } from '@app/ui/leagues/shared/league-config-form.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { uuid } from '@domain/function/uuid.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -60,7 +61,7 @@ const TOTAL_STEPS = 4;
 @Component({
   selector: 'app-create-league-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, LeagueConfigFormComponent, TranslocoModule],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, SabiosHeaderComponent, LeagueConfigFormComponent, AnimateInDirective, TranslocoModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -79,13 +80,13 @@ const TOTAL_STEPS = 4;
 
         <!-- STEP 1: Competition -->
         @if (step === 1) {
-          <div>
+          <div appAnimateIn variant="slide" [animateInIndex]="0">
             <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
             <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.competitionTitle') }}</h2>
             <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.competitionSubtitle') }}</p>
           </div>
 
-          <div class="flex flex-col gap-3">
+          <div appAnimateIn variant="slide" [animateInIndex]="1" class="flex flex-col gap-3">
             @for (c of competitions; track c.code) {
               <button
                 type="button"
@@ -126,14 +127,15 @@ const TOTAL_STEPS = 4;
 
         <!-- STEP 2: Details -->
         @if (step === 2) {
-          <div>
+          <div appAnimateIn variant="slide" [animateInIndex]="0">
             <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
             <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.detailsTitle') }}</h2>
             <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.detailsSubtitle') }}</p>
           </div>
 
           <!-- Live preview card -->
-          <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5"
+          <div appAnimateIn variant="slide" [animateInIndex]="1"
+               class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5"
                [style.background]="livePreviewBanner()">
             <div class="px-5 py-5 text-white flex items-center gap-4">
               <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
@@ -240,7 +242,7 @@ const TOTAL_STEPS = 4;
 
         <!-- STEP 3: Config -->
         @if (step === 3) {
-          <div>
+          <div appAnimateIn variant="slide" [animateInIndex]="0">
             <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
             <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.configTitle') }}</h2>
             <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.configSubtitle') }}</p>
@@ -284,13 +286,14 @@ const TOTAL_STEPS = 4;
 
         <!-- STEP 4: Review -->
         @if (step === 4) {
-          <div>
+          <div appAnimateIn variant="slide" [animateInIndex]="0">
             <p class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">{{ stepLabel() }}</p>
             <h2 class="font-display text-2xl font-extrabold text-sabios-primary tracking-tight">{{ t('leagues.create.reviewTitle') }}</h2>
             <p class="text-sm text-sabios-muted mt-1">{{ t('leagues.create.reviewSubtitle') }}</p>
           </div>
 
-          <div class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5">
+          <div appAnimateIn variant="pop" [animateInIndex]="1"
+               class="rounded-3xl overflow-hidden shadow-sabios-card ring-1 ring-black/5">
             <div class="relative px-5 py-8 text-white" [style.background]="reviewBanner()">
               <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
               <div class="relative flex flex-col items-center text-center gap-3">

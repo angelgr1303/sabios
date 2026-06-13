@@ -455,3 +455,110 @@ ion-tab-bar::before,
 ion-tab-bar::after {
   display: none !important;
 }
+
+/* === Sabios micro-interaction layer =========================================
+ *
+ * Centralized, GPU-friendly motion primitives shared across the app. Every
+ * keyframe below animates ONLY `transform` and/or `opacity` (compositor-only,
+ * no layout/paint thrash). Durations stay in the 150–320ms snappy range and
+ * none of these loop while idle (battery-safe).
+ *
+ * Reduced motion: the global `@media (prefers-reduced-motion: reduce)` block
+ * above already collapses every animation-/transition-duration to ~0ms, so
+ * these effects auto-disable for users who ask for less motion. The directive
+ * (`appAnimateIn`) additionally short-circuits to a no-op in that case so we
+ * never leave elements stuck at opacity:0.
+ *
+ * `will-change` is applied ONLY for the lifetime of an animation via the
+ * `.sb-animating` class (added by the directive, removed on `animationend`)
+ * — never left on idle elements.
+ * ---------------------------------------------------------------------------*/
+
+@keyframes sb-fade-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sb-pop-in {
+  0%   { opacity: 0; transform: scale3d(0.82, 0.82, 1); }
+  60%  { opacity: 1; transform: scale3d(1.05, 1.05, 1); }
+  100% { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+/* Subtle scale "heartbeat" used when a value changes in place (e.g. the coin
+ * balance number ticking up). One-shot, no idle cost. */
+@keyframes sb-pulse {
+  0%   { transform: scale3d(1, 1, 1); }
+  35%  { transform: scale3d(1.18, 1.18, 1); }
+  100% { transform: scale3d(1, 1, 1); }
+}
+
+@keyframes sb-slide-in-right {
+  from { opacity: 0; transform: translate3d(16px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* A coin token that floats up and fades — used as spend/earn feedback. */
+@keyframes sb-coin-fly {
+  0%   { opacity: 0; transform: translate3d(0, 6px, 0) scale3d(0.6, 0.6, 1); }
+  20%  { opacity: 1; transform: translate3d(0, -2px, 0) scale3d(1, 1, 1); }
+  100% { opacity: 0; transform: translate3d(0, -34px, 0) scale3d(0.9, 0.9, 1); }
+}
+
+/* Base state for entrance-animated nodes: invisible until the directive runs.
+ * Applied via the `.sb-animate-in` class the directive sets synchronously so
+ * there is no flash-of-visible-then-hidden (and no CLS — only opacity/transform
+ * change, the box keeps its layout slot). */
+.sb-animate-in {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.sb-animate-in.sb-run {
+  animation: sb-fade-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sb-animate-in.sb-pop.sb-run {
+  animation-name: sb-pop-in;
+}
+.sb-animate-in.sb-slide.sb-run {
+  animation-name: sb-slide-in-right;
+}
+/* Cleanup hook target — the directive removes `will-change` on animationend,
+ * but if JS is somehow skipped this guarantees idle elements end visible. */
+.sb-animate-in.sb-done {
+  opacity: 1;
+  will-change: auto;
+}
+
+/* In-place value pulse (coin chip number, etc.). The host adds `.sb-pulsing`
+ * for one cycle then removes it. */
+.sb-pulse {
+  animation: sb-pulse 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Floating coin feedback token. Positioned absolutely by the host element;
+ * self-removes after the animation (handled in TS). */
+.sb-coin-fly {
+  animation: sb-coin-fly 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+/* Safety net: if reduced motion is on, show everything immediately and drop
+ * the GPU hint so we never strand an element at opacity:0 or leave will-change
+ * armed. (Belt-and-braces on top of the global duration override.) */
+@media (prefers-reduced-motion: reduce) {
+  .sb-animate-in,
+  .sb-animate-in.sb-run {
+    opacity: 1 !important;
+    animation: none !important;
+    will-change: auto !important;
+    transform: none !important;
+  }
+  .sb-pulse,
+  .sb-coin-fly {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  .sb-coin-fly { display: none !important; }
+}

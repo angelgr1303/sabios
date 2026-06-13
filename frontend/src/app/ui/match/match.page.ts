@@ -11,6 +11,8 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
+import { coinFly } from '@domain/function/animation.helper';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
@@ -81,6 +83,7 @@ interface MatchLike {
     EmptyStateComponent,
     AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent, FlagPipe,
     ReactionBarComponent,
+    AnimateInDirective,
     TranslocoModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -207,6 +210,7 @@ interface MatchLike {
                   @if (coinsOn() && !isLockedYet()) {
                     @if (myPredictorRow?.shielded) {
                       <span
+                        appAnimateIn variant="pop"
                         [title]="t('powerups.shield.active')"
                         class="h-10 px-3 inline-flex items-center gap-1 rounded-full
                                bg-sabios-success/15 text-sabios-success ring-1 ring-sabios-success/30
@@ -216,7 +220,7 @@ interface MatchLike {
                     } @else {
                       <button
                         type="button"
-                        (click)="shieldMyPick()"
+                        (click)="shieldMyPick($event)"
                         [attr.aria-label]="t('powerups.shield.protect')"
                         class="h-10 px-3 inline-flex items-center gap-1 rounded-full
                                bg-sabios-bg text-sabios-primary ring-1 ring-black/5
@@ -336,7 +340,17 @@ interface MatchLike {
                       <h3 class="font-semibold flex items-center gap-1.5">
                         {{ p.displayName }}
                       </h3>
-                      @if (p.shielded) {
+                      @if (p.sabotagedByMe) {
+                        <!-- You already changed this rival's pick — show it so you
+                             don't pay to do it again. The victim stays unaware
+                             (surprise revealed at kickoff). -->
+                        <span class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                                     text-[11px] font-extrabold uppercase tracking-wider
+                                     bg-sabios-accent/15 text-sabios-accent ring-1 ring-sabios-accent/30"
+                              [title]="t('powerups.sabotage.alreadyByYou')">
+                          ✅ {{ t('powerups.sabotage.alreadyByYouShort') }}
+                        </span>
+                      } @else if (p.shielded) {
                         <!-- Shield deters sabotage: a protected rival can't be
                              changed, so show a static badge instead of the CTA. -->
                         <span class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
@@ -396,14 +410,14 @@ interface MatchLike {
                       <h3 class="font-semibold flex items-center gap-1.5">
                         {{ p.displayName }}
                         @if (p.shielded) {
-                          <span class="text-sm" title="Protegido">🛡️</span>
+                          <span appAnimateIn variant="pop" class="text-sm" title="Protegido">🛡️</span>
                         }
                       </h3>
                       @if (p.isJoker) {
                         <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">{{ t('predictions.jokerLabel') }}</p>
                       }
                       @if (p.sabotagedByDisplayName) {
-                        <p class="text-xs text-sabios-danger font-bold">{{ t('powerups.attribution', { name: p.sabotagedByDisplayName }) }}</p>
+                        <p appAnimateIn variant="slide" class="text-xs text-sabios-danger font-bold">{{ t('powerups.attribution', { name: p.sabotagedByDisplayName }) }}</p>
                       }
                       <app-reaction-bar
                         [predictionId]="p.predictionId"
@@ -832,8 +846,9 @@ interface MatchLike {
          never touches the user's own edit bindings. -->
     <ion-modal
       [isOpen]="sabotageOpen"
-      [initialBreakpoint]="1"
-      [breakpoints]="[0, 1]"
+      [initialBreakpoint]="0.5"
+      [breakpoints]="[0, 0.5, 0.95]"
+      handle="true"
       (didDismiss)="closeSabotageModal()">
       <ng-template>
         <div class="sabotage-sheet">
@@ -901,7 +916,7 @@ interface MatchLike {
                      hover:brightness-95 active:scale-[0.98] transition-all">
               {{ t('common.cancel') }}
             </button>
-            <button type="button" (click)="confirmSabotage()"
+            <button type="button" (click)="confirmSabotage($event)"
               class="flex-1 py-3 rounded-xl bg-sabios-danger text-white
                      font-extrabold tracking-wide shadow-sabios-glow
                      hover:brightness-105 active:scale-[0.98] transition-all">
@@ -1786,11 +1801,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** Confirm the sabotage: spend coins, refetch, then close the modal. */
-  protected async confirmSabotage(): Promise<void> {
+  protected async confirmSabotage(event?: Event): Promise<void> {
     const leagueId = this.selectedLeagueId;
     const target = this.sabotageTarget;
     if (!leagueId || !this.matchId || !target) return;
     const cost = POWER_UP_COST.sabotage;
+    // Capture the button before the modal closes, for the coin-fly feedback.
+    const anchor = event?.currentTarget as HTMLElement | undefined;
     const payload = serializePayload(
       { matchId: this.matchId, homeGoals: this.sabotageHome, awayGoals: this.sabotageAway } as MatchExactPayload,
       'match_exact',
@@ -1800,6 +1817,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.powerUpApi.spendSabotage(leagueId, target.userId, target.predictionId, payload),
         'Aplicando...',
       );
+      coinFly(anchor);
       await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
       this.closeSabotageModal();
       await this.fetchMatchInLeague(leagueId, this.matchId);
@@ -1809,7 +1827,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** Activate a shield on the user's own match_exact pick. */
-  protected async shieldMyPick(): Promise<void> {
+  protected async shieldMyPick(event?: Event): Promise<void> {
     const leagueId = this.selectedLeagueId;
     if (!leagueId || !this.myPrediction) return;
     const cost = POWER_UP_COST.shield;
@@ -1817,6 +1835,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       await this.notEnoughCoins();
       return;
     }
+    const anchor = event?.currentTarget as HTMLElement | undefined;
     const ok = await this.alert.confirm('Proteger predicción',
       `Activa un escudo en tu predicción por 🪙${cost} SabiCoins. Nadie podrá cambiarla.`);
     if (!ok) return;
@@ -1825,6 +1844,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.powerUpApi.activateShield(leagueId, this.myPrediction.id),
         'Aplicando...',
       );
+      coinFly(anchor);
       await this.toast.show('Escudo activado 🛡️', 'success');
       // Refresh the per-match roster so the owner's shield badge flips to active.
       if (this.matchId) await this.fetchMatchInLeague(leagueId, this.matchId);

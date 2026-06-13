@@ -1,16 +1,31 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Observable } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 import { WalletStore } from '@domain/store/wallet.store';
+import { countUp, pulse } from '@domain/function/animation.helper';
 
 /**
  * Small gold pill showing the user's global SabiCoins balance.
  *
  *   <app-coin-balance-chip></app-coin-balance-chip>
  *
- * Reactive: subscribes to {@link WalletStore.balance$} via the async pipe, so
- * any credit/debit that updates the store re-renders the chip automatically.
+ * Reactive: subscribes to {@link WalletStore.balance$}. On every balance change
+ * the displayed number tweens (count-up via rAF) and the pill does a subtle
+ * scale-pop — so earning/spending/buying coins feels tactile. Both effects are
+ * compositor-only (transform/opacity) and auto-disabled under reduced motion.
+ *
+ * The icon markup is intentionally untouched (owned elsewhere); only the number
+ * and the pill's scale are animated.
  */
 @Component({
   selector: 'app-coin-balance-chip',
@@ -19,11 +34,12 @@ import { WalletStore } from '@domain/store/wallet.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
+      #pill
       class="inline-flex items-center gap-1.5 rounded-full px-3 py-1
              bg-amber-100 text-amber-800 ring-1 ring-amber-300/60
              text-xs font-bold tracking-wide leading-[1.25rem]">
       <span aria-hidden="true">🪙</span>
-      <span>{{ balance$ | async }}</span>
+      <span #count>{{ display }}</span>
     </span>
   `,
   styles: [
@@ -36,8 +52,39 @@ import { WalletStore } from '@domain/store/wallet.store';
     `,
   ],
 })
-export class CoinBalanceChipComponent {
+export class CoinBalanceChipComponent implements OnInit, OnDestroy {
   private readonly walletStore = inject(WalletStore);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  public readonly balance$: Observable<number> = this.walletStore.balance$;
+  @ViewChild('pill', { static: true }) private pill!: ElementRef<HTMLElement>;
+
+  /** The number currently shown — tweened toward the store balance on change. */
+  protected display = 0;
+
+  private sub?: Subscription;
+  private first = true;
+
+  public ngOnInit(): void {
+    this.sub = this.walletStore.balance$.subscribe((balance) => {
+      if (this.first) {
+        // First emission: snap, no animation (avoids a count-up from 0 on load).
+        this.display = balance;
+        this.first = false;
+        this.cdr.markForCheck();
+        return;
+      }
+      if (balance === this.display) return;
+      const from = this.display;
+      pulse(this.pill?.nativeElement);
+      // rAF ticks run outside Angular's zone awareness for OnPush — mark each.
+      countUp(from, balance, 600, (v) => {
+        this.display = v;
+        this.cdr.markForCheck();
+      });
+    });
+  }
+
+  public ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
 }

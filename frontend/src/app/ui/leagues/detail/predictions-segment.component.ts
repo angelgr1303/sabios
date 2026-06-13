@@ -4,6 +4,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { LockedTagComponent } from '@app/ui/shared/components/locked-tag.component';
 import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { Router } from '@domain/ionic/router';
@@ -152,7 +153,7 @@ function matchdayLabel(md: string): string {
 @Component({
   selector: 'app-predictions-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, LockedTagComponent, ProBadgeComponent, FlagPipe],
+  imports: [CommonModule, IonicModule, LockedTagComponent, ProBadgeComponent, FlagPipe, AnimateInDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Global predictions -->
@@ -162,7 +163,7 @@ function matchdayLabel(md: string): string {
       </h2>
       <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
     </div>
-    <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+    <div appAnimateIn class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
       @for (slot of globalSlots; track slot.type) {
         <button
           type="button"
