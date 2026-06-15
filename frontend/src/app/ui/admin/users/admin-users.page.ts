@@ -56,6 +56,7 @@ import { defaultError } from '@domain/function/bus.helper';
             <th>Roles</th>
             <th>Ligas (own)</th>
             <th>Membresías</th>
+            <th>Ligas (miembro)</th>
             <th>Predicciones</th>
             <th>Alta</th>
             <th class="admin-table__actions">Acciones</th>
@@ -63,7 +64,7 @@ import { defaultError } from '@domain/function/bus.helper';
         </thead>
         <tbody>
           <tr *ngIf="data.rows.length === 0">
-            <td colspan="10" class="admin-empty">Sin resultados.</td>
+            <td colspan="11" class="admin-empty">Sin resultados.</td>
           </tr>
           <tr *ngFor="let row of data.rows; trackBy: trackById">
             <td class="admin-mono">{{ row.id.slice(0, 8) }}</td>
@@ -84,6 +85,14 @@ import { defaultError } from '@domain/function/bus.helper';
             </td>
             <td>{{ row.leagueCount }}</td>
             <td>{{ row.membershipCount }}</td>
+            <td>
+              <span *ngFor="let name of row.leagues" class="admin-badge">
+                {{ name }}
+              </span>
+              <span *ngIf="!row.leagues || row.leagues.length === 0" class="admin-badge admin-badge--muted">
+                —
+              </span>
+            </td>
             <td>{{ row.predictionCount }}</td>
             <td>{{ row.createdAt | date:'short' }}</td>
             <td class="admin-table__actions">

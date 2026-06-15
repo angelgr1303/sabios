@@ -33,6 +33,7 @@ export interface AdminUserRow {
   leagueCount: number;
   membershipCount: number;
   predictionCount: number;
+  leagues: string[];
 }
 
 export interface AdminLeagueRow {
