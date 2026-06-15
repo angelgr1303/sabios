@@ -1,6 +1,6 @@
 {
   "name": "sabios-frontend",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "private": true,
   "scripts": {
     "ng": "ng",
@@ -41,6 +41,7 @@
     "@capacitor/network": "^6.0.0",
     "@capacitor/preferences": "^6.0.0",
     "@capacitor/push-notifications": "^6.0.0",
+    "@capacitor/share": "^6.0.4",
     "@capacitor/splash-screen": "^6.0.0",
     "@capacitor/status-bar": "^6.0.0",
     "@ionic/angular": "^8.2.0",
