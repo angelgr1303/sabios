@@ -359,6 +359,18 @@
     "mvp": "MVP:",
     "joinOrCreate": "Join or create a league to predict."
   },
+  "share": {
+    "button": "Share my prediction",
+    "dialogTitle": "Share prediction",
+    "cardLabel": "My prediction",
+    "challenge": "Can you beat my score?",
+    "realResult": "Result {{h}}-{{a}}",
+    "points": "+{{pts}} pts",
+    "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? 👉 sabiosporra.com #SabiosPorra",
+    "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios 👉 sabiosporra.com #SabiosPorra",
+    "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios 👉 sabiosporra.com #SabiosPorra",
+    "fallbackToast": "Image downloaded. Share it with the copied text."
+  },
   "premium": {
     "title": "Sabios Premium",
     "subtitle": "Level up",
