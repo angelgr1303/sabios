@@ -11,7 +11,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
-import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+import { TranslocoModule } from '@ngneat/transloco';
 import { ReactionApi } from '@domain/service/api/reaction.api';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -33,7 +33,6 @@ import {
 } from '@domain/model/prediction.model';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { PlacePrediction } from '@domain/command/prediction.command';
-import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -84,13 +83,7 @@ interface MatchLike {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <app-sabios-header backHref="/home/matches" [transparent]="true">
-      @if (myPrediction && selectedLeagueId) {
-        <ion-button trailing (click)="sharePrediction()" [attr.aria-label]="t('share.button')">
-          <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
-        </ion-button>
-      }
-    </app-sabios-header>
+    <app-sabios-header backHref="/home/matches" [transparent]="true"></app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
         <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
@@ -796,9 +789,6 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly predictionApi = inject(PredictionApi);
   private readonly reactionApi = inject(ReactionApi);
   private readonly authStore = inject(AuthStore);
-  private readonly shareService = inject(PredictionShareService);
-  private readonly transloco = inject(TranslocoService);
-  private readonly flagPipe = new FlagPipe();
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
@@ -1211,39 +1201,6 @@ export class MatchDetailPage extends BasePage implements OnInit {
       // recomputeMyPrediction will fire via the subscription.
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
-    }
-  }
-
-  /**
-   * Renders the user's prediction as a branded PNG and opens the native/web
-   * share sheet. The card adapts: pre-kickoff it's a "beat my score" challenge,
-   * post-match it shows the real result + points earned. Every image carries
-   * sabiosporra.com + #SabiosPorra so a share is free advertising.
-   */
-  protected async sharePrediction(): Promise<void> {
-    if (!this.match || !this.myPrediction) return;
-    try {
-      await this.shareService.sharePrediction({
-        homeCode: this.match.homeTeam?.code ?? '???',
-        awayCode: this.match.awayTeam?.code ?? '???',
-        homeFlag: this.flagPipe.transform(this.match.homeTeam?.code ?? ''),
-        awayFlag: this.flagPipe.transform(this.match.awayTeam?.code ?? ''),
-        myHome: this.myPrediction.homeGoals,
-        myAway: this.myPrediction.awayGoals,
-        stage: this.match.stage,
-        status: this.match.status ?? 'scheduled',
-        realHome: this.match.homeGoals,
-        realAway: this.match.awayGoals,
-        pointsAwarded: this.myPrediction.pointsAwarded,
-        mvpName: this.myMvpPrediction ? this.mvpPlayerName(this.myMvpPrediction.playerId) : undefined,
-        scorerName: this.myScorerPrediction ? this.scorerPlayerName(this.myScorerPrediction.playerId) : undefined,
-      });
-    } catch (err) {
-      if (err instanceof ShareFallbackError) {
-        await this.toast.show(this.transloco.translate('share.fallbackToast'), 'info');
-        return;
-      }
-      await this.alert.show({ header: this.transloco.translate('share.button'), message: defaultError(err), buttons: ['OK'] });
     }
   }
 
