@@ -366,18 +366,6 @@ export const ES: Translation = {
     mvp: 'MVP:',
     joinOrCreate: 'Únete o crea una liga para predecir.',
   },
-  share: {
-    button: 'Compartir mi predicción',
-    dialogTitle: 'Compartir predicción',
-    cardLabel: 'Mi predicción',
-    challenge: '¿Superas mi marcador?',
-    realResult: 'Resultado {{h}}-{{a}}',
-    points: '+{{pts}} pts',
-    captionPre: 'Mi predicción: {{home}} {{h}}-{{a}} {{away}} ⚽ ¿Te atreves a superarme? 👉 sabiosporra.com #SabiosPorra',
-    captionPost: '{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts en Sabios 👉 sabiosporra.com #SabiosPorra',
-    captionPostNoPoints: '{{home}} {{h}}-{{a}} {{away}} en Sabios 👉 sabiosporra.com #SabiosPorra',
-    fallbackToast: 'Imagen descargada. Compártela con el texto copiado.',
-  },
   premium: {
     title: 'Sabios Premium',
     subtitle: 'Sube de nivel',
