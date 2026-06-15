@@ -368,9 +368,9 @@
     "challenge": "Can you beat my score?",
     "realResult": "Result {{h}}-{{a}}",
     "points": "+{{pts}} pts",
-    "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? 👉 sabiosporra.com #SabiosPorra",
-    "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios 👉 sabiosporra.com #SabiosPorra",
-    "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios 👉 sabiosporra.com #SabiosPorra",
+    "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? #SabiosPorra 👉 sabiosporra.com",
+    "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios #SabiosPorra 👉 sabiosporra.com",
     "fallbackToast": "Image downloaded. Share it with the copied text."
   },
   "premium": {

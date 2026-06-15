@@ -375,9 +375,9 @@ export const ES: Translation = {
     challenge: '¿Superas mi marcador?',
     realResult: 'Resultado {{h}}-{{a}}',
     points: '+{{pts}} pts',
-    captionPre: 'Mi predicción: {{home}} {{h}}-{{a}} {{away}} ⚽ ¿Te atreves a superarme? 👉 sabiosporra.com #SabiosPorra',
-    captionPost: '{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts en Sabios 👉 sabiosporra.com #SabiosPorra',
-    captionPostNoPoints: '{{home}} {{h}}-{{a}} {{away}} en Sabios 👉 sabiosporra.com #SabiosPorra',
+    captionPre: 'Mi predicción: {{home}} {{h}}-{{a}} {{away}} ⚽ ¿Te atreves a superarme? #SabiosPorra 👉 sabiosporra.com',
+    captionPost: '{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts en Sabios #SabiosPorra 👉 sabiosporra.com',
+    captionPostNoPoints: '{{home}} {{h}}-{{a}} {{away}} en Sabios #SabiosPorra 👉 sabiosporra.com',
     fallbackToast: 'Imagen descargada. Compártela con el texto copiado.',
   },
   premium: {
