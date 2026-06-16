@@ -333,7 +333,7 @@ export const ES: Translation = {
     searchPlayer: 'Busca jugador...',
     byGroup: 'Por grupos',
     byMatch: 'Por partido',
-    global: 'Apuestas globales',
+    global: 'Predicciones globales',
     first: '1º',
     second: '2º',
     third: '3º',

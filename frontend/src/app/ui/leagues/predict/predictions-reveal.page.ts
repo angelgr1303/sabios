@@ -81,7 +81,7 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
               Predicciones de la liga
             </p>
             <h1 class="font-display text-2xl font-extrabold tracking-tight truncate">{{ heroTitle() }}</h1>
-            <p class="text-xs text-white/70 mt-0.5">Apuestas bloqueadas · esto es lo que eligió cada uno</p>
+            <p class="text-xs text-white/70 mt-0.5">Predicciones bloqueadas · esto es lo que eligió cada uno</p>
           </div>
         </div>
       </div>

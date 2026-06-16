@@ -128,7 +128,7 @@ function matchdayLabel(md: string): string {
     <!-- Global predictions -->
     <div class="flex items-center gap-3 mt-3 mb-2 px-2">
       <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
-        Apuestas globales
+        Predicciones globales
       </h2>
       <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
     </div>
@@ -265,7 +265,7 @@ function matchdayLabel(md: string): string {
         <p class="text-xs text-sabios-muted mt-1">Las predicciones por partido aparecerán cuando estén disponibles.</p>
       </div>
     } @else {
-      <!-- Matchday accordion list, styled to match "Apuestas globales" — one
+      <!-- Matchday accordion list, styled to match "Predicciones globales" — one
            rounded white card with rows separated by border, each row is a
            click-to-toggle accordion header showing the matchday + counts. -->
       <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
