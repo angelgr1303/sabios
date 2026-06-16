@@ -2,10 +2,14 @@ package app.sabios.core.prediction.application.command;
 
 import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.application.PredictionStartGate;
+import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.model.PredictionType;
+import app.sabios.core.prediction.domain.payload.FinalScorePayload;
+import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
 import app.sabios.shared.ddd.CommandHandler;
@@ -30,25 +34,38 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
     private static final Set<String> MATCH_BOUND_TYPES = Set.of("match_exact", "match_mvp", "match_cards", "match_scorer");
     private static final Set<String> GROUP_TYPES = Set.of("group_winner", "group_third");
 
+    /**
+     * Upper bound for any predicted goal count. A scoreline can never plausibly
+     * exceed this; the cap exists to reject garbage/abuse payloads at the door
+     * rather than letting an out-of-range number poison the scoring batch later
+     * (a single un-deserializable {@code match_exact} payload used to abort
+     * scoring for the whole match across every league).
+     */
+    private static final int MAX_GOALS = 30;
+
     private final PredictionRepository repository;
     private final MatchRepository matchRepository;
     private final PredictionStartGate startGate;
     private final LeagueReopenState reopenState;
+    private final PredictionPayloads payloads;
 
     public PlacePredictionHandler(
         PredictionRepository repository,
         MatchRepository matchRepository,
         PredictionStartGate startGate,
-        LeagueReopenState reopenState
+        LeagueReopenState reopenState,
+        PredictionPayloads payloads
     ) {
         this.repository = repository;
         this.matchRepository = matchRepository;
         this.startGate = startGate;
         this.reopenState = reopenState;
+        this.payloads = payloads;
     }
 
     @Override
     public Object handle(PlacePrediction command) {
+        validatePayload(command);
         if (MATCH_BOUND_TYPES.contains(command.type()) && command.targetId() != null) {
             Optional<Match> maybeMatch = matchRepository.findBy(command.targetId());
             if (maybeMatch.isPresent()) {
@@ -83,6 +100,43 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         Prediction prediction = new Prediction(command);
         repository.save(prediction);
         return prediction.id();
+    }
+
+    /**
+     * Rejects structurally invalid or out-of-range payloads before they are
+     * ever stored. Predictions are persisted as raw JSON and only deserialized
+     * at scoring time, so without this gate a malformed or absurd number (e.g.
+     * {@code "homeGoals": 1e+308}) sails through placement and later throws when
+     * scoring deserializes it — aborting the whole match's scoring batch.
+     *
+     * <p>For goal-bearing types we deserialize (which rejects values outside
+     * {@code int} range) and bound-check; other types are deserialized purely to
+     * confirm they are well-formed for their declared type.
+     */
+    private void validatePayload(PlacePrediction command) {
+        if (command.payloadJson() == null || command.payloadJson().isBlank()) {
+            return; // some non-match types carry no payload; leave as-is.
+        }
+        PredictionType type = PredictionType.of(command.type());
+        Object payload;
+        try {
+            payload = payloads.deserialize(command.payloadJson(), type);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Invalid prediction payload.");
+        }
+        if (payload instanceof MatchExactPayload p) {
+            requireGoalInRange(p.homeGoals());
+            requireGoalInRange(p.awayGoals());
+        } else if (payload instanceof FinalScorePayload p) {
+            requireGoalInRange(p.homeGoals());
+            requireGoalInRange(p.awayGoals());
+        }
+    }
+
+    private void requireGoalInRange(int goals) {
+        if (goals < 0 || goals > MAX_GOALS) {
+            throw new IllegalStateException("Predicted goals must be between 0 and " + MAX_GOALS + ".");
+        }
     }
 
     /**
