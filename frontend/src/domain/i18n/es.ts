@@ -378,6 +378,10 @@ export const ES: Translation = {
     captionPre: 'Mi predicción: {{home}} {{h}}-{{a}} {{away}} ⚽ ¿Te atreves a superarme? #SabiosPorra 👉 sabiosporra.com',
     captionPost: '{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts en Sabios #SabiosPorra 👉 sabiosporra.com',
     captionPostNoPoints: '{{home}} {{h}}-{{a}} {{away}} en Sabios #SabiosPorra 👉 sabiosporra.com',
+    globalsTitle: 'Mis predicciones globales',
+    globalsCount: '{{count}} predicciones · Mundial 2026',
+    globalChallenge: '¿Coincides con mis pronósticos?',
+    captionGlobals: '🔮 Mis {{count}} predicciones globales del Mundial 2026 — {{highlight}}… ¿coincidimos? #SabiosPorra 👉 sabiosporra.com',
     fallbackToast: 'Imagen descargada. Compártela con el texto copiado.',
   },
   premium: {

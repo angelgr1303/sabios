@@ -26,6 +26,34 @@ export interface ShareCardData {
   scorerName?: string;
 }
 
+/** One segment of a global pick: an optional flag emoji before its label. */
+export interface GlobalSharePart {
+  /** Flag emoji already resolved by the caller (via FlagPipe), or undefined. */
+  flag?: string;
+  /** Text shown for this part (a team code, a player name, a score, …). */
+  label: string;
+}
+
+/** One row of the globals summary card: a labelled prediction + its pick. */
+export interface GlobalSummaryRow {
+  /** Emoji that identifies the prediction (🏆, ⚽, 🥊, …). */
+  emoji: string;
+  /** Human label of the prediction, e.g. "Ganador del Mundial". */
+  label: string;
+  /** The pick as ordered parts; flag emoji already resolved by the caller. */
+  parts: GlobalSharePart[];
+}
+
+/**
+ * Everything the summary card + caption need: one image bundling EVERY global
+ * prediction the user has placed (champion, Pichichi, finalists, …) as a list,
+ * so the user shares them all with a single tap instead of one card per pick.
+ */
+export interface GlobalSummaryCardData {
+  /** One row per placed global prediction, in display order. */
+  rows: GlobalSummaryRow[];
+}
+
 /**
  * Turns a user's match prediction into a branded, shareable PNG and hands it to
  * the native share sheet (Capacitor Share) or the Web Share API (PWA).
@@ -87,6 +115,44 @@ export class PredictionShareService {
     throw new ShareFallbackError(caption);
   }
 
+  /**
+   * Same pipeline as {@link sharePrediction} but bundles ALL the user's global
+   * predictions into one image (a list) and opens the native/web share sheet.
+   */
+  public async shareGlobalsSummary(data: GlobalSummaryCardData): Promise<void> {
+    const blob = await this.renderGlobalsSummaryCard(data);
+    const caption = this.buildGlobalsCaption(data);
+    const fileName = 'sabios-predicciones-globales.png';
+    const dialogTitle = this.transloco.translate('share.dialogTitle');
+
+    if (Capacitor.isNativePlatform()) {
+      const base64 = await this.blobToBase64(blob);
+      const written = await Filesystem.writeFile({
+        path: fileName,
+        data: base64,
+        directory: Directory.Cache,
+      });
+      const { uri } = await Filesystem.getUri({ path: fileName, directory: Directory.Cache });
+      await Share.share({ title: dialogTitle, text: caption, files: [uri ?? written.uri], dialogTitle });
+      return;
+    }
+
+    const file = new File([blob], fileName, { type: 'image/png' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ text: caption, files: [file] });
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        throw err;
+      }
+      return;
+    }
+
+    this.downloadFallback(blob, fileName);
+    throw new ShareFallbackError(caption);
+  }
+
   // ---- caption ---------------------------------------------------------------
 
   private buildCaption(data: ShareCardData): string {
@@ -110,6 +176,20 @@ export class PredictionShareService {
       && data.realHome != null && data.realAway != null;
   }
 
+  /** Plain-text join of a row's pick parts, e.g. "España" or "BRA vs FRA". */
+  private rowPickText(row: GlobalSummaryRow): string {
+    return row.parts.map((p) => p.label).join(' ').trim();
+  }
+
+  private buildGlobalsCaption(data: GlobalSummaryCardData): string {
+    const top = data.rows[0];
+    const highlight = top ? `${top.label}: ${this.rowPickText(top)}` : '';
+    return this.transloco.translate('share.captionGlobals', {
+      count: data.rows.length,
+      highlight,
+    });
+  }
+
   // ---- canvas card -----------------------------------------------------------
 
   private async renderCard(data: ShareCardData): Promise<Blob> {
@@ -120,41 +200,8 @@ export class PredictionShareService {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('canvas 2d context unavailable');
 
-    // Brand navy gradient background.
-    const bg = ctx.createLinearGradient(0, 0, S, S);
-    bg.addColorStop(0, '#0b1d3a');
-    bg.addColorStop(1, '#0e2a52');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, S, S);
-
-    // Subtle gold ring frame.
-    ctx.strokeStyle = 'rgba(244, 201, 93, 0.35)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(40, 40, S - 80, S - 80);
-
-    ctx.textAlign = 'center';
     const cx = S / 2;
-
-    // Header: logo badge + SABIOS wordmark, centered as a group. The logo is a
-    // same-origin asset so the canvas is never tainted.
-    const wordmark = 'SABIOS';
-    const headerBaseline = 158;
-    ctx.fillStyle = '#f4c95d';
-    ctx.font = '800 64px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    const logo = await this.loadLogo();
-    if (logo) {
-      const logoSize = 96;
-      const gap = 22;
-      const textW = ctx.measureText(wordmark).width;
-      const groupW = logoSize + gap + textW;
-      const startX = cx - groupW / 2;
-      ctx.drawImage(logo, startX, headerBaseline - 22 - logoSize / 2, logoSize, logoSize);
-      ctx.textAlign = 'left';
-      ctx.fillText(wordmark, startX + logoSize + gap, headerBaseline);
-      ctx.textAlign = 'center';
-    } else {
-      ctx.fillText(wordmark, cx, headerBaseline);
-    }
+    await this.drawChrome(ctx, S, S, cx);
 
     // Stage line (league name intentionally omitted).
     if (data.stage) {
@@ -220,20 +267,196 @@ export class PredictionShareService {
       ctx.fillText(this.transloco.translate('share.challenge'), cx, 840);
     }
 
-    // Attribution band (the whole point: free advertising).
+    this.drawAttribution(ctx, S, S, cx);
+
+    return await this.toBlob(canvas);
+  }
+
+  // ---- globals summary card --------------------------------------------------
+
+  private static readonly EMOJI_FAMILY =
+    'system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  private static readonly SANS_FAMILY =
+    'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+  /**
+   * Renders every global prediction the user placed as one branded list image.
+   * The canvas height grows with the number of rows so 4 picks (free league) or
+   * 12 (platinum) both look balanced. Same navy/gold chrome as the match card.
+   */
+  private async renderGlobalsSummaryCard(data: GlobalSummaryCardData): Promise<Blob> {
+    const W = PredictionShareService.SIZE;
+    const ROW_H = 138;
+    const TOP = 348;   // header + title block
+    const FOOT = 250;  // challenge line + attribution band
+    const rows = data.rows;
+    const H = TOP + rows.length * ROW_H + FOOT;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas 2d context unavailable');
+
+    const cx = W / 2;
+    await this.drawChrome(ctx, W, H, cx);
+
+    // Title + count.
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f4c95d';
+    this.setFittedFont(ctx, this.transloco.translate('share.globalsTitle').toUpperCase(), '800', 48, W - 160);
+    ctx.fillText(this.transloco.translate('share.globalsTitle').toUpperCase(), cx, 252);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = `700 28px ${PredictionShareService.SANS_FAMILY}`;
+    ctx.fillText(this.transloco.translate('share.globalsCount', { count: rows.length }).toUpperCase(), cx, 300);
+
+    // Rows: emoji + label (muted) over the pick line.
+    const padX = 86;
+    const labelX = padX + 80;
+    const maxPickW = W - labelX - padX;
+    rows.forEach((row, i) => {
+      const top = TOP + i * ROW_H;
+      if (i > 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, top);
+        ctx.lineTo(W - padX, top);
+        ctx.stroke();
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `54px ${PredictionShareService.EMOJI_FAMILY}`;
+      ctx.fillText(row.emoji, padX, top + 86);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.font = `700 26px ${PredictionShareService.SANS_FAMILY}`;
+      ctx.fillText(row.label.toUpperCase(), labelX, top + 52);
+
+      this.drawPickLine(ctx, row.parts, labelX, top + 100, maxPickW);
+    });
+
+    // Footer challenge (clear of the attribution band at H-130 / H-80).
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 42px ${PredictionShareService.SANS_FAMILY}`;
+    ctx.fillText(this.transloco.translate('share.globalChallenge'), cx, H - 185);
+
+    this.drawAttribution(ctx, W, H, cx);
+
+    return await this.toBlob(canvas);
+  }
+
+  /**
+   * Draws a pick (flag + label parts) left-aligned at (x, y), shrinking the font
+   * so it never spills past `maxWidth`. Flags use a fixed advance because their
+   * measured width is unreliable on WebKit.
+   */
+  private drawPickLine(
+    ctx: CanvasRenderingContext2D, parts: GlobalSharePart[], x: number, y: number, maxWidth: number,
+  ): void {
+    const GAP = 14;
+    const FLAG_ADV = 46;
+    const widthAt = (px: number): number => {
+      ctx.font = `800 ${px}px ${PredictionShareService.SANS_FAMILY}`;
+      let w = 0;
+      parts.forEach((p, i) => {
+        if (p.flag) w += FLAG_ADV;
+        w += ctx.measureText(p.label).width;
+        if (i < parts.length - 1) w += GAP;
+      });
+      return w;
+    };
+    let px = 40;
+    while (px > 26 && widthAt(px) > maxWidth) px -= 3;
+
+    let cur = x;
+    ctx.fillStyle = '#ffffff';
+    parts.forEach((p) => {
+      if (p.flag) {
+        ctx.font = `${px + 4}px ${PredictionShareService.EMOJI_FAMILY}`;
+        ctx.fillText(p.flag, cur, y);
+        cur += FLAG_ADV;
+      }
+      ctx.font = `800 ${px}px ${PredictionShareService.SANS_FAMILY}`;
+      ctx.fillText(p.label, cur, y);
+      cur += ctx.measureText(p.label).width + GAP;
+    });
+  }
+
+  // ---- canvas chrome (shared) ------------------------------------------------
+
+  /** Brand navy gradient, gold ring frame and logo + SABIOS wordmark header. */
+  private async drawChrome(ctx: CanvasRenderingContext2D, W: number, H: number, cx: number): Promise<void> {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0b1d3a');
+    bg.addColorStop(1, '#0e2a52');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(244, 201, 93, 0.35)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(40, 40, W - 80, H - 80);
+
+    ctx.textAlign = 'center';
+
+    // Header: logo badge + SABIOS wordmark, centered as a group. The logo is a
+    // same-origin asset so the canvas is never tainted.
+    const wordmark = 'SABIOS';
+    const headerBaseline = 158;
+    ctx.fillStyle = '#f4c95d';
+    ctx.font = '800 64px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const logo = await this.loadLogo();
+    if (logo) {
+      const logoSize = 96;
+      const gap = 22;
+      const textW = ctx.measureText(wordmark).width;
+      const groupW = logoSize + gap + textW;
+      const startX = cx - groupW / 2;
+      ctx.drawImage(logo, startX, headerBaseline - 22 - logoSize / 2, logoSize, logoSize);
+      ctx.textAlign = 'left';
+      ctx.fillText(wordmark, startX + logoSize + gap, headerBaseline);
+      ctx.textAlign = 'center';
+    } else {
+      ctx.fillText(wordmark, cx, headerBaseline);
+    }
+  }
+
+  /** Attribution band (the whole point: free advertising). */
+  private drawAttribution(ctx: CanvasRenderingContext2D, W: number, H: number, cx: number): void {
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#f4c95d';
     ctx.font = '800 42px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('sabiosporra.com', cx, S - 130);
+    ctx.fillText('sabiosporra.com', cx, H - 130);
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.font = '700 32px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('#SabiosPorra', cx, S - 80);
+    ctx.fillText('#SabiosPorra', cx, H - 80);
+  }
 
-    return await new Promise<Blob>((resolve, reject) => {
+  private toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+    return new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('canvas toBlob returned null'))),
         'image/png',
       );
     });
+  }
+
+  /**
+   * Sets `ctx.font` to the largest size ≤ `basePx` that keeps `text` within
+   * `maxWidth` (down to a 26px floor). Keeps long team names / titles from
+   * overflowing the card edges.
+   */
+  private setFittedFont(
+    ctx: CanvasRenderingContext2D, text: string, weight: string, basePx: number, maxWidth: number,
+  ): void {
+    const family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    let px = basePx;
+    do {
+      ctx.font = `${weight} ${px}px ${family}`;
+      if (ctx.measureText(text).width <= maxWidth) return;
+      px -= 4;
+    } while (px > 26);
   }
 
   // ---- helpers ---------------------------------------------------------------

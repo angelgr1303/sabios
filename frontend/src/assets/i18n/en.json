@@ -371,6 +371,10 @@
     "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? #SabiosPorra 👉 sabiosporra.com",
     "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios #SabiosPorra 👉 sabiosporra.com",
     "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "globalsTitle": "My global predictions",
+    "globalsCount": "{{count}} predictions · World Cup 2026",
+    "globalChallenge": "Do you agree with my calls?",
+    "captionGlobals": "🔮 My {{count}} global World Cup 2026 predictions — {{highlight}}… do we agree? #SabiosPorra 👉 sabiosporra.com",
     "fallbackToast": "Image downloaded. Share it with the copied text."
   },
   "premium": {
