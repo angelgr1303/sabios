@@ -7,6 +7,8 @@ import {
   BestYoungPlayerPayload, TopAssisterPayload,
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
   ThirdPlacePayload, SilverBallPayload, FinalScorePayload,
+  LeagueWinnerPayload, LeagueTeamSetPayload,
+  CoachSackedPayload, MonthMvpPayload,
 } from '@domain/model/prediction.model';
 
 /** One segment of a pick: an optional flag rendered right before its label. */
@@ -121,6 +123,26 @@ export function describePick(
     case 'final_score': {
       const fs = payload as FinalScorePayload;
       return { parts: [{ label: `${fs.homeGoals}–${fs.awayGoals}` }] };
+    }
+
+    // --- Club competition (PD/CL) season globals + props ---
+    case 'league_winner':
+    case 'league_runner_up':
+    case 'league_third':
+      return teamPick(ctx, (payload as LeagueWinnerPayload).teamId);
+    case 'coach_sacked':
+      return teamPick(ctx, (payload as CoachSackedPayload).teamId);
+    case 'month_mvp':
+      return playerPick(ctx, (payload as MonthMvpPayload).playerId);
+    case 'league_europa':
+    case 'league_conference':
+    case 'league_relegation': {
+      const set = payload as LeagueTeamSetPayload;
+      const parts: PickPart[] = (set.teamIds ?? [])
+        .map((id) => ctx.teamById.get(id))
+        .filter((t): t is Team => !!t)
+        .map((t) => ({ flag: t.code, label: t.code }));
+      return parts.length ? { parts } : DASH;
     }
 
     default:

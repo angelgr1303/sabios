@@ -36,6 +36,8 @@ import {
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
   ThirdPlacePayload, SilverBallPayload, MatchCardsPayload,
   FinalScorePayload,
+  LeagueWinnerPayload, LeagueTeamSetPayload,
+  CoachSackedPayload, MonthMvpPayload,
   isProOnly, isPlatinumOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -911,6 +913,219 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
+        <!-- League single-team globals (campeón / 2º / 3º) — single team picker -->
+        @if (isLeagueSingleTeamType() && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="leagueTeamId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="leagueTeamId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                </div>
+                @if (leagueTeamId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitLeagueSingleTeam()"
+            [disabled]="!leagueTeamId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar predicción
+          </button>
+        }
+
+        <!-- League team-set globals (Europa / Conference / descenso) — multi-select -->
+        @if (isLeagueTeamSetType() && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-4 py-3 mt-2
+                      flex items-center justify-between">
+            <span class="text-sm font-bold text-sabios-primary">{{ leagueTeamSetHint() }}</span>
+            <span class="text-sm font-extrabold text-sabios-accent">{{ leagueTeamSetCount() }}/{{ leagueTeamSetMax() }}</span>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto mt-2">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="toggleLeagueTeamSet(t.id)"
+                [disabled]="!isLeagueTeamSetPicked(t.id) && leagueTeamSetCount() >= leagueTeamSetMax()"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                [class.bg-sabios-bg]="isLeagueTeamSetPicked(t.id)">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                </div>
+                @if (isLeagueTeamSetPicked(t.id)) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitLeagueTeamSet()"
+            [disabled]="!leagueTeamSetReady()"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar predicción
+          </button>
+        }
+
+        <!-- coach_sacked (PRO) — single team picker -->
+        @if (type === 'coach_sacked' && !isTypeLockedForTier()) {
+          <div class="mt-3">
+            <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                           class="sabios-search"></ion-searchbar>
+          </div>
+          <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
+            @if (filteredTeams().length === 0) {
+              <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                No hay equipos disponibles aún.
+              </div>
+            }
+            @for (t of filteredTeams(); track t.id) {
+              <button
+                type="button"
+                (click)="coachTeamId = t.id"
+                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                       hover:bg-sabios-bg transition-colors"
+                [class.bg-sabios-bg]="coachTeamId === t.id">
+                <span class="text-3xl">{{ t.code | flag }}</span>
+                <div class="flex-1 text-left">
+                  <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                </div>
+                @if (coachTeamId === t.id) {
+                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                } @else {
+                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                }
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="submitCoachSacked()"
+            [disabled]="!coachTeamId"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar destituido
+          </button>
+        }
+
+        <!-- month_mvp (PRO) — month selector + player picker -->
+        @if (type === 'month_mvp' && !isTypeLockedForTier()) {
+          <div class="mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-3 py-2">
+            <p class="px-1 mb-1 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
+              Mes
+            </p>
+            @if (seasonMonths().length === 0) {
+              <p class="px-1 py-2 text-sm text-sabios-muted">Elige un mes</p>
+            } @else {
+              <div class="flex gap-1.5 overflow-x-auto pb-1">
+                @for (mo of seasonMonths(); track mo.key) {
+                  <button
+                    type="button"
+                    (click)="onMonthChange(mo.key)"
+                    [class.sabios-group-chip-active]="selectedMonth === mo.key"
+                    class="sabios-group-chip whitespace-nowrap px-3 text-xs">
+                    {{ mo.label }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (selectedMonth) {
+            <div class="mt-3">
+              <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
+                             class="sabios-search"></ion-searchbar>
+            </div>
+            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
+              @if (filteredPlayers().length === 0) {
+                <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                  No hay jugadores disponibles aún.
+                </div>
+              }
+              @for (p of filteredPlayers(); track p.id) {
+                <button
+                  type="button"
+                  (click)="monthMvpPlayerId = p.id"
+                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                         hover:bg-sabios-bg transition-colors"
+                  [class.bg-sabios-bg]="monthMvpPlayerId === p.id">
+                  <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                              flex items-center justify-center">
+                    {{ initials(p.name) }}
+                  </div>
+                  <div class="flex-1 text-left">
+                    <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                    @if (teamCodeFor(p.teamId)) {
+                      <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        {{ teamCodeFor(p.teamId) }}
+                      </div>
+                    }
+                  </div>
+                  @if (monthMvpPlayerId === p.id) {
+                    <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                  } @else {
+                    <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                  }
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              (click)="submitMonthMvp()"
+              [disabled]="!monthMvpPlayerId"
+              class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+              Guardar MVP del mes
+            </button>
+          }
+        }
+
         <!-- PRO/PLATINUM-only types: locked notice when the league tier is insufficient -->
         @if (isTypeLockedForTier()) {
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 px-6 py-10 text-center">
@@ -1068,6 +1283,17 @@ export class PredictPage extends BasePage implements OnInit {
   public finalHomeGoals: number | null = null;
   public finalAwayGoals: number | null = null;
 
+  // --- Club competition (PD/CL) season globals -----------------------------
+  // Single-team league globals (league_winner / league_runner_up / league_third).
+  public leagueTeamId: string | null = null;
+  // Team-set league globals (league_europa ≤2 / league_conference =1 / league_relegation =3).
+  public leagueTeamSetIds: string[] = [];
+  // coach_sacked — single team.
+  public coachTeamId: string | null = null;
+  // month_mvp — month key "YYYY-MM" + player.
+  public selectedMonth: string | null = null;
+  public monthMvpPlayerId: string | null = null;
+
   // my predictions in this league
   public myPredictions: Prediction[] = [];
 
@@ -1181,6 +1407,11 @@ export class PredictPage extends BasePage implements OnInit {
     for (const m of this.matches) {
       this.matchPredictions[m.id] ??= { home: null, away: null };
     }
+    // month_mvp: default the selector to the first season month once fixtures load.
+    if (this.type === 'month_mvp' && !this.selectedMonth) {
+      const months = this.seasonMonths();
+      if (months.length > 0) this.selectedMonth = months[0].key;
+    }
     this.hydrateFromPredictions();
   }
 
@@ -1244,6 +1475,20 @@ export class PredictPage extends BasePage implements OnInit {
         const fs = payload as FinalScorePayload;
         this.finalHomeGoals = fs.homeGoals;
         this.finalAwayGoals = fs.awayGoals;
+      } else if (this.isLeagueSingleTeamType() && p.type === this.type) {
+        this.leagueTeamId = (payload as LeagueWinnerPayload).teamId;
+      } else if (this.isLeagueTeamSetType() && p.type === this.type) {
+        const set = payload as LeagueTeamSetPayload;
+        this.leagueTeamSetIds = Array.isArray(set.teamIds)
+          ? set.teamIds.slice(0, this.leagueTeamSetMax())
+          : [];
+      } else if (p.type === 'coach_sacked' && this.type === 'coach_sacked') {
+        this.coachTeamId = (payload as CoachSackedPayload).teamId;
+      } else if (p.type === 'month_mvp' && this.type === 'month_mvp') {
+        // Only hydrate the player for the currently-selected month (one pick per month).
+        if (this.selectedMonth && p.targetId === this.selectedMonth) {
+          this.monthMvpPlayerId = (payload as MonthMvpPayload).playerId;
+        }
       }
     }
   }
@@ -1335,6 +1580,14 @@ export class PredictPage extends BasePage implements OnInit {
       case 'third_place':            return 'Tercer lugar';
       case 'silver_ball':            return 'Balón de Plata';
       case 'final_score':            return 'Resultado de la final';
+      case 'league_winner':          return 'Ganador de la liga';
+      case 'league_runner_up':       return 'Segundo clasificado';
+      case 'league_third':           return 'Tercer clasificado';
+      case 'league_europa':          return 'Europa League';
+      case 'league_conference':      return 'Conference League';
+      case 'league_relegation':      return 'Descenso';
+      case 'coach_sacked':           return 'Primer destituido';
+      case 'month_mvp':              return 'MVP del mes';
       default:                       return 'Predicción';
     }
   }
@@ -1358,6 +1611,14 @@ export class PredictPage extends BasePage implements OnInit {
       case 'third_place':            return 'El equipo que quedará en tercer lugar.';
       case 'silver_ball':            return 'El segundo mejor jugador del torneo.';
       case 'final_score':            return 'El marcador exacto de la gran final.';
+      case 'league_winner':          return 'El campeón de la liga.';
+      case 'league_runner_up':       return 'El subcampeón de la liga.';
+      case 'league_third':           return 'El tercer clasificado.';
+      case 'league_europa':          return 'Los equipos clasificados a Europa League.';
+      case 'league_conference':      return 'El equipo clasificado a Conference League.';
+      case 'league_relegation':      return 'Los 3 equipos que descienden.';
+      case 'coach_sacked':           return 'El primer entrenador en ser destituido.';
+      case 'month_mvp':              return 'El mejor jugador del mes.';
       default:                       return '';
     }
   }
@@ -1381,6 +1642,14 @@ export class PredictPage extends BasePage implements OnInit {
       case 'third_place':            return '🥉';
       case 'silver_ball':            return '🥈';
       case 'final_score':            return '🏅';
+      case 'league_winner':          return '🏆';
+      case 'league_runner_up':       return '🥈';
+      case 'league_third':           return '🥉';
+      case 'league_europa':          return '🌟';
+      case 'league_conference':      return '✨';
+      case 'league_relegation':      return '⬇️';
+      case 'coach_sacked':           return '🧨';
+      case 'month_mvp':              return '📅';
       default:                       return '🎯';
     }
   }
@@ -1894,8 +2163,187 @@ export class PredictPage extends BasePage implements OnInit {
       'mvp','golden_glove','best_young_player','top_assister','match_cards','match_mvp',
       'final_matchup','top_scorer_team','semifinalists','third_place',
       'silver_ball','final_score',
+      // Club competition (PD/CL) season globals + props.
+      'league_winner','league_runner_up','league_third',
+      'league_europa','league_conference','league_relegation',
+      'coach_sacked','month_mvp',
     ];
     return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';
+  }
+
+  // ===========================================================================
+  // Club competition (PD/CL) season globals + props
+  // ===========================================================================
+
+  /** True when `type` is a single-team league global (campeón / 2º / 3º). */
+  protected isLeagueSingleTeamType(): boolean {
+    return this.type === 'league_winner'
+        || this.type === 'league_runner_up'
+        || this.type === 'league_third';
+  }
+
+  /** True when `type` is a multi-team league global (Europa / Conference / descenso). */
+  protected isLeagueTeamSetType(): boolean {
+    return this.type === 'league_europa'
+        || this.type === 'league_conference'
+        || this.type === 'league_relegation';
+  }
+
+  /** Max teams selectable for the current team-set league global. */
+  protected leagueTeamSetMax(): number {
+    if (this.type === 'league_relegation') return 3;
+    if (this.type === 'league_europa') return 2;
+    return 1; // league_conference
+  }
+
+  protected leagueTeamSetCount(): number {
+    return this.leagueTeamSetIds.length;
+  }
+
+  protected isLeagueTeamSetPicked(teamId: string): boolean {
+    return this.leagueTeamSetIds.includes(teamId);
+  }
+
+  protected toggleLeagueTeamSet(teamId: string): void {
+    const idx = this.leagueTeamSetIds.indexOf(teamId);
+    if (idx >= 0) {
+      this.leagueTeamSetIds = this.leagueTeamSetIds.filter((id) => id !== teamId);
+      return;
+    }
+    if (this.leagueTeamSetIds.length >= this.leagueTeamSetMax()) return;
+    this.leagueTeamSetIds = [...this.leagueTeamSetIds, teamId];
+  }
+
+  protected leagueTeamSetReady(): boolean {
+    // Allow up to the cap; require at least one. Conference requires exactly 1.
+    if (this.type === 'league_conference') return this.leagueTeamSetIds.length === 1;
+    return this.leagueTeamSetIds.length >= 1
+        && this.leagueTeamSetIds.length <= this.leagueTeamSetMax();
+  }
+
+  protected leagueTeamSetHint(): string {
+    if (this.type === 'league_relegation') return 'Elige los 3 equipos que descienden';
+    if (this.type === 'league_europa')     return 'Elige hasta 2 equipos';
+    return 'Elige 1 equipo';
+  }
+
+  protected async submitLeagueSingleTeam(): Promise<void> {
+    if (!this.leagueId || !this.leagueTeamId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: this.type,
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.leagueTeamId } as LeagueWinnerPayload, this.type),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected async submitLeagueTeamSet(): Promise<void> {
+    if (!this.leagueId || !this.leagueTeamSetReady()) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: this.type,
+        targetId: null,
+        payloadJson: serializePayload({ teamIds: this.leagueTeamSetIds } as LeagueTeamSetPayload, this.type),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- coach_sacked (PRO) — single team picker --------------------------------
+
+  protected async submitCoachSacked(): Promise<void> {
+    if (!this.leagueId || !this.coachTeamId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'coach_sacked',
+        targetId: null,
+        payloadJson: serializePayload({ teamId: this.coachTeamId } as CoachSackedPayload, 'coach_sacked'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- month_mvp (PRO) — month selector + player picker -----------------------
+
+  /**
+   * Season months for the league's competition, derived from the loaded
+   * fixtures' kickoff dates. Each entry is `{ key: "YYYY-MM", label }`. Used as
+   * the `targetId` of a `month_mvp` prediction (one pick per month).
+   */
+  protected seasonMonths(): Array<{ key: string; label: string }> {
+    const seen = new Map<string, true>();
+    for (const m of this.allMatches) {
+      if (!m.kickoffAt) continue;
+      // kickoffAt is UTC-naive — take the YYYY-MM prefix directly (no TZ math).
+      const key = m.kickoffAt.slice(0, 7);
+      if (key.length === 7) seen.set(key, true);
+    }
+    const keys = Array.from(seen.keys()).sort();
+    return keys.map((key) => ({ key, label: this.monthLabel(key) }));
+  }
+
+  private monthLabel(key: string): string {
+    const [y, mo] = key.split('-');
+    const names = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const idx = parseInt(mo, 10);
+    const name = names[idx] ?? key;
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
+  }
+
+  /** Re-hydrate the month_mvp player when the user switches months. */
+  protected onMonthChange(month: string): void {
+    this.selectedMonth = month;
+    this.monthMvpPlayerId = null;
+    const existing = this.myPredictions.find(
+      (p) => p.type === 'month_mvp' && p.targetId === month,
+    );
+    if (existing) {
+      const payload = parsePayload(existing) as MonthMvpPayload | null;
+      if (payload) this.monthMvpPlayerId = payload.playerId;
+    }
+  }
+
+  protected async submitMonthMvp(): Promise<void> {
+    if (!this.leagueId || !this.selectedMonth || !this.monthMvpPlayerId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'month_mvp',
+        targetId: this.selectedMonth,
+        payloadJson: serializePayload({ playerId: this.monthMvpPlayerId } as MonthMvpPayload, 'month_mvp'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Predicción guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
   }
 }
 

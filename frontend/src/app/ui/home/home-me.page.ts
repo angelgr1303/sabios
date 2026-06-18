@@ -9,6 +9,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { MeApi } from '@domain/service/api/me.api';
+import { CoinApi } from '@domain/service/api/coin.api';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
 import { SessionUser } from '@domain/model/auth/session-user.model';
@@ -57,6 +58,18 @@ import { VERSION } from '../../../version';
             </h1>
             <p class="text-sm text-white/70">{{ me?.email }}</p>
           </div>
+
+          <!-- Prediction streak chip (derived from the coin ledger). Only shown
+               when the user has an active streak so it doesn't clutter the hero. -->
+          @if (streak > 0) {
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+                        bg-sabios-glass backdrop-blur-md ring-1 ring-white/20
+                        text-xs font-bold"
+                 [title]="t('streak.hint')">
+              <span aria-hidden="true">🔥</span>
+              <span>{{ t('streak.label', { count: streak }) }}</span>
+            </div>
+          }
 
           <!-- Avatar upload (PRO/PLATINUM only) -->
           <button
@@ -369,6 +382,7 @@ export class HomeMePage extends BasePage implements OnInit {
   private readonly authApi = inject(AuthApi);
   private readonly meApi = inject(MeApi);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly coinApi = inject(CoinApi);
   private readonly bootstrap = inject(Bootstrap);
   private readonly themeService = inject(ThemeService);
   private readonly push = inject(PushNotificationsService);
@@ -377,6 +391,8 @@ export class HomeMePage extends BasePage implements OnInit {
   @ViewChild('avatarInput') private readonly avatarInput?: ElementRef<HTMLInputElement>;
 
   public me: SessionUser | null = null;
+  /** Current prediction streak, derived from the coin ledger. 0 = none/unknown. */
+  public streak = 0;
   public editingName = false;
   public hasProLeague = false;
   public isAdmin = false;
@@ -418,6 +434,35 @@ export class HomeMePage extends BasePage implements OnInit {
 
     // Show the soft push permission prompt if applicable.
     this.showPushPrompt = this.push.shouldShowPrompt();
+
+    // Derive the prediction streak from the coin ledger. There's no dedicated
+    // streak endpoint, so we count the `prediction_streak` bonus entries per
+    // league/competition (refId = "{leagueId}:{competition}:{matchday}:{userId}")
+    // and surface the largest run as the user's best active streak. Best-effort.
+    void this.loadStreak();
+  }
+
+  private async loadStreak(): Promise<void> {
+    try {
+      const entries = await this.coinApi.fetchHistory(100, 0);
+      const perLeague = new Map<string, Set<string>>();
+      for (const e of entries) {
+        if (e.reason !== 'prediction_streak') continue;
+        // refId: leagueId:competition:matchday:userId
+        const parts = (e.refId ?? '').split(':');
+        if (parts.length < 3) continue;
+        const groupKey = parts[0] + ':' + parts[1];
+        const matchday = parts[2];
+        if (!perLeague.has(groupKey)) perLeague.set(groupKey, new Set());
+        perLeague.get(groupKey)!.add(matchday);
+      }
+      let best = 0;
+      for (const days of perLeague.values()) best = Math.max(best, days.size);
+      this.streak = best;
+      this.cdr.markForCheck();
+    } catch {
+      // Non-fatal: the chip simply stays hidden.
+    }
   }
 
   public setLang(lang: string): void {

@@ -6,10 +6,12 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
 import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
-import { CoinApi, CoinRewards } from '@domain/service/api/coin.api';
+import { CoinApi, CoinRewards, CoinLedgerEntry } from '@domain/service/api/coin.api';
 import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
+import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { coinFly } from '@domain/function/animation.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { formatKickoff } from '@domain/function/date.helper';
 
 /**
  * Tienda — the SabiCoins coin shop tab.
@@ -98,9 +100,49 @@ import { defaultError } from '@domain/function/bus.helper';
           </div>
         </div>
 
+        <!-- What to spend them on: power-ups -->
+        <div appAnimateIn [animateInIndex]="1"
+             class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+          <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 rounded-xl bg-sabios-accent/15 flex items-center justify-center">
+              <ion-icon name="flash" class="text-xl text-sabios-accent"></ion-icon>
+            </div>
+            <h2 class="font-display text-lg font-extrabold text-sabios-primary">{{ t('tienda.spend.title') }}</h2>
+          </div>
+          <p class="text-xs text-sabios-muted mb-3">{{ t('tienda.spend.subtitle') }}</p>
+
+          <ul class="space-y-3">
+            @for (pu of spendItems; track pu.key) {
+              <li class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-lg bg-sabios-bg flex items-center justify-center shrink-0">
+                  <ion-icon [name]="pu.icon" class="text-lg" [style.color]="pu.color"></ion-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-sabios-primary">{{ t(pu.titleKey) }}</span>
+                    @if (pu.cost) {
+                      <span class="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold text-sabios-gold">
+                        {{ pu.cost }}
+                        <img src="assets/icons/sabicoin.svg" alt="" width="13" height="13"
+                             style="width:13px;height:13px;" />
+                      </span>
+                    }
+                  </div>
+                  <p class="text-xs text-sabios-muted leading-snug mt-0.5">{{ t(pu.bodyKey) }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-3 flex items-start gap-2 mt-4">
+            <ion-icon name="shield-checkmark" class="text-amber-600 text-base mt-0.5"></ion-icon>
+            <p class="text-[11px] text-amber-900 leading-snug font-semibold">{{ t('tienda.spend.legalNote') }}</p>
+          </div>
+        </div>
+
         <!-- Rewards per correct prediction -->
         @if (rewards) {
-          <div appAnimateIn [animateInIndex]="1"
+          <div appAnimateIn [animateInIndex]="2"
                class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
             <h2 class="font-display text-lg font-extrabold text-sabios-primary mb-1">{{ t('tienda.rewards.title') }}</h2>
             <p class="text-xs text-sabios-muted mb-3">{{ t('tienda.rewards.subtitle') }}</p>
@@ -122,7 +164,7 @@ import { defaultError } from '@domain/function/bus.helper';
         <!-- Pack cards -->
         <div class="grid grid-cols-1 gap-3">
           @for (pack of packs; track pack.id; let i = $index) {
-            <div appAnimateIn variant="pop" [animateInIndex]="i + 2"
+            <div appAnimateIn variant="pop" [animateInIndex]="i + 3"
                  class="relative rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4
                         flex items-center gap-4 overflow-hidden">
               @if (pack.onSale) {
@@ -166,6 +208,59 @@ import { defaultError } from '@domain/function/bus.helper';
           }
         </div>
 
+        <!-- Coin movements / ledger history -->
+        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
+          <h2 class="font-display text-lg font-extrabold text-sabios-primary mb-1">{{ t('wallet.history.title') }}</h2>
+          <p class="text-xs text-sabios-muted mb-3">{{ t('wallet.history.subtitle') }}</p>
+
+          @if (historyError) {
+            <p class="text-sm text-sabios-muted py-4 text-center">{{ t('wallet.history.loadError') }}</p>
+          } @else if (history.length === 0) {
+            <p class="text-sm text-sabios-muted py-4 text-center">{{ t('wallet.history.empty') }}</p>
+          } @else {
+            <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+              @for (h of history; track h.id) {
+                <li class="flex items-center justify-between gap-3 py-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                         [class.bg-emerald-100]="h.delta >= 0"
+                         [class.bg-rose-100]="h.delta < 0">
+                      <ion-icon
+                        [name]="h.delta >= 0 ? 'arrow-up' : 'arrow-down'"
+                        class="text-sm"
+                        [class.text-emerald-600]="h.delta >= 0"
+                        [class.text-rose-600]="h.delta < 0">
+                      </ion-icon>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-sabios-primary truncate">{{ reasonLabel(h.reason) }}</div>
+                      <div class="text-[11px] text-sabios-muted">{{ formatDate(h.createdAt) }}</div>
+                    </div>
+                  </div>
+                  <span class="shrink-0 inline-flex items-center gap-1 text-sm font-extrabold"
+                        [class.text-sabios-success]="h.delta >= 0"
+                        [class.text-sabios-danger]="h.delta < 0">
+                    {{ h.delta >= 0 ? '+' : '' }}{{ h.delta }}
+                    <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14"
+                         style="width:14px;height:14px;" />
+                  </span>
+                </li>
+              }
+            </ul>
+
+            @if (canLoadMore) {
+              <button
+                type="button"
+                (click)="loadMoreHistory()"
+                class="w-full mt-3 py-2.5 rounded-xl bg-sabios-primary/5 ring-1 ring-sabios-primary/10
+                       text-sm font-bold text-sabios-primary
+                       hover:bg-sabios-primary/10 active:scale-[0.98] transition-all">
+                {{ t('wallet.history.seeMore') }}
+              </button>
+            }
+          }
+        </div>
+
         <p class="text-center text-[11px] text-sabios-muted px-4 mt-1">{{ t('tienda.disclaimer') }}</p>
       </div>
     </ion-content>
@@ -184,6 +279,33 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   public packs: CoinPack[] = COIN_PACKS;
   protected rewards: CoinRewards | null = null;
 
+  /** Coin ledger history (newest first), surfaced as a movements list. */
+  protected history: CoinLedgerEntry[] = [];
+  protected historyError = false;
+  protected canLoadMore = false;
+  private static readonly HISTORY_PAGE = 20;
+
+  /**
+   * Static "what to spend coins on" rows. Costs mirror the backend
+   * `app.powerup.cost.*` defaults via {@link POWER_UP_COST} (display only —
+   * the authoritative debit happens server-side).
+   */
+  protected readonly spendItems: ReadonlyArray<{
+    key: string; titleKey: string; bodyKey: string; icon: string; color: string; cost?: number;
+  }> = [
+    { key: 'doubleOrNothing', titleKey: 'tienda.spend.doubleOrNothing.title', bodyKey: 'tienda.spend.doubleOrNothing.body', icon: 'flash', color: '#f59e0b', cost: POWER_UP_COST.double_or_nothing },
+    { key: 'spy', titleKey: 'tienda.spend.spy.title', bodyKey: 'tienda.spend.spy.body', icon: 'eye', color: '#6366f1', cost: POWER_UP_COST.spy },
+    { key: 'sabotage', titleKey: 'tienda.spend.sabotage.title', bodyKey: 'tienda.spend.sabotage.body', icon: 'swap-horizontal', color: '#ef4444', cost: POWER_UP_COST.sabotage },
+    { key: 'shield', titleKey: 'tienda.spend.shield.title', bodyKey: 'tienda.spend.shield.body', icon: 'shield', color: '#10b981', cost: POWER_UP_COST.shield },
+    { key: 'repick', titleKey: 'tienda.spend.repick.title', bodyKey: 'tienda.spend.repick.body', icon: 'refresh', color: '#3b82f6', cost: POWER_UP_COST.repick },
+  ];
+
+  /** Known ledger reasons → i18n keys under `wallet.reason.*`. */
+  private static readonly KNOWN_REASONS = new Set([
+    'prediction_reward', 'purchase', 'powerup_sabotage', 'powerup_shield', 'powerup_repick',
+    'powerup_double_or_nothing', 'powerup_spy', 'admin_adjust', 'matchday_rank', 'prediction_streak',
+  ]);
+
   public ngOnInit(): void {
     // Hydrate the balance chip with the authoritative server balance.
     void this.coinApi.fetchWallet().catch(() => undefined);
@@ -197,6 +319,38 @@ export class HomeTiendaPage extends BasePage implements OnInit {
         this.cdr.markForCheck();
       })
       .catch(() => undefined);
+    // Surface the coin ledger (matchday-rank prizes, streak bonuses, power-up
+    // debits, purchases, prediction rewards).
+    void this.loadHistory(0);
+  }
+
+  /** Loads (or appends) a page of ledger history. */
+  private async loadHistory(offset: number): Promise<void> {
+    const limit = HomeTiendaPage.HISTORY_PAGE;
+    try {
+      const rows = await this.coinApi.fetchHistory(limit, offset);
+      this.history = offset === 0 ? rows : [...this.history, ...rows];
+      this.canLoadMore = rows.length === limit;
+      this.historyError = false;
+    } catch {
+      if (offset === 0) this.historyError = true;
+    }
+    this.cdr.markForCheck();
+  }
+
+  protected loadMoreHistory(): void {
+    void this.loadHistory(this.history.length);
+  }
+
+  /** Maps a ledger `reason` to a localized label (falls back to `unknown`). */
+  protected reasonLabel(reason: string): string {
+    const key = HomeTiendaPage.KNOWN_REASONS.has(reason) ? reason : 'unknown';
+    return this.transloco.translate('wallet.reason.' + key);
+  }
+
+  /** Localized short date+time for a ledger entry (UTC-safe via date.helper). */
+  protected formatDate(iso: string): string {
+    return formatKickoff(iso, { withZone: false });
   }
 
   /** Reward rows in display order, mapping each to its i18n label key. */

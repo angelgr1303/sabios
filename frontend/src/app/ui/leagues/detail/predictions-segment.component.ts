@@ -26,6 +26,7 @@ import {
   ThirdPlacePayload, SilverBallPayload, MatchCardsPayload,
   FinalScorePayload,
   LeagueWinnerPayload, LeagueTeamSetPayload,
+  CoachSackedPayload, MonthMvpPayload,
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
@@ -54,7 +55,9 @@ type PredictionType =
   | 'league_europa'
   | 'league_conference'
   | 'league_relegation'
-  | 'league_table';
+  | 'league_table'
+  | 'coach_sacked'
+  | 'month_mvp';
 
 interface PredictionSlot {
   type: PredictionType;
@@ -106,6 +109,9 @@ const LEAGUE_GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'league_europa',     label: 'Europa League',            description: 'Clasificados a Europa League',     icon: 'shield',     emoji: '🌟', proOnly: true },
   { type: 'league_conference', label: 'Conference',               description: 'Clasificado a Conference League',  icon: 'shield-half', emoji: '✨', proOnly: true },
   { type: 'league_relegation', label: 'Descenso',                 description: 'Los 3 equipos que bajan',          icon: 'trending-down', emoji: '⬇️', proOnly: true },
+  { type: 'top_assister',      label: 'Máximo asistente',         description: 'El líder en asistencias',          icon: 'flash',      emoji: '⚡', proOnly: true },
+  { type: 'coach_sacked',      label: 'Primer destituido',        description: 'El primer entrenador cesado',      icon: 'flame',      emoji: '🧨', proOnly: true },
+  { type: 'month_mvp',         label: 'MVP del mes',              description: 'El mejor jugador de cada mes',     icon: 'calendar',   emoji: '📅', proOnly: true },
   { type: 'league_table',      label: 'Clasificación completa',   description: 'PLATINUM — próximamente',          icon: 'list',       emoji: '📊', proOnly: true, platinumOnly: true, comingSoon: true },
 ];
 
@@ -156,10 +162,10 @@ function matchdayLabel(md: string): string {
   imports: [CommonModule, IonicModule, LockedTagComponent, ProBadgeComponent, FlagPipe, AnimateInDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Global predictions -->
+    <!-- Global / season predictions -->
     <div class="flex items-center gap-3 mt-3 mb-2 px-2">
       <h2 class="font-display text-base font-extrabold text-sabios-primary tracking-tight">
-        Apuestas globales
+        {{ isWorldCup(league) ? 'Apuestas globales' : 'Predicciones de temporada' }}
       </h2>
       <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
     </div>
@@ -438,6 +444,9 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   public groupWinnerPicks: Record<string, { first?: Team; second?: Team }> = {};
   public groupThirdPicks: Record<string, Team | undefined> = {};
 
+  /** Count of distinct months the user has a `month_mvp` pick for. */
+  private monthMvpCount = 0;
+
   public ngOnInit(): void {
     if (this.leagueId) {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
@@ -522,6 +531,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     this.groupWinnerPicks = {};
     this.groupThirdPicks = {};
     this.matchExactPicks = {};
+    this.monthMvpCount = 0;
 
     for (const p of this.predictions) {
       const payload = parsePayload(p);
@@ -654,7 +664,23 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
           // slot shows "próximamente". Nothing to summarise.
           break;
         }
+        case 'coach_sacked': {
+          const team = teamById.get((payload as CoachSackedPayload).teamId);
+          this.setSlotPick('coach_sacked',
+            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+          break;
+        }
+        case 'month_mvp': {
+          // One pick per month — surface a small count so the user sees progress.
+          const mp = payload as MonthMvpPayload;
+          if (mp.playerId) this.monthMvpCount++;
+          break;
+        }
       }
+    }
+    // month_mvp: summarise as a count of months picked (multiple targetIds).
+    if (this.monthMvpCount > 0) {
+      this.setSlotPick('month_mvp', { text: `${this.monthMvpCount} ${this.monthMvpCount === 1 ? 'mes' : 'meses'}` });
     }
     // Replace the slots array reference so OnPush change detection picks up.
     this.globalSlots = this.globalSlots.map((s) => ({ ...s }));

@@ -146,9 +146,9 @@
       "title": "What are SabiCoins?",
       "body": "SabiCoins are the in-game currency inside Sabios. They are not real money and cannot be withdrawn or exchanged for cash."
     },
-    "howEarn": "You earn them for free by getting your predictions right.",
+    "howEarn": "Earn them for free by getting predictions right, finishing in the top 3 of each matchday and keeping your streak alive.",
     "howBuy": "You can also buy them here to get more.",
-    "spendOn": "They're used for power-ups: change a rival's prediction, a protection shield, or swap your MVP/scorer pick.",
+    "spendOn": "Use them for power-ups: change a rival's prediction, protection shield, change your MVP/scorer, double or nothing, and spy.",
     "notGambling": "IMPORTANT: SabiCoins are NOT a bet, there is NO chance involved and there are NO cash prizes. They only unlock in-game features.",
     "rewards": {
       "title": "How much you earn",
@@ -172,6 +172,31 @@
     "unavailable": {
       "title": "Payments unavailable",
       "body": "Buying SabiCoins will be connected in the next version."
+    },
+    "spend": {
+      "title": "What to spend them on",
+      "subtitle": "Power-ups you can activate with your SabiCoins.",
+      "sabotage": {
+        "title": "Change a rival's prediction",
+        "body": "Change the scoreline another player set for a match."
+      },
+      "shield": {
+        "title": "Protection shield",
+        "body": "Lock your prediction so no one can change it."
+      },
+      "repick": {
+        "title": "Repick",
+        "body": "Change your own prediction even after the matchday has started."
+      },
+      "doubleOrNothing": {
+        "title": "Double or nothing",
+        "body": "Risk coins on your match MVP, cards or scorer: get it right and earn DOUBLE points; get it wrong and lose the coins. Does not apply to the exact result."
+      },
+      "spy": {
+        "title": "Spy",
+        "body": "Reveal ONE rival's prediction before the matchday closes."
+      },
+      "legalNote": "Power-ups only affect in-game fun. This is NOT gambling and gives NO cash prizes."
     }
   },
   "matches": {
@@ -463,14 +488,69 @@
       "cta": "Change my pick",
       "confirm": "Change your choice for 🪙{{cost}} SabiCoins, even after the round started."
     },
+    "doubleOrNothing": {
+      "cta": "Double or nothing",
+      "sheetTitle": "Double or nothing",
+      "sheetSubtitle": "Stake 🪙{{cost}} SabiCoins on this pick: hit and you score DOUBLE points, miss and you lose the coins.",
+      "pickFirst": "Make this pick first so you can stake on it.",
+      "confirm": "Stake 🪙{{cost}} SabiCoins on this pick. Hit = x2 points, miss = lose the coins. Sure?",
+      "confirmCta": "Stake 🪙{{cost}}",
+      "active": "Double or nothing activated ⚡",
+      "activeShort": "Double or nothing",
+      "applied": "You already staked this pick (x2)."
+    },
+    "spy": {
+      "cta": "Spy",
+      "sheetTitle": "Spy",
+      "sheetSubtitle": "Pay 🪙{{cost}} SabiCoins to reveal a rival's pick before it's revealed.",
+      "confirm": "Reveal {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?",
+      "confirmCta": "Spy for 🪙{{cost}}",
+      "revealed": "Pick revealed 🔍",
+      "revealedBadge": "Spied",
+      "empty": "Nobody else has predicted yet.",
+      "title": "Spy on a rival",
+      "subtitle": "Reveal ONE rival's pick before the lock."
+    },
     "attribution": "Changed by {{name}}",
     "insufficientCoins": "Not enough SabiCoins",
     "buyMore": "Get more",
+    "notNow": "Not now",
     "spentToast": "You spent 🪙{{cost}} SabiCoins.",
+    "powerUpsTitle": "Power-ups",
     "errors": {
       "victimShielded": "That player has a shield, you can't change their prediction.",
       "alreadySabotaged": "That prediction was already changed.",
-      "windowClosed": "You can no longer change it (the match has started)."
+      "windowClosed": "You can no longer change it (the match has started).",
+      "alreadySpied": "You already spied on this player.",
+      "alreadyDoubled": "You already staked this pick."
+    }
+  },
+  "season": {
+    "title": "Season predictions",
+    "subtitle": "Your long-term league bets.",
+    "sectionWinners": "Final standings",
+    "sectionAwards": "Individual awards",
+    "sectionExtras": "Extras",
+    "lockedHint": "Season predictions close when the league starts.",
+    "coachSacked": {
+      "label": "First sacked",
+      "description": "The first coach to be sacked",
+      "title": "First coach sacked",
+      "subtitle": "Pick the team whose coach falls first.",
+      "save": "Save sacked coach"
+    },
+    "monthMvp": {
+      "label": "Player of the month",
+      "description": "The best player of each month",
+      "title": "Player of the month",
+      "subtitle": "Pick the best player for the selected month.",
+      "monthLabel": "Month",
+      "save": "Save player of the month",
+      "pickMonth": "Pick a month"
+    },
+    "topAssister": {
+      "label": "Top assister",
+      "description": "The league's assist leader"
     }
   },
   "match": {
@@ -551,7 +631,9 @@
     "empty": {
       "title": "No standings yet",
       "subtitle": "The table will appear once the first points are scored."
-    }
+    },
+    "matchdayCoins": "The top 3 of each matchday earn SabiCoins",
+    "matchdayCoinsTooltip": "When each matchday closes, the top 3 receive SabiCoins based on their points. The prediction streak gives an extra bonus."
   },
   "ads": {
     "house": {
@@ -957,5 +1039,34 @@
       "gha": "Ghana",
       "pan": "Panama"
     }
+  },
+  "wallet": {
+    "history": {
+      "title": "SabiCoins history",
+      "subtitle": "Your latest coin credits and debits.",
+      "empty": "You have no movements yet. Get predictions right to start earning.",
+      "seeAll": "See all movements",
+      "seeMore": "See more",
+      "loadError": "Could not load the history. Try again later."
+    },
+    "reason": {
+      "prediction_reward": "Correct prediction",
+      "purchase": "SabiCoins purchase",
+      "powerup_sabotage": "You changed a prediction",
+      "powerup_shield": "Shield activated",
+      "powerup_repick": "Repick used",
+      "powerup_double_or_nothing": "Double or nothing",
+      "powerup_spy": "Spy used",
+      "admin_adjust": "Admin adjustment",
+      "matchday_rank": "Matchday rank prize",
+      "prediction_streak": "Streak bonus",
+      "unknown": "Movement"
+    }
+  },
+  "streak": {
+    "chip": "Streak",
+    "label": "{{count}} matchdays in a row",
+    "none": "No active streak",
+    "hint": "Predict every matchday to keep your streak and earn more SabiCoins."
   }
 }

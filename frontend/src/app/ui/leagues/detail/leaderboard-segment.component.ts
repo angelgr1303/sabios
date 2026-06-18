@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, inject } 
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
+import { TranslocoModule } from '@ngneat/transloco';
 
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -18,7 +19,7 @@ import { defer } from '@domain/function/promise.helper';
 @Component({
   selector: 'app-leaderboard-segment',
   standalone: true,
-  imports: [CommonModule, IonicModule, ScrollingModule, EmptyStateComponent, AvatarComponent],
+  imports: [CommonModule, IonicModule, ScrollingModule, TranslocoModule, EmptyStateComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entries.length === 0) {
@@ -120,6 +121,17 @@ import { defer } from '@domain/function/promise.helper';
               </div>
             }
           </div>
+
+          <!-- Subtle hint: top-3 of each matchday earn SabiCoins. Tooltip carries
+               the full explanation (streak bonus etc.) without bloating the table. -->
+          <ng-container *transloco="let t">
+            <div class="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-sabios-muted"
+                 [title]="t('leaderboard.matchdayCoinsTooltip')">
+              <img src="assets/icons/sabicoin.svg" alt="" width="13" height="13"
+                   style="width:13px;height:13px;" />
+              <span>{{ t('leaderboard.matchdayCoins') }}</span>
+            </div>
+          </ng-container>
         </div>
       }
 

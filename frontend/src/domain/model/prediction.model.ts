@@ -36,7 +36,11 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `league_conference`     — PRO — team qualified to Conference League (1)
  *  - `league_relegation`     — PRO — 3 relegated teams
  *  - `league_table`          — PLATINUM — full ordered final standings
- *  (Pichichi reuses `top_scorer`, Zamora reuses `golden_glove`.)
+ *  - `coach_sacked`          — PRO — first coach to be sacked (payload `{ teamId }`)
+ *  - `month_mvp`             — PRO — player of the month (payload `{ playerId }`,
+ *                              `targetId` = month key "YYYY-MM" → one pick per month)
+ *  (Pichichi reuses `top_scorer`, Zamora reuses `golden_glove`, máximo
+ *   asistente reuses `top_assister`.)
  */
 export type PredictionType =
   | 'match_exact'
@@ -63,7 +67,9 @@ export type PredictionType =
   | 'league_europa'
   | 'league_conference'
   | 'league_relegation'
-  | 'league_table';
+  | 'league_table'
+  | 'coach_sacked'
+  | 'month_mvp';
 
 export const PREDICTION_TYPE = {
   MATCH_EXACT: 'match_exact' as PredictionType,
@@ -91,6 +97,8 @@ export const PREDICTION_TYPE = {
   LEAGUE_CONFERENCE: 'league_conference' as PredictionType,
   LEAGUE_RELEGATION: 'league_relegation' as PredictionType,
   LEAGUE_TABLE: 'league_table' as PredictionType,
+  COACH_SACKED: 'coach_sacked' as PredictionType,
+  MONTH_MVP: 'month_mvp' as PredictionType,
 };
 
 /** Prediction types reserved for PRO (or PLATINUM) leagues. */
@@ -109,6 +117,9 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'league_relegation',
   // league_table is PLATINUM-only but, like the others, also pro+ gated.
   'league_table',
+  // Club competition season props (quick wins).
+  'coach_sacked',
+  'month_mvp',
 ];
 
 /** Prediction types reserved for PLATINUM leagues only.
@@ -252,6 +263,19 @@ export interface LeagueTablePayload {
   teamIds: string[];
 }
 
+/** Club competition PRO — first coach to be sacked. Keyed by team. */
+export interface CoachSackedPayload {
+  teamId: string;
+}
+
+/**
+ * Club competition PRO — player of the month. One prediction per month; the
+ * month key ("YYYY-MM") lives in the prediction's `targetId`, not the payload.
+ */
+export interface MonthMvpPayload {
+  playerId: string;
+}
+
 /** Union of all concrete payload shapes (one per type). */
 export type PredictionPayload =
   | MatchExactPayload
@@ -274,7 +298,9 @@ export type PredictionPayload =
   | FinalScorePayload
   | LeagueWinnerPayload
   | LeagueTeamSetPayload
-  | LeagueTablePayload;
+  | LeagueTablePayload
+  | CoachSackedPayload
+  | MonthMvpPayload;
 
 // --- Aggregate --------------------------------------------------------------
 
@@ -395,6 +421,12 @@ export interface MatchPredictionPick {
   shielded?: boolean;
   /** True if the CURRENT user already sabotaged this pick (only the actor sees this). */
   sabotagedByMe?: boolean;
+  /**
+   * Power-up reveal: true when the CURRENT user paid an espía to see this
+   * rival's pick before the kickoff reveal. When true, `homeGoals`/`awayGoals`
+   * carry the revealed score even though `isLocked`/reveal is still false.
+   */
+  spiedByMe?: boolean;
 }
 
 /**
@@ -437,6 +469,12 @@ export interface MatchPlatinumPredictionPick {
   shielded?: boolean;
   /** True if the CURRENT user already sabotaged this pick (only the actor sees this). */
   sabotagedByMe?: boolean;
+  /**
+   * Power-up reveal: true when the CURRENT user paid an espía to see this
+   * rival's pick before the kickoff reveal. When true, `payloadJson` carries
+   * the revealed pick even though the reveal is otherwise still locked.
+   */
+  spiedByMe?: boolean;
 }
 
 /** Wire response for the PLATINUM per-match reveal endpoint. */

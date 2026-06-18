@@ -56,5 +56,19 @@ export class PowerUpStore extends ComponentStore<PowerUpState> {
     );
   }
 
+  /** Synchronous check: did the user already double-or-nothing this pick this session? */
+  public hasDoubledOrNothing(targetPredictionId: string): boolean {
+    return this.get().recent.some(
+      (u) => u.type === 'double_or_nothing' && u.targetPredictionId === targetPredictionId,
+    );
+  }
+
+  /** Synchronous check: did the user already spy this rival pick this session? */
+  public hasSpied(targetPredictionId: string): boolean {
+    return this.get().recent.some(
+      (u) => u.type === 'spy' && u.targetPredictionId === targetPredictionId,
+    );
+  }
+
   public readonly reset = this.updater<void>(() => emptyState());
 }

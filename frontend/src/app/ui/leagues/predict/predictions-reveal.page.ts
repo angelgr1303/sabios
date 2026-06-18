@@ -42,6 +42,14 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
   final_score:       { emoji: '🏅', label: 'Resultado de la final' },
   group_winner:      { emoji: '🥇', label: '1º y 2º del grupo' },
   group_third:       { emoji: '🥉', label: '3º del grupo' },
+  league_winner:     { emoji: '🏆', label: 'Ganador de la liga' },
+  league_runner_up:  { emoji: '🥈', label: 'Segundo clasificado' },
+  league_third:      { emoji: '🥉', label: 'Tercer clasificado' },
+  league_europa:     { emoji: '🌟', label: 'Europa League' },
+  league_conference: { emoji: '✨', label: 'Conference League' },
+  league_relegation: { emoji: '⬇️', label: 'Descenso' },
+  coach_sacked:      { emoji: '🧨', label: 'Primer destituido' },
+  month_mvp:         { emoji: '📅', label: 'MVP del mes' },
 };
 
 /**

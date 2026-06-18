@@ -36,6 +36,7 @@ import {
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { PlacePrediction } from '@domain/command/prediction.command';
 import { PowerUpApi } from '@domain/service/api/powerup.api';
+import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
 
@@ -347,6 +348,15 @@ interface MatchLike {
                     <ion-label>
                       <h3 class="font-semibold flex items-center gap-1.5">
                         {{ p.displayName }}
+                        @if (p.spiedByMe && p.homeGoals !== null && p.awayGoals !== null) {
+                          <span appAnimateIn variant="pop"
+                                class="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                                       text-[11px] font-extrabold
+                                       bg-sabios-primary/10 text-sabios-primary ring-1 ring-sabios-primary/20"
+                                [title]="t('powerups.spy.revealedBadge')">
+                            🔍 {{ p.homeGoals }}–{{ p.awayGoals }}
+                          </span>
+                        }
                       </h3>
                       @if (p.sabotagedByMe) {
                         <!-- You already changed this rival's pick — show it so you
@@ -374,6 +384,16 @@ interface MatchLike {
                                  bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
                                  active:scale-95 transition-all">
                           {{ t('powerups.sabotage.cta') }} 🪙{{ POWER_UP_COST.sabotage }}
+                        </button>
+                      }
+                      <!-- Spy: reveal this rival's pick (independent of sabotage/shield). -->
+                      @if (!p.spiedByMe) {
+                        <button type="button" (click)="spyRival(p, $event)"
+                          class="mt-1 ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                                 text-[11px] font-extrabold uppercase tracking-wider
+                                 bg-sabios-primary/10 text-sabios-primary ring-1 ring-sabios-primary/20
+                                 active:scale-95 transition-all">
+                          🔍 {{ t('powerups.spy.cta') }} 🪙{{ POWER_UP_COST.spy }}
                         </button>
                       }
                     </ion-label>
@@ -509,6 +529,23 @@ interface MatchLike {
                       {{ t('common.save') }}
                     </button>
                   }
+                  <!-- Doble o nada: stake coins on this own cards pick (x2 / lose). -->
+                  @if (coinsOn() && doubleWindowOpen() && myCardsPrediction
+                       && (!selectedCardsRange || myCardsPrediction.range === selectedCardsRange)) {
+                    @if (hasDoubledProp('match_cards')) {
+                      <p class="mt-3 text-center text-[11px] font-extrabold uppercase tracking-wider
+                                text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="doubleOrNothing('match_cards', $event)"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               font-extrabold tracking-wide active:scale-[0.98] transition-all
+                               inline-flex items-center justify-center gap-2">
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
+                      </button>
+                    }
+                  }
                 } @else {
                   @if (myCardsPrediction) {
                     <div class="flex items-center gap-2 text-sm">
@@ -630,6 +667,23 @@ interface MatchLike {
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
                         {{ t('common.save') }}
+                      </button>
+                    }
+                  }
+                  <!-- Doble o nada: stake coins on this own MVP pick (x2 / lose). -->
+                  @if (coinsOn() && doubleWindowOpen() && myMvpPrediction
+                       && (!selectedMvpPlayerId || myMvpPrediction.playerId === selectedMvpPlayerId)) {
+                    @if (hasDoubledProp('match_mvp')) {
+                      <p class="mt-3 text-center text-[11px] font-extrabold uppercase tracking-wider
+                                text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="doubleOrNothing('match_mvp', $event)"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               font-extrabold tracking-wide active:scale-[0.98] transition-all
+                               inline-flex items-center justify-center gap-2">
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
                       </button>
                     }
                   }
@@ -755,6 +809,23 @@ interface MatchLike {
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
                         {{ t('common.save') }}
+                      </button>
+                    }
+                  }
+                  <!-- Doble o nada: stake coins on this own goalscorer pick (x2 / lose). -->
+                  @if (coinsOn() && doubleWindowOpen() && myScorerPrediction
+                       && (!selectedScorerPlayerId || myScorerPrediction.playerId === selectedScorerPlayerId)) {
+                    @if (hasDoubledProp('match_scorer')) {
+                      <p class="mt-3 text-center text-[11px] font-extrabold uppercase tracking-wider
+                                text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="doubleOrNothing('match_scorer', $event)"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               font-extrabold tracking-wide active:scale-[0.98] transition-all
+                               inline-flex items-center justify-center gap-2">
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
                       </button>
                     }
                   }
@@ -1060,6 +1131,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly reactionApi = inject(ReactionApi);
   private readonly authStore = inject(AuthStore);
   private readonly powerUpApi = inject(PowerUpApi);
+  private readonly powerUpStore = inject(PowerUpStore);
   private readonly walletStore = inject(WalletStore);
   private readonly transloco = inject(TranslocoService);
 
@@ -1943,6 +2015,99 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
   }
 
+  // ---- Power-up: doble-o-nada (stake on own match prop) ----------------------
+
+  /**
+   * The caller's own prediction id for one of the sta"kable" match props
+   * (match_mvp / match_cards / match_scorer) in the selected league, or null.
+   */
+  private ownMatchPropId(type: 'match_mvp' | 'match_cards' | 'match_scorer'): string | null {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.matchId) return null;
+    const own = this.predictionApi.syncByLeague(leagueId).find(
+      (p) => p.type === type && p.targetId === this.matchId,
+    );
+    return own?.id ?? null;
+  }
+
+  /** True if the user already staked a double-or-nothing on this match-prop pick (this session). */
+  protected hasDoubledProp(type: 'match_mvp' | 'match_cards' | 'match_scorer'): boolean {
+    const id = this.ownMatchPropId(type);
+    return !!id && this.powerUpStore.hasDoubledOrNothing(id);
+  }
+
+  /** Whether the double-or-nothing window is open (coins on + match not kicked off). */
+  protected doubleWindowOpen(): boolean {
+    return this.coinsOn() && !this.isLockedYet();
+  }
+
+  /** Stake a double-or-nothing on one of the user's own match props. */
+  protected async doubleOrNothing(
+    type: 'match_mvp' | 'match_cards' | 'match_scorer',
+    event?: Event,
+  ): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId) return;
+    const predictionId = this.ownMatchPropId(type);
+    if (!predictionId) {
+      await this.toast.show(this.transloco.translate('powerups.doubleOrNothing.pickFirst'), 'info');
+      return;
+    }
+    const cost = POWER_UP_COST.double_or_nothing;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const anchor = event?.currentTarget as HTMLElement | undefined;
+    const ok = await this.alert.confirm(
+      this.transloco.translate('powerups.doubleOrNothing.sheetTitle'),
+      this.transloco.translate('powerups.doubleOrNothing.confirm', { cost }),
+    );
+    if (!ok) return;
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.doubleOrNothing(leagueId, predictionId),
+        'Aplicando...',
+      );
+      coinFly(anchor);
+      await this.toast.show(this.transloco.translate('powerups.doubleOrNothing.active'), 'success');
+    } catch (err) {
+      await this.handlePowerUpError(err, this.transloco.translate('powerups.doubleOrNothing.sheetTitle'));
+    }
+  }
+
+  // ---- Power-up: espía (reveal one rival's pick) -----------------------------
+
+  /** Spy a single rival's match_exact pick: pay coins → that pick reveals to you. */
+  protected async spyRival(p: MatchPredictionPick, event?: Event): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.matchId) return;
+    if (p.spiedByMe) return; // already revealed for this actor
+    const cost = POWER_UP_COST.spy;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const anchor = event?.currentTarget as HTMLElement | undefined;
+    const ok = await this.alert.confirm(
+      this.transloco.translate('powerups.spy.sheetTitle'),
+      this.transloco.translate('powerups.spy.confirm', { name: p.displayName, cost }),
+    );
+    if (!ok) return;
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.spy(leagueId, p.userId, p.predictionId),
+        'Aplicando...',
+      );
+      coinFly(anchor);
+      await this.toast.show(this.transloco.translate('powerups.spy.revealed'), 'success');
+      // Refetch the roster so the rival row now carries spiedByMe + the score.
+      await this.fetchMatchInLeague(leagueId, this.matchId);
+    } catch (err) {
+      await this.handlePowerUpError(err, this.transloco.translate('powerups.spy.sheetTitle'));
+    }
+  }
+
   /** Insufficient-coins alert with a shortcut to the shop. */
   private async notEnoughCoins(): Promise<void> {
     await this.alert.show({
@@ -1972,6 +2137,12 @@ export class MatchDetailPage extends BasePage implements OnInit {
         return;
       case 'POWERUP_WINDOW_CLOSED':
         await this.toast.show(this.transloco.translate('powerups.errors.windowClosed'), 'info');
+        return;
+      case 'POWERUP_ALREADY_SPIED':
+        await this.toast.show(this.transloco.translate('powerups.errors.alreadySpied'), 'info');
+        return;
+      case 'POWERUP_ALREADY_DOUBLED':
+        await this.toast.show(this.transloco.translate('powerups.errors.alreadyDoubled'), 'info');
         return;
       case 'INSUFFICIENT_COINS':
       case 'POWERUP_INSUFFICIENT_COINS':
