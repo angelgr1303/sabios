@@ -39,11 +39,13 @@ class PredictionTypeCatalogTest {
     @Test
     void league_excludes_the_dropped_wc_globals() {
         // The club product drops the WC-shaped tournament/player globals in favour
-        // of the final-table picks below.
+        // of the final-table picks below. Note: TOP_ASSISTER is NOT dropped — it is
+        // reused as a season-long club player prop (alongside COACH_SACKED, MONTH_MVP),
+        // see PredictionTypeCatalog.LEAGUE_TYPES.
         Set<String> league = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
         assertThat(league).doesNotContain(
             PredictionType.TOURNAMENT_WINNER, PredictionType.MVP, PredictionType.BEST_YOUNG_PLAYER,
-            PredictionType.TOP_ASSISTER, PredictionType.TOP_SCORER_TEAM
+            PredictionType.TOP_SCORER_TEAM
         );
     }
 

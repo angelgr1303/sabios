@@ -178,6 +178,46 @@ class PlacePredictionHandlerTest {
             return predictions.stream().filter(p -> p.type().value().equals(type)).toList();
         }
 
+        @Override
+        public java.util.List<Prediction> findByLeaguesAndTypeAndTarget(
+            java.util.Collection<String> leagueIds, String type, String targetId
+        ) {
+            return predictions.stream()
+                .filter(p -> leagueIds.contains(p.leagueId()))
+                .filter(p -> p.type().value().equals(type))
+                .filter(p -> java.util.Objects.equals(p.targetId(), targetId))
+                .toList();
+        }
+
+        @Override
+        public java.util.List<String> findUserIdsWhoPredictedInLeagueForTargets(
+            String leagueId, java.util.Collection<String> matchIds
+        ) {
+            return predictions.stream()
+                .filter(p -> p.leagueId().equals(leagueId))
+                .filter(p -> matchIds.contains(p.targetId()))
+                .map(Prediction::userId)
+                .distinct()
+                .toList();
+        }
+
+        @Override
+        public java.util.List<Object[]> matchdayPointsByUser(
+            String leagueId, java.util.Collection<String> matchIds
+        ) {
+            java.util.Map<String, Long> byUser = new java.util.LinkedHashMap<>();
+            predictions.stream()
+                .filter(p -> p.leagueId().equals(leagueId))
+                .filter(p -> matchIds.contains(p.targetId()))
+                .forEach(p -> byUser.merge(p.userId(), (long) p.pointsAwarded(), Long::sum));
+            return byUser.entrySet().stream()
+                .sorted(java.util.Comparator
+                    .comparingLong((java.util.Map.Entry<String, Long> e) -> e.getValue()).reversed()
+                    .thenComparing(java.util.Map.Entry::getKey))
+                .map(e -> new Object[] { e.getKey(), e.getValue() })
+                .toList();
+        }
+
         @Override public java.util.List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
             return predictions.stream()
                 .filter(p -> matchId.equals(p.targetId()))

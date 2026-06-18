@@ -72,7 +72,8 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_MATCH_DRAW_ONLY, 2);
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
-        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads);
+        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads,
+            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent());
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
 
         // Two users predict match m1 — one exact, one wrong outcome.
@@ -85,7 +86,8 @@ class ScorePredictionsForMatchHandlerTest {
 
         MatchSnapshotProvider provider = id -> new MatchSnapshot(id, 2, 1);
         ScorePredictionsForMatchHandler handler =
-            new ScorePredictionsForMatchHandler(repo, scoringService, provider, fixedClock);
+            new ScorePredictionsForMatchHandler(repo, scoringService, provider,
+                FakeMatchdayCompletion.incomplete(), fixedClock);
 
         DomainEventPublisher.bind();
         try {
@@ -117,7 +119,8 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_MATCH_EXACT_SCORE, 5);
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
-        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads);
+        ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads,
+            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent());
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
         Prediction pick = new Prediction(matchExactCmd("p1", "u1", "L1", "m1", 2, 1, false));
         repo.predictions.add(pick);
@@ -125,7 +128,8 @@ class ScorePredictionsForMatchHandlerTest {
 
         MatchSnapshotProvider provider = id -> new MatchSnapshot(id, 2, 1);
         ScorePredictionsForMatchHandler handler =
-            new ScorePredictionsForMatchHandler(repo, scoringService, provider, fixedClock);
+            new ScorePredictionsForMatchHandler(repo, scoringService, provider,
+                FakeMatchdayCompletion.incomplete(), fixedClock);
 
         DomainEventPublisher.bind();
         try {
