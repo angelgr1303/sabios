@@ -92,7 +92,7 @@ public class AdminMatchResolutionController {
     @PostMapping("/matches/{matchId}/resolve")
     public Map<String, Object> resolve(@PathVariable String matchId,
                                        @RequestBody ResolveMatchRequest body) {
-        bus.handle(new ResolveMatch(matchId, body.totalCards(), body.motmPlayerId(), body.scorerPlayerIds()));
+        bus.handle(new ResolveMatch(matchId, body.totalCards(), body.motmPlayerId(), body.scorerPlayerIds(), body.duration()));
         return Map.of("success", true);
     }
 
@@ -154,7 +154,7 @@ public class AdminMatchResolutionController {
 
     // --- Request DTOs ----------------------------------------------------------
 
-    public record ResolveMatchRequest(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds) {}
+    public record ResolveMatchRequest(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds, String duration) {}
 
     public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId) {}
 

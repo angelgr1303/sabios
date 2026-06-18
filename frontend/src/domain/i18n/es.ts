@@ -355,6 +355,8 @@ export const ES: Translation = {
       group_winner: 'Ganador de grupo',
       group_third: 'Tercero de grupo',
       match_exact: 'Marcador exacto',
+      match_extra_time_winner: 'Ganador en la prórroga',
+      match_penalty_winner: 'Ganador en los penaltis',
     },
   },
   match: {

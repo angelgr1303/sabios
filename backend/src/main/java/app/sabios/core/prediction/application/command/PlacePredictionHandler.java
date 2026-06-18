@@ -31,8 +31,16 @@ import java.util.Set;
 @Component
 public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
 
-    private static final Set<String> MATCH_BOUND_TYPES = Set.of("match_exact", "match_mvp", "match_cards", "match_scorer");
+    private static final Set<String> MATCH_BOUND_TYPES = Set.of(
+        "match_exact", "match_mvp", "match_cards", "match_scorer",
+        "match_extra_time_winner", "match_penalty_winner"
+    );
     private static final Set<String> GROUP_TYPES = Set.of("group_winner", "group_third");
+
+    /** Per-match props that only make sense on knockout fixtures. */
+    private static final Set<String> KNOCKOUT_ONLY_TYPES = Set.of(
+        "match_extra_time_winner", "match_penalty_winner"
+    );
 
     /**
      * Upper bound for any predicted goal count. A scoreline can never plausibly
@@ -70,6 +78,9 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
             Optional<Match> maybeMatch = matchRepository.findBy(command.targetId());
             if (maybeMatch.isPresent()) {
                 Match match = maybeMatch.get();
+                if (KNOCKOUT_ONLY_TYPES.contains(command.type()) && !match.stage().isKnockout()) {
+                    throw new IllegalStateException("Extra-time / penalty predictions are only available on knockout matches.");
+                }
                 if (match.kickoffAt() != null && match.kickoffAt().isBefore(LocalDateTime.now())) {
                     throw new IllegalStateException("Predictions are locked after kickoff.");
                 }

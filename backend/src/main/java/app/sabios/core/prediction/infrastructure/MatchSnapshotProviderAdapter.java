@@ -38,7 +38,8 @@ public class MatchSnapshotProviderAdapter implements MatchSnapshotProvider {
         }
         return new MatchSnapshot(
             matchId, home, away,
-            m.totalCards(), m.motmPlayerId(), parseScorers(m.scorerPlayerIds())
+            m.totalCards(), m.motmPlayerId(), parseScorers(m.scorerPlayerIds()),
+            m.resultDuration(), m.winnerTeamId()
         );
     }
 

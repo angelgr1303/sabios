@@ -75,6 +75,16 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
                     prediction.markScored(points, clock);
                     repository.save(prediction);
                     totalScored++;
+                } else if (prediction.type().isMatchExtraTimeWinner() && snapshot.resultDuration() != null) {
+                    int points = scoringService.scoreMatchExtraTimeWinner(prediction, snapshot.resultDuration(), snapshot.winnerTeamId());
+                    prediction.markScored(points, clock);
+                    repository.save(prediction);
+                    totalScored++;
+                } else if (prediction.type().isMatchPenaltyWinner() && snapshot.resultDuration() != null) {
+                    int points = scoringService.scoreMatchPenaltyWinner(prediction, snapshot.resultDuration(), snapshot.winnerTeamId());
+                    prediction.markScored(points, clock);
+                    repository.save(prediction);
+                    totalScored++;
                 }
             } catch (RuntimeException e) {
                 failed++;

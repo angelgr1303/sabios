@@ -7,7 +7,9 @@ import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchExtraTimeWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
+import app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
 import app.sabios.core.prediction.domain.payload.PredictionPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
@@ -66,6 +68,8 @@ public class PredictionPayloads {
             if (type.isMatchCards())              return objectMapper.readValue(json, MatchCardsPayload.class);
             if (type.isMatchMvp())                return objectMapper.readValue(json, MatchMvpPayload.class);
             if (type.isMatchScorer())             return objectMapper.readValue(json, MatchScorerPayload.class);
+            if (type.isMatchExtraTimeWinner())    return objectMapper.readValue(json, MatchExtraTimeWinnerPayload.class);
+            if (type.isMatchPenaltyWinner())      return objectMapper.readValue(json, MatchPenaltyWinnerPayload.class);
             throw new IllegalArgumentException(
                 "No payload deserializer registered for prediction type: " + type.value()
             );

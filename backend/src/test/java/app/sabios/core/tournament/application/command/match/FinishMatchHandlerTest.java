@@ -54,7 +54,7 @@ class FinishMatchHandlerTest {
         when(repository.find(matchId)).thenReturn(match);
 
         FinishMatchHandler handler = new FinishMatchHandler(repository);
-        handler.handle(new FinishMatch(matchId, 3, 1, homeId));
+        handler.handle(new FinishMatch(matchId, 3, 1, homeId, Match.DURATION_REGULAR));
 
         ArgumentCaptor<Match> captor = ArgumentCaptor.forClass(Match.class);
         verify(repository).save(captor.capture());

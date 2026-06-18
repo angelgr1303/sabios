@@ -112,6 +112,16 @@ export class PredictionApi {
     await this.fetchForLeague(command.leagueId);
   }
 
+  /**
+   * Delete the caller's prediction in the (type, targetId) slot. Used to
+   * reconcile the conditional knockout-draw add-ons (prórroga / penaltis) when
+   * the predicted score stops being a draw or the choice changes.
+   */
+  public async remove(leagueId: string, type: PredictionType, targetId: string): Promise<void> {
+    await this.api.delete(`/predictions/${leagueId}/${type}/${targetId}`);
+    await this.fetchForLeague(leagueId);
+  }
+
   public async joker(leagueId: string, predictionId: string): Promise<void> {
     await this.api.post(`/predictions/joker/${leagueId}/${predictionId}`, {});
     await this.fetchForLeague(leagueId);

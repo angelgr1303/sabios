@@ -42,11 +42,18 @@ public class PredictionType {
     public static final String MATCH_MVP          = "match_mvp";
     public static final String MATCH_SCORER       = "match_scorer";
     public static final String FINAL_SCORE        = "final_score";
+    // Knockout-only team picks, shown only when the predicted 90' score is a draw,
+    // auto-resolved from football-data's score.duration + winner.
+    // MATCH_EXTRA_TIME_WINNER (who wins in extra time) is PRO+; MATCH_PENALTY_WINNER
+    // (who wins the shootout) is PLATINUM-only.
+    public static final String MATCH_EXTRA_TIME_WINNER = "match_extra_time_winner";
+    public static final String MATCH_PENALTY_WINNER    = "match_penalty_winner";
 
     private static final List<String> VALUES = List.of(
         MATCH_EXACT, GROUP_WINNER, TOURNAMENT_WINNER, TOP_SCORER, FINAL_MATCHUP, TOP_SCORER_TEAM,
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        MATCH_EXTRA_TIME_WINNER, MATCH_PENALTY_WINNER
     );
 
     /**
@@ -56,8 +63,11 @@ public class PredictionType {
      */
     private static final Set<String> PRO_ONLY_TYPES = Set.of(
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
+        // MATCH_EXTRA_TIME_WINNER (who wins in extra time) is the PRO+ knockout unlock.
+        MATCH_EXTRA_TIME_WINNER,
         // PLATINUM-only items are also "pro+" gated.
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        MATCH_PENALTY_WINNER
     );
 
     /**
@@ -65,7 +75,8 @@ public class PredictionType {
      * them locked with the PLATINUM upgrade upsell.
      */
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        MATCH_PENALTY_WINNER
     );
 
     @Column(name = "type", length = 32, nullable = false)
@@ -103,6 +114,8 @@ public class PredictionType {
     public static PredictionType matchMvp()                   { return new PredictionType(MATCH_MVP); }
     public static PredictionType matchScorer()                { return new PredictionType(MATCH_SCORER); }
     public static PredictionType finalScore()                 { return new PredictionType(FINAL_SCORE); }
+    public static PredictionType matchExtraTimeWinner()       { return new PredictionType(MATCH_EXTRA_TIME_WINNER); }
+    public static PredictionType matchPenaltyWinner()         { return new PredictionType(MATCH_PENALTY_WINNER); }
 
     // --- Queries ---------------------------------------------------------------
 
@@ -125,9 +138,12 @@ public class PredictionType {
     public boolean isMatchMvp()               { return MATCH_MVP.equals(value); }
     public boolean isMatchScorer()            { return MATCH_SCORER.equals(value); }
     public boolean isFinalScore()             { return FINAL_SCORE.equals(value); }
+    public boolean isMatchExtraTimeWinner()   { return MATCH_EXTRA_TIME_WINNER.equals(value); }
+    public boolean isMatchPenaltyWinner()     { return MATCH_PENALTY_WINNER.equals(value); }
 
     /** True if this type is tied to a specific match (uses matchId as targetId). */
-    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value); }
+    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value)
+                                                    || MATCH_EXTRA_TIME_WINNER.equals(value) || MATCH_PENALTY_WINNER.equals(value); }
 
     /** True if this type requires at least Liga PRO (PRO or PLATINUM). */
     public boolean isProOnly()                { return PRO_ONLY_TYPES.contains(value); }

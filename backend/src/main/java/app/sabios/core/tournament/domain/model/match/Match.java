@@ -60,6 +60,11 @@ import java.util.List;
 @Access(AccessType.FIELD)
 public class Match extends AggregateRoot {
 
+    /** {@link #resultDuration} values — mirror football-data's score.duration. */
+    public static final String DURATION_REGULAR          = "regular";
+    public static final String DURATION_EXTRA_TIME       = "extra_time";
+    public static final String DURATION_PENALTY_SHOOTOUT = "penalty_shootout";
+
     @Column(name = "external_id", nullable = false, unique = true)
     private Integer externalId;
 
@@ -106,6 +111,17 @@ public class Match extends AggregateRoot {
      */
     @Column(name = "scorer_player_ids", length = 2000)
     private String scorerPlayerIds;
+
+    /**
+     * How a knockout fixture was settled: {@link #DURATION_REGULAR},
+     * {@link #DURATION_EXTRA_TIME} or {@link #DURATION_PENALTY_SHOOTOUT}.
+     * {@code null} until the match finishes (and only ever set for knockouts —
+     * group games stay {@code null}). Sourced from the football-data
+     * {@code score.duration} field, which the free tier exposes. Backs the
+     * {@code match_extra_time} / {@code match_penalty_shootout} predictions.
+     */
+    @Column(name = "result_duration", length = 20)
+    private String resultDuration;
 
     @Column(name = "kickoff_notified_at")
     private LocalDateTime kickoffNotifiedAt;
@@ -168,8 +184,13 @@ public class Match extends AggregateRoot {
         if (this.status.isFinished()) {
             return;
         }
+        // For knockout fixtures these are the 90-minute (regular-time) goals; the
+        // overall winner — who may have advanced in extra time or on penalties —
+        // is carried separately in winnerTeamId. duration records how the tie was
+        // settled and backs the prórroga / penaltis predictions.
         this.homeGoals = command.homeGoals();
         this.awayGoals = command.awayGoals();
+        this.resultDuration = command.duration();
         this.status = MatchStatus.finished();
         if (this.stage.isKnockout()) {
             if (command.winnerTeamId() == null || command.winnerTeamId().isBlank()) {
@@ -233,7 +254,7 @@ public class Match extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new MatchFinished(
-            new FinishMatch(this.id, homeGoals, awayGoals, resolvedWinner)
+            new FinishMatch(this.id, homeGoals, awayGoals, resolvedWinner, this.resultDuration)
         ));
     }
 
@@ -257,12 +278,18 @@ public class Match extends AggregateRoot {
      * <p>Always emits {@link MatchResolved} so prediction scoring can (re)run
      * for the match-level PLATINUM predictions that depend on this data.
      */
-    public void resolve(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds) {
+    public void resolve(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds, String duration) {
         if (!this.status.isFinished()) {
             throw new IllegalStateException("Can only resolve a finished match.");
         }
         if (totalCards != null) {
             this.totalCards = totalCards;
+        }
+        // Admin fallback for the rare case the provider never reported a knockout's
+        // score.duration: lets the host set prórroga/penaltis by hand. Normally the
+        // free-tier ingestion fills this on finish, so this stays untouched.
+        if (duration != null && !duration.isBlank()) {
+            this.resultDuration = duration;
         }
         if (motmPlayerId != null && !motmPlayerId.isBlank()) {
             this.motmPlayerId = motmPlayerId;
@@ -280,7 +307,7 @@ public class Match extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new MatchResolved(
-            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds)
+            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds, duration)
         ));
     }
 
@@ -306,6 +333,7 @@ public class Match extends AggregateRoot {
     public String winnerTeamId()     { return winnerTeamId; }
     public Integer totalCards()      { return totalCards; }
     public String motmPlayerId()     { return motmPlayerId; }
+    public String resultDuration()   { return resultDuration; }
 
     /** Raw persisted form: comma-separated scorer player ids, or {@code null}. */
     public String scorerPlayerIds()  { return scorerPlayerIds; }

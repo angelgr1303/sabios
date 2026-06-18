@@ -62,6 +62,10 @@ public final class ScoringRuleCatalog {
             new String[] { "Goleador del partido 👑", "PLATINUM — puntos por cada gol que marque el jugador elegido." });
         CATALOG.put("final_score_exact",
             new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la gran final." });
+        CATALOG.put("match_extra_time_winner",
+            new String[] { "Ganador en la prórroga", "PRO/PLATINUM — en empates de eliminatoria, acertar qué selección gana en la prórroga." });
+        CATALOG.put("match_penalty_winner",
+            new String[] { "Ganador en los penaltis 👑", "PLATINUM — en empates de eliminatoria, acertar qué selección gana la tanda de penaltis." });
     }
 
     private ScoringRuleCatalog() {}

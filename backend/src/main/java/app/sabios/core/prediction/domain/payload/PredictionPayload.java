@@ -23,5 +23,7 @@ public sealed interface PredictionPayload
             SilverBallPayload,
             MatchCardsPayload,
             MatchMvpPayload,
-            MatchScorerPayload {
+            MatchScorerPayload,
+            MatchExtraTimeWinnerPayload,
+            MatchPenaltyWinnerPayload {
 }

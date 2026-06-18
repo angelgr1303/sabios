@@ -13,7 +13,9 @@ import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchExtraTimeWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
+import app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
 import app.sabios.core.prediction.domain.payload.SilverBallPayload;
@@ -74,6 +76,8 @@ public class ScoringService {
     public static final String K_MATCH_CARDS_CORRECT        = "match_cards_correct";
     public static final String K_MATCH_MVP_CORRECT          = "match_mvp_correct";
     public static final String K_MATCH_SCORER_CORRECT       = "match_scorer_correct";
+    public static final String K_MATCH_EXTRA_TIME_WINNER        = "match_extra_time_winner";
+    public static final String K_MATCH_PENALTY_WINNER           = "match_penalty_winner";
 
     private final ScoringRuleRepository scoringRuleRepository;
     private final LeagueScoringRuleRepository leagueRuleRepository;
@@ -409,6 +413,42 @@ public class ScoringService {
         );
         int raw = (payload.homeGoals() == actualHome && payload.awayGoals() == actualAway)
             ? rule(K_FINAL_SCORE_EXACT, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- match_extra_time_winner / match_penalty_winner ----------------------
+    // Duration values mirror Match.DURATION_* (kept local to avoid a tournament
+    // import from the scoring engine). Both predictions are only meaningful when
+    // the 90' result was a draw and the tie ran into extra time / penalties.
+    private static final String DURATION_EXTRA_TIME       = "extra_time";
+    private static final String DURATION_PENALTY_SHOOTOUT = "penalty_shootout";
+
+    /**
+     * PRO+ (knockout only). Awards {@link #K_MATCH_EXTRA_TIME_WINNER} when the
+     * match was actually settled IN extra time (not penalties) and the predicted
+     * team is the winner.
+     */
+    public int scoreMatchExtraTimeWinner(Prediction prediction, String resultDuration, String winnerTeamId) {
+        MatchExtraTimeWinnerPayload payload = (MatchExtraTimeWinnerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = DURATION_EXTRA_TIME.equals(resultDuration) && Objects.equals(payload.teamId(), winnerTeamId)
+            ? rule(K_MATCH_EXTRA_TIME_WINNER, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    /**
+     * PLATINUM-only (knockout only). Awards {@link #K_MATCH_PENALTY_WINNER} when
+     * the match went to a penalty shootout and the predicted team won it.
+     */
+    public int scoreMatchPenaltyWinner(Prediction prediction, String resultDuration, String winnerTeamId) {
+        MatchPenaltyWinnerPayload payload = (MatchPenaltyWinnerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = DURATION_PENALTY_SHOOTOUT.equals(resultDuration) && Objects.equals(payload.teamId(), winnerTeamId)
+            ? rule(K_MATCH_PENALTY_WINNER, prediction.leagueId())
             : 0;
         return applyJoker(prediction, raw);
     }
