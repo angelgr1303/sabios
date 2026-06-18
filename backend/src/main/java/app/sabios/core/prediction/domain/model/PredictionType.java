@@ -54,12 +54,20 @@ public class PredictionType {
     public static final String LEAGUE_RELEGATION  = "league_relegation";
     public static final String LEAGUE_TABLE       = "league_table";
 
+    // Club competition (LaLiga / Champions) season-long player props (PRO).
+    // COACH_SACKED = first manager fired this season (targetId null).
+    // MONTH_MVP    = player of the month; one prediction per month, distinguished
+    //                by targetId = the month key "YYYY-MM".
+    public static final String COACH_SACKED       = "coach_sacked";
+    public static final String MONTH_MVP          = "month_mvp";
+
     private static final List<String> VALUES = List.of(
         MATCH_EXACT, GROUP_WINNER, TOURNAMENT_WINNER, TOP_SCORER, FINAL_MATCHUP, TOP_SCORER_TEAM,
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
         LEAGUE_WINNER, LEAGUE_RUNNER_UP, LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_CONFERENCE,
-        LEAGUE_RELEGATION, LEAGUE_TABLE
+        LEAGUE_RELEGATION, LEAGUE_TABLE,
+        COACH_SACKED, MONTH_MVP
     );
 
     /**
@@ -74,7 +82,9 @@ public class PredictionType {
         // Club competition PRO globals (league_winner stays FREE).
         LEAGUE_RUNNER_UP, LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_CONFERENCE, LEAGUE_RELEGATION,
         // league_table is PLATINUM-only but, like the other PLATINUM items, also pro+ gated.
-        LEAGUE_TABLE
+        LEAGUE_TABLE,
+        // Club competition PRO season player props (TOP_ASSISTER already gated above).
+        COACH_SACKED, MONTH_MVP
     );
 
     /**
@@ -129,6 +139,8 @@ public class PredictionType {
     public static PredictionType leagueConference()           { return new PredictionType(LEAGUE_CONFERENCE); }
     public static PredictionType leagueRelegation()           { return new PredictionType(LEAGUE_RELEGATION); }
     public static PredictionType leagueTable()                { return new PredictionType(LEAGUE_TABLE); }
+    public static PredictionType coachSacked()                { return new PredictionType(COACH_SACKED); }
+    public static PredictionType monthMvp()                   { return new PredictionType(MONTH_MVP); }
 
     // --- Queries ---------------------------------------------------------------
 
@@ -158,6 +170,8 @@ public class PredictionType {
     public boolean isLeagueConference()       { return LEAGUE_CONFERENCE.equals(value); }
     public boolean isLeagueRelegation()       { return LEAGUE_RELEGATION.equals(value); }
     public boolean isLeagueTable()            { return LEAGUE_TABLE.equals(value); }
+    public boolean isCoachSacked()            { return COACH_SACKED.equals(value); }
+    public boolean isMonthMvp()               { return MONTH_MVP.equals(value); }
 
     /** True if this type is tied to a specific match (uses matchId as targetId). */
     public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value); }

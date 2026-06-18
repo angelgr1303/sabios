@@ -39,4 +39,26 @@ public interface PowerUpUsageRepository {
      * set of match ids (one matchday). Drives the per-actor-per-matchday cap.
      */
     long countSabotageByActorForTargets(String actorUserId, String leagueId, List<String> targetPredictionIds);
+
+    /**
+     * True when an APPLIED {@code double_or_nothing} exists on
+     * {@code targetPredictionId}. Drives the C3 stake multiplier (×2 on a hit)
+     * and the "already doubled" guard. Counts APPLIED only: a pending row whose
+     * debit later fails must NOT inflate scoring.
+     */
+    boolean hasAppliedDoubleOrNothing(String targetPredictionId);
+
+    /**
+     * The applied {@code spy} usages of {@code actorUserId} over the given
+     * predictions. Drives the per-actor pre-reveal unlock (C4): the buyer sees
+     * the spied pick early; the rest of the league does not.
+     */
+    List<PowerUpUsage> findAppliedSpiesByActor(String actorUserId, List<String> predictionIds);
+
+    /**
+     * True when {@code actorUserId} already holds an applied/pending {@code spy}
+     * on {@code targetPredictionId} — so the actor isn't charged twice. Counts
+     * pending too (the debit happens AFTER_COMMIT, the slot is already consumed).
+     */
+    boolean hasSpyByActor(String actorUserId, String targetPredictionId);
 }

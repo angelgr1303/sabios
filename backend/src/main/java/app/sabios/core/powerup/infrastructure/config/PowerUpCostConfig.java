@@ -24,6 +24,12 @@ public class PowerUpCostConfig {
     @Value("${app.powerup.cost.repick}")
     private int repick;
 
+    @Value("${app.powerup.cost.double-or-nothing}")
+    private int doubleOrNothing;
+
+    @Value("${app.powerup.cost.spy}")
+    private int spy;
+
     @Value("${app.powerup.cap.sabotage-per-actor-per-matchday}")
     private int sabotageCapPerActorPerMatchday;
 
@@ -33,9 +39,11 @@ public class PowerUpCostConfig {
     /** Cost for a given {@link PowerUpType} string constant. */
     public int costFor(String type) {
         return switch (type) {
-            case PowerUpType.SABOTAGE -> sabotage;
-            case PowerUpType.SHIELD   -> shield;
-            case PowerUpType.REPICK   -> repick;
+            case PowerUpType.SABOTAGE          -> sabotage;
+            case PowerUpType.SHIELD            -> shield;
+            case PowerUpType.REPICK            -> repick;
+            case PowerUpType.DOUBLE_OR_NOTHING -> doubleOrNothing;
+            case PowerUpType.SPY               -> spy;
             default -> throw new IllegalArgumentException("No cost for power-up type: " + type);
         };
     }
@@ -43,6 +51,8 @@ public class PowerUpCostConfig {
     public int sabotage()                       { return sabotage; }
     public int shield()                         { return shield; }
     public int repick()                         { return repick; }
+    public int doubleOrNothing()                { return doubleOrNothing; }
+    public int spy()                            { return spy; }
     public int sabotageCapPerActorPerMatchday() { return sabotageCapPerActorPerMatchday; }
     public int cooldownSeconds()                { return cooldownSeconds; }
 }

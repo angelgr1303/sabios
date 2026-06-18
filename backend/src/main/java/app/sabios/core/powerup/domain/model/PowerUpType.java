@@ -18,19 +18,25 @@ import java.util.Objects;
  *   <li>{@code sabotage} — change a league-mate's match prediction.</li>
  *   <li>{@code shield}   — protect your own prediction from sabotage.</li>
  *   <li>{@code repick}   — change your own MVP/scorer after the jornada started.</li>
+ *   <li>{@code double_or_nothing} — stake double on your own match prop
+ *       (mvp/cards/scorer): ×2 points on a hit, the coin cost is the stake.</li>
+ *   <li>{@code spy}      — reveal a rival's pick before the match kicks off.</li>
  * </ul>
  */
 @Embeddable
 @Access(AccessType.FIELD)
 public class PowerUpType {
 
-    public static final String SABOTAGE = "sabotage";
-    public static final String SHIELD   = "shield";
-    public static final String REPICK   = "repick";
+    public static final String SABOTAGE          = "sabotage";
+    public static final String SHIELD            = "shield";
+    public static final String REPICK            = "repick";
+    public static final String DOUBLE_OR_NOTHING = "double_or_nothing";
+    public static final String SPY               = "spy";
 
-    private static final List<String> VALUES = List.of(SABOTAGE, SHIELD, REPICK);
+    private static final List<String> VALUES =
+        List.of(SABOTAGE, SHIELD, REPICK, DOUBLE_OR_NOTHING, SPY);
 
-    @Column(name = "type", length = 16, nullable = false)
+    @Column(name = "type", length = 24, nullable = false)
     private String value;
 
     protected PowerUpType() {
@@ -44,15 +50,19 @@ public class PowerUpType {
         this.value = value;
     }
 
-    public static PowerUpType of(String value) { return new PowerUpType(value); }
-    public static PowerUpType sabotage()        { return new PowerUpType(SABOTAGE); }
-    public static PowerUpType shield()          { return new PowerUpType(SHIELD); }
-    public static PowerUpType repick()          { return new PowerUpType(REPICK); }
+    public static PowerUpType of(String value)      { return new PowerUpType(value); }
+    public static PowerUpType sabotage()            { return new PowerUpType(SABOTAGE); }
+    public static PowerUpType shield()              { return new PowerUpType(SHIELD); }
+    public static PowerUpType repick()              { return new PowerUpType(REPICK); }
+    public static PowerUpType doubleOrNothing()     { return new PowerUpType(DOUBLE_OR_NOTHING); }
+    public static PowerUpType spy()                 { return new PowerUpType(SPY); }
 
     public String value()      { return value; }
-    public boolean isSabotage() { return SABOTAGE.equals(value); }
-    public boolean isShield()   { return SHIELD.equals(value); }
-    public boolean isRepick()   { return REPICK.equals(value); }
+    public boolean isSabotage()        { return SABOTAGE.equals(value); }
+    public boolean isShield()          { return SHIELD.equals(value); }
+    public boolean isRepick()          { return REPICK.equals(value); }
+    public boolean isDoubleOrNothing() { return DOUBLE_OR_NOTHING.equals(value); }
+    public boolean isSpy()             { return SPY.equals(value); }
 
     @Override
     public boolean equals(Object o) {

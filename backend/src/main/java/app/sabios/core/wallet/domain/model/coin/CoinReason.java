@@ -18,15 +18,20 @@ import java.util.Objects;
 @Access(AccessType.FIELD)
 public class CoinReason {
 
-    public static final String PREDICTION_REWARD = "prediction_reward";
-    public static final String PURCHASE          = "purchase";
-    public static final String POWERUP_SABOTAGE  = "powerup_sabotage";
-    public static final String POWERUP_SHIELD    = "powerup_shield";
-    public static final String POWERUP_REPICK    = "powerup_repick";
-    public static final String ADMIN_ADJUST      = "admin_adjust";
+    public static final String PREDICTION_REWARD          = "prediction_reward";
+    public static final String PURCHASE                   = "purchase";
+    public static final String POWERUP_SABOTAGE           = "powerup_sabotage";
+    public static final String POWERUP_SHIELD             = "powerup_shield";
+    public static final String POWERUP_REPICK             = "powerup_repick";
+    public static final String ADMIN_ADJUST               = "admin_adjust";
+    public static final String MATCHDAY_RANK              = "matchday_rank";
+    public static final String PREDICTION_STREAK          = "prediction_streak";
+    public static final String POWERUP_DOUBLE_OR_NOTHING  = "powerup_double_or_nothing";
+    public static final String POWERUP_SPY                = "powerup_spy";
 
     private static final List<String> VALUES = List.of(
-        PREDICTION_REWARD, PURCHASE, POWERUP_SABOTAGE, POWERUP_SHIELD, POWERUP_REPICK, ADMIN_ADJUST
+        PREDICTION_REWARD, PURCHASE, POWERUP_SABOTAGE, POWERUP_SHIELD, POWERUP_REPICK, ADMIN_ADJUST,
+        MATCHDAY_RANK, PREDICTION_STREAK, POWERUP_DOUBLE_OR_NOTHING, POWERUP_SPY
     );
 
     @Column(name = "reason", length = 32, nullable = false)
@@ -49,6 +54,10 @@ public class CoinReason {
     public static CoinReason powerupShield()    { return new CoinReason(POWERUP_SHIELD); }
     public static CoinReason powerupRepick()    { return new CoinReason(POWERUP_REPICK); }
     public static CoinReason adminAdjust()      { return new CoinReason(ADMIN_ADJUST); }
+    public static CoinReason matchdayRank()     { return new CoinReason(MATCHDAY_RANK); }
+    public static CoinReason predictionStreak() { return new CoinReason(PREDICTION_STREAK); }
+    public static CoinReason powerupDoubleOrNothing() { return new CoinReason(POWERUP_DOUBLE_OR_NOTHING); }
+    public static CoinReason powerupSpy()       { return new CoinReason(POWERUP_SPY); }
 
     public static CoinReason of(String value) { return new CoinReason(value); }
 

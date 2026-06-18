@@ -56,7 +56,9 @@ public final class PredictionTypeCatalog {
         PredictionType.LEAGUE_EUROPA, PredictionType.LEAGUE_CONFERENCE, PredictionType.LEAGUE_RELEGATION,
         PredictionType.LEAGUE_TABLE,
         // Reused player-award globals: Pichichi + Zamora
-        PredictionType.TOP_SCORER, PredictionType.GOLDEN_GLOVE
+        PredictionType.TOP_SCORER, PredictionType.GOLDEN_GLOVE,
+        // Season-long player props: top assister, first coach sacked, player of the month
+        PredictionType.TOP_ASSISTER, PredictionType.COACH_SACKED, PredictionType.MONTH_MVP
     );
 
     /** Returns the set of allowed prediction type values for a competition format value. */

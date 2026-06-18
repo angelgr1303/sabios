@@ -57,4 +57,14 @@ public class PowerUpException extends DomainException {
         return new PowerUpException("POWERUP_WRONG_TYPE",
             "Este power-up no se puede aplicar a esta predicción.");
     }
+
+    public static PowerUpException alreadyDoubled() {
+        return new PowerUpException("POWERUP_ALREADY_DOUBLED",
+            "Ya has activado el doble-o-nada en esta predicción.");
+    }
+
+    public static PowerUpException alreadySpied() {
+        return new PowerUpException("POWERUP_ALREADY_SPIED",
+            "Ya has espiado esta predicción.");
+    }
 }

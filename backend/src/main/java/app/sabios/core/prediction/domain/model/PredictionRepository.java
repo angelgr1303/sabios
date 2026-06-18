@@ -36,6 +36,32 @@ public interface PredictionRepository {
 
     List<Prediction> findByType(String type);
 
+    /**
+     * All predictions of {@code type} with the given {@code targetId} across the
+     * given leagues. {@code targetId} null is matched with {@code IS NULL}
+     * semantics. Powers the admin season-prediction resolution, which scores one
+     * {@code (type, targetId)} slot across every league of a competition.
+     * An empty {@code leagueIds} yields an empty list.
+     */
+    List<Prediction> findByLeaguesAndTypeAndTarget(Collection<String> leagueIds, String type, String targetId);
+
+    /**
+     * Distinct user ids who placed at least one prediction whose {@code targetId}
+     * is in {@code matchIds} within {@code leagueId}. Used by the wallet BC to
+     * award the prediction streak for "predicted this matchday". An empty
+     * {@code matchIds} yields an empty list.
+     */
+    List<String> findUserIdsWhoPredictedInLeagueForTargets(String leagueId, Collection<String> matchIds);
+
+    /**
+     * Per-user summed {@code pointsAwarded} for the predictions in {@code leagueId}
+     * whose {@code targetId} is in {@code matchIds} (a matchday's matches). Each
+     * row is {@code [userId(String), points(Long)]}, ordered by points desc then
+     * userId asc for a stable tie order. Empty {@code matchIds} yields an empty
+     * list. Powers the per-matchday leaderboard (C2).
+     */
+    List<Object[]> matchdayPointsByUser(String leagueId, Collection<String> matchIds);
+
     List<Prediction> findByMatchIdAcrossLeagues(String matchId);
 
     List<Prediction> findByLeague(String leagueId);

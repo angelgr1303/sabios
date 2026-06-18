@@ -118,6 +118,65 @@ public class PredictionHibernateRepository
     }
 
     @Override
+    public List<Prediction> findByLeaguesAndTypeAndTarget(Collection<String> leagueIds, String type, String targetId) {
+        if (leagueIds == null || leagueIds.isEmpty()) {
+            return List.of();
+        }
+        if (targetId == null) {
+            return em.createQuery(
+                    "SELECT p FROM Prediction p " +
+                    "WHERE p.leagueId IN :leagueIds AND p.type.value = :type AND p.targetId IS NULL",
+                    Prediction.class
+                )
+                .setParameter("leagueIds", leagueIds)
+                .setParameter("type", type)
+                .getResultList();
+        }
+        return em.createQuery(
+                "SELECT p FROM Prediction p " +
+                "WHERE p.leagueId IN :leagueIds AND p.type.value = :type AND p.targetId = :targetId",
+                Prediction.class
+            )
+            .setParameter("leagueIds", leagueIds)
+            .setParameter("type", type)
+            .setParameter("targetId", targetId)
+            .getResultList();
+    }
+
+    @Override
+    public List<String> findUserIdsWhoPredictedInLeagueForTargets(String leagueId, Collection<String> matchIds) {
+        if (matchIds == null || matchIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT DISTINCT p.userId FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId AND p.targetId IN :matchIds",
+                String.class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchIds", matchIds)
+            .getResultList();
+    }
+
+    @Override
+    public List<Object[]> matchdayPointsByUser(String leagueId, Collection<String> matchIds) {
+        if (matchIds == null || matchIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT p.userId, COALESCE(SUM(p.pointsAwarded), 0) " +
+                "FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId AND p.targetId IN :matchIds " +
+                "GROUP BY p.userId " +
+                "ORDER BY COALESCE(SUM(p.pointsAwarded), 0) DESC, p.userId ASC",
+                Object[].class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchIds", matchIds)
+            .getResultList();
+    }
+
+    @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
         // matchId is stored in targetId for match_exact, match_mvp, match_cards
         // and match_scorer.

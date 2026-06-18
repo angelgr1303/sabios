@@ -177,11 +177,15 @@ public class UserPredictionsController {
         // ONLY to the actor (their own sabotages) — so they don't change a pick
         // twice, while the victim still gets the surprise at reveal.
         Set<String> sabotagedByMe = sabotagedByActor(ids, me.id());
+        // Rival picks the CURRENT user has paid to spy. Revealed pre-reveal but
+        // ONLY to this actor — the rest of the league still waits for kickoff.
+        Set<String> spiedByMe = revealed ? Set.of() : spiedByActor(ids, me.id());
 
         List<Map<String, Object>> predictions = new ArrayList<>(roster.size());
         for (MatchPredictionView v : roster) {
             boolean own = me.id().equals(v.userId());
-            boolean showScore = revealed || own;   // own pick always visible to you
+            boolean spied = spiedByMe.contains(v.predictionId());
+            boolean showScore = revealed || own || spied;   // own pick + spied rival picks visible to you
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("predictionId", v.predictionId());
             row.put("userId", v.userId());
@@ -199,6 +203,10 @@ public class UserPredictionsController {
             // sabotage on a shielded pick.
             row.put("shielded", shielded.contains(v.predictionId()));
             row.put("sabotagedByMe", sabotagedByMe.contains(v.predictionId()));
+            // True when the score shown for a rival pick comes from a spy the
+            // viewer bought (lets the UI badge it "espiado"). Never set for own
+            // picks or once the match has revealed for everyone.
+            row.put("spiedByMe", spied && !own);
             predictions.add(row);
         }
 
@@ -244,6 +252,17 @@ public class UserPredictionsController {
         return out;
     }
 
+    /** Prediction ids the {@code actorUserId} has paid a {@code spy} on (applied).
+     *  Per-viewer: only the buyer of the spy gets the early reveal, so the victim
+     *  keeps their surprise against everyone else. */
+    private Set<String> spiedByActor(List<String> predictionIds, String actorUserId) {
+        Set<String> out = new java.util.HashSet<>();
+        for (PowerUpUsage s : powerUps.findAppliedSpiesByActor(actorUserId, predictionIds)) {
+            out.add(s.targetPredictionId());
+        }
+        return out;
+    }
+
     /** Set of prediction ids that hold an active shield. */
     private Set<String> shieldedPredictionIds(List<String> predictionIds) {
         Set<String> out = new java.util.HashSet<>();
@@ -277,9 +296,18 @@ public class UserPredictionsController {
 
         List<app.sabios.core.prediction.domain.model.Prediction> all =
             repository.findMatchLevelPlatinumByLeagueAndMatch(leagueId, matchId);
+        // Pre-lock the viewer normally only sees their own picks, plus any rival
+        // pick they paid a spy on. Once locked, everything reveals for everyone.
+        Set<String> spiedByMe = locked
+            ? Set.of()
+            : spiedByActor(
+                all.stream().map(app.sabios.core.prediction.domain.model.Prediction::id).toList(),
+                me.id());
         List<app.sabios.core.prediction.domain.model.Prediction> visible = locked
             ? all
-            : all.stream().filter(p -> me.id().equals(p.userId())).toList();
+            : all.stream()
+                 .filter(p -> me.id().equals(p.userId()) || spiedByMe.contains(p.id()))
+                 .toList();
 
         // Power-up reveal enrichment over the visible PLATINUM per-match picks.
         List<String> ids = visible.stream()
@@ -303,6 +331,7 @@ public class UserPredictionsController {
             row.put("pointsAwarded", p.pointsAwarded());
             row.put("sabotagedByDisplayName", sabotagedBy.get(p.id()));
             row.put("shielded", shielded.contains(p.id()));
+            row.put("spiedByMe", !locked && !me.id().equals(p.userId()) && spiedByMe.contains(p.id()));
             predictions.add(row);
         }
 

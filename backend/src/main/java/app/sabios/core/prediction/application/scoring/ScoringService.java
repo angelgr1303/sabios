@@ -11,6 +11,7 @@ import app.sabios.core.prediction.domain.payload.FinalMatchupPayload;
 import app.sabios.core.prediction.domain.payload.FinalScorePayload;
 import app.sabios.core.prediction.domain.payload.GroupThirdPayload;
 import app.sabios.core.prediction.domain.payload.GroupWinnerPayload;
+import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
@@ -22,6 +23,7 @@ import app.sabios.core.prediction.domain.payload.TopScorerPayload;
 import app.sabios.core.prediction.domain.payload.TopScorerTeamPayload;
 import app.sabios.core.prediction.domain.payload.TournamentWinnerPayload;
 import app.sabios.shared.ddd.SpringEvent;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -90,20 +92,56 @@ public class ScoringService {
     //       Mirror scoreTournamentWinner / scoreSemifinalists once the season-end
     //       standings feed exists. Only the rule keys + defaults are wired today.
 
+    // Club competition (LaLiga / Champions) season player-prop rule keys.
+    public static final String K_COACH_SACKED               = "coach_sacked";
+    public static final String K_MONTH_MVP                  = "month_mvp";
+    // K_TOP_ASSISTER already declared above (shared WC/club Pichichi-style prop).
+
     private final ScoringRuleRepository scoringRuleRepository;
     private final LeagueScoringRuleRepository leagueRuleRepository;
     private final PredictionPayloads payloads;
+    /**
+     * Optional stake-multiplier port (the powerup BC supplies the bean). Injected
+     * via {@link ObjectProvider} so the prediction context boots stand-alone:
+     * when no bean is present we fail-closed to a ×1 multiplier.
+     */
+    private final ObjectProvider<PredictionStakeMultiplierPort> stakeMultiplier;
     private final ConcurrentHashMap<String, Integer> cache = new ConcurrentHashMap<>();
     private volatile boolean loaded = false;
 
     public ScoringService(
         ScoringRuleRepository scoringRuleRepository,
         LeagueScoringRuleRepository leagueRuleRepository,
-        PredictionPayloads payloads
+        PredictionPayloads payloads,
+        ObjectProvider<PredictionStakeMultiplierPort> stakeMultiplier
     ) {
         this.scoringRuleRepository = scoringRuleRepository;
         this.leagueRuleRepository = leagueRuleRepository;
         this.payloads = payloads;
+        this.stakeMultiplier = stakeMultiplier;
+    }
+
+    /**
+     * Applies the double-or-nada stake multiplier to a per-match prop's points,
+     * but only on a win ({@code points > 0}). Fail-closed: no bean / read error
+     * → ×1. Activating the power-up already debited the coins, so a miss
+     * (0 points) needs no further effect.
+     */
+    private int applyStakeMultiplier(Prediction prediction, int points) {
+        if (points <= 0) {
+            return points;
+        }
+        PredictionStakeMultiplierPort port = stakeMultiplier.getIfAvailable();
+        if (port == null) {
+            return points;
+        }
+        try {
+            int mult = port.multiplierFor(prediction.id());
+            return mult > 1 ? points * mult : points;
+        } catch (RuntimeException e) {
+            // Fail-closed: never let a power-up read crash or inflate scoring.
+            return points;
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -351,7 +389,7 @@ public class ScoringService {
         int raw = Objects.equals(payload.range(), actualRange)
             ? rule(K_MATCH_CARDS_CORRECT, prediction.leagueId())
             : 0;
-        return applyJoker(prediction, raw);
+        return applyStakeMultiplier(prediction, applyJoker(prediction, raw));
     }
 
     static String cardRange(int totalCards) {
@@ -373,7 +411,7 @@ public class ScoringService {
         int raw = Objects.equals(payload.playerId(), actualMotmPlayerId)
             ? rule(K_MATCH_MVP_CORRECT, prediction.leagueId())
             : 0;
-        return applyJoker(prediction, raw);
+        return applyStakeMultiplier(prediction, applyJoker(prediction, raw));
     }
 
     // --- match_scorer --------------------------------------------------------
@@ -390,9 +428,9 @@ public class ScoringService {
             prediction.payloadJson(), prediction.type()
         );
         long goals = actualScorerPlayerIds == null ? 0
-            : actualScorerPlayerIds.stream().filter(id -> id.equals(payload.playerId())).count();
+            : actualScorerPlayerIds.stream().filter(id -> Objects.equals(id, payload.playerId())).count();
         int raw = (int) goals * rule(K_MATCH_SCORER_CORRECT, prediction.leagueId());
-        return applyJoker(prediction, raw);
+        return applyStakeMultiplier(prediction, applyJoker(prediction, raw));
     }
 
     // --- best_young_player ---------------------------------------------------
@@ -425,6 +463,146 @@ public class ScoringService {
         int raw = (payload.homeGoals() == actualHome && payload.awayGoals() == actualAway)
             ? rule(K_FINAL_SCORE_EXACT, prediction.leagueId())
             : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- top_assister --------------------------------------------------------
+
+    /**
+     * PRO-tier. Awards {@link #K_TOP_ASSISTER} when the predicted player matches
+     * the actual season top-assist provider. Payload reuses {@link TopScorerPayload}
+     * ({@code playerId}).
+     */
+    public int scoreTopAssister(Prediction prediction, String actualTopAssisterPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualTopAssisterPlayerId)
+            ? rule(K_TOP_ASSISTER, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- golden_glove (Zamora) ----------------------------------------------
+
+    /**
+     * PRO-tier. Awards {@link #K_GOLDEN_GLOVE} when the predicted player matches
+     * the actual best-goalkeeper (Zamora) recipient. Payload reuses
+     * {@link TopScorerPayload} ({@code playerId}). Exposed for the season-prediction
+     * resolution; the WC path scores it via the tournament awards feed.
+     */
+    public int scoreGoldenGlove(Prediction prediction, String actualGoldenGlovePlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualGoldenGlovePlayerId)
+            ? rule(K_GOLDEN_GLOVE, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- coach_sacked --------------------------------------------------------
+
+    /**
+     * PRO-tier club season prop. Awards {@link #K_COACH_SACKED} when the
+     * predicted team matches the team whose manager was the first sacked this
+     * season. Payload reuses {@link LeagueWinnerPayload} ({@code teamId}).
+     */
+    public int scoreCoachSacked(Prediction prediction, String actualSackedTeamId) {
+        LeagueWinnerPayload payload = (LeagueWinnerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.teamId(), actualSackedTeamId)
+            ? rule(K_COACH_SACKED, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- month_mvp -----------------------------------------------------------
+
+    /**
+     * PRO-tier club season prop. Awards {@link #K_MONTH_MVP} when the predicted
+     * player matches the player of the month. One prediction per month, keyed by
+     * {@code targetId="YYYY-MM"} — the caller resolves a single month's correct
+     * player and scores only that month's predictions. Payload reuses
+     * {@link TopScorerPayload} ({@code playerId}).
+     */
+    public int scoreMonthMvp(Prediction prediction, String actualMonthMvpPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualMonthMvpPlayerId)
+            ? rule(K_MONTH_MVP, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- league_winner / league_runner_up / league_third --------------------
+
+    /**
+     * Single final-table position (champion / 2nd / 3rd). Awards the matching
+     * rule key when the predicted team is correct. All three share the
+     * {@link LeagueWinnerPayload} ({@code teamId}) shape; the caller passes the
+     * rule key for the position being resolved.
+     */
+    public int scoreLeagueSinglePosition(Prediction prediction, String ruleKey, String actualTeamId) {
+        LeagueWinnerPayload payload = (LeagueWinnerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.teamId(), actualTeamId)
+            ? rule(ruleKey, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- league_europa / league_conference / league_relegation --------------
+
+    /**
+     * Order-independent team set (Europa / Conference qualifiers, relegated
+     * teams). Awards {@code ruleKey} <em>per correct team</em>, intersecting the
+     * predicted set with the actual set (deduped). Mirrors
+     * {@link #scoreSemifinalists}. The caller passes the per-team rule key.
+     */
+    public int scoreLeagueTeamSet(Prediction prediction, String ruleKey, Set<String> actualTeamIds) {
+        app.sabios.core.prediction.domain.payload.LeagueTeamSetPayload payload =
+            (app.sabios.core.prediction.domain.payload.LeagueTeamSetPayload) payloads.deserialize(
+                prediction.payloadJson(), prediction.type()
+            );
+        if (payload.teamIds() == null || actualTeamIds == null) {
+            return applyJoker(prediction, 0);
+        }
+        Set<String> predicted = new HashSet<>(payload.teamIds());
+        int hits = 0;
+        for (String id : predicted) {
+            if (actualTeamIds.contains(id)) hits++;
+        }
+        int raw = hits * rule(ruleKey, prediction.leagueId());
+        return applyJoker(prediction, raw);
+    }
+
+    // --- league_table --------------------------------------------------------
+
+    /**
+     * PLATINUM-only. Awards {@link #K_LEAGUE_TABLE_PER_POSITION} per team placed
+     * in its exact final position. Position is significant: index {@code i} of
+     * the predicted list must equal index {@code i} of the actual ordered
+     * standings.
+     */
+    public int scoreLeagueTable(Prediction prediction, List<String> actualOrderedTeamIds) {
+        app.sabios.core.prediction.domain.payload.LeagueTablePayload payload =
+            (app.sabios.core.prediction.domain.payload.LeagueTablePayload) payloads.deserialize(
+                prediction.payloadJson(), prediction.type()
+            );
+        List<String> predicted = payload.teamIds();
+        if (predicted == null || actualOrderedTeamIds == null) {
+            return applyJoker(prediction, 0);
+        }
+        int n = Math.min(predicted.size(), actualOrderedTeamIds.size());
+        int hits = 0;
+        for (int i = 0; i < n; i++) {
+            if (Objects.equals(predicted.get(i), actualOrderedTeamIds.get(i))) hits++;
+        }
+        int raw = hits * rule(K_LEAGUE_TABLE_PER_POSITION, prediction.leagueId());
         return applyJoker(prediction, raw);
     }
 }

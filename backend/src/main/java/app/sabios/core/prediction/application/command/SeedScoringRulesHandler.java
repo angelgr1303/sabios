@@ -95,6 +95,10 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_LEAGUE_CONFERENCE_PER_TEAM,10); // PRO — per correct Conference League team (1)
         values.put(ScoringService.K_LEAGUE_RELEGATION_PER_TEAM,10); // PRO — per correct relegated team (3)
         values.put(ScoringService.K_LEAGUE_TABLE_PER_POSITION,  5); // PLATINUM — per exact final position
+        // --- Club competition (LaLiga / Champions) season player props ---
+        values.put(ScoringService.K_COACH_SACKED,              15); // PRO — first manager sacked (team)
+        values.put(ScoringService.K_MONTH_MVP,                  8); // PRO — player of the month (per month)
+        // K_TOP_ASSISTER already seeded above (10) — shared WC/club prop.
         // --- Multipliers ---
         values.put(ScoringService.K_JOKER_MULTIPLIER,           2); // ×2 on a single prediction per matchday (PRO)
         return values;

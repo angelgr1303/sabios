@@ -55,7 +55,12 @@ public class CoinLedgerEntry extends AggregateRoot {
     @Column(name = "ref_type", length = 32, nullable = false, updatable = false)
     private String refType;
 
-    @Column(name = "ref_id", length = 64, nullable = false, updatable = false)
+    // Widened from 64 → 128 for composite refs like
+    // "{leagueId}:{competition}:{matchday}:{userId}" (matchday-rank / streak),
+    // which can exceed 64 chars (two UUIDs + separators). columnDefinition keeps
+    // the ALTER painless under hbm2ddl=update on legacy rows.
+    @Column(name = "ref_id", length = 128, nullable = false, updatable = false,
+            columnDefinition = "varchar(128) not null")
     private String refId;
 
     /** Running balance immediately after applying this entry. */

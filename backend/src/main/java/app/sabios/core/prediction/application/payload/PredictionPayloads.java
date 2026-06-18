@@ -80,6 +80,11 @@ public class PredictionPayloads {
             if (type.isLeagueRelegation())        return objectMapper.readValue(json, LeagueTeamSetPayload.class);
             // Ordered full standings — { teamIds } (position significant).
             if (type.isLeagueTable())             return objectMapper.readValue(json, LeagueTablePayload.class);
+            // Season player props.
+            // coach_sacked — the team whose manager is fired first: { teamId }.
+            if (type.isCoachSacked())             return objectMapper.readValue(json, LeagueWinnerPayload.class);
+            // month_mvp — player of the month: { playerId } (one prediction per month, by targetId).
+            if (type.isMonthMvp())                return objectMapper.readValue(json, TopScorerPayload.class);
             throw new IllegalArgumentException(
                 "No payload deserializer registered for prediction type: " + type.value()
             );

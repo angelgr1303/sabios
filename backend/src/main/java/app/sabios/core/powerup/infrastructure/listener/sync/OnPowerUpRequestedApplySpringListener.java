@@ -97,7 +97,8 @@ public class OnPowerUpRequestedApplySpringListener {
                 usage.actorUserId()
             ));
         }
-        // shield: the usage row IS the protection — nothing further to do.
+        // shield / double_or_nothing / spy: the usage row IS the effect (the
+        // protection, the ×2 stake flag, or the per-actor reveal). No mutation.
 
         usage.markApplied();
         usages.save(usage);
@@ -108,9 +109,11 @@ public class OnPowerUpRequestedApplySpringListener {
 
     private String reasonFor(String type) {
         return switch (type) {
-            case app.sabios.core.powerup.domain.model.PowerUpType.SABOTAGE -> CoinReason.POWERUP_SABOTAGE;
-            case app.sabios.core.powerup.domain.model.PowerUpType.SHIELD   -> CoinReason.POWERUP_SHIELD;
-            case app.sabios.core.powerup.domain.model.PowerUpType.REPICK   -> CoinReason.POWERUP_REPICK;
+            case app.sabios.core.powerup.domain.model.PowerUpType.SABOTAGE          -> CoinReason.POWERUP_SABOTAGE;
+            case app.sabios.core.powerup.domain.model.PowerUpType.SHIELD            -> CoinReason.POWERUP_SHIELD;
+            case app.sabios.core.powerup.domain.model.PowerUpType.REPICK            -> CoinReason.POWERUP_REPICK;
+            case app.sabios.core.powerup.domain.model.PowerUpType.DOUBLE_OR_NOTHING -> CoinReason.POWERUP_DOUBLE_OR_NOTHING;
+            case app.sabios.core.powerup.domain.model.PowerUpType.SPY               -> CoinReason.POWERUP_SPY;
             default -> throw new IllegalArgumentException("No coin reason for power-up type: " + type);
         };
     }

@@ -118,4 +118,61 @@ public class PowerUpUsageHibernateRepository
             .getSingleResult();
         return n == null ? 0L : n;
     }
+
+    @Override
+    public boolean hasAppliedDoubleOrNothing(String targetPredictionId) {
+        Long n = em.createQuery(
+                "SELECT COUNT(u) FROM PowerUpUsage u " +
+                "WHERE u.targetPredictionId = :pid " +
+                "  AND u.type.value = :type " +
+                "  AND u.status.value = :status",
+                Long.class
+            )
+            .setParameter("pid", targetPredictionId)
+            .setParameter("type", PowerUpType.DOUBLE_OR_NOTHING)
+            .setParameter("status", PowerUpStatus.APPLIED)
+            .getSingleResult();
+        return n != null && n > 0;
+    }
+
+    @Override
+    public List<PowerUpUsage> findAppliedSpiesByActor(String actorUserId, List<String> predictionIds) {
+        if (predictionIds == null || predictionIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT u FROM PowerUpUsage u " +
+                "WHERE u.actorUserId = :actor " +
+                "  AND u.targetPredictionId IN :pids " +
+                "  AND u.type.value = :type " +
+                "  AND u.status.value = :status",
+                PowerUpUsage.class
+            )
+            .setParameter("actor", actorUserId)
+            .setParameter("pids", predictionIds)
+            .setParameter("type", PowerUpType.SPY)
+            .setParameter("status", PowerUpStatus.APPLIED)
+            .getResultList();
+    }
+
+    @Override
+    public boolean hasSpyByActor(String actorUserId, String targetPredictionId) {
+        // Count pending+applied: a pending row already consumed the slot (the
+        // debit happens AFTER_COMMIT), so it blocks a duplicate charge.
+        Long n = em.createQuery(
+                "SELECT COUNT(u) FROM PowerUpUsage u " +
+                "WHERE u.actorUserId = :actor " +
+                "  AND u.targetPredictionId = :pid " +
+                "  AND u.type.value = :type " +
+                "  AND u.status.value IN (:pending, :applied)",
+                Long.class
+            )
+            .setParameter("actor", actorUserId)
+            .setParameter("pid", targetPredictionId)
+            .setParameter("type", PowerUpType.SPY)
+            .setParameter("pending", PowerUpStatus.PENDING)
+            .setParameter("applied", PowerUpStatus.APPLIED)
+            .getSingleResult();
+        return n != null && n > 0;
+    }
 }

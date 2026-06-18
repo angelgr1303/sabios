@@ -122,6 +122,26 @@ public class PowerUpUsage extends AggregateRoot {
             PowerUpType.repick(), targetPredictionId, null, newPayloadJson);
     }
 
+    /**
+     * Factory for a double-or-nothing usage (actor doubles the stake on their own
+     * match prop). The usage row IS the multiplier flag; no payload mutation.
+     */
+    public static PowerUpUsage doubleOrNothing(String id, String userId, String leagueId,
+                                               String targetPredictionId) {
+        return new PowerUpUsage(id, userId, null, leagueId,
+            PowerUpType.doubleOrNothing(), targetPredictionId, null, null);
+    }
+
+    /**
+     * Factory for a spy usage (actor reveals a rival's pick). Carries the victim;
+     * the usage row IS the unlock, no payload mutation.
+     */
+    public static PowerUpUsage spy(String id, String actorUserId, String victimUserId,
+                                   String leagueId, String targetPredictionId) {
+        return new PowerUpUsage(id, actorUserId, victimUserId, leagueId,
+            PowerUpType.spy(), targetPredictionId, null, null);
+    }
+
     // --- Domain mutators -------------------------------------------------------
 
     /** Coins debited + effect live. Idempotent. */
