@@ -74,6 +74,8 @@ public class UserPredictionsController {
     private final PowerUpUsageRepository powerUps;
     private final LeagueCoinsState leagueCoins;
     private final app.sabios.core.prediction.application.query.TramoLeaderboardQuery tramoLeaderboard;
+    private final app.sabios.core.prediction.application.query.MatchdayLeaderboardQuery matchdayLeaderboard;
+    private final app.sabios.core.prediction.application.scoring.MatchdayCompletion matchdayCompletion;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -90,7 +92,9 @@ public class UserPredictionsController {
         LeagueCompetition leagueCompetition,
         PowerUpUsageRepository powerUps,
         LeagueCoinsState leagueCoins,
-        app.sabios.core.prediction.application.query.TramoLeaderboardQuery tramoLeaderboard
+        app.sabios.core.prediction.application.query.TramoLeaderboardQuery tramoLeaderboard,
+        app.sabios.core.prediction.application.query.MatchdayLeaderboardQuery matchdayLeaderboard,
+        app.sabios.core.prediction.application.scoring.MatchdayCompletion matchdayCompletion
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -107,6 +111,8 @@ public class UserPredictionsController {
         this.powerUps = powerUps;
         this.leagueCoins = leagueCoins;
         this.tramoLeaderboard = tramoLeaderboard;
+        this.matchdayLeaderboard = matchdayLeaderboard;
+        this.matchdayCompletion = matchdayCompletion;
     }
 
     @GetMapping("/{leagueId}")
@@ -543,6 +549,77 @@ public class UserPredictionsController {
         out.put("rows", rows);
         out.put("tramo", tramo);
         out.put("splits", splits);
+        return out;
+    }
+
+    /**
+     * The jornadas (matchdays) that exist for {@code leagueId}'s competition, in
+     * the order the season is played. Powers the "General / Jornada N" selector
+     * on the standings screen: the client renders one chip per returned matchday.
+     *
+     * <p>Only matchdays that actually carry fixtures are returned (empty for a
+     * competition with none). World Cup leagues report their group-stage / KO
+     * round keys here too, so the selector is competition-agnostic.</p>
+     */
+    @GetMapping("/leaderboard/{leagueId}/matchdays")
+    public Map<String, Object> leaderboardMatchdays(@PathVariable String leagueId, HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+
+        String competitionCode = leagueCompetition.competitionCode(leagueId);
+        List<String> matchdays = app.sabios.core.prediction.application.query.TramoWindowing
+            .ordered(matchdayCompletion.distinctMatchdays(competitionCode));
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("competitionCode", competitionCode);
+        out.put("matchdays", matchdays);
+        return out;
+    }
+
+    /**
+     * Per-jornada leaderboard: the standings of {@code leagueId} restricted to
+     * the predictions tied to {@code (competitionCode, matchday)}'s fixtures.
+     * Coexists with the season "General" ({@code GET /leaderboard/{id}}) and the
+     * per-tramo views — the standings screen lets the user switch between them.
+     *
+     * <p>Returns {@code {rows, matchday}} where each row carries
+     * {@code userId, displayName, avatarUrl, points, position}. Empty rows when
+     * the matchday has no fixtures or the league no predictions on them, so an
+     * out-of-range or future jornada is harmless.</p>
+     */
+    @GetMapping("/leaderboard/{leagueId}/matchday/{matchday}")
+    public Map<String, Object> matchdayLeaderboard(
+        @PathVariable String leagueId,
+        @PathVariable String matchday,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+
+        String competitionCode = leagueCompetition.competitionCode(leagueId);
+        List<app.sabios.core.prediction.application.query.MatchdayLeaderboardEntry> entries =
+            matchdayLeaderboard.matchdayLeaderboard(leagueId, competitionCode, matchday);
+
+        Map<String, String> nameCache = new HashMap<>();
+        Map<String, String> avatarCache = new HashMap<>();
+        List<Map<String, Object>> rows = new ArrayList<>(entries.size());
+        for (var e : entries) {
+            String displayName = nameCache.computeIfAbsent(e.userId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            String avatarUrl = avatarCache.computeIfAbsent(e.userId(),
+                uid -> userRepository.findBy(uid).map(User::avatarUrl).orElse(null));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", e.userId());
+            row.put("displayName", displayName);
+            row.put("avatarUrl", avatarUrl);
+            row.put("points", e.points());
+            row.put("position", e.position());
+            rows.add(row);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("rows", rows);
+        out.put("matchday", matchday);
         return out;
     }
 

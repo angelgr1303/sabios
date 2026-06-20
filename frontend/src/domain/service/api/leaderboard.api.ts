@@ -73,4 +73,36 @@ export class LeaderboardApi {
       return entry;
     });
   }
+
+  /**
+   * The jornadas (matchdays) that exist for the league's competition, in season
+   * order. Drives the "General / Jornada N" selector — empty for a competition
+   * with no fixtures, so the selector silently collapses to just "General".
+   */
+  public async fetchMatchdays(leagueId: string): Promise<string[]> {
+    const response = await this.api.get<{ competitionCode: string; matchdays: string[] }>(
+      `/predictions/leaderboard/${leagueId}/matchdays`,
+    );
+    return response?.matchdays ?? [];
+  }
+
+  /**
+   * Per-jornada leaderboard for a single matchday. Like {@link fetchTramo} this
+   * is a transient view the user toggles into, so the rows are returned directly
+   * rather than cached over the canonical season leaderboard.
+   */
+  public async fetchMatchday(leagueId: string, matchday: string): Promise<LeaderboardEntry[]> {
+    const response = await this.api.get<{
+      rows: Array<Omit<LeaderboardEntry, 'id' | 'leagueId'>>;
+      matchday: string;
+    }>(`/predictions/leaderboard/${leagueId}/matchday/${encodeURIComponent(matchday)}`);
+    const raw = response?.rows ?? [];
+    return raw.map((r) => {
+      const entry = withLeaderboardId({ ...r, leagueId });
+      if (entry.avatarUrl && !entry.avatarUrl.startsWith('http')) {
+        entry.avatarUrl = `${environment.apiBase}${entry.avatarUrl}`;
+      }
+      return entry;
+    });
+  }
 }

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, inject } 
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import { TranslocoModule } from '@ngneat/transloco';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
@@ -12,7 +12,12 @@ import { LeaderboardEntry } from '@domain/model/leaderboard.model';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { League, hasTramos, splitsOf } from '@domain/model/league.model';
 import { Router } from '@domain/ionic/router';
+import { Toast } from '@domain/ionic/toast.ionic';
 import { defer } from '@domain/function/promise.helper';
+import {
+  PredictionShareService,
+  ShareFallbackError,
+} from '@domain/service/share/prediction-share.service';
 
 /**
  * Leaderboard view with a 3-podium hero at the top (gold/silver/bronze) and
@@ -55,6 +60,58 @@ import { defer } from '@domain/function/promise.helper';
         </div>
       </ng-container>
     }
+
+    <!-- Scope selector (General + one jornada per option) and the share button.
+         The jornada dropdown only renders when the competition has matchdays, so
+         the World Cup / a league without fixtures shows just the share button.
+         A native ion-select (popover interface) gives the vertical list; the
+         visible trigger is our own premium pill so it matches the app chrome. -->
+    <ng-container *transloco="let t">
+      <div class="px-3 pt-3 flex items-center gap-2">
+        @if (matchdays.length > 0) {
+          <!-- Premium pill is the visible trigger; the real ion-select overlays
+               it invisibly so its tap opens a native, vertically-listed popover
+               anchored right at the pill. Selecting routes through selectMatchday. -->
+          <div class="relative flex-1 min-w-0 jornada-select">
+            <div
+              class="sb-press inline-flex w-full items-center justify-between gap-2
+                     pl-3.5 pr-3 py-2 rounded-xl bg-white ring-1 ring-slate-200
+                     text-sm font-bold text-sabios-primary"
+              style="box-shadow: var(--sb-elev-2);">
+              <span class="truncate">{{ scopeLabel() }}</span>
+              <ion-icon name="chevron-down" class="text-sabios-muted shrink-0 text-base"></ion-icon>
+            </div>
+            <ion-select
+              class="absolute inset-0 w-full h-full opacity-0"
+              [attr.aria-label]="t('leaderboard.jornadaSelector')"
+              interface="popover"
+              [interfaceOptions]="{ cssClass: 'sb-jornada-popover' }"
+              [value]="selectedMatchday"
+              (ionChange)="onJornadaChange($event)">
+              <ion-select-option [value]="null">{{ t('leaderboard.general') }}</ion-select-option>
+              @for (md of matchdays; track md) {
+                <ion-select-option [value]="md">{{ t('leaderboard.jornadaN', { n: md }) }}</ion-select-option>
+              }
+            </ion-select>
+          </div>
+        } @else {
+          <div class="flex-1"></div>
+        }
+        <button
+          type="button"
+          (click)="shareLeaderboard()"
+          [disabled]="entries.length === 0 || isSharing"
+          [attr.aria-label]="t('leaderboard.share')"
+          class="sb-press shrink-0 inline-flex items-center gap-1.5 pl-2.5 pr-3 py-2 rounded-xl
+                 text-sabios-primary text-xs font-extrabold tracking-wide
+                 hover:brightness-105 transition-[filter] duration-[var(--sb-dur-fast)]
+                 disabled:opacity-50 disabled:pointer-events-none"
+          style="background: var(--sb-grad-gold); box-shadow: var(--sb-elev-2);">
+          <ion-icon [name]="isSharing ? 'hourglass-outline' : 'share-social-outline'" class="text-sm"></ion-icon>
+          {{ t('leaderboard.share') }}
+        </button>
+      </div>
+    </ng-container>
 
     @if (entries.length === 0) {
       <app-empty-state
@@ -238,8 +295,8 @@ import { defer } from '@domain/function/promise.helper';
         </div>
       }
 
-      <!-- Evolution chart button (season-wide; hidden in a tramo view) -->
-      @if (selectedTramo === 0) {
+      <!-- Evolution chart button (season-wide; hidden in a tramo / jornada view) -->
+      @if (selectedTramo === 0 && selectedMatchday === null) {
       <div class="mt-4 px-4 pb-4">
         <button type="button" (click)="openHistory()"
           class="w-full flex items-center justify-center gap-2 py-3 rounded-xl
@@ -253,6 +310,22 @@ import { defer } from '@domain/function/promise.helper';
       }
     }
   `,
+  styles: [`
+    /* Dark-mode skin for the jornada trigger pill. Tailwind dark: variants do
+       not work inside Angular components, so the dark theme is applied here. */
+    :host-context(.dark) .jornada-select > div {
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: none;
+      --tw-ring-color: rgba(255, 255, 255, 0.10);
+      color: #fff;
+    }
+    /* Let the invisible ion-select fill the pill so its tap target + popover
+       anchor match the visible trigger exactly. */
+    .jornada-select ion-select {
+      --padding-start: 0;
+      --padding-end: 0;
+    }
+  `],
 })
 export class LeaderboardSegmentComponent extends BaseComponent implements OnInit, OnChanges {
   @Input() public leagueId: string | null = null;
@@ -261,6 +334,9 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   private readonly leaderboardApi = inject(LeaderboardApi);
   private readonly leagueApi = inject(LeagueApi);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
+  private readonly toast = inject(Toast);
+  private readonly shareService = inject(PredictionShareService);
 
   /** Pixel height of one virtualized row — keep in sync with the row template. */
   protected readonly ROW_HEIGHT_PX = 64;
@@ -274,6 +350,15 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   /** 0 = Total (full season). 1..n = the selected tramo. */
   protected selectedTramo = 0;
 
+  /** Jornadas available for the league's competition, in season order. */
+  protected matchdays: string[] = [];
+
+  /** null = General (season/tramo). Otherwise the selected jornada key. */
+  protected selectedMatchday: string | null = null;
+
+  /** Guards the share button while a card is being rendered + handed off. */
+  protected isSharing = false;
+
   /** Cached season rows so switching back to "Total" is instant (no refetch). */
   private seasonEntries: LeaderboardEntry[] = [];
 
@@ -286,6 +371,7 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   public ngOnChanges(): void {
     if (this.leagueId) {
       this.selectedTramo = 0;
+      this.selectedMatchday = null;
       this.wireLeague(this.leagueId);
     }
   }
@@ -300,7 +386,9 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
     });
     this.subscribe(this.leaderboardApi.byLeague$(leagueId), (rows) => {
       this.seasonEntries = rows;
-      if (this.selectedTramo === 0) {
+      // Only the General + Total view tracks the cached season rows; a tramo or
+      // jornada view owns `entries` itself.
+      if (this.selectedTramo === 0 && this.selectedMatchday === null) {
         this.entries = rows;
       }
     });
@@ -309,6 +397,14 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
         await this.leaderboardApi.fetchForLeague(leagueId);
       } catch {
         // store-sub hydrates when data lands
+      }
+    });
+    defer(async () => {
+      try {
+        this.matchdays = await this.leaderboardApi.fetchMatchdays(leagueId);
+        this.cdr.markForCheck();
+      } catch {
+        this.matchdays = [];
       }
     });
   }
@@ -324,9 +420,12 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
     return Array.from({ length: n }, (_, i) => i + 1);
   }
 
-  /** Switch the displayed leaderboard between Total (0) and a tramo (1..n). */
+  /** Switch the displayed leaderboard between Total (0) and a tramo (1..n).
+   *  Tramo and jornada are mutually exclusive scopes, so picking a tramo drops
+   *  any active jornada selection back to "General". */
   protected selectTramo(tramo: number): void {
     this.selectedTramo = tramo;
+    this.selectedMatchday = null;
     if (tramo === 0) {
       this.entries = this.seasonEntries;
       return;
@@ -337,17 +436,100 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
       try {
         const rows = await this.leaderboardApi.fetchTramo(leagueId, tramo);
         // Guard against a stale response after the user switched chips again.
-        if (this.selectedTramo === tramo) {
+        if (this.selectedTramo === tramo && this.selectedMatchday === null) {
           this.entries = rows;
           this.cdr.markForCheck();
         }
       } catch {
-        if (this.selectedTramo === tramo) {
+        if (this.selectedTramo === tramo && this.selectedMatchday === null) {
           this.entries = [];
           this.cdr.markForCheck();
         }
       }
     });
+  }
+
+  /** Bridges the native ion-select change event to {@link selectMatchday}. The
+   *  option values are the matchday key, or null for "General". */
+  protected onJornadaChange(event: CustomEvent): void {
+    const value = (event.detail as { value: string | null }).value ?? null;
+    // No-op when the selection didn't actually change (ion-select can re-emit).
+    if (value === this.selectedMatchday) return;
+    this.selectMatchday(value);
+  }
+
+  /** Switch between General (null) and a single jornada. General restores the
+   *  season/tramo view; a jornada fetches that matchday's standings. Picking a
+   *  jornada resets the tramo scope to Total so the two never combine. */
+  protected selectMatchday(matchday: string | null): void {
+    this.selectedMatchday = matchday;
+    if (matchday === null) {
+      // Back to General: re-show whatever the tramo scope dictates.
+      this.selectTramo(this.selectedTramo);
+      return;
+    }
+    this.selectedTramo = 0;
+    if (!this.leagueId) return;
+    const leagueId = this.leagueId;
+    defer(async () => {
+      try {
+        const rows = await this.leaderboardApi.fetchMatchday(leagueId, matchday);
+        // Guard against a stale response after the user switched chips again.
+        if (this.selectedMatchday === matchday) {
+          this.entries = rows;
+          this.cdr.markForCheck();
+        }
+      } catch {
+        if (this.selectedMatchday === matchday) {
+          this.entries = [];
+          this.cdr.markForCheck();
+        }
+      }
+    });
+  }
+
+  /** Human label of the current scope, shown on the trigger pill + shared card. */
+  protected scopeLabel(): string {
+    if (this.selectedMatchday !== null) {
+      return this.transloco.translate('leaderboard.jornadaN', { n: this.selectedMatchday });
+    }
+    if (this.selectedTramo > 0) {
+      return this.transloco.translate('leaderboard.tramoN', { n: this.selectedTramo });
+    }
+    return this.transloco.translate('leaderboard.general');
+  }
+
+  /**
+   * Renders the current standings into a branded image and opens the share
+   * sheet. On-demand only (never on render). Reuses the same canvas pipeline as
+   * the World Cup prediction share-card, so the visual identity + the
+   * hashtag-before-URL caption are identical. The full table is shared, capped
+   * inside the service so a huge league still produces a sane image.
+   */
+  protected async shareLeaderboard(): Promise<void> {
+    if (this.entries.length === 0 || this.isSharing) return;
+    this.isSharing = true;
+    this.cdr.markForCheck();
+    try {
+      await this.shareService.shareLeaderboardSummary({
+        leagueName: this.league?.name ?? 'Sabios',
+        scopeLabel: this.scopeLabel(),
+        rows: this.entries.map((e) => ({
+          position: e.position,
+          displayName: e.displayName,
+          points: e.points,
+        })),
+      });
+    } catch (err) {
+      if (err instanceof ShareFallbackError) {
+        await this.toast.show(this.transloco.translate('share.fallbackToast'), 'info');
+      } else {
+        await this.toast.show(this.transloco.translate('common.error'), 'error');
+      }
+    } finally {
+      this.isSharing = false;
+      this.cdr.markForCheck();
+    }
   }
 
   protected podium(): LeaderboardEntry[] {

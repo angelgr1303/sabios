@@ -46,9 +46,7 @@ public final class TramoWindowing {
         if (matchdays == null || matchdays.isEmpty()) {
             return List.of();
         }
-        List<String> ordered = new ArrayList<>(matchdays);
-        ordered.sort(Comparator.comparingInt(TramoWindowing::numericOrder)
-            .thenComparing(Comparator.naturalOrder()));
+        List<String> ordered = ordered(matchdays);
 
         int n = ordered.size();
         int count = Math.max(1, Math.min(splits, n));
@@ -80,6 +78,23 @@ public final class TramoWindowing {
             }
         }
         return List.of();
+    }
+
+    /**
+     * The given matchday keys ordered the same way tramos partition them:
+     * numeric-suffix aware ({@code "MD2"} before {@code "MD10"}) with a natural
+     * string tie-break. Returns a new list; the input is never mutated. Empty in,
+     * empty out. Exposed so the per-jornada leaderboard selector lists jornadas
+     * in the exact order the season is played.
+     */
+    public static List<String> ordered(List<String> matchdays) {
+        if (matchdays == null || matchdays.isEmpty()) {
+            return List.of();
+        }
+        List<String> ordered = new ArrayList<>(matchdays);
+        ordered.sort(Comparator.comparingInt(TramoWindowing::numericOrder)
+            .thenComparing(Comparator.naturalOrder()));
+        return ordered;
     }
 
     /**
