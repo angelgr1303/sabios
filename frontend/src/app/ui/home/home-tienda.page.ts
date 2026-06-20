@@ -248,21 +248,25 @@ import { formatKickoff } from '@domain/function/date.helper';
               }
             </ul>
 
-            @if (canLoadMore) {
-              <button
-                type="button"
-                (click)="loadMoreHistory()"
-                class="w-full mt-3 py-2.5 rounded-xl bg-sabios-primary/5 ring-1 ring-sabios-primary/10
-                       text-sm font-bold text-sabios-primary
-                       hover:bg-sabios-primary/10 active:scale-[0.98] transition-all">
-                {{ t('wallet.history.seeMore') }}
-              </button>
+            @if (isLoadingMore && history.length > 0) {
+              <div class="flex items-center justify-center py-3">
+                <ion-spinner name="crescent" color="primary"></ion-spinner>
+              </div>
+            } @else if (!canLoadMore && history.length >= HISTORY_PAGE) {
+              <p class="text-center text-[11px] text-sabios-muted py-3">{{ t('wallet.history.allLoaded') }}</p>
             }
           }
         </div>
 
         <p class="text-center text-[11px] text-sabios-muted px-4 mt-1">{{ t('tienda.disclaimer') }}</p>
       </div>
+
+      <!-- Progressive load: pulls the next ledger page as the user nears the
+           bottom. Disabled once there is nothing more to fetch, so heavy users
+           never render thousands of rows at once. -->
+      <ion-infinite-scroll [disabled]="!canLoadMore" (ionInfinite)="onInfiniteScroll($event)">
+        <ion-infinite-scroll-content loadingSpinner="crescent"></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
     </ion-content>
     </ng-container>
   `,
@@ -283,7 +287,10 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   protected history: CoinLedgerEntry[] = [];
   protected historyError = false;
   protected canLoadMore = false;
-  private static readonly HISTORY_PAGE = 20;
+  /** True while a page request is in flight (guards against double-fetch). */
+  protected isLoadingMore = false;
+  /** Rows per ledger page. Exposed to the template for the "all loaded" hint. */
+  protected readonly HISTORY_PAGE = 20;
 
   /**
    * Static "what to spend coins on" rows. Costs mirror the backend
@@ -324,22 +331,34 @@ export class HomeTiendaPage extends BasePage implements OnInit {
     void this.loadHistory(0);
   }
 
-  /** Loads (or appends) a page of ledger history. */
+  /** Loads (or appends) a page of ledger history. `isLoadingMore` guards against
+   *  overlapping fetches (a fast scroll can fire the infinite-scroll twice). */
   private async loadHistory(offset: number): Promise<void> {
-    const limit = HomeTiendaPage.HISTORY_PAGE;
+    if (this.isLoadingMore) return;
+    this.isLoadingMore = true;
+    const limit = this.HISTORY_PAGE;
     try {
-      const rows = await this.coinApi.fetchHistory(limit, offset);
-      this.history = offset === 0 ? rows : [...this.history, ...rows];
-      this.canLoadMore = rows.length === limit;
+      const page = await this.coinApi.fetchHistory(limit, offset);
+      this.history = offset === 0 ? page.rows : [...this.history, ...page.rows];
+      this.canLoadMore = page.hasMore;
       this.historyError = false;
     } catch {
       if (offset === 0) this.historyError = true;
+    } finally {
+      this.isLoadingMore = false;
+      this.cdr.markForCheck();
     }
-    this.cdr.markForCheck();
   }
 
-  protected loadMoreHistory(): void {
-    void this.loadHistory(this.history.length);
+  /**
+   * `ion-infinite-scroll` handler: appends the next page as the user nears the
+   * bottom, then re-enables the spinner for the following page. Always completes
+   * the event so the loading indicator dismisses even on error.
+   */
+  protected async onInfiniteScroll(event: Event): Promise<void> {
+    await this.loadHistory(this.history.length);
+    const target = event.target as HTMLIonInfiniteScrollElement;
+    await target.complete();
   }
 
   /** Maps a ledger `reason` to a localized label (falls back to `unknown`). */

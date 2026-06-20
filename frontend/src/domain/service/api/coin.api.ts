@@ -17,6 +17,20 @@ export interface CoinLedgerEntry {
   createdAt: string;
 }
 
+/** A page of ledger rows plus whether another page exists (infinite scroll). */
+export interface CoinLedgerPage {
+  rows: CoinLedgerEntry[];
+  hasMore: boolean;
+}
+
+/** Raw `GET /user/coins/history` envelope. Mirrors the backend response. */
+interface CoinLedgerPageResponse {
+  rows: CoinLedgerEntry[];
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
 /** Server response to `GET /user/coins/balance`. Mirrors backend `WalletView`. */
 interface WalletViewResponse {
   userId: string;
@@ -74,9 +88,22 @@ export class CoinApi {
     this.walletStore.snapshot();
   }
 
-  /** Fetches a newest-first page of the user's coin ledger history. */
-  public async fetchHistory(limit = 50, offset = 0): Promise<CoinLedgerEntry[]> {
-    return await this.api.get<CoinLedgerEntry[]>('/user/coins/history', { limit, offset });
+  /**
+   * Fetches a newest-first page of the user's coin ledger history. The backend
+   * paginates by {@code limit}/{@code offset} and returns {@code hasMore} so the
+   * Tienda can load the ledger progressively (infinite scroll) — heavy
+   * spenders/buyers may have thousands of rows. Tolerates the legacy bare-array
+   * shape so an un-restarted backend still works (derives hasMore from length).
+   */
+  public async fetchHistory(limit = 50, offset = 0): Promise<CoinLedgerPage> {
+    const res = await this.api.get<CoinLedgerPageResponse | CoinLedgerEntry[]>(
+      '/user/coins/history',
+      { limit, offset },
+    );
+    if (Array.isArray(res)) {
+      return { rows: res, hasMore: res.length === limit };
+    }
+    return { rows: res.rows ?? [], hasMore: res.hasMore ?? false };
   }
 
   /** Fetches how many SabiCoins each correct prediction awards (app-level constants). */

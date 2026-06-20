@@ -444,7 +444,7 @@ export class HomeMePage extends BasePage implements OnInit {
 
   private async loadStreak(): Promise<void> {
     try {
-      const entries = await this.coinApi.fetchHistory(100, 0);
+      const { rows: entries } = await this.coinApi.fetchHistory(100, 0);
       const perLeague = new Map<string, Set<string>>();
       for (const e of entries) {
         if (e.reason !== 'prediction_streak') continue;

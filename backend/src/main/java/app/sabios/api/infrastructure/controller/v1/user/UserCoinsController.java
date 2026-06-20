@@ -4,6 +4,7 @@ import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.wallet.application.query.CoinLedgerEntryView;
+import app.sabios.core.wallet.domain.model.coin.CoinLedgerEntry;
 import app.sabios.core.wallet.application.query.WalletView;
 import app.sabios.core.wallet.infrastructure.config.CoinRewardConfig;
 import app.sabios.core.wallet.infrastructure.domain.model.coin.CoinLedgerEntryHibernateRepository;
@@ -120,8 +121,19 @@ public class UserCoinsController {
         return new WalletView(me.id(), balance);
     }
 
+    /**
+     * One newest-first page of the caller's coin ledger, paginated by
+     * {@code limit}/{@code offset}. Heavy spenders/buyers can accumulate
+     * thousands of rows, so the Tienda pulls the ledger progressively
+     * (infinite scroll) instead of all at once.
+     *
+     * <p>Returns {@code {rows, limit, offset, hasMore}}. {@code hasMore} tells
+     * the client whether another page exists, computed by peeking one row past
+     * the page (fetch {@code limit + 1}, trim) — no extra COUNT query, so a user
+     * with a huge ledger pays only for the page they see.</p>
+     */
     @GetMapping("/history")
-    public List<CoinLedgerEntryView> history(
+    public Map<String, Object> history(
         @RequestParam(name = "limit", defaultValue = "50") int limit,
         @RequestParam(name = "offset", defaultValue = "0") int offset,
         HttpServletRequest request
@@ -129,10 +141,21 @@ public class UserCoinsController {
         SessionUser me = session.me(request);
         int safeLimit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
         int safeOffset = Math.max(offset, 0);
-        return ledger.pageForUser(me.id(), safeLimit, safeOffset)
-            .stream()
+
+        // Peek one extra row to learn if a further page exists, without a COUNT.
+        List<CoinLedgerEntry> fetched = ledger.pageForUser(me.id(), safeLimit + 1, safeOffset);
+        boolean hasMore = fetched.size() > safeLimit;
+        List<CoinLedgerEntryView> rows = fetched.stream()
+            .limit(safeLimit)
             .map(CoinLedgerEntryView::from)
             .toList();
+
+        java.util.LinkedHashMap<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("rows", rows);
+        out.put("limit", safeLimit);
+        out.put("offset", safeOffset);
+        out.put("hasMore", hasMore);
+        return out;
     }
 
     /**
