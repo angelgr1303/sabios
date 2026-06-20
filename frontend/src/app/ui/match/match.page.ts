@@ -26,7 +26,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
-import { League, isPro, coinsEnabled } from '@domain/model/league.model';
+import { League, isPro, coinsEnabled, competitionOf } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
 import { groupByPosition, positionBucketLabelKey, PositionGroup } from '@domain/function/player-position';
@@ -41,6 +41,7 @@ import { PowerUpApi } from '@domain/service/api/powerup.api';
 import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
+import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -92,7 +93,13 @@ interface MatchLike {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <app-sabios-header backHref="/home/matches" [transparent]="true"></app-sabios-header>
+    <app-sabios-header backHref="/home/matches" [transparent]="true">
+      @if (myPrediction && selectedLeagueId) {
+        <ion-button trailing (click)="sharePrediction()" [attr.aria-label]="t('share.button')">
+          <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
+        </ion-button>
+      }
+    </app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
         <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
@@ -167,7 +174,7 @@ interface MatchLike {
             </div>
           } @else {
             <div class="mt-4 px-2">
-              <div class="flex gap-2 overflow-x-auto pb-2 px-2 no-scrollbar">
+              <div class="flex gap-2 overflow-x-auto pt-1.5 pb-2.5 px-2 no-scrollbar">
                 @for (l of leagues; track l.id) {
                   <button
                     type="button"
@@ -236,7 +243,7 @@ interface MatchLike {
                         class="h-10 px-3 inline-flex items-center gap-1 rounded-full
                                bg-sabios-bg text-sabios-primary ring-1 ring-black/5
                                text-xs font-extrabold active:scale-95 transition-all">
-                        🛡️ 🪙{{ POWER_UP_COST.shield }}
+                        🛡️ <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.shield }}
                       </button>
                     }
                   }
@@ -311,7 +318,7 @@ interface MatchLike {
                       class="flex-1 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                              font-extrabold tracking-wide shadow-sabios-glow
                              hover:brightness-105 active:scale-[0.98] transition-all">
-                      {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                      {{ t('powerups.paidPlace.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                     </button>
                   } @else {
                     <button
@@ -336,7 +343,7 @@ interface MatchLike {
                 class="w-full bg-white rounded-2xl ring-1 ring-sabios-accent/40 px-4 py-4
                        text-sm font-extrabold text-sabios-primary
                        active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2">
-                🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                {{ t('powerups.paidPlace.offerExact') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
               </button>
             } @else {
               <div class="bg-white rounded-2xl ring-1 ring-black/5 px-4 py-4
@@ -408,7 +415,7 @@ interface MatchLike {
                                  text-[11px] font-extrabold uppercase tracking-wider
                                  bg-sabios-danger/10 text-sabios-danger ring-1 ring-sabios-danger/30
                                  active:scale-95 transition-all">
-                          {{ t('powerups.sabotage.cta') }} 🪙{{ POWER_UP_COST.sabotage }}
+                          {{ t('powerups.sabotage.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="12" height="12" class="inline-block align-text-bottom" style="width:12px;height:12px;" />{{ POWER_UP_COST.sabotage }}
                         </button>
                       }
                       <!-- Spy: reveal this rival's pick (independent of sabotage/shield). -->
@@ -418,7 +425,7 @@ interface MatchLike {
                                  text-[11px] font-extrabold uppercase tracking-wider
                                  bg-sabios-primary/10 text-sabios-primary ring-1 ring-sabios-primary/20
                                  active:scale-95 transition-all">
-                          🔍 {{ t('powerups.spy.cta') }} 🪙{{ POWER_UP_COST.spy }}
+                          🔍 {{ t('powerups.spy.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="12" height="12" class="inline-block align-text-bottom" style="width:12px;height:12px;" />{{ POWER_UP_COST.spy }}
                         </button>
                       }
                     </ion-label>
@@ -553,7 +560,7 @@ interface MatchLike {
                         class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
-                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                        {{ t('powerups.paidPlace.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                       </button>
                     }
                   } @else if (selectedCardsRange && (!myCardsPrediction || myCardsPrediction.range !== selectedCardsRange)) {
@@ -579,7 +586,7 @@ interface MatchLike {
                         class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                                font-extrabold tracking-wide active:scale-[0.98] transition-all
                                inline-flex items-center justify-center gap-2">
-                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
                       </button>
                     }
                   }
@@ -600,7 +607,7 @@ interface MatchLike {
                       class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                              text-sm font-extrabold active:scale-[0.98] transition-all
                              inline-flex items-center justify-center gap-2">
-                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                      {{ t('powerups.paidPlace.offerCards') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                     </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste las tarjetas.</p>
@@ -715,7 +722,7 @@ interface MatchLike {
                         class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
-                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                        {{ t('powerups.paidPlace.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                       </button>
                     }
                   } @else if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
@@ -726,7 +733,7 @@ interface MatchLike {
                         class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
                       </button>
                     } @else {
                       <button
@@ -752,7 +759,7 @@ interface MatchLike {
                         class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                                font-extrabold tracking-wide active:scale-[0.98] transition-all
                                inline-flex items-center justify-center gap-2">
-                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
                       </button>
                     }
                   }
@@ -773,7 +780,7 @@ interface MatchLike {
                       class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                              text-sm font-extrabold active:scale-[0.98] transition-all
                              inline-flex items-center justify-center gap-2">
-                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                      {{ t('powerups.paidPlace.offerMvp') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                     </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
@@ -889,7 +896,7 @@ interface MatchLike {
                         class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
-                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                        {{ t('powerups.paidPlace.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                       </button>
                     }
                   } @else if (selectedScorerPlayerId && (!myScorerPrediction || myScorerPrediction.playerId !== selectedScorerPlayerId)) {
@@ -900,7 +907,7 @@ interface MatchLike {
                         class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
                                font-extrabold tracking-wide shadow-sabios-glow
                                hover:brightness-105 active:scale-[0.98] transition-all">
-                        {{ t('powerups.repick.cta') }} 🪙{{ POWER_UP_COST.repick }}
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
                       </button>
                     } @else {
                       <button
@@ -926,7 +933,7 @@ interface MatchLike {
                         class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                                font-extrabold tracking-wide active:scale-[0.98] transition-all
                                inline-flex items-center justify-center gap-2">
-                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} 🪙{{ POWER_UP_COST.double_or_nothing }}
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
                       </button>
                     }
                   }
@@ -947,7 +954,7 @@ interface MatchLike {
                       class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
                              text-sm font-extrabold active:scale-[0.98] transition-all
                              inline-flex items-center justify-center gap-2">
-                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                      {{ t('powerups.paidPlace.offerScorer') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
                     </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
@@ -1187,9 +1194,9 @@ interface MatchLike {
       white-space: nowrap;
     }
     .sabios-league-chip-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
-      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
     .sabios-score-input {
       width: 56px;
@@ -1245,6 +1252,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly powerUpStore = inject(PowerUpStore);
   private readonly walletStore = inject(WalletStore);
   private readonly transloco = inject(TranslocoService);
+  private readonly shareService = inject(PredictionShareService);
+  private readonly flagPipe = new FlagPipe();
 
   /** Display-only power-up costs (the authoritative debit is server-side). */
   protected readonly POWER_UP_COST = POWER_UP_COST;
@@ -1264,7 +1273,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private rawMatch: Match | null = null;
   private allMatches: Match[] = [];
 
-  /** All leagues the user is a member of (pill strip source). */
+  /** All leagues the user is a member of (unfiltered). */
+  private allLeagues: League[] = [];
+  /** Leagues shown in the pill strip — filtered to the fixture's competition. */
   public leagues: League[] = [];
   public selectedLeagueId: string | null = null;
 
@@ -1432,6 +1443,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.match = this.enrich(m);
         this.resolveMotmPlayer(m.motmPlayerId);
         this.loadMatchPlayers(m);
+        // The fixture can arrive after the league list — now that we know its
+        // competition, narrow the pill strip to leagues of that competition.
+        this.rescopeLeaguesToCompetition();
       }
     });
     // Sibling fixtures power the per-jornada lock for club comps (PD/CL): the
@@ -1440,11 +1454,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.subscribe(this.matchApi.all$(), (ms) => { this.allMatches = ms; });
     this.matchApi.fetchAll().catch(() => {});
     this.subscribe(this.leagueApi.all$(), (ls) => {
-      this.leagues = ls;
+      this.allLeagues = ls;
       this.hasPlatinumLeague = ls.some((l) => l.tier === 'platinum');
+      // Pill strip lists only leagues bound to THIS fixture's competition
+      // (a CL match shows only CL leagues, etc.). Until the fixture loads this
+      // returns all leagues.
+      this.leagues = this.scopedForCompetition(ls);
       // If the URL didn't pin a league, default to the first one.
-      if (!this.selectedLeagueId && ls.length > 0) {
-        this.selectedLeagueId = ls[0].id;
+      if (!this.selectedLeagueId && this.leagues.length > 0) {
+        this.selectedLeagueId = this.leagues[0].id;
         this.reloadLeagueData();
       } else if (this.selectedLeagueId) {
         // Recompute the prediction view in case the user's league list
@@ -1470,6 +1488,32 @@ export class MatchDetailPage extends BasePage implements OnInit {
         // Silent: the stores will retry on next mount.
       }
     });
+  }
+
+  /** Leagues bound to the current fixture's competition (a CL match lists only
+   *  CL leagues, a WC match only WC leagues). Returns all leagues until the
+   *  fixture is loaded. */
+  private scopedForCompetition(leagues: League[]): League[] {
+    if (!this.rawMatch) return [...leagues];
+    const code = this.rawMatch.competitionCode ?? 'WC';
+    return leagues.filter((l) => competitionOf(l) === code);
+  }
+
+  /** Re-filter the pill strip once the fixture's competition is known (the
+   *  match can arrive after the league list). Only reloads league data if the
+   *  active selection had to change. No-op when pinned to one league via URL. */
+  private rescopeLeaguesToCompetition(): void {
+    if (this.scopedToLeague) return;
+    const filtered = this.scopedForCompetition(this.allLeagues);
+    this.leagues = filtered;
+    const prev = this.selectedLeagueId;
+    const stillValid = !!prev && filtered.some((l) => l.id === prev);
+    if (!stillValid) {
+      this.selectedLeagueId = filtered.length > 0 ? filtered[0].id : null;
+    }
+    if (this.selectedLeagueId && this.selectedLeagueId !== prev) {
+      this.reloadLeagueData();
+    }
   }
 
   /** Switch scope to a different league chip. */
@@ -1749,6 +1793,39 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const a = this.match.awayGoals;
     if (h === null || h === undefined || a === null || a === undefined) return false;
     return p.homeGoals === h && p.awayGoals === a;
+  }
+
+  /**
+   * Renders the user's prediction as a branded PNG and opens the native/web
+   * share sheet. The card adapts: pre-kickoff it's a "beat my score" challenge,
+   * post-match it shows the real result + points earned. Every image carries
+   * sabiosporra.com + #SabiosPorra so a share is free advertising.
+   */
+  protected async sharePrediction(): Promise<void> {
+    if (!this.match || !this.myPrediction) return;
+    try {
+      await this.shareService.sharePrediction({
+        homeCode: this.match.homeTeam?.code ?? '???',
+        awayCode: this.match.awayTeam?.code ?? '???',
+        homeFlag: this.flagPipe.transform(this.match.homeTeam?.code ?? ''),
+        awayFlag: this.flagPipe.transform(this.match.awayTeam?.code ?? ''),
+        myHome: this.myPrediction.homeGoals,
+        myAway: this.myPrediction.awayGoals,
+        stage: this.match.stage,
+        status: this.match.status ?? 'scheduled',
+        realHome: this.match.homeGoals,
+        realAway: this.match.awayGoals,
+        pointsAwarded: this.myPrediction.pointsAwarded,
+        mvpName: this.myMvpPrediction ? this.mvpPlayerName(this.myMvpPrediction.playerId) : undefined,
+        scorerName: this.myScorerPrediction ? this.scorerPlayerName(this.myScorerPrediction.playerId) : undefined,
+      });
+    } catch (err) {
+      if (err instanceof ShareFallbackError) {
+        await this.toast.show(this.transloco.translate('share.fallbackToast'), 'info');
+        return;
+      }
+      await this.alert.show({ header: this.transloco.translate('share.button'), message: defaultError(err), buttons: ['OK'] });
+    }
   }
 
   private enrich(m: Match): MatchLike {
@@ -2081,6 +2158,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const ok = await this.alert.confirm(
       this.transloco.translate('powerups.paidPlace.sheetTitle'),
       this.transloco.translate('powerups.paidPlace.confirm', { cost }),
+      'sabios-alert-coin',
     );
     if (!ok) return;
     try {
@@ -2088,7 +2166,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.powerUpApi.paidPlace(leagueId, this.matchId, type, payload),
         this.transloco.translate('common.applying'),
       );
-      await this.toast.show(this.transloco.translate('powerups.paidPlace.placed'), 'success');
+      await this.toast.show(this.transloco.translate('powerups.paidPlace.placed'), 'success', 3000, 'sabicoin');
       this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = false;
       await this.fetchMatchInLeague(leagueId, this.matchId);
       this.cdr.markForCheck();
@@ -2216,7 +2294,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         'Aplicando...',
       );
       coinFly(anchor);
-      await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
+      await this.toast.show(this.transloco.translate('powerups.spentToast', { cost }), 'success', 3000, 'sabicoin');
       this.closeSabotageModal();
       await this.fetchMatchInLeague(leagueId, this.matchId);
     } catch (err) {
@@ -2235,7 +2313,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
     const anchor = event?.currentTarget as HTMLElement | undefined;
     const ok = await this.alert.confirm('Proteger predicción',
-      `Activa un escudo en tu predicción por 🪙${cost} SabiCoins. Nadie podrá cambiarla.`);
+      this.transloco.translate('powerups.shield.confirm', { cost }), 'sabios-alert-coin');
     if (!ok) return;
     try {
       await this.loading.wrap(
@@ -2293,14 +2371,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
       return;
     }
     const ok = await this.alert.confirm('Cambiar mi predicción',
-      `Cambia tu elección por 🪙${cost} SabiCoins, aunque la jornada ya empezó.`);
+      this.transloco.translate('powerups.repick.confirm', { cost }), 'sabios-alert-coin');
     if (!ok) return;
     try {
       await this.loading.wrap(
         this.powerUpApi.repick(leagueId, own.id, payload),
         'Aplicando...',
       );
-      await this.toast.show(`Has gastado 🪙${cost} SabiCoins.`, 'success');
+      await this.toast.show(this.transloco.translate('powerups.spentToast', { cost }), 'success', 3000, 'sabicoin');
     } catch (err) {
       await this.handlePowerUpError(err, 'Cambiar mi predicción');
     }
@@ -2353,6 +2431,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const ok = await this.alert.confirm(
       this.transloco.translate('powerups.doubleOrNothing.sheetTitle'),
       this.transloco.translate('powerups.doubleOrNothing.confirm', { cost }),
+      'sabios-alert-coin',
     );
     if (!ok) return;
     try {
@@ -2387,6 +2466,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const ok = await this.alert.confirm(
       this.transloco.translate('powerups.spy.sheetTitle'),
       this.transloco.translate('powerups.spy.confirm', { name: p.displayName, cost }),
+      'sabios-alert-coin',
     );
     if (!ok) return;
     try {

@@ -220,7 +220,7 @@ function matchdayLabel(md: string): string {
               class="mt-3 w-full py-2.5 rounded-2xl bg-white text-sabios-primary ring-1 ring-black/5
                      font-extrabold tracking-wide active:scale-[0.98] transition-all
                      inline-flex items-center justify-center gap-2">
-              🛡️ <span>Proteger predicción</span> 🪙{{ POWER_UP_COST.shield }}
+              🛡️ <span>Proteger predicción</span> <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.shield }}
             </button>
           }
         }
@@ -296,7 +296,7 @@ function matchdayLabel(md: string): string {
 
         <!-- group_winner -->
         @if (type === 'group_winner') {
-          <div class="flex gap-1.5 p-1.5 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-x-auto">
+          <div class="flex gap-1.5 p-2 mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-x-auto">
             @for (g of groups; track g) {
               <button
                 type="button"
@@ -1252,7 +1252,7 @@ function matchdayLabel(md: string): string {
             @if (seasonMonths().length === 0) {
               <p class="px-1 py-2 text-sm text-sabios-muted">Elige un mes</p>
             } @else {
-              <div class="flex gap-1.5 overflow-x-auto pb-1">
+              <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-2.5">
                 @for (mo of seasonMonths(); track mo.key) {
                   <button
                     type="button"
@@ -1369,7 +1369,10 @@ function matchdayLabel(md: string): string {
       border: 2px solid transparent;
       border-radius: 12px;
       outline: none;
-      transition: border-color 200ms, background 200ms;
+      transition: border-color var(--sb-dur-base) var(--sb-ease-out),
+                  background var(--sb-dur-base) var(--sb-ease-out),
+                  box-shadow var(--sb-dur-base) var(--sb-ease-out),
+                  transform var(--sb-dur-fast) var(--sb-ease-out);
       -moz-appearance: textfield;
     }
     .sabios-score-input--lg {
@@ -1377,13 +1380,22 @@ function matchdayLabel(md: string): string {
       height: 64px;
       font-size: 32px;
     }
-    .sabios-score-input:focus { border-color: #f4c95d; background: #fff; }
+    /* Premium focus: gold border + soft halo + a subtle lift so the field the
+     * user is typing into feels alive. Transform/box-shadow only; this is a
+     * single focused element (never in a scrolling list) so the halo is cheap. */
+    .sabios-score-input:focus {
+      border-color: #f4c95d;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(244, 201, 93, 0.18), var(--sb-glow-gold);
+      transform: scale(1.06);
+    }
     :host-context(.dark) .sabios-score-input {
       background: rgba(255, 255, 255, 0.06);
       color: #f5f7fb;
     }
     :host-context(.dark) .sabios-score-input:focus {
       background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 0 4px rgba(244, 201, 93, 0.22), var(--sb-glow-gold);
     }
     .sabios-score-input::-webkit-outer-spin-button,
     .sabios-score-input::-webkit-inner-spin-button {
@@ -1400,9 +1412,9 @@ function matchdayLabel(md: string): string {
       transition: all 200ms;
     }
     .sabios-group-chip-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
-      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
     .sabios-search {
       --background: #ffffff;
@@ -1767,7 +1779,7 @@ export class PredictPage extends BasePage implements OnInit {
       return;
     }
     const ok = await this.alert.confirm('Proteger predicción',
-      `Activa un escudo en tu predicción por 🪙${cost} SabiCoins. Nadie podrá cambiarla.`);
+      `Activa un escudo en tu predicción por ${cost} SabiCoins. Nadie podrá cambiarla.`, 'sabios-alert-coin');
     if (!ok) return;
     try {
       await this.loading.wrap(this.powerUpApi.activateShield(leagueId, predictionId), 'Aplicando...');
