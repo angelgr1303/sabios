@@ -95,7 +95,7 @@ function matchdayTitle(md: string): string {
         @if (comps.length > 0) {
           <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--competition">
             <div class="px-3 pt-1 pb-1.5">
-              <div class="flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1 hide-scrollbar">
+              <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-2 -mx-1 px-1 hide-scrollbar">
                 @for (c of comps; track c) {
                   <button type="button" (click)="setCompetition(c)"
                     [class.sabios-comp-chip-active]="selectedCompetition === c"
@@ -112,7 +112,7 @@ function matchdayTitle(md: string): string {
           <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mb-1.5">
             {{ t('matches.matchday') }}
           </div>
-          <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+          <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-2.5 -mx-1 px-1 hide-scrollbar">
             <button type="button" (click)="setMatchdayFilter(null)"
               [class.sabios-filter-chip-active]="!matchdayFilter"
               class="sabios-filter-chip">{{ t('matches.allMatchdays') }}</button>
@@ -127,7 +127,7 @@ function matchdayTitle(md: string): string {
             <div class="text-[10px] uppercase tracking-[0.18em] font-bold text-white/60 mt-2 mb-1.5">
               {{ t('matches.group') }}
             </div>
-            <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+            <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-2.5 -mx-1 px-1 hide-scrollbar">
               <button type="button" (click)="setGroupFilter(null)"
                 [class.sabios-filter-chip-active]="!groupFilter"
                 class="sabios-filter-chip">{{ t('matches.allGroups') }}</button>
@@ -230,9 +230,10 @@ function matchdayTitle(md: string): string {
     }
     .sabios-filter-chip:active { transform: scale(0.95); }
     .sabios-filter-chip-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: linear-gradient(135deg, #f7d57a, #d6a52e);
       color: #0b1d3a;
-      box-shadow: 0 4px 10px rgba(244, 201, 93, 0.45);
+      box-shadow: 0 2px 8px rgba(214, 165, 46, 0.40),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     :host-context(.dark) .sabios-filter-chip {
       background: rgba(255, 255, 255, 0.08);
@@ -243,9 +244,10 @@ function matchdayTitle(md: string): string {
        both have specificity (0,1,1) but order matters, so re-assert
        the gold gradient here. */
     :host-context(.dark) .sabios-filter-chip-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: linear-gradient(135deg, #f7d57a, #d6a52e);
       color: #0b1d3a;
-      box-shadow: 0 4px 14px rgba(244, 201, 93, 0.55);
+      box-shadow: 0 2px 10px rgba(244, 201, 93, 0.45),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.40);
     }
     /* Competition chips: a distinct strip above the matchday filters. Slightly
        larger/bolder than the matchday pills, with the same gold active state so
@@ -264,10 +266,11 @@ function matchdayTitle(md: string): string {
     }
     .sabios-comp-chip:active { transform: scale(0.95); }
     .sabios-comp-chip-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: linear-gradient(135deg, #f7d57a, #d6a52e);
       color: #0b1d3a;
       border-color: transparent;
-      box-shadow: 0 4px 12px rgba(244, 201, 93, 0.5);
+      box-shadow: 0 2px 9px rgba(214, 165, 46, 0.42),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { scrollbar-width: none; }

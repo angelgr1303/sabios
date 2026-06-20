@@ -39,7 +39,7 @@ module.exports = {
         '8xl':  ['6rem',     { lineHeight: '1' }],
       },
       boxShadow: {
-        'sabios-card': '0 8px 24px rgba(11, 29, 58, 0.10)',
+        'sabios-card': '0 2px 8px rgba(11, 29, 58, 0.05)',
         'sabios-glow': '0 0 32px rgba(244, 201, 93, 0.35)',
         'sabios-lift': '0 14px 38px rgba(11, 29, 58, 0.18)',
       },

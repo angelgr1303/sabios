@@ -31,6 +31,34 @@
   --sabios-card:    #ffffff;
   --sabios-bg:      #f5f7fb;
 
+  /* === Premium motion tokens ===============================================
+   * Centralized so every component shares the same "feel". Formalizes values
+   * that were previously hardcoded per-component. Compositor-only usage.
+   * --------------------------------------------------------------------- */
+  --sb-ease-out:    cubic-bezier(0.22, 1, 0.36, 1);     /* snappy decelerate (house easing) */
+  --sb-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);     /* smooth symmetric for page/element moves */
+  --sb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* slight overshoot for press/pop feedback */
+  --sb-dur-fast:    140ms;
+  --sb-dur-base:    220ms;
+  --sb-dur-slow:    320ms;
+
+  /* Elevation scale — navy-tinted, soft (premium, not heavy) */
+  --sb-elev-1: 0 1px 3px rgba(11, 29, 58, 0.08);
+  --sb-elev-2: 0 4px 12px rgba(11, 29, 58, 0.10);
+  --sb-elev-3: 0 14px 38px rgba(11, 29, 58, 0.18);
+
+  /* Gold accent glow for selected/active premium states + top inset highlight
+   * ("lit from above" → polished pill, not a flat fill). Soft + color-matched
+   * to the gold so it never reads as a clipped yellow square. */
+  --sb-glow-gold:        0 2px 8px rgba(214, 165, 46, 0.40);
+  --sb-glow-gold-strong: 0 2px 12px rgba(244, 201, 93, 0.50);
+  --sb-inset-hi:         inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --sb-grad-gold:        linear-gradient(135deg, #f7d57a, #d6a52e);
+
+  /* Radii */
+  --sb-radius-pill: 9999px;
+  --sb-radius-card: 16px;
+
   /* Ionic primary -> Sabios primary (deep navy) */
   --ion-color-primary: #0b1d3a;
   --ion-color-primary-rgb: 11, 29, 58;
@@ -96,6 +124,14 @@ body.dark {
   --sabios-card:    #0e1e34;
   --sabios-primary: #f5f7fb;
   --sabios-muted:   #7a8aa3;
+
+  /* Elevation reads as darker, deeper shadow on the navy surfaces. */
+  --sb-elev-1: 0 1px 3px rgba(0, 0, 0, 0.40);
+  --sb-elev-2: 0 4px 12px rgba(0, 0, 0, 0.40);
+  --sb-elev-3: 0 14px 38px rgba(0, 0, 0, 0.55);
+  /* Gold glow runs a touch stronger so it stays visible over dark navy. */
+  --sb-glow-gold: 0 2px 10px rgba(244, 201, 93, 0.45);
+  --sb-inset-hi:  inset 0 1px 0 rgba(255, 255, 255, 0.40);
 
   --ion-background-color: #06121e;
   --ion-background-color-rgb: 6, 18, 30;
@@ -326,6 +362,20 @@ h1, h2, h3, h4 {
   white-space: pre-line;
 }
 
+/* Prepend the branded SabiCoin logo before the message in coin-related alerts
+   (e.g. paidPlace confirm). Uses a CSS ::before on .alert-message so no HTML
+   injection is needed (Ionic escapes alert message content by default). */
+.sabios-alert-coin .alert-message::before,
+.sabios-alert-coin .alert-message-inner::before {
+  content: '';
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: .3em;
+  vertical-align: -0.15em;
+  background: url('/assets/icons/sabicoin.svg') center / contain no-repeat;
+}
+
 /* Sabios-specific helpers */
 .sabios-card {
   background: var(--sabios-card);
@@ -438,6 +488,23 @@ h1, h2, h3, h4 {
   font-size: 0.85rem;
   padding: 2px 10px;
   border-radius: 9999px;
+}
+
+/* Reusable tactile press feedback — drop on any button/chip for a consistent
+ * premium "give" on tap. Compositor-only (transform), auto-disabled under
+ * reduced motion by the global block above. */
+.sb-press {
+  transition: transform var(--sb-dur-fast) var(--sb-ease-out);
+}
+.sb-press:active { transform: scale(0.96); }
+
+/* Canonical premium "selected" gold pill: soft color-matched glow + top inset
+ * highlight + brighter gradient. The reference look approved for chips/toggles;
+ * components opt in via this class (or reuse the tokens directly). */
+.sb-chip-active {
+  background: var(--sb-grad-gold);
+  color: #0b1d3a;
+  box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
 }
 
 /* Seamless tab bar — remove all visible borders (top and bottom) so
