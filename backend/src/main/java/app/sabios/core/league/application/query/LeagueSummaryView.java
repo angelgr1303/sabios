@@ -23,6 +23,7 @@ public class LeagueSummaryView {
     public boolean groupsReopened;
     public String competitionCode;
     public boolean coinsEnabled;
+    public int splits;
 
     public LeagueSummaryView(
         String id,
@@ -38,7 +39,8 @@ public class LeagueSummaryView {
         boolean globalsReopened,
         boolean groupsReopened,
         String competitionCode,
-        boolean coinsEnabled
+        boolean coinsEnabled,
+        int splits
     ) {
         this.id = id;
         this.name = name;
@@ -54,5 +56,6 @@ public class LeagueSummaryView {
         this.groupsReopened = groupsReopened;
         this.competitionCode = competitionCode;
         this.coinsEnabled = coinsEnabled;
+        this.splits = splits;
     }
 }

@@ -43,7 +43,7 @@ class ScoringServiceTest {
     void setUp() {
         payloads = new PredictionPayloads(new ObjectMapper());
         scoringService = new ScoringService(new InMemoryRules(defaultRules()), new NoOpLeagueRules(), payloads,
-            TestStakeMultiplierProvider.absent());
+            TestStakeMultiplierProvider.absent(), TestPlayerPositionProvider.absent());
         // force-load rules
         scoringService.refresh();
     }
@@ -142,7 +142,7 @@ class ScoringServiceTest {
         rules.add(rule(ScoringService.K_JOKER_MULTIPLIER, 0));
         ScoringService disabledJoker =
             new ScoringService(new InMemoryRules(rules), new NoOpLeagueRules(), payloads,
-                TestStakeMultiplierProvider.absent());
+                TestStakeMultiplierProvider.absent(), TestPlayerPositionProvider.absent());
         disabledJoker.refresh();
 
         Prediction p = matchExactPrediction("m1", 2, 1, true);

@@ -13,7 +13,7 @@ import { FormBuilderService } from '@domain/service/form/form.builder';
 import { uuid } from '@domain/function/uuid.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
-import { CompetitionCode } from '@domain/model/league.model';
+import { CompetitionCode, SPLIT_CHOICES } from '@domain/model/league.model';
 
 interface CreateLeagueForm {
   id: string;
@@ -253,6 +253,35 @@ const TOTAL_STEPS = 4;
             (coinsEnabledChange)="coinsEnabled = $event">
           </app-league-config-form>
 
+          <!-- Season splits (tramos) -->
+          <div class="rounded-2xl bg-white ring-1 ring-slate-200 px-4 py-3
+                      dark:bg-slate-800 dark:ring-slate-700">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center text-xl shrink-0">
+                🗓️
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="font-bold text-sabios-primary dark:text-white">{{ t('leagues.config.splitsTitle') }}</p>
+                <p class="text-xs text-sabios-muted mt-0.5">{{ t('leagues.config.splitsHint') }}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-3">
+              @for (s of splitChoices; track s) {
+                <button
+                  type="button"
+                  (click)="splits = s"
+                  [class.ring-sabios-primary]="splits === s"
+                  [class.ring-2]="splits === s"
+                  [class.ring-slate-200]="splits !== s"
+                  [class.ring-1]="splits !== s"
+                  class="py-2.5 rounded-xl text-sm font-bold text-sabios-primary
+                         dark:text-white hover:bg-sabios-bg active:scale-[0.97] transition-all">
+                  {{ t('leagues.config.splitsOption' + s) }}
+                </button>
+              }
+            </div>
+          </div>
+
           <button
             type="button"
             (click)="configureLater()"
@@ -322,6 +351,13 @@ const TOTAL_STEPS = 4;
                   {{ coinsEnabled ? t('common.on') : t('common.off') }}
                 </span>
               </div>
+              <!-- Splits -->
+              <div class="px-5 py-3 flex items-center justify-between">
+                <span class="text-sm text-sabios-muted">{{ t('leagues.config.splitsTitle') }}</span>
+                <span class="text-sm font-bold text-sabios-primary">
+                  {{ t('leagues.config.splitsOption' + splits) }}
+                </span>
+              </div>
               <div class="px-5 py-4 text-sm text-sabios-muted">
                 {{ t('leagues.create.ownerNote') }}
               </div>
@@ -359,6 +395,7 @@ export class CreateLeaguePage extends BasePage implements OnInit {
   public readonly presets = BANNER_PRESETS;
   public readonly emojis = EMOJI_SUGGESTIONS;
   public readonly competitions = COMPETITION_OPTIONS;
+  public readonly splitChoices = SPLIT_CHOICES;
   public readonly stepBars = Array.from({ length: TOTAL_STEPS }, (_, i) => (i + 1) as WizardStep);
 
   public form!: FormGroup;
@@ -366,6 +403,8 @@ export class CreateLeaguePage extends BasePage implements OnInit {
   /** Default to a real competition (LaLiga) so submit always has one. */
   public competitionCode: CompetitionCode = 'PD';
   public coinsEnabled = false;
+  /** Season tramos: 1 (none) | 3 | 4. Club-only; default no tramos. */
+  public splits = 1;
   private command: CreateLeagueForm = emptyCreateLeagueForm();
 
   public ngOnInit(): void {
@@ -447,6 +486,7 @@ export class CreateLeaguePage extends BasePage implements OnInit {
           bannerColor: bannerHex,
           competitionCode: this.competitionCode,
           coinsEnabled: this.coinsEnabled,
+          splits: this.splits,
         }),
         'Creando liga...',
       );

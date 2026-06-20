@@ -13,7 +13,7 @@ import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { Match } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
-import { League, isPro as leagueIsPro } from '@domain/model/league.model';
+import { League, isPro as leagueIsPro, competitionOf, CompetitionCode } from '@domain/model/league.model';
 
 type Filter = 'upcoming' | 'live' | 'finished';
 
@@ -90,6 +90,22 @@ function matchdayTitle(md: string): string {
           </ion-segment>
         </div>
       </ion-toolbar>
+
+      @if (syncSelectedCompetition(); as comps) {
+        @if (comps.length > 0) {
+          <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--competition">
+            <div class="px-3 pt-1 pb-1.5">
+              <div class="flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1 hide-scrollbar">
+                @for (c of comps; track c) {
+                  <button type="button" (click)="setCompetition(c)"
+                    [class.sabios-comp-chip-active]="selectedCompetition === c"
+                    class="sabios-comp-chip">{{ competitionLabel(c) }}</button>
+                }
+              </div>
+            </div>
+          </ion-toolbar>
+        }
+      }
 
       <ion-toolbar class="sabios-hero-toolbar sabios-hero-toolbar--filters">
         <div class="px-3 pt-1 pb-2">
@@ -231,6 +247,28 @@ function matchdayTitle(md: string): string {
       color: #0b1d3a;
       box-shadow: 0 4px 14px rgba(244, 201, 93, 0.55);
     }
+    /* Competition chips: a distinct strip above the matchday filters. Slightly
+       larger/bolder than the matchday pills, with the same gold active state so
+       the active competition reads as the primary scope selector. */
+    .sabios-comp-chip {
+      flex-shrink: 0;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      transition: all 150ms ease-out;
+    }
+    .sabios-comp-chip:active { transform: scale(0.95); }
+    .sabios-comp-chip-active {
+      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      color: #0b1d3a;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(244, 201, 93, 0.5);
+    }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { scrollbar-width: none; }
   `],
@@ -251,6 +289,14 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   /** Optional tertiary filter: a specific group (A..L). Only meaningful when
    *  matchdayFilter is a group-stage MD or null. null = all. */
   public groupFilter: string | null = null;
+  /**
+   * Competition chip selection (WC | PD | CL). Scoped to competitions the user
+   * actually has a league in AND that still have pending matches. `null` means
+   * "not yet defaulted" or "no chips available" → show all (fallback). The
+   * chip set is derived in `availableCompetitions()`; selection auto-defaults to
+   * the first available chip in `syncSelectedCompetition()`.
+   */
+  public selectedCompetition: CompetitionCode | null = null;
 
   public ngOnInit(): void {
     this.subscribe(this.tournamentApi.matches$(), (m) => (this.matches = m));
@@ -388,6 +434,10 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   }
 
   private passes(match: Match): boolean {
+    // Competition chip is the outermost filter (when one is active). It applies
+    // across all segments — tapping "LaLiga" shows only LaLiga fixtures.
+    const comp = this.selectedCompetition;
+    if (comp && (match.competitionCode ?? 'WC') !== comp) return false;
     if (this.matchdayFilter && match.matchday !== this.matchdayFilter) return false;
     if (this.groupFilter) {
       const teams = new Map(this.teams.map((t) => [t.id, t]));
@@ -414,10 +464,69 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     this.groupFilter = g;
   }
 
-  /** Matchdays present in the underlying match set (any filter), sorted. */
+  /**
+   * Competition chips to show: the intersection of (a) competitions the user
+   * actually has a league in and (b) competitions that still have at least one
+   * pending match. Returned in a stable canonical order (WC → PD → CL) so the
+   * "first available chip" default is deterministic.
+   */
+  protected availableCompetitions(): CompetitionCode[] {
+    const userComps = new Set<CompetitionCode>(
+      this.leagues.map((l) => competitionOf(l)),
+    );
+    const pendingComps = new Set<CompetitionCode>();
+    for (const m of this.matches) {
+      if (!this.isPending(m)) continue;
+      const code = (m.competitionCode ?? 'WC') as CompetitionCode;
+      pendingComps.add(code);
+    }
+    const order: CompetitionCode[] = ['WC', 'PD', 'CL'];
+    return order.filter((c) => userComps.has(c) && pendingComps.has(c));
+  }
+
+  /** A match is "pending" when it can still be played: scheduled, live, or
+   *  postponed (never finished/cancelled). Mirrors the upcoming+live segments. */
+  private isPending(m: Match): boolean {
+    return m.status === 'scheduled' || m.status === 'live' || m.status === 'postponed';
+  }
+
+  /** Human label for a competition chip (Mundial / LaLiga / Champions). */
+  protected competitionLabel(code: CompetitionCode): string {
+    return this.transloco.translate(`matches.competition.${code}`);
+  }
+
+  /**
+   * Keep `selectedCompetition` valid against the live chip set: default to the
+   * first available chip, and reset to null when no chips are available or the
+   * current selection drops out (e.g. its last pending match finished). Called
+   * from the template (during CD) so it tracks data arriving asynchronously.
+   */
+  protected syncSelectedCompetition(): CompetitionCode[] {
+    const chips = this.availableCompetitions();
+    if (chips.length === 0) {
+      this.selectedCompetition = null;
+    } else if (!this.selectedCompetition || !chips.includes(this.selectedCompetition)) {
+      this.selectedCompetition = chips[0];
+    }
+    return chips;
+  }
+
+  protected setCompetition(code: CompetitionCode): void {
+    this.selectedCompetition = code;
+    // A competition switch invalidates matchday/group sub-filters (they belong
+    // to a different fixture set) — reset them so the user isn't stuck on an
+    // empty list.
+    this.matchdayFilter = null;
+    this.groupFilter = null;
+  }
+
+  /** Matchdays present in the underlying match set, scoped to the selected
+   *  competition (when a chip is active), sorted. */
   protected availableMatchdays(): string[] {
+    const comp = this.selectedCompetition;
     const set = new Set<string>();
     for (const m of this.matches) {
+      if (comp && (m.competitionCode ?? 'WC') !== comp) continue;
       if (m.matchday) set.add(m.matchday);
     }
     return [...set].sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
@@ -433,8 +542,10 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   }
 
   /** Show the group chip row only when the user is looking at a group-stage
-   *  matchday, or no matchday filter is set. */
+   *  matchday, or no matchday filter is set. Groups are a World Cup concept,
+   *  so suppress the row entirely when a club competition (PD/CL) is selected. */
   protected showGroupRow(): boolean {
+    if (this.selectedCompetition && this.selectedCompetition !== 'WC') return false;
     if (!this.matchdayFilter) return true;
     return this.isGroupStageMatchday(this.matchdayFilter);
   }

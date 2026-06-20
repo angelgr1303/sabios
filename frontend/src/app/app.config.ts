@@ -1,9 +1,9 @@
 import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, isDevMode } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withPreloading } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withPreloading, RouteReuseStrategy } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
-import { IonicModule } from '@ionic/angular';
+import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 import { provideTransloco } from '@ngneat/transloco';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
@@ -26,6 +26,14 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptorsFromDi()),
     provideAnimations(),
+    // REQUIRED for <ion-router-outlet> page-stack management. In standalone
+    // bootstrap, IonicModule.forRoot() does NOT register this strategy (only
+    // NgModule-based IonicModule did), so without it Ionic runs on Angular's
+    // default RouteReuseStrategy. The outlet then can't track its view stack,
+    // which broke `navigateByUrl(previous)` back-navigations app-wide — the
+    // header back arrow (app-sabios-header) silently no-op'd on many screens
+    // (create-league, league settings, …). This one provider fixes all of them.
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     // iOS mode keeps the look consistent across iOS + Android. IonicModule.forRoot()
     // is what actually registers every ion-* custom element with the browser —
     // the standalone provideIonicAngular() path doesn't auto-register them, so

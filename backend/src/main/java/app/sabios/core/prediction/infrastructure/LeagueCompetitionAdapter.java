@@ -49,6 +49,12 @@ public class LeagueCompetitionAdapter implements LeagueCompetition {
         return resolveFormat(leagueId).hasGroupStage();
     }
 
+    @Override
+    public int splits(String leagueId) {
+        // Fail to 1 (single full-season window) for a missing league.
+        return leagues.findBy(leagueId).map(League::splits).orElse(1);
+    }
+
     private CompetitionFormat resolveFormat(String leagueId) {
         String code = competitionCode(leagueId);
         // Prefer the tournament's persisted format; fall back to deriving it from

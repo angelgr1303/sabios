@@ -27,6 +27,13 @@ public interface MatchdayCompletion {
     /** Match ids belonging to {@code (competitionCode, matchday)}. */
     List<String> matchIdsOf(String competitionCode, String matchday);
 
+    /**
+     * The distinct matchday keys of {@code competitionCode}, in fixture order.
+     * Used by the per-tramo leaderboard to derive the season's jornadas before
+     * partitioning them into contiguous tramos. Empty when none exist.
+     */
+    List<String> distinctMatchdays(String competitionCode);
+
     /** Immutable (competitionCode, matchday) pair. */
     record MatchdayRef(String competitionCode, String matchday) {
     }

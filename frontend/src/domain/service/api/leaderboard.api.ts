@@ -50,4 +50,27 @@ export class LeaderboardApi {
   public async fetchHistory(leagueId: string): Promise<LeaderboardHistory> {
     return this.api.get<LeaderboardHistory>(`/predictions/leaderboard/${leagueId}/history`);
   }
+
+  /**
+   * Per-tramo (season split) leaderboard for a club league. Returns the rows
+   * directly rather than caching them in the store: a tramo is a transient view
+   * the user toggles between "Total" and "Tramo N", so it never replaces the
+   * canonical season leaderboard. Empty for World Cup leagues or out-of-range
+   * tramos (the backend reports `splits=1` there).
+   */
+  public async fetchTramo(leagueId: string, tramo: number): Promise<LeaderboardEntry[]> {
+    const response = await this.api.get<{
+      rows: Array<Omit<LeaderboardEntry, 'id' | 'leagueId'>>;
+      tramo: number;
+      splits: number;
+    }>(`/predictions/leaderboard/${leagueId}/tramo/${tramo}`);
+    const raw = response?.rows ?? [];
+    return raw.map((r) => {
+      const entry = withLeaderboardId({ ...r, leagueId });
+      if (entry.avatarUrl && !entry.avatarUrl.startsWith('http')) {
+        entry.avatarUrl = `${environment.apiBase}${entry.avatarUrl}`;
+      }
+      return entry;
+    });
+  }
 }

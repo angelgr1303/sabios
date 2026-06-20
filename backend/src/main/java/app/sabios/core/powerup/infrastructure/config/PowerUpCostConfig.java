@@ -42,6 +42,9 @@ public class PowerUpCostConfig {
             case PowerUpType.SABOTAGE          -> sabotage;
             case PowerUpType.SHIELD            -> shield;
             case PowerUpType.REPICK            -> repick;
+            // paid_place (repesca) reuses the repick price — same "buy your way past
+            // the jornada lock for one match" economics.
+            case PowerUpType.PAID_PLACE        -> repick;
             case PowerUpType.DOUBLE_OR_NOTHING -> doubleOrNothing;
             case PowerUpType.SPY               -> spy;
             default -> throw new IllegalArgumentException("No cost for power-up type: " + type);

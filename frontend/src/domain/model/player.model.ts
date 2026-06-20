@@ -14,6 +14,8 @@ export interface Player {
   teamId: string;
   tournamentGoals: number;
   tournamentAssists: number;
+  /** Competition this player belongs to (WC | PD | CL) — for per-league scoping. */
+  competitionCode?: string;
 }
 
 export function emptyPlayer(): Player {

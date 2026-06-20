@@ -11,10 +11,15 @@ import { AppFooterComponent } from '@app/ui/shared/components/app-footer.compone
 import { LeagueConfigFormComponent } from '@app/ui/leagues/shared/league-config-form.component';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { MatchApi } from '@domain/service/api/match.api';
+import { Match, isLocked as matchKickedOff } from '@domain/model/match.model';
 import {
   League,
   CompetitionCode,
   competitionOf,
+  isFantasyLocked,
+  splitsOf,
+  SPLIT_CHOICES,
   isPro as leagueIsPro,
   isPlatinum as leagueIsPlatinum,
 } from '@domain/model/league.model';
@@ -153,6 +158,50 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
           </app-league-config-form>
         </section>
 
+        <!-- Temporada por tramos (club leagues only) -->
+        @if (showSplits()) {
+          <section class="flex flex-col gap-3">
+            <h2 class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">
+              {{ t('leagues.settings.splitsSection') }}
+            </h2>
+            <div class="rounded-2xl bg-white ring-1 ring-slate-200 px-4 py-3
+                        dark:bg-slate-800 dark:ring-slate-700">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center text-xl shrink-0">
+                  🗓️
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="font-bold text-sabios-primary dark:text-white">{{ t('leagues.config.splitsTitle') }}</p>
+                  <p class="text-xs text-sabios-muted mt-0.5">{{ t('leagues.config.splitsHint') }}</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mt-3">
+                @for (s of splitChoices; track s) {
+                  <button
+                    type="button"
+                    (click)="onSplitsChange(s)"
+                    [disabled]="seasonStarted || s === splitsDraft"
+                    [class.ring-sabios-primary]="splitsDraft === s"
+                    [class.ring-2]="splitsDraft === s"
+                    [class.ring-slate-200]="splitsDraft !== s"
+                    [class.ring-1]="splitsDraft !== s"
+                    class="py-2.5 rounded-xl text-sm font-bold text-sabios-primary
+                           dark:text-white hover:bg-sabios-bg active:scale-[0.97] transition-all
+                           disabled:opacity-40 disabled:cursor-not-allowed">
+                    {{ t('leagues.config.splitsOption' + s) }}
+                  </button>
+                }
+              </div>
+              @if (seasonStarted) {
+                <p class="text-xs text-sabios-muted mt-3 inline-flex items-center gap-1.5">
+                  <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
+                  {{ t('leagues.settings.splitsLocked') }}
+                </p>
+              }
+            </div>
+          </section>
+        }
+
         <!-- Reabrir predicciones -->
         <section class="flex flex-col gap-3">
           <h2 class="text-[11px] uppercase tracking-[0.18em] font-bold text-sabios-accent">
@@ -221,7 +270,10 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
 export class LeagueSettingsPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly matchApi = inject(MatchApi);
   private readonly transloco = inject(TranslocoService);
+
+  public readonly splitChoices = SPLIT_CHOICES;
 
   public leagueId: string | null = null;
   public league: League | null = null;
@@ -229,6 +281,15 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
   public nameDraft = '';
   public mottoDraft = '';
   public coinsDraft = false;
+  public splitsDraft = 1;
+  /**
+   * Mirrors the backend `SeasonStartState` gate: tramos are frozen once any
+   * fixture of the league's competition has kicked off. Recomputed whenever the
+   * league or the match list changes. Fail-closed: stays `false` only while we
+   * have no kicked-off fixture for the competition.
+   */
+  public seasonStarted = false;
+  private matches: Match[] = [];
 
   public ngOnInit(): void {
     this.leagueId = this.paramOrNull('id');
@@ -236,9 +297,16 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
     this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
       this.league = l;
       this.syncDrafts(l);
+      this.recomputeSeasonStarted();
       this.guardOwner();
     });
+    // Match list powers the season-start lock mirror for the tramos control.
+    this.subscribe(this.matchApi.all$(), (matches) => {
+      this.matches = matches ?? [];
+      this.recomputeSeasonStarted();
+    });
     void this.leagueApi.fetchById(this.leagueId).catch(() => undefined);
+    void this.matchApi.fetchAll().catch(() => undefined);
   }
 
   private syncDrafts(l: League | null): void {
@@ -246,6 +314,17 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
     this.nameDraft = l.name ?? '';
     this.mottoDraft = l.motto ?? '';
     this.coinsDraft = !!l.coinsEnabled;
+    this.splitsDraft = splitsOf(l);
+    this.cdr.markForCheck();
+  }
+
+  /** True once any fixture of the league's competition has kicked off. */
+  private recomputeSeasonStarted(): void {
+    const code = competitionOf(this.league);
+    const now = new Date();
+    this.seasonStarted = this.matches.some(
+      (m) => (m.competitionCode ?? 'WC') === code && matchKickedOff(m, now),
+    );
     this.cdr.markForCheck();
   }
 
@@ -273,6 +352,34 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
 
   protected competitionLabelKey(): string {
     return COMPETITION_LABEL_KEY[competitionOf(this.league)];
+  }
+
+  /** Tramos are a club-only (PD/CL) feature — hidden for World Cup leagues. */
+  protected showSplits(): boolean {
+    return isFantasyLocked(this.league);
+  }
+
+  /**
+   * Persist a new split count. Pre-start only — the control is disabled once the
+   * season has kicked off (mirroring the backend gate), and we re-guard here so
+   * a stale click can't fire a request the server would reject.
+   */
+  protected async onSplitsChange(value: number): Promise<void> {
+    if (!this.leagueId || this.seasonStarted || value === this.splitsDraft) return;
+    const previous = this.splitsDraft;
+    this.splitsDraft = value;
+    try {
+      await this.leagueApi.updateSettings({
+        id: this.leagueId,
+        coinsEnabled: this.coinsDraft,
+        splits: value,
+      });
+      await this.toast.show(this.transloco.translate('leagues.settings.splitsSaved'), 'success');
+    } catch {
+      this.splitsDraft = previous;
+      this.cdr.markForCheck();
+      await this.toast.show(this.transloco.translate('leagues.settings.splitsError'), 'error');
+    }
   }
 
   protected nameChanged(): boolean {

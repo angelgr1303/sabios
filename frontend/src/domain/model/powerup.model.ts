@@ -8,10 +8,19 @@
  *  - `double_or_nothing` — stake coins on one of your OWN match props
  *    (mvp / cards / scorer): hit → x2 points, miss → you lose the staked coins.
  *  - `spy`               — reveal ONE rival's pick before the kickoff reveal.
+ *  - `paid_place`        — PLACE a forgotten match pick into a LOCKED jornada
+ *    (repesca), as long as that specific match hasn't kicked off yet. Reuses the
+ *    `repick` cost.
  *
  * Power-ups exist only for leagues with `coinsEnabled = true`.
  */
-export type PowerUpType = 'sabotage' | 'shield' | 'repick' | 'double_or_nothing' | 'spy';
+export type PowerUpType =
+  | 'sabotage'
+  | 'shield'
+  | 'repick'
+  | 'double_or_nothing'
+  | 'spy'
+  | 'paid_place';
 
 export const POWER_UP = {
   SABOTAGE: 'sabotage' as PowerUpType,
@@ -19,6 +28,7 @@ export const POWER_UP = {
   REPICK: 'repick' as PowerUpType,
   DOUBLE_OR_NOTHING: 'double_or_nothing' as PowerUpType,
   SPY: 'spy' as PowerUpType,
+  PAID_PLACE: 'paid_place' as PowerUpType,
 };
 
 /**
@@ -33,4 +43,6 @@ export const POWER_UP_COST: Record<PowerUpType, number> = {
   repick: 60,
   double_or_nothing: 50,
   spy: 40,
+  // Repesca reuses the repick price (same paid lock-bypass economics).
+  paid_place: 60,
 };

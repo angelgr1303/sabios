@@ -73,6 +73,7 @@ public class UserPredictionsController {
     private final LeagueCompetition leagueCompetition;
     private final PowerUpUsageRepository powerUps;
     private final LeagueCoinsState leagueCoins;
+    private final app.sabios.core.prediction.application.query.TramoLeaderboardQuery tramoLeaderboard;
 
     public UserPredictionsController(
         CommandBus bus,
@@ -88,7 +89,8 @@ public class UserPredictionsController {
         PredictionStartGate startGate,
         LeagueCompetition leagueCompetition,
         PowerUpUsageRepository powerUps,
-        LeagueCoinsState leagueCoins
+        LeagueCoinsState leagueCoins,
+        app.sabios.core.prediction.application.query.TramoLeaderboardQuery tramoLeaderboard
     ) {
         this.bus = bus;
         this.repository = repository;
@@ -104,6 +106,7 @@ public class UserPredictionsController {
         this.leagueCompetition = leagueCompetition;
         this.powerUps = powerUps;
         this.leagueCoins = leagueCoins;
+        this.tramoLeaderboard = tramoLeaderboard;
     }
 
     @GetMapping("/{leagueId}")
@@ -490,6 +493,57 @@ public class UserPredictionsController {
             "page", safePage,
             "size", safeSize
         );
+    }
+
+    /**
+     * Per-tramo (season split) leaderboard. Club-only: a tramo is a contiguous
+     * block of the competition's jornadas, with its own winner + ranking, that
+     * coexists with the full-season ("Total") leaderboard. The frontend switches
+     * between "Total" and each "Tramo N" via {@code GET /leaderboard/{id}} and
+     * this endpoint respectively.
+     *
+     * <p>Returns {@code {rows, tramo, splits}} where each row carries
+     * {@code userId, displayName, avatarUrl, points, position}. World Cup leagues
+     * report {@code splits=1}, so a non-1 {@code tramo} simply yields no rows —
+     * the WC path is unaffected.</p>
+     */
+    @GetMapping("/leaderboard/{leagueId}/tramo/{tramo}")
+    public Map<String, Object> tramoLeaderboard(
+        @PathVariable String leagueId,
+        @PathVariable int tramo,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+
+        String competitionCode = leagueCompetition.competitionCode(leagueId);
+        int splits = leagueCompetition.splits(leagueId);
+
+        List<app.sabios.core.prediction.application.query.MatchdayLeaderboardEntry> entries =
+            tramoLeaderboard.tramoLeaderboard(leagueId, competitionCode, splits, tramo);
+
+        Map<String, String> nameCache = new HashMap<>();
+        Map<String, String> avatarCache = new HashMap<>();
+        List<Map<String, Object>> rows = new ArrayList<>(entries.size());
+        for (var e : entries) {
+            String displayName = nameCache.computeIfAbsent(e.userId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            String avatarUrl = avatarCache.computeIfAbsent(e.userId(),
+                uid -> userRepository.findBy(uid).map(User::avatarUrl).orElse(null));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", e.userId());
+            row.put("displayName", displayName);
+            row.put("avatarUrl", avatarUrl);
+            row.put("points", e.points());
+            row.put("position", e.position());
+            rows.add(row);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("rows", rows);
+        out.put("tramo", tramo);
+        out.put("splits", splits);
+        return out;
     }
 
     /**

@@ -14,6 +14,8 @@ public class PlayerView {
     public String teamId;
     public int tournamentGoals;
     public int tournamentAssists;
+    /** Competition this player belongs to (WC | PD | CL) — for client-side scoping. */
+    public String competitionCode;
 
     public PlayerView() {
         // For frameworks needing a no-arg ctor.
@@ -33,6 +35,19 @@ public class PlayerView {
         this.teamId = teamId;
         this.tournamentGoals = tournamentGoals;
         this.tournamentAssists = tournamentAssists;
+    }
+
+    /** Full ctor incl. the player's competition code (joined via team → tournament). */
+    public PlayerView(String id,
+                      Integer externalId,
+                      String name,
+                      String position,
+                      String teamId,
+                      int tournamentGoals,
+                      int tournamentAssists,
+                      String competitionCode) {
+        this(id, externalId, name, position, teamId, tournamentGoals, tournamentAssists);
+        this.competitionCode = competitionCode;
     }
 
     public PlayerView(Player player) {

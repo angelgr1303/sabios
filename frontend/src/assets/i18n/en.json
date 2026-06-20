@@ -8,6 +8,7 @@
     "next": "Next",
     "confirm": "Confirm",
     "loading": "Loading...",
+    "applying": "Applying...",
     "error": "Something went wrong",
     "ok": "OK",
     "close": "Close",
@@ -208,6 +209,11 @@
     "allMatchdays": "All",
     "group": "Group",
     "allGroups": "All",
+    "competition": {
+      "WC": "World Cup",
+      "PD": "LaLiga",
+      "CL": "Champions"
+    },
     "empty": {
       "title": "No matches",
       "subtitle": "There are no matches loaded for this filter yet."
@@ -334,7 +340,12 @@
     },
     "config": {
       "coinsToggle": "Enable SabiCoins",
-      "coinsHint": "In-league coin economy and power-ups. No real-money prizes."
+      "coinsHint": "In-league coin economy and power-ups. No real-money prizes.",
+      "splitsTitle": "Split season",
+      "splitsHint": "Divide the league into mini-leagues, each with its own winner. Whoever falls behind early still has something to play for. Only before the season starts.",
+      "splitsOption1": "No splits",
+      "splitsOption3": "3 splits",
+      "splitsOption4": "4 splits"
     },
     "join": {
       "title": "Join a league",
@@ -401,6 +412,10 @@
       "coinsSection": "SabiCoins",
       "coinsSaved": "Settings saved",
       "coinsError": "Couldn't save settings",
+      "splitsSection": "Split season",
+      "splitsSaved": "Splits updated",
+      "splitsError": "Couldn't update the splits",
+      "splitsLocked": "The season has already started: splits are locked.",
       "reopenSection": "Reopen predictions",
       "reopenGlobals": "Global predictions",
       "reopenGroups": "Group predictions",
@@ -414,6 +429,12 @@
     }
   },
   "predictions": {
+    "positions": {
+      "gk": "Goalkeeper",
+      "def": "Defender",
+      "mid": "Midfielder",
+      "fwd": "Forward"
+    },
     "title": "Prediction",
     "loading": "Loading match...",
     "noMatchday": "No matchday",
@@ -488,6 +509,13 @@
       "cta": "Change my pick",
       "confirm": "Change your choice for 🪙{{cost}} SabiCoins, even after the round started."
     },
+    "paidPlace": {
+      "offer": "Pay 🪙{{cost}} to predict this match",
+      "cta": "Predict for",
+      "sheetTitle": "Late pick",
+      "confirm": "The round is locked, but this match hasn't started. Place your pick for 🪙{{cost}} SabiCoins. Sure?",
+      "placed": "Pick placed 🪙"
+    },
     "doubleOrNothing": {
       "cta": "Double or nothing",
       "sheetTitle": "Double or nothing",
@@ -522,7 +550,11 @@
       "alreadySabotaged": "That prediction was already changed.",
       "windowClosed": "You can no longer change it (the match has started).",
       "alreadySpied": "You already spied on this player.",
-      "alreadyDoubled": "You already staked this pick."
+      "alreadyDoubled": "You already staked this pick.",
+      "alreadyPlaced": "You already have a pick of this type for this match.",
+      "jornadaNotLocked": "The round isn't locked yet; place your pick for free.",
+      "notClubCompetition": "Late picks are only for club leagues.",
+      "invalidPayload": "That pick isn't valid."
     }
   },
   "season": {
@@ -633,7 +665,9 @@
       "subtitle": "The table will appear once the first points are scored."
     },
     "matchdayCoins": "The top 3 of each matchday earn SabiCoins",
-    "matchdayCoinsTooltip": "When each matchday closes, the top 3 receive SabiCoins based on their points. The prediction streak gives an extra bonus."
+    "matchdayCoinsTooltip": "When each matchday closes, the top 3 receive SabiCoins based on their points. The prediction streak gives an extra bonus.",
+    "tramoTotal": "Total",
+    "tramoN": "Split {{ n }}"
   },
   "ads": {
     "house": {

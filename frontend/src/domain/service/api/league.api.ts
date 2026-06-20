@@ -146,10 +146,15 @@ export class LeagueApi {
   public async updateSettings(command: UpdateLeagueSettings): Promise<void> {
     await this.api.post(`/leagues/${command.id}/settings`, {
       coinsEnabled: command.coinsEnabled,
+      splits: command.splits,
     });
     const cached = this.store.syncById(command.id);
     if (cached) {
-      this.store.save({ ...cached, coinsEnabled: command.coinsEnabled });
+      this.store.save({
+        ...cached,
+        coinsEnabled: command.coinsEnabled,
+        ...(command.splits != null ? { splits: command.splits } : {}),
+      });
       this.store.snapshot();
     }
     await this.fetchById(command.id);

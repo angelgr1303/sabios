@@ -4,6 +4,7 @@ import app.sabios.core.powerup.domain.event.PowerUpRequested;
 import app.sabios.core.powerup.domain.model.PowerUpUsage;
 import app.sabios.core.powerup.domain.model.PowerUpUsageRepository;
 import app.sabios.core.powerup.infrastructure.config.PowerUpCostConfig;
+import app.sabios.core.prediction.domain.command.PlacePredictionByPowerUp;
 import app.sabios.core.prediction.domain.command.SetPredictionByPowerUp;
 import app.sabios.core.wallet.domain.command.DebitCoins;
 import app.sabios.core.wallet.domain.exception.InsufficientCoinsException;
@@ -96,6 +97,18 @@ public class OnPowerUpRequestedApplySpringListener {
                 usage.newPayloadJson(),
                 usage.actorUserId()
             ));
+        } else if (usage.type().isPaidPlace()) {
+            // Repesca: CREATE the forgotten pick into the locked jornada. The
+            // targetPredictionId is the new aggregate id minted at request time
+            // (stable → idempotent re-fire); placeType/placeMatchId locate the slot.
+            bus.handle(new PlacePredictionByPowerUp(
+                usage.targetPredictionId(),
+                usage.actorUserId(),
+                usage.leagueId(),
+                usage.placeType(),
+                usage.placeMatchId(),
+                usage.newPayloadJson()
+            ));
         }
         // shield / double_or_nothing / spy: the usage row IS the effect (the
         // protection, the ×2 stake flag, or the per-actor reveal). No mutation.
@@ -112,6 +125,8 @@ public class OnPowerUpRequestedApplySpringListener {
             case app.sabios.core.powerup.domain.model.PowerUpType.SABOTAGE          -> CoinReason.POWERUP_SABOTAGE;
             case app.sabios.core.powerup.domain.model.PowerUpType.SHIELD            -> CoinReason.POWERUP_SHIELD;
             case app.sabios.core.powerup.domain.model.PowerUpType.REPICK            -> CoinReason.POWERUP_REPICK;
+            // paid_place (repesca) bills under the repick reason — same paid lock-bypass.
+            case app.sabios.core.powerup.domain.model.PowerUpType.PAID_PLACE        -> CoinReason.POWERUP_REPICK;
             case app.sabios.core.powerup.domain.model.PowerUpType.DOUBLE_OR_NOTHING -> CoinReason.POWERUP_DOUBLE_OR_NOTHING;
             case app.sabios.core.powerup.domain.model.PowerUpType.SPY               -> CoinReason.POWERUP_SPY;
             default -> throw new IllegalArgumentException("No coin reason for power-up type: " + type);

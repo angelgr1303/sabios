@@ -32,4 +32,9 @@ final class FakeMatchdayCompletion implements MatchdayCompletion {
     public List<String> matchIdsOf(String competitionCode, String matchday) {
         return List.of();
     }
+
+    @Override
+    public List<String> distinctMatchdays(String competitionCode) {
+        return List.of();
+    }
 }

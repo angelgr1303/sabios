@@ -21,6 +21,10 @@ import java.util.Objects;
  *   <li>{@code double_or_nothing} — stake double on your own match prop
  *       (mvp/cards/scorer): ×2 points on a hit, the coin cost is the stake.</li>
  *   <li>{@code spy}      — reveal a rival's pick before the match kicks off.</li>
+ *   <li>{@code paid_place} — PLACE a match pick you forgot, into a LOCKED jornada,
+ *       as long as that specific match has not kicked off yet (repesca). Reuses
+ *       the {@code repick} cost; the usage carries the NEW prediction id +
+ *       payload, created locked AFTER_COMMIT.</li>
  * </ul>
  */
 @Embeddable
@@ -32,9 +36,10 @@ public class PowerUpType {
     public static final String REPICK            = "repick";
     public static final String DOUBLE_OR_NOTHING = "double_or_nothing";
     public static final String SPY               = "spy";
+    public static final String PAID_PLACE        = "paid_place";
 
     private static final List<String> VALUES =
-        List.of(SABOTAGE, SHIELD, REPICK, DOUBLE_OR_NOTHING, SPY);
+        List.of(SABOTAGE, SHIELD, REPICK, DOUBLE_OR_NOTHING, SPY, PAID_PLACE);
 
     @Column(name = "type", length = 24, nullable = false)
     private String value;
@@ -56,6 +61,7 @@ public class PowerUpType {
     public static PowerUpType repick()              { return new PowerUpType(REPICK); }
     public static PowerUpType doubleOrNothing()     { return new PowerUpType(DOUBLE_OR_NOTHING); }
     public static PowerUpType spy()                 { return new PowerUpType(SPY); }
+    public static PowerUpType paidPlace()           { return new PowerUpType(PAID_PLACE); }
 
     public String value()      { return value; }
     public boolean isSabotage()        { return SABOTAGE.equals(value); }
@@ -63,6 +69,7 @@ public class PowerUpType {
     public boolean isRepick()          { return REPICK.equals(value); }
     public boolean isDoubleOrNothing() { return DOUBLE_OR_NOTHING.equals(value); }
     public boolean isSpy()             { return SPY.equals(value); }
+    public boolean isPaidPlace()       { return PAID_PLACE.equals(value); }
 
     @Override
     public boolean equals(Object o) {

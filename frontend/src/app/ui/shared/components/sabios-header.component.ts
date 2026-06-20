@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { IonicModule } from '@ionic/angular';
-
-import { Router } from '@domain/ionic/router';
+import { IonicModule, NavController } from '@ionic/angular';
 
 /**
  * Reusable page header with a custom gold-circle back button (replaces
@@ -22,9 +20,9 @@ import { Router } from '@domain/ionic/router';
  *     </ion-button>
  *   </app-sabios-header>
  *
- * The custom back button calls `history.back()` when a previous route
- * exists (tracked by `@domain/ionic/router`); otherwise it falls back to
- * `backHref` (default `/home`).
+ * The custom back button routes to the screen's declared `backHref` (default
+ * `/home`) via Ionic's `NavController.navigateBack`, giving a reliable, animated
+ * back across router outlets without depending on tracked navigation history.
  */
 @Component({
   selector: 'app-sabios-header',
@@ -117,6 +115,11 @@ import { Router } from '@domain/ionic/router';
 
     /* Gold-circle glassmorphic back button. */
     .sabios-back-btn {
+      /* Own stacking context above the absolutely-positioned title strip and
+         any GPU-composited page content that underlaps the fixed header, so the
+         whole hit area stays clickable (the top half was being covered). */
+      position: relative;
+      z-index: 2;
       width: 38px;
       height: 38px;
       margin: 0 6px;
@@ -171,13 +174,22 @@ export class SabiosHeaderComponent {
   @Input() public backHref = '/home';
   @Input() public transparent = false;
 
-  private readonly router = inject(Router);
+  private readonly navController = inject(NavController);
 
+  /**
+   * Navigate to the screen's declared parent via Ionic's NavController.
+   *
+   * Every caller sets `backHref` to the correct logical parent, so we route
+   * there directly with the proper "back" animation/direction. We deliberately
+   * do NOT replay the tracked navigation history: in club-competition flows the
+   * extra on-load redirects (league detail / settings / predict) can leave the
+   * global history in a state where a history-based `goBack()` resolves to a
+   * no-op or ping-pongs, which is why the arrow looked dead on those screens.
+   * `navigateBack(backHref)` is deterministic and works across Ionic router
+   * outlets (top-level pages back into the tabs shell) for every screen, WC
+   * included.
+   */
   public async goBack(): Promise<void> {
-    if (this.router.canGoBack()) {
-      await this.router.goBack(this.backHref);
-      return;
-    }
-    await this.router.navigateByUrl(this.backHref);
+    await this.navController.navigateBack(this.backHref);
   }
 }

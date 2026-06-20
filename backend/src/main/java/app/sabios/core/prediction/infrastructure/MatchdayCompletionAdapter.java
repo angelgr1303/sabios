@@ -46,6 +46,16 @@ public class MatchdayCompletionAdapter implements MatchdayCompletion {
         return matchesOf(competitionCode, matchday).stream().map(Match::id).toList();
     }
 
+    @Override
+    public List<String> distinctMatchdays(String competitionCode) {
+        return matches.all().stream()
+            .filter(m -> Objects.equals(m.competitionCode(), competitionCode))
+            .map(Match::matchday)
+            .filter(md -> md != null && !md.isBlank())
+            .distinct()
+            .toList();
+    }
+
     private List<Match> matchesOf(String competitionCode, String matchday) {
         return matches.findByMatchday(matchday).stream()
             .filter(m -> Objects.equals(m.competitionCode(), competitionCode))

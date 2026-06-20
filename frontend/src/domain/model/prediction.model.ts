@@ -30,14 +30,14 @@ import { uuid } from '@domain/function/uuid.helper';
  *
  * Club competition (LaLiga / Champions) season-long globals:
  *  - `league_winner`         — FREE — league champion
- *  - `league_runner_up`      — PRO — 2nd in the final table
+ *  - `league_runner_up`      — FREE — 2nd in the final table
  *  - `league_third`          — PRO — 3rd in the final table
  *  - `league_europa`         — PRO — teams qualified to Europa League (up to 2)
- *  - `league_conference`     — PRO — team qualified to Conference League (1)
+ *  - `league_conference`     — PLATINUM — team qualified to Conference League (1)
  *  - `league_relegation`     — PRO — 3 relegated teams
  *  - `league_table`          — PLATINUM — full ordered final standings
- *  - `coach_sacked`          — PRO — first coach to be sacked (payload `{ teamId }`)
- *  - `month_mvp`             — PRO — player of the month (payload `{ playerId }`,
+ *  - `coach_sacked`          — PLATINUM — first coach to be sacked (payload `{ teamId }`)
+ *  - `month_mvp`             — PLATINUM — player of the month (payload `{ playerId }`,
  *                              `targetId` = month key "YYYY-MM" → one pick per month)
  *  (Pichichi reuses `top_scorer`, Zamora reuses `golden_glove`, máximo
  *   asistente reuses `top_assister`.)
@@ -109,15 +109,15 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'top_assister',
   'group_third',
   'semifinalists',
-  // Club competition PRO globals (league_winner stays FREE).
-  'league_runner_up',
+  // Club competition PRO globals (league_winner + league_runner_up stay FREE).
   'league_third',
   'league_europa',
-  'league_conference',
   'league_relegation',
-  // league_table is PLATINUM-only but, like the others, also pro+ gated.
+  // PLATINUM-only globals, but — like the others — also pro+ gated so they
+  // stay locked in FREE leagues.
+  'league_conference',
   'league_table',
-  // Club competition season props (quick wins).
+  // Club competition season props (quick wins) — PLATINUM, pro+ gated.
   'coach_sacked',
   'month_mvp',
 ];
@@ -131,8 +131,11 @@ export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'match_mvp',
   'match_scorer',
   'final_score',
-  // Club competition PLATINUM global.
+  // Club competition PLATINUM globals + season props.
+  'league_conference',
   'league_table',
+  'coach_sacked',
+  'month_mvp',
 ];
 
 export function isProOnly(type: PredictionType): boolean {

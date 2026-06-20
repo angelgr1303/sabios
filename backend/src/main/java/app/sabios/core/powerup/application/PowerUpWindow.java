@@ -63,9 +63,30 @@ public class PowerUpWindow {
      */
     public boolean matchKickedOff(Prediction prediction) {
         Match match = matches.findBy(prediction.targetId()).orElse(null);
+        return matchKickedOff(match);
+    }
+
+    /** True once {@code match} has kicked off. Null/unscheduled match → false. */
+    public boolean matchKickedOff(Match match) {
         return match != null
             && match.kickoffAt() != null
             && !match.kickoffAt().isAfter(LocalDateTime.now());
+    }
+
+    /**
+     * True once the jornada that {@code match} belongs to is LOCKED for the
+     * league's competition — i.e. free placement has already closed. For PD/CL
+     * (locks-per-matchday) this is the jornada's first kickoff; for the World Cup
+     * it falls back to the match's own kickoff (no jornada concept).
+     */
+    public boolean jornadaLocked(String leagueId, Match match) {
+        if (match == null) {
+            return false;
+        }
+        if (leagueCompetition.locksPerMatchday(leagueId)) {
+            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday());
+        }
+        return matchKickedOff(match);
     }
 
     /**

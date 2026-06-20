@@ -28,9 +28,11 @@ export function matchdayLocked(
   if (isWorldCup(league)) return false;
   const inJornada = matches.filter((m) => m.matchday === matchday);
   if (inJornada.length === 0) return false;
-  const started = inJornada.some((m) => matchKickedOff(m, now));
-  // The host can reopen the (global-scope) predictions; while reopened the
-  // jornada is editable again. Mirrors the WC globals reopen behaviour.
-  const reopened = !!league?.globalsReopened;
-  return started && !reopened;
+  // Per-match jornada lock: once the first fixture of the jornada kicks off the
+  // WHOLE jornada freezes. Mirrors the backend `PlacePredictionHandler`
+  // per-matchday branch EXACTLY — which does NOT honour the host "reopen" flag.
+  // Reopen only reopens the season/global + group bets (their own slot-lock
+  // logic); per-match predictions never reopen. Factoring `globalsReopened` in
+  // here would let the UI offer picks the server then rejects (500).
+  return inJornada.some((m) => matchKickedOff(m, now));
 }

@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>Backed by a fake repository (no Spring, no H2) — keeps the suite fast
  * and focused on the upsert + lock semantics.
  */
-class PlacePredictionHandlerTest {
+public class PlacePredictionHandlerTest {
 
     private final PredictionPayloads payloads = new PredictionPayloads(new ObjectMapper());
     private final Clock fixedClock = Clock.fixed(Instant.parse("2026-05-21T12:00:00Z"), ZoneOffset.UTC);
@@ -120,7 +120,7 @@ class PlacePredictionHandlerTest {
     /**
      * Minimal in-memory {@link PredictionRepository} for unit tests.
      */
-    static final class InMemoryRepo implements PredictionRepository {
+    public static final class InMemoryRepo implements PredictionRepository {
 
         final java.util.List<Prediction> predictions = new java.util.ArrayList<>();
 

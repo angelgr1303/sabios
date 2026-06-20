@@ -14,6 +14,8 @@ export interface Team {
   crestUrl?: string;
   groupKey: string;
   tournamentId: string;
+  /** Competition this team belongs to (WC | PD | CL) — for per-league scoping. */
+  competitionCode?: string;
 }
 
 export function emptyTeam(): Team {

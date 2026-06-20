@@ -44,8 +44,8 @@ public class PredictionType {
     public static final String FINAL_SCORE        = "final_score";
 
     // Club competition (LaLiga / Champions) season-long globals.
-    // FREE: league_winner. PRO: runner-up, third, europa, conference, relegation.
-    // PLATINUM: league_table. Reuse top_scorer (Pichichi) + golden_glove (Zamora).
+    // FREE: league_winner, league_runner_up. PRO: third, europa, relegation.
+    // PLATINUM: conference, league_table. Reuse top_scorer (Pichichi) + golden_glove (Zamora).
     public static final String LEAGUE_WINNER      = "league_winner";
     public static final String LEAGUE_RUNNER_UP   = "league_runner_up";
     public static final String LEAGUE_THIRD       = "league_third";
@@ -54,7 +54,7 @@ public class PredictionType {
     public static final String LEAGUE_RELEGATION  = "league_relegation";
     public static final String LEAGUE_TABLE       = "league_table";
 
-    // Club competition (LaLiga / Champions) season-long player props (PRO).
+    // Club competition (LaLiga / Champions) season-long player props (PLATINUM).
     // COACH_SACKED = first manager fired this season (targetId null).
     // MONTH_MVP    = player of the month; one prediction per month, distinguished
     //                by targetId = the month key "YYYY-MM".
@@ -79,11 +79,11 @@ public class PredictionType {
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
         // PLATINUM-only items are also "pro+" gated.
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
-        // Club competition PRO globals (league_winner stays FREE).
-        LEAGUE_RUNNER_UP, LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_CONFERENCE, LEAGUE_RELEGATION,
-        // league_table is PLATINUM-only but, like the other PLATINUM items, also pro+ gated.
-        LEAGUE_TABLE,
-        // Club competition PRO season player props (TOP_ASSISTER already gated above).
+        // Club competition PRO globals (league_winner + league_runner_up stay FREE).
+        LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_RELEGATION,
+        // PLATINUM-only globals — like the other PLATINUM items, also pro+ gated.
+        LEAGUE_CONFERENCE, LEAGUE_TABLE,
+        // Club competition PLATINUM season player props (TOP_ASSISTER already gated above).
         COACH_SACKED, MONTH_MVP
     );
 
@@ -93,8 +93,8 @@ public class PredictionType {
      */
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
-        // Club competition PLATINUM global.
-        LEAGUE_TABLE
+        // Club competition PLATINUM globals + season props.
+        LEAGUE_CONFERENCE, LEAGUE_TABLE, COACH_SACKED, MONTH_MVP
     );
 
     @Column(name = "type", length = 32, nullable = false)

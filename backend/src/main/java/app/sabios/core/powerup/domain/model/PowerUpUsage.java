@@ -73,6 +73,18 @@ public class PowerUpUsage extends AggregateRoot {
     @Column(name = "new_payload_json", length = 2000)
     private String newPayloadJson;
 
+    /**
+     * Nullable: only {@code paid_place} (repesca) sets these. The new prediction
+     * is created AFTER_COMMIT, so the listener needs the prediction TYPE and the
+     * target match id to build it (the {@code targetPredictionId} field holds the
+     * id of the prediction-to-create, and {@code newPayloadJson} its payload).
+     */
+    @Column(name = "place_type", length = 32)
+    private String placeType;
+
+    @Column(name = "place_match_id", length = 64)
+    private String placeMatchId;
+
     @Embedded
     private PowerUpStatus status;
 
@@ -86,6 +98,14 @@ public class PowerUpUsage extends AggregateRoot {
     private PowerUpUsage(String id, String actorUserId, String victimUserId, String leagueId,
                          PowerUpType type, String targetPredictionId,
                          String originalPayloadJson, String newPayloadJson) {
+        this(id, actorUserId, victimUserId, leagueId, type, targetPredictionId,
+            originalPayloadJson, newPayloadJson, null, null);
+    }
+
+    private PowerUpUsage(String id, String actorUserId, String victimUserId, String leagueId,
+                         PowerUpType type, String targetPredictionId,
+                         String originalPayloadJson, String newPayloadJson,
+                         String placeType, String placeMatchId) {
         super(id);
         this.actorUserId = actorUserId;
         this.victimUserId = victimUserId;
@@ -94,6 +114,8 @@ public class PowerUpUsage extends AggregateRoot {
         this.targetPredictionId = targetPredictionId;
         this.originalPayloadJson = originalPayloadJson;
         this.newPayloadJson = newPayloadJson;
+        this.placeType = placeType;
+        this.placeMatchId = placeMatchId;
         this.status = PowerUpStatus.pending();
         this.appliedAt = null;
 
@@ -142,6 +164,21 @@ public class PowerUpUsage extends AggregateRoot {
             PowerUpType.spy(), targetPredictionId, null, null);
     }
 
+    /**
+     * Factory for a paid-place usage (repesca): the actor PLACES a forgotten match
+     * pick into a locked jornada. Unlike repick (which carries an EXISTING
+     * prediction id), {@code newPredictionId} is the id of the prediction the
+     * AFTER_COMMIT listener CREATES (locked) from {@code newPayloadJson}; it also
+     * carries the prediction {@code type} and target {@code matchId} the listener
+     * needs to build the aggregate.
+     */
+    public static PowerUpUsage paidPlace(String id, String userId, String leagueId,
+                                         String newPredictionId, String type,
+                                         String matchId, String newPayloadJson) {
+        return new PowerUpUsage(id, userId, null, leagueId,
+            PowerUpType.paidPlace(), newPredictionId, null, newPayloadJson, type, matchId);
+    }
+
     // --- Domain mutators -------------------------------------------------------
 
     /** Coins debited + effect live. Idempotent. */
@@ -179,6 +216,8 @@ public class PowerUpUsage extends AggregateRoot {
     public String targetPredictionId() { return targetPredictionId; }
     public String originalPayloadJson() { return originalPayloadJson; }
     public String newPayloadJson()     { return newPayloadJson; }
+    public String placeType()          { return placeType; }
+    public String placeMatchId()       { return placeMatchId; }
     public PowerUpStatus status()      { return status; }
     public LocalDateTime appliedAt()   { return appliedAt; }
 }

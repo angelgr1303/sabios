@@ -11,6 +11,8 @@ interface PowerUpResult {
   id: string;
   cost: number;
   alreadyShielded?: boolean;
+  /** Only on paid-place: the id of the prediction the backend creates. */
+  predictionId?: string;
 }
 
 /**
@@ -24,6 +26,7 @@ interface PowerUpResult {
  *  - `POST /user/powerups/sabotage`         → spendSabotage
  *  - `POST /user/powerups/shield`           → activateShield
  *  - `POST /user/powerups/repick`           → repick
+ *  - `POST /user/powerups/paid-place`       → paidPlace
  *  - `POST /user/powerups/double-or-nothing`→ doubleOrNothing
  *  - `POST /user/powerups/spy`              → spy
  */
@@ -99,6 +102,42 @@ export class PowerUpApi {
         newPayloadJson: newPayload,
       });
       this.store.record({ id, type: 'repick', leagueId, targetPredictionId });
+      await this.refresh(leagueId);
+      return res;
+    } finally {
+      this.store.setSpending(false);
+    }
+  }
+
+  /**
+   * Repesca: PLACE a forgotten match pick into a LOCKED jornada, paying coins, as
+   * long as that specific match hasn't kicked off yet. `type` is one of the four
+   * match-level types; `payload` is the already-serialized pick payload JSON. On
+   * success the backend creates the (locked) prediction AFTER_COMMIT, so the
+   * refetch carries it back as a normal placed pick.
+   */
+  public async paidPlace(
+    leagueId: string,
+    matchId: string,
+    type: string,
+    payload: string,
+  ): Promise<PowerUpResult> {
+    const id = uuid();
+    this.store.setSpending(true);
+    try {
+      const res = await this.api.post<PowerUpResult>('/user/powerups/paid-place', {
+        id,
+        leagueId,
+        matchId,
+        type,
+        payloadJson: payload,
+      });
+      this.store.record({
+        id,
+        type: 'paid_place',
+        leagueId,
+        targetPredictionId: res.predictionId ?? id,
+      });
       await this.refresh(leagueId);
       return res;
     } finally {

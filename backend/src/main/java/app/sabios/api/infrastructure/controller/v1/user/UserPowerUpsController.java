@@ -5,6 +5,7 @@ import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.league.application.MembershipGuard;
 import app.sabios.core.powerup.domain.command.ActivateDoubleOrNothing;
 import app.sabios.core.powerup.domain.command.ActivateShield;
+import app.sabios.core.powerup.domain.command.PaidPlaceAfterLock;
 import app.sabios.core.powerup.domain.command.RepickAfterLock;
 import app.sabios.core.powerup.domain.command.RevealRivalPick;
 import app.sabios.core.powerup.domain.command.SabotagePrediction;
@@ -28,6 +29,7 @@ import java.util.Map;
  *   <li>{@code POST /sabotage} → change a league-mate's match prediction.</li>
  *   <li>{@code POST /shield}   → protect your own prediction.</li>
  *   <li>{@code POST /repick}   → change your own MVP/scorer after the jornada started.</li>
+ *   <li>{@code POST /paid-place} → PLACE a forgotten match pick into a locked jornada (repesca).</li>
  *   <li>{@code POST /double-or-nothing} → stake ×2 on your own match prop.</li>
  *   <li>{@code POST /spy}      → reveal a rival's pick before kickoff.</li>
  * </ul>
@@ -72,6 +74,14 @@ public class UserPowerUpsController {
 
     @PostMapping("/repick")
     public Object repick(@Valid @RequestBody RepickRequest request, HttpServletRequest http) {
+        SessionUser me = session.me(http);
+        emailVerification.requireVerified(me.id());
+        membershipGuard.requireActiveMember(request.leagueId(), me.id());
+        return bus.handle(request.toCommand(me.id()));
+    }
+
+    @PostMapping("/paid-place")
+    public Object paidPlace(@Valid @RequestBody PaidPlaceRequest request, HttpServletRequest http) {
         SessionUser me = session.me(http);
         emailVerification.requireVerified(me.id());
         membershipGuard.requireActiveMember(request.leagueId(), me.id());
@@ -126,6 +136,18 @@ public class UserPowerUpsController {
     ) {
         public RepickAfterLock toCommand(String userId) {
             return new RepickAfterLock(id, userId, leagueId, targetPredictionId, newPayloadJson);
+        }
+    }
+
+    public record PaidPlaceRequest(
+        @NotBlank String id,
+        @NotBlank String leagueId,
+        @NotBlank String matchId,
+        @NotBlank String type,
+        @NotBlank String payloadJson
+    ) {
+        public PaidPlaceAfterLock toCommand(String userId) {
+            return new PaidPlaceAfterLock(id, userId, leagueId, matchId, type, payloadJson);
         }
     }
 

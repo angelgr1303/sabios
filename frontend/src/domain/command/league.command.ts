@@ -11,20 +11,24 @@ export interface CreateLeague {
   competitionCode?: CompetitionCode;
   /** Initial config: enable the coin economy. Defaults to false ("configure later"). */
   coinsEnabled?: boolean;
+  /** Season tramos for club leagues: 1 (none) | 3 | 4. Omitted/1 for World Cup. */
+  splits?: number;
 }
 
 export function emptyCreateLeague(): CreateLeague {
-  return { id: uuid(), name: '', coinsEnabled: false };
+  return { id: uuid(), name: '', coinsEnabled: false, splits: 1 };
 }
 
 /** `POST /user/leagues/{id}/settings`. Per-league config changed from the gear menu. */
 export interface UpdateLeagueSettings {
   id: string;
   coinsEnabled?: boolean;
+  /** Season tramos: 1 (none) | 3 | 4. Pre-start only — backend rejects after kickoff. */
+  splits?: number;
 }
 
 export function updateLeagueSettingsFromEntity(league: League): UpdateLeagueSettings {
-  return { id: league.id, coinsEnabled: !!league.coinsEnabled };
+  return { id: league.id, coinsEnabled: !!league.coinsEnabled, splits: league.splits ?? 1 };
 }
 
 /** `POST /user/leagues/join`. */

@@ -77,6 +77,15 @@ public class ScoringService {
     public static final String K_MATCH_MVP_CORRECT          = "match_mvp_correct";
     public static final String K_MATCH_SCORER_CORRECT       = "match_scorer_correct";
 
+    // Position-weighted goalscorer rule keys. A rarer scorer (GK > DEF > MID >
+    // FWD) is worth more per goal. The bucket is resolved from the predicted
+    // player's position via PlayerPositionBucket (single source of truth, mirrored
+    // by the frontend). K_MATCH_SCORER_CORRECT stays as the legacy/flat fallback.
+    public static final String K_MATCH_SCORER_GK            = "match_scorer_gk";
+    public static final String K_MATCH_SCORER_DEF           = "match_scorer_def";
+    public static final String K_MATCH_SCORER_MID           = "match_scorer_mid";
+    public static final String K_MATCH_SCORER_FWD           = "match_scorer_fwd";
+
     // Club competition (LaLiga / Champions) season-end rule keys. These are
     // registered + configurable now; the actual season-end resolution + scoring
     // computation is out of scope (see TODO in the global-scoring handler).
@@ -106,6 +115,13 @@ public class ScoringService {
      * when no bean is present we fail-closed to a ×1 multiplier.
      */
     private final ObjectProvider<PredictionStakeMultiplierPort> stakeMultiplier;
+    /**
+     * Optional player-position read port (the prediction infra supplies the
+     * bean). Injected via {@link ObjectProvider} so the prediction context boots
+     * stand-alone: when no bean is present, a {@code match_scorer} pick fails
+     * closed to the MID bucket (never throws, never scores a correct pick as 0).
+     */
+    private final ObjectProvider<PlayerPositionPort> playerPosition;
     private final ConcurrentHashMap<String, Integer> cache = new ConcurrentHashMap<>();
     private volatile boolean loaded = false;
 
@@ -113,12 +129,14 @@ public class ScoringService {
         ScoringRuleRepository scoringRuleRepository,
         LeagueScoringRuleRepository leagueRuleRepository,
         PredictionPayloads payloads,
-        ObjectProvider<PredictionStakeMultiplierPort> stakeMultiplier
+        ObjectProvider<PredictionStakeMultiplierPort> stakeMultiplier,
+        ObjectProvider<PlayerPositionPort> playerPosition
     ) {
         this.scoringRuleRepository = scoringRuleRepository;
         this.leagueRuleRepository = leagueRuleRepository;
         this.payloads = payloads;
         this.stakeMultiplier = stakeMultiplier;
+        this.playerPosition = playerPosition;
     }
 
     /**
@@ -417,11 +435,23 @@ public class ScoringService {
     // --- match_scorer --------------------------------------------------------
 
     /**
-     * PLATINUM-only. Awards {@link #K_MATCH_SCORER_CORRECT} (default 3 pts)
-     * <em>per goal</em> the predicted player scored in the match: a brace pays
-     * double, a hat-trick triple, and so on. The scorer list is supplied by the
-     * match snapshot with multiplicity preserved (admin-resolved, since the
-     * football-data free tier does not expose per-match scorers).
+     * PLATINUM-only. Awards points <em>per goal</em> the predicted player scored
+     * in the match (a brace pays double, a hat-trick triple, …), weighted by the
+     * predicted player's <strong>position bucket</strong>: a goalkeeper scoring is
+     * worth the most, then defender, then midfielder, then forward (a GK/DEF goal
+     * is rare/surprising).
+     *
+     * <p>The bucket → rule-key mapping is owned by {@link PlayerPositionBucket}
+     * (single source of truth, mirrored by the frontend). The player's position is
+     * resolved through the optional {@link PlayerPositionPort}: if the port is
+     * absent, the player is unknown, or the position is unrecognised, it falls back
+     * to the MID bucket — never throwing and never scoring a correct pick as 0. If
+     * the chosen bucket rule has no points configured, it falls back to the legacy
+     * flat {@link #K_MATCH_SCORER_CORRECT}.
+     *
+     * <p>The scorer list is supplied by the match snapshot with multiplicity
+     * preserved (admin-resolved, since the football-data free tier does not expose
+     * per-match scorers).
      */
     public int scoreMatchScorer(Prediction prediction, List<String> actualScorerPlayerIds) {
         MatchScorerPayload payload = (MatchScorerPayload) payloads.deserialize(
@@ -429,8 +459,36 @@ public class ScoringService {
         );
         long goals = actualScorerPlayerIds == null ? 0
             : actualScorerPlayerIds.stream().filter(id -> Objects.equals(id, payload.playerId())).count();
-        int raw = (int) goals * rule(K_MATCH_SCORER_CORRECT, prediction.leagueId());
+        int raw = (int) goals * matchScorerPointsPerGoal(payload.playerId(), prediction.leagueId());
         return applyStakeMultiplier(prediction, applyJoker(prediction, raw));
+    }
+
+    /**
+     * Per-goal points for a {@code match_scorer} pick, resolved from the predicted
+     * player's position bucket. Fail-closed at every step: a position read error
+     * yields the MID bucket; a bucket rule with no configured points falls back to
+     * the flat {@link #K_MATCH_SCORER_CORRECT}.
+     */
+    private int matchScorerPointsPerGoal(String playerId, String leagueId) {
+        String position = null;
+        PlayerPositionPort port = playerPosition.getIfAvailable();
+        if (port != null) {
+            try {
+                position = port.positionOf(playerId);
+            } catch (RuntimeException e) {
+                // Fail-closed: a position read must never crash scoring. Unknown
+                // position → MID bucket below.
+                position = null;
+            }
+        }
+        var bucket = app.sabios.core.prediction.domain.scoring.PlayerPositionBucket.of(position);
+        int points = rule(bucket.ruleKey(), leagueId);
+        if (points <= 0) {
+            // Bucket rule not seeded / set to 0 → legacy flat fallback so a correct
+            // pick always pays at least the configured baseline.
+            points = rule(K_MATCH_SCORER_CORRECT, leagueId);
+        }
+        return points;
     }
 
     // --- best_young_player ---------------------------------------------------

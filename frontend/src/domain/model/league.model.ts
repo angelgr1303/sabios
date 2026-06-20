@@ -60,6 +60,13 @@ export interface League {
    * unless the owner explicitly turns it on.
    */
   coinsEnabled?: boolean;
+  /**
+   * Number of season tramos (mini-leagues) the season is split into: 1 = none
+   * (single full-season leaderboard), 3 or 4. Club-only; World Cup leagues are
+   * always 1. Absent on legacy read models → treat as 1. Editable only BEFORE
+   * the season starts (the backend rejects changes once it has kicked off).
+   */
+  splits?: number;
 }
 
 export function emptyLeague(): League {
@@ -115,3 +122,22 @@ export function isFantasyLocked(league: League | null | undefined): boolean {
 export function coinsEnabled(league: League | null | undefined): boolean {
   return !!league?.coinsEnabled;
 }
+
+/**
+ * Number of season tramos for a league, normalised: club leagues with a valid
+ * stored value (3 or 4) keep it, everything else (World Cup, legacy, absent) is
+ * 1 (single full-season window).
+ */
+export function splitsOf(league: League | null | undefined): number {
+  if (!isFantasyLocked(league)) return 1;
+  const s = league?.splits;
+  return s === 3 || s === 4 ? s : 1;
+}
+
+/** True when the league is split into more than one tramo (so a tramo selector is shown). */
+export function hasTramos(league: League | null | undefined): boolean {
+  return splitsOf(league) > 1;
+}
+
+/** Allowed split choices offered in the create wizard / settings (club leagues only). */
+export const SPLIT_CHOICES: number[] = [1, 3, 4];

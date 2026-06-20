@@ -67,4 +67,24 @@ public class PowerUpException extends DomainException {
         return new PowerUpException("POWERUP_ALREADY_SPIED",
             "Ya has espiado esta predicción.");
     }
+
+    public static PowerUpException notClubCompetition() {
+        return new PowerUpException("POWERUP_NOT_CLUB_COMPETITION",
+            "La repesca solo está disponible en ligas de clubes (LaLiga / Champions).");
+    }
+
+    public static PowerUpException jornadaNotLocked() {
+        return new PowerUpException("POWERUP_JORNADA_NOT_LOCKED",
+            "La jornada aún no está cerrada; coloca tu predicción gratis.");
+    }
+
+    public static PowerUpException alreadyPlaced() {
+        return new PowerUpException("POWERUP_ALREADY_PLACED",
+            "Ya tienes una predicción de este tipo para este partido.");
+    }
+
+    public static PowerUpException invalidPayload() {
+        return new PowerUpException("POWERUP_INVALID_PAYLOAD",
+            "La predicción no es válida.");
+    }
 }

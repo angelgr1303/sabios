@@ -1,5 +1,6 @@
 package app.sabios.api.infrastructure.controller.v1.user;
 
+import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.query.ScoringRuleCatalog;
 import app.sabios.core.prediction.application.query.ScoringRuleView;
 import app.sabios.core.prediction.domain.command.UpsertLeagueScoringRule;
@@ -41,19 +42,22 @@ public class UserLeagueScoringController {
     private final CommandBus bus;
     private final Session session;
     private final MembershipGuard membershipGuard;
+    private final LeagueCompetition competition;
 
     public UserLeagueScoringController(
         ScoringRuleRepository defaults,
         LeagueScoringRuleRepository overrides,
         CommandBus bus,
         Session session,
-        MembershipGuard membershipGuard
+        MembershipGuard membershipGuard,
+        LeagueCompetition competition
     ) {
         this.defaults = defaults;
         this.overrides = overrides;
         this.bus = bus;
         this.session = session;
         this.membershipGuard = membershipGuard;
+        this.competition = competition;
     }
 
     @GetMapping("/rules")
@@ -65,8 +69,10 @@ public class UserLeagueScoringController {
         Map<String, Integer> overlay = overrides.findByLeague(leagueId).stream()
             .collect(Collectors.toMap(LeagueScoringRule::ruleKey, LeagueScoringRule::points));
 
+        // Only the rules relevant to THIS league's competition (WC vs club);
+        // Champions/LaLiga get the club set, World Cup gets the WC set.
         List<ScoringRuleView> out = new ArrayList<>();
-        ScoringRuleCatalog.all().forEach((key, meta) -> {
+        ScoringRuleCatalog.forFormat(competition.format(leagueId)).forEach((key, meta) -> {
             Integer override = overlay.get(key);
             int points = override != null ? override : base.getOrDefault(key, 0);
             out.add(new ScoringRuleView(key, points, override != null, meta[0], meta[1]));

@@ -60,10 +60,13 @@ public class TeamHibernateRepository extends HibernateRepository<Team> implement
 
     @Cacheable(cacheNames = CacheConfig.PUBLIC_TEAMS, key = "'all'")
     public List<TeamView> allAsView() {
+        // Join the tournament so each team carries its competitionCode (WC/PD/CL)
+        // → the client scopes pickers to the league's competition.
         return hql(
             "SELECT new app.sabios.core.tournament.application.query.TeamView(" +
-                "t.id, t.externalId, t.code, t.name, t.crestUrl, t.groupKey, t.tournamentId)" +
-                " FROM Team t ORDER BY t.groupKey ASC, t.name ASC",
+                "t.id, t.externalId, t.code, t.name, t.crestUrl, t.groupKey, t.tournamentId, tn.competitionCode)" +
+                " FROM Team t, Tournament tn WHERE tn.id = t.tournamentId" +
+                " ORDER BY t.groupKey ASC, t.name ASC",
             TeamView.class
         );
     }

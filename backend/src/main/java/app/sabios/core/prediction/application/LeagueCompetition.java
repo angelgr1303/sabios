@@ -25,4 +25,11 @@ public interface LeagueCompetition {
 
     /** True only for the World Cup shape: group-stage predictions are available. */
     boolean hasGroupStage(String leagueId);
+
+    /**
+     * Number of season tramos the league is configured for (1 = none, 3 or 4).
+     * Club-only; defaults to 1 (single full-season window) for the World Cup or
+     * a missing league. Powers the per-tramo leaderboard.
+     */
+    int splits(String leagueId);
 }

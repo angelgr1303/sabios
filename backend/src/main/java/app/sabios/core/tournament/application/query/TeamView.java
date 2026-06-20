@@ -14,6 +14,8 @@ public class TeamView {
     public String crestUrl;
     public String groupKey;
     public String tournamentId;
+    /** Competition this team belongs to (WC | PD | CL) — for client-side scoping. */
+    public String competitionCode;
 
     public TeamView() {
         // For frameworks needing a no-arg ctor.
@@ -33,6 +35,19 @@ public class TeamView {
         this.crestUrl = crestUrl;
         this.groupKey = groupKey;
         this.tournamentId = tournamentId;
+    }
+
+    /** Full ctor incl. the team's competition code (joined from its tournament). */
+    public TeamView(String id,
+                    Integer externalId,
+                    String code,
+                    String name,
+                    String crestUrl,
+                    String groupKey,
+                    String tournamentId,
+                    String competitionCode) {
+        this(id, externalId, code, name, crestUrl, groupKey, tournamentId);
+        this.competitionCode = competitionCode;
     }
 
     public TeamView(Team team) {

@@ -7,14 +7,16 @@ import {
   BestYoungPlayerPayload, TopAssisterPayload,
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
   ThirdPlacePayload, SilverBallPayload, FinalScorePayload,
-  LeagueWinnerPayload, LeagueTeamSetPayload,
+  LeagueWinnerPayload, LeagueTeamSetPayload, LeagueTablePayload,
   CoachSackedPayload, MonthMvpPayload,
 } from '@domain/model/prediction.model';
 
-/** One segment of a pick: an optional flag rendered right before its label. */
+/** One segment of a pick: an optional flag/crest rendered right before its label. */
 export interface PickPart {
   /** Team code rendered as a flag emoji ahead of the label (omitted → no flag). */
   flag?: string;
+  /** Club crest image URL, shown instead of the flag when present (LaLiga/Champions). */
+  crestUrl?: string;
   /** Text shown after the optional flag (e.g. "1º MEX", "Bellingham — ENG"). */
   label: string;
 }
@@ -37,13 +39,13 @@ function playerPick(ctx: DescribeContext, id: string | undefined): DescribedPick
   const p = id ? ctx.playerById.get(id) : undefined;
   if (!p) return DASH;
   const team = ctx.teamById.get(p.teamId);
-  return { parts: [{ flag: team?.code, label: team ? `${p.name} — ${team.code}` : p.name }] };
+  return { parts: [{ flag: team?.code, crestUrl: team?.crestUrl, label: team ? `${p.name} — ${team.code}` : p.name }] };
 }
 
 function teamPick(ctx: DescribeContext, id: string | undefined): DescribedPick {
   const t = id ? ctx.teamById.get(id) : undefined;
   if (!t) return DASH;
-  return { parts: [{ flag: t.code, label: ctx.teamName(t) }] };
+  return { parts: [{ flag: t.code, crestUrl: t.crestUrl, label: ctx.teamName(t) }] };
 }
 
 /**
@@ -91,9 +93,9 @@ export function describePick(
       const a = ctx.teamById.get(fm.teamAId);
       const b = ctx.teamById.get(fm.teamBId);
       const parts: PickPart[] = [];
-      if (a) parts.push({ flag: a.code, label: a.code });
+      if (a) parts.push({ flag: a.code, crestUrl: a.crestUrl, label: a.code });
       if (a && b) parts.push({ label: 'vs' });
-      if (b) parts.push({ flag: b.code, label: b.code });
+      if (b) parts.push({ flag: b.code, crestUrl: b.crestUrl, label: b.code });
       return parts.length ? { parts } : DASH;
     }
     case 'semifinalists': {
@@ -101,7 +103,7 @@ export function describePick(
       const parts: PickPart[] = (sf.teamIds ?? [])
         .map((id) => ctx.teamById.get(id))
         .filter((t): t is Team => !!t)
-        .map((t) => ({ flag: t.code, label: t.code }));
+        .map((t) => ({ flag: t.code, crestUrl: t.crestUrl, label: t.code }));
       return parts.length ? { parts } : DASH;
     }
 
@@ -110,14 +112,14 @@ export function describePick(
       const first = ctx.teamById.get(gw.firstTeamId);
       const second = ctx.teamById.get(gw.secondTeamId);
       const parts: PickPart[] = [];
-      if (first) parts.push({ flag: first.code, label: `1º ${first.code}` });
-      if (second) parts.push({ flag: second.code, label: `2º ${second.code}` });
+      if (first) parts.push({ flag: first.code, crestUrl: first.crestUrl, label: `1º ${first.code}` });
+      if (second) parts.push({ flag: second.code, crestUrl: second.crestUrl, label: `2º ${second.code}` });
       return parts.length ? { parts } : DASH;
     }
     case 'group_third': {
       const gt = payload as GroupThirdPayload;
       const t = ctx.teamById.get(gt.teamId);
-      return t ? { parts: [{ flag: t.code, label: `3º ${t.code}` }] } : DASH;
+      return t ? { parts: [{ flag: t.code, crestUrl: t.crestUrl, label: `3º ${t.code}` }] } : DASH;
     }
 
     case 'final_score': {
@@ -141,8 +143,19 @@ export function describePick(
       const parts: PickPart[] = (set.teamIds ?? [])
         .map((id) => ctx.teamById.get(id))
         .filter((t): t is Team => !!t)
-        .map((t) => ({ flag: t.code, label: t.code }));
+        .map((t) => ({ flag: t.code, crestUrl: t.crestUrl, label: t.code }));
       return parts.length ? { parts } : DASH;
+    }
+    case 'league_table': {
+      // Ordered final standings — show the champion (1st) prefixed with its
+      // crest plus a count of how many teams were ordered.
+      const ids = (payload as LeagueTablePayload).teamIds ?? [];
+      if (ids.length === 0) return DASH;
+      const champion = ctx.teamById.get(ids[0]);
+      const label = champion
+        ? `${ctx.teamName(champion)} · ${ids.length} equipos`
+        : `${ids.length} equipos ordenados`;
+      return { parts: [{ flag: champion?.code, crestUrl: champion?.crestUrl, label }] };
     }
 
     default:

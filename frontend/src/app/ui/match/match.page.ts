@@ -28,6 +28,8 @@ import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
 import { League, isPro, coinsEnabled } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
+import { matchdayLocked } from '@domain/function/lock.helper';
+import { groupByPosition, positionBucketLabelKey, PositionGroup } from '@domain/function/player-position';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload,
   MatchPredictionPick, MatchPlatinumPredictionPick, MatchCardsRange,
@@ -274,7 +276,7 @@ interface MatchLike {
                   }
                 </div>
               }
-            } @else if (editing || (!myPrediction && !isLockedYet())) {
+            } @else if (editing || (!myPrediction && !isLockedYet()) || placingExact) {
               <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-5">
                 <p class="text-center text-sm font-bold text-sabios-primary mb-3">
@@ -301,18 +303,41 @@ interface MatchLike {
                       {{ t('common.cancel') }}
                     </button>
                   }
-                  <button
-                    type="button"
-                    (click)="submitPrediction()"
-                    [disabled]="!isReadyToSubmit()"
-                    class="flex-1 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
-                           font-extrabold tracking-wide shadow-sabios-glow
-                           hover:brightness-105 active:scale-[0.98] transition-all
-                           disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-                    {{ t('common.save') }}
-                  </button>
+                  @if (placingExact) {
+                    <!-- Repesca: pay coins to place this forgotten pick into the locked jornada. -->
+                    <button
+                      type="button"
+                      (click)="paidPlaceExact()"
+                      class="flex-1 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                             font-extrabold tracking-wide shadow-sabios-glow
+                             hover:brightness-105 active:scale-[0.98] transition-all">
+                      {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="submitPrediction()"
+                      [disabled]="!isReadyToSubmit()"
+                      class="flex-1 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                             font-extrabold tracking-wide shadow-sabios-glow
+                             hover:brightness-105 active:scale-[0.98] transition-all
+                             disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+                      {{ t('common.save') }}
+                    </button>
+                  }
                 </div>
               </div>
+            } @else if (canPaidPlace('match_exact')) {
+              <!-- Repesca CTA: you forgot this pick and the jornada is locked, but
+                   the match hasn't kicked off — pay coins to place it now. -->
+              <button
+                type="button"
+                (click)="startPaidPlace('match_exact')"
+                class="w-full bg-white rounded-2xl ring-1 ring-sabios-accent/40 px-4 py-4
+                       text-sm font-extrabold text-sabios-primary
+                       active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2">
+                🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+              </button>
             } @else {
               <div class="bg-white rounded-2xl ring-1 ring-black/5 px-4 py-4
                           text-sabios-muted text-sm text-center">
@@ -504,7 +529,7 @@ interface MatchLike {
                 </button>
                 @if (cardsOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet()) {
+                @if (!isLockedYet() || placingCards) {
                   <div class="flex gap-2">
                     @for (opt of cardsOptions; track opt.value) {
                       <button
@@ -519,7 +544,19 @@ interface MatchLike {
                     }
                   </div>
                   <p class="mt-2 text-xs text-sabios-muted">Una tarjeta roja cuenta como 2.</p>
-                  @if (selectedCardsRange && (!myCardsPrediction || myCardsPrediction.range !== selectedCardsRange)) {
+                  @if (placingCards) {
+                    @if (selectedCardsRange) {
+                      <!-- Repesca: pay coins to place this forgotten cards pick. -->
+                      <button
+                        type="button"
+                        (click)="paidPlaceCards()"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                      </button>
+                    }
+                  } @else if (selectedCardsRange && (!myCardsPrediction || myCardsPrediction.range !== selectedCardsRange)) {
                     <button
                       type="button"
                       (click)="submitCardsPrediction()"
@@ -555,6 +592,16 @@ interface MatchLike {
                         <span class="text-sabios-muted ml-auto">Resultado: {{ match.totalCards }} tarjetas</span>
                       }
                     </div>
+                  } @else if (canPaidPlace('match_cards')) {
+                    <!-- Repesca: jornada locked, match upcoming → pay to place. -->
+                    <button
+                      type="button"
+                      (click)="startPaidPlace('match_cards')"
+                      class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                             text-sm font-extrabold active:scale-[0.98] transition-all
+                             inline-flex items-center justify-center gap-2">
+                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                    </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste las tarjetas.</p>
                   }
@@ -598,7 +645,7 @@ interface MatchLike {
                 </button>
                 @if (mvpOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet()) {
+                @if (!isLockedYet() || placingMvp) {
                   <!-- Home team -->
                   @if (homePlayers.length) {
                     <div class="mb-1">
@@ -610,18 +657,23 @@ interface MatchLike {
                         }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
                       </div>
-                      <div class="grid grid-cols-2 gap-1.5">
-                        @for (p of homePlayers; track p.id) {
-                          <button type="button" (click)="selectedMvpPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                   ring-1"
-                            [class]="selectedMvpPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
+                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedMvpPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedMvpPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                   }
                   <!-- Away team -->
@@ -635,21 +687,38 @@ interface MatchLike {
                         }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
                       </div>
-                      <div class="grid grid-cols-2 gap-1.5">
-                        @for (p of awayPlayers; track p.id) {
-                          <button type="button" (click)="selectedMvpPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                   ring-1"
-                            [class]="selectedMvpPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
+                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedMvpPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedMvpPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                   }
-                  @if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
+                  @if (placingMvp) {
+                    @if (selectedMvpPlayerId) {
+                      <!-- Repesca: pay coins to place this forgotten MVP pick. -->
+                      <button
+                        type="button"
+                        (click)="paidPlaceMvp()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                      </button>
+                    }
+                  } @else if (selectedMvpPlayerId && (!myMvpPrediction || myMvpPrediction.playerId !== selectedMvpPlayerId)) {
                     @if (repickWindowOpen() && myMvpPrediction) {
                       <button
                         type="button"
@@ -696,6 +765,16 @@ interface MatchLike {
                         <span class="text-sabios-muted ml-auto">MVP: {{ motmPlayerName }}</span>
                       }
                     </div>
+                  } @else if (canPaidPlace('match_mvp')) {
+                    <!-- Repesca: jornada locked, match upcoming → pay to place. -->
+                    <button
+                      type="button"
+                      (click)="startPaidPlace('match_mvp')"
+                      class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                             text-sm font-extrabold active:scale-[0.98] transition-all
+                             inline-flex items-center justify-center gap-2">
+                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                    </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el MVP.</p>
                   }
@@ -739,7 +818,7 @@ interface MatchLike {
                 </button>
                 @if (scorerOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet()) {
+                @if (!isLockedYet() || placingScorer) {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada gol que marque (doblete = doble, triplete = triple).</p>
                   <!-- Home team -->
                   @if (homePlayers.length) {
@@ -752,18 +831,23 @@ interface MatchLike {
                         }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
                       </div>
-                      <div class="grid grid-cols-2 gap-1.5">
-                        @for (p of homePlayers; track p.id) {
-                          <button type="button" (click)="selectedScorerPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                   ring-1"
-                            [class]="selectedScorerPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
+                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedScorerPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedScorerPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                   }
                   <!-- Away team -->
@@ -777,21 +861,38 @@ interface MatchLike {
                         }
                         <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
                       </div>
-                      <div class="grid grid-cols-2 gap-1.5">
-                        @for (p of awayPlayers; track p.id) {
-                          <button type="button" (click)="selectedScorerPlayerId = p.id"
-                            class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                   ring-1"
-                            [class]="selectedScorerPlayerId === p.id
-                              ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                              : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                            {{ p.name }}
-                          </button>
-                        }
-                      </div>
+                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedScorerPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedScorerPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                   }
-                  @if (selectedScorerPlayerId && (!myScorerPrediction || myScorerPrediction.playerId !== selectedScorerPlayerId)) {
+                  @if (placingScorer) {
+                    @if (selectedScorerPlayerId) {
+                      <!-- Repesca: pay coins to place this forgotten goalscorer pick. -->
+                      <button
+                        type="button"
+                        (click)="paidPlaceScorer()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.paidPlace.cta') }} 🪙{{ PAID_PLACE_COST }}
+                      </button>
+                    }
+                  } @else if (selectedScorerPlayerId && (!myScorerPrediction || myScorerPrediction.playerId !== selectedScorerPlayerId)) {
                     @if (repickWindowOpen() && myScorerPrediction) {
                       <button
                         type="button"
@@ -838,6 +939,16 @@ interface MatchLike {
                     @if (matchScorerNames().length) {
                       <p class="text-xs text-sabios-muted mt-2">Goleadores: {{ matchScorerNames().join(', ') }}</p>
                     }
+                  } @else if (canPaidPlace('match_scorer')) {
+                    <!-- Repesca: jornada locked, match upcoming → pay to place. -->
+                    <button
+                      type="button"
+                      (click)="startPaidPlace('match_scorer')"
+                      class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                             text-sm font-extrabold active:scale-[0.98] transition-all
+                             inline-flex items-center justify-center gap-2">
+                      🪙 {{ t('powerups.paidPlace.offer', { cost: PAID_PLACE_COST }) }}
+                    </button>
                   } @else {
                     <p class="text-sm text-sabios-muted text-center">No predijiste el goleador.</p>
                   }
@@ -1146,6 +1257,12 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
+  /**
+   * Raw fixture (carries `competitionCode` + `matchday`) and the full fixtures
+   * list, used by the per-jornada lock mirror for club competitions (PD/CL).
+   */
+  private rawMatch: Match | null = null;
+  private allMatches: Match[] = [];
 
   /** All leagues the user is a member of (pill strip source). */
   public leagues: League[] = [];
@@ -1241,6 +1358,16 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public repickingMvp = false;
   public repickingScorer = false;
 
+  /**
+   * Paid-place (repesca) edit mode: the user opened the picker for a forgotten
+   * match-level pick while the jornada is LOCKED but this match has not kicked off.
+   * On confirm the picker routes to the paid-place flow instead of a free place.
+   */
+  public placingExact = false;
+  public placingCards = false;
+  public placingMvp = false;
+  public placingScorer = false;
+
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
 
@@ -1301,11 +1428,17 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
     this.subscribe(this.matchApi.byId$(id), (m) => {
       if (m) {
+        this.rawMatch = m;
         this.match = this.enrich(m);
         this.resolveMotmPlayer(m.motmPlayerId);
         this.loadMatchPlayers(m);
       }
     });
+    // Sibling fixtures power the per-jornada lock for club comps (PD/CL): the
+    // whole matchday locks once its first fixture kicks off. Mirror of the
+    // backend `PredictionStartGate.matchdayStarted`. WC ignores this list.
+    this.subscribe(this.matchApi.all$(), (ms) => { this.allMatches = ms; });
+    this.matchApi.fetchAll().catch(() => {});
     this.subscribe(this.leagueApi.all$(), (ls) => {
       this.leagues = ls;
       this.hasPlatinumLeague = ls.some((l) => l.tier === 'platinum');
@@ -1346,6 +1479,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.editing = false;
     this.repickingMvp = false;
     this.repickingScorer = false;
+    this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = false;
     this.othersPredictions = [];
     this.predictors = [];
     this.myPredictorRow = null;
@@ -1644,6 +1778,21 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   protected isLockedYet(): boolean {
+    // Per-jornada lock for club comps (PD/CL): the whole matchday locks once
+    // any fixture in it kicks off, so a not-yet-started match in an already
+    // started jornada must still read as locked — mirrors the backend
+    // `PlacePredictionHandler`/`PredictionStartGate.matchdayStarted`. Returns
+    // false for World Cup leagues, so WC keeps its own per-match lock below.
+    if (this.rawMatch) {
+      // Restrict siblings to the same competition: matchday keys (e.g. "MD2")
+      // can collide across WC/PD/CL, so a global list would mix jornadas.
+      const code = this.rawMatch.competitionCode ?? 'WC';
+      const siblings = this.allMatches.filter((m) => (m.competitionCode ?? 'WC') === code);
+      if (matchdayLocked(this.rawMatch.matchday, siblings, this.selectedLeague)) {
+        return true;
+      }
+    }
+    // Per-match kickoff lock (always — WC behaviour, unchanged).
     if (!this.match?.kickoffAt) return false;
     return serverTime(this.match.kickoffAt) <= Date.now();
   }
@@ -1661,6 +1810,16 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
     const player = this.playerStore.syncById(playerId);
     this.motmPlayerName = player?.name ?? null;
+  }
+
+  /** A team's players grouped into ordered position buckets (GK→DEF→MID→FWD). */
+  protected groupedPlayers(players: Player[]): PositionGroup[] {
+    return groupByPosition(players);
+  }
+
+  /** i18n label key for a position bucket, e.g. `predictions.positions.gk`. */
+  protected positionLabelKey(bucket: PositionGroup['bucket']): string {
+    return positionBucketLabelKey(bucket);
   }
 
   /** Load players from both teams for the match_mvp selector. */
@@ -1844,6 +2003,138 @@ export class MatchDetailPage extends BasePage implements OnInit {
    */
   protected repickWindowOpen(): boolean {
     return this.coinsOn() && !this.isLockedYet();
+  }
+
+  // ---- Power-up: repesca (paid place into a locked jornada) ------------------
+
+  /** True for a club competition league (PD/CL) — where the whole jornada locks. */
+  private isClubCompetition(): boolean {
+    return (this.rawMatch?.competitionCode ?? 'WC') !== 'WC';
+  }
+
+  /** True once THIS match's own kickoff has passed (independent of the jornada lock). */
+  private matchOwnKickoffPassed(): boolean {
+    if (!this.match?.kickoffAt) return false;
+    return serverTime(this.match.kickoffAt) <= Date.now();
+  }
+
+  /** True when the selected league's tier unlocks the given match-level type. */
+  private tierUnlocks(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+    // match_exact (resultado) is FREE; cards/mvp/scorer are PLATINUM-only —
+    // mirrors the predict-page tier gating + the PLATINUM section guard here.
+    if (type === 'match_exact') return true;
+    return this.selectedLeague?.tier === 'platinum';
+  }
+
+  /**
+   * Repesca window for a forgotten match-level pick: coins on, a club competition,
+   * the jornada is LOCKED (free placement closed) BUT this match hasn't kicked off
+   * yet, the league tier unlocks the type, and the user has NO pick of that type
+   * for this match. Mirrors the backend `PaidPlaceAfterLockHandler` validations.
+   */
+  protected canPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+    return this.coinsOn()
+      && this.isClubCompetition()
+      && this.isLockedYet()              // jornada locked (or this match already started — excluded next)
+      && !this.matchOwnKickoffPassed()   // ...but THIS match is still upcoming
+      && this.tierUnlocks(type)
+      && this.match?.status !== 'finished'
+      && !this.hasOwnPick(type);
+  }
+
+  /** True when the user already has a placed pick of {@code type} for this match. */
+  private hasOwnPick(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+    if (type === 'match_exact') return !!this.myPrediction;
+    if (type === 'match_cards') return !!this.myCardsPrediction;
+    if (type === 'match_mvp') return !!this.myMvpPrediction;
+    return !!this.myScorerPrediction;
+  }
+
+  /** Display cost for the repesca CTA (reuses the repick price). */
+  protected readonly PAID_PLACE_COST = POWER_UP_COST.paid_place;
+
+  /** Enter paid-place mode for a type (opens the picker; submit routes to repesca). */
+  protected startPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): void {
+    if (type === 'match_exact') { this.editHome = 0; this.editAway = 0; this.placingExact = true; }
+    if (type === 'match_cards') this.placingCards = true;
+    if (type === 'match_mvp') this.placingMvp = true;
+    if (type === 'match_scorer') this.placingScorer = true;
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Confirm a repesca: serialize the picked payload and call the paid-place API.
+   * On success the refetch carries the new (locked) pick back so the section flips
+   * from "place" to the placed view.
+   */
+  private async paidPlace(
+    type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer',
+    payload: string,
+  ): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    if (!leagueId || !this.matchId) return;
+    const cost = POWER_UP_COST.paid_place;
+    if (this.balance() < cost) {
+      await this.notEnoughCoins();
+      return;
+    }
+    const ok = await this.alert.confirm(
+      this.transloco.translate('powerups.paidPlace.sheetTitle'),
+      this.transloco.translate('powerups.paidPlace.confirm', { cost }),
+    );
+    if (!ok) return;
+    try {
+      await this.loading.wrap(
+        this.powerUpApi.paidPlace(leagueId, this.matchId, type, payload),
+        this.transloco.translate('common.applying'),
+      );
+      await this.toast.show(this.transloco.translate('powerups.paidPlace.placed'), 'success');
+      this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = false;
+      await this.fetchMatchInLeague(leagueId, this.matchId);
+      this.cdr.markForCheck();
+    } catch (err) {
+      await this.handlePowerUpError(err, this.transloco.translate('powerups.paidPlace.sheetTitle'));
+    }
+  }
+
+  /** Confirm a repesca for the match_exact (resultado) pick. */
+  protected async paidPlaceExact(): Promise<void> {
+    if (!this.matchId) return;
+    const payload = serializePayload(
+      { matchId: this.matchId, homeGoals: this.editHome, awayGoals: this.editAway } as MatchExactPayload,
+      'match_exact',
+    );
+    await this.paidPlace('match_exact', payload);
+  }
+
+  /** Confirm a repesca for the match_cards pick. */
+  protected async paidPlaceCards(): Promise<void> {
+    if (!this.matchId || !this.selectedCardsRange) return;
+    const payload = serializePayload(
+      { matchId: this.matchId, range: this.selectedCardsRange } as MatchCardsPayload,
+      'match_cards',
+    );
+    await this.paidPlace('match_cards', payload);
+  }
+
+  /** Confirm a repesca for the match_mvp pick. */
+  protected async paidPlaceMvp(): Promise<void> {
+    if (!this.matchId || !this.selectedMvpPlayerId) return;
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedMvpPlayerId } as MatchMvpPayload,
+      'match_mvp',
+    );
+    await this.paidPlace('match_mvp', payload);
+  }
+
+  /** Confirm a repesca for the match_scorer pick. */
+  protected async paidPlaceScorer(): Promise<void> {
+    if (!this.matchId || !this.selectedScorerPlayerId) return;
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedScorerPlayerId } as MatchScorerPayload,
+      'match_scorer',
+    );
+    await this.paidPlace('match_scorer', payload);
   }
 
   /**
@@ -2071,6 +2362,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
       );
       coinFly(anchor);
       await this.toast.show(this.transloco.translate('powerups.doubleOrNothing.active'), 'success');
+      // Refresh the roster + flip the OnPush view so the "activo" badge replaces
+      // the CTA immediately, without needing to close & reopen the sheet.
+      if (this.matchId) await this.fetchMatchInLeague(leagueId, this.matchId);
+      this.cdr.markForCheck();
     } catch (err) {
       await this.handlePowerUpError(err, this.transloco.translate('powerups.doubleOrNothing.sheetTitle'));
     }
@@ -2143,6 +2438,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
         return;
       case 'POWERUP_ALREADY_DOUBLED':
         await this.toast.show(this.transloco.translate('powerups.errors.alreadyDoubled'), 'info');
+        return;
+      case 'POWERUP_ALREADY_PLACED':
+        await this.toast.show(this.transloco.translate('powerups.errors.alreadyPlaced'), 'info');
+        return;
+      case 'POWERUP_JORNADA_NOT_LOCKED':
+        await this.toast.show(this.transloco.translate('powerups.errors.jornadaNotLocked'), 'info');
+        return;
+      case 'POWERUP_NOT_CLUB_COMPETITION':
+        await this.toast.show(this.transloco.translate('powerups.errors.notClubCompetition'), 'info');
+        return;
+      case 'POWERUP_INVALID_PAYLOAD':
+        await this.toast.show(this.transloco.translate('powerups.errors.invalidPayload'), 'info');
         return;
       case 'INSUFFICIENT_COINS':
       case 'POWERUP_INSUFFICIENT_COINS':

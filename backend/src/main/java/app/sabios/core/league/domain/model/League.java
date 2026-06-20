@@ -110,6 +110,16 @@ public class League extends AggregateRoot {
     @Column(name = "coins_enabled", nullable = false, columnDefinition = "boolean default false")
     private boolean coinsEnabled;
 
+    // --- Season splits (tramos) ------------------------------------------------
+    // SAFETY: defaults to 1 (no tramos) so every existing league survives
+    // hbm2ddl=update as a single full-season league — byte-for-byte legacy
+    // behaviour. Only meaningful for club competitions (PD/CL); the WC path
+    // never reads it. Editable only BEFORE the season starts (gated in the
+    // handler via PredictionStartGate), matching the rest of the pre-start config.
+
+    @Column(name = "splits", nullable = false, columnDefinition = "int default 1")
+    private int splits;
+
     protected League() {
         // Hibernate requires a no-arg ctor.
     }
@@ -129,6 +139,7 @@ public class League extends AggregateRoot {
         this.groupsReopened = false;
         this.competitionCode = normalizeCompetition(command.competitionCode());
         this.coinsEnabled = command.coinsEnabled();
+        this.splits = normalizeSplits(command.splits(), this.competitionCode);
 
         DomainEventPublisher.publish(new LeagueCreated(command));
     }
@@ -141,6 +152,27 @@ public class League extends AggregateRoot {
             throw new IllegalArgumentException("Unsupported competition code: " + code);
         }
         return upper;
+    }
+
+    /** True for club competitions (LaLiga / Champions) — the only ones with tramos. */
+    private static boolean isClubCompetition(String competitionCode) {
+        return "PD".equals(competitionCode) || "CL".equals(competitionCode);
+    }
+
+    /**
+     * Normalises the requested split count. Only club competitions may have
+     * tramos; the World Cup is always a single window (1). Allowed club values
+     * are 1 (none), 3 or 4 — anything else is rejected so a crafted payload can
+     * never produce an absurd number of windows.
+     */
+    private static int normalizeSplits(Integer requested, String competitionCode) {
+        if (requested == null || !isClubCompetition(competitionCode)) {
+            return 1;
+        }
+        if (requested != 1 && requested != 3 && requested != 4) {
+            throw new IllegalArgumentException("Unsupported split count: " + requested);
+        }
+        return requested;
     }
 
     public void rename(RenameLeague command) {
@@ -190,6 +222,15 @@ public class League extends AggregateRoot {
         if (command.coinsEnabled() != null && this.coinsEnabled != command.coinsEnabled()) {
             this.coinsEnabled = command.coinsEnabled();
             changed = true;
+        }
+        if (command.splits() != null) {
+            int requested = normalizeSplits(command.splits(), this.competitionCode);
+            if (requested != this.splits) {
+                // The pre-start gate (the season must not have begun) is enforced
+                // by the handler — the aggregate has no view of the fixture list.
+                this.splits = requested;
+                changed = true;
+            }
         }
         if (!changed) {
             return;
@@ -268,6 +309,8 @@ public class League extends AggregateRoot {
     public boolean groupsReopened()  { return groupsReopened; }
     public String competitionCode()  { return competitionCode != null ? competitionCode : "WC"; }
     public boolean coinsEnabled()    { return coinsEnabled; }
+    /** Number of season tramos (1 = none). Only club leagues ever differ from 1. */
+    public int splits()              { return splits < 1 ? 1 : splits; }
 
     /**
      * Owner-only, PLATINUM-only toggle for the tournament-wide (global)

@@ -97,27 +97,33 @@ const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
  * Club competition (LaLiga / Champions) season-long globals. Mirrors the WC set
  * but with the final-table picks. Single-team slots (campeón / segundo / tercero)
  * route like `tournament_winner`; multi-team slots (Europa / Conference / descenso)
- * route like `semifinalists`. The full-table slot is PLATINUM and rendered as
- * "próximamente" (its ordered picker is not built on the predict page yet).
+ * route like `semifinalists`. The full-table slot is PLATINUM and routes to an
+ * ordered standings picker on the predict page.
+ *
+ * Ordered by tier so the list reads FREE first → PRO → PLATINUM last.
  */
 const LEAGUE_GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
+  // --- FREE ---
   { type: 'league_winner',     label: 'Ganador',                  description: 'El campeón de la liga',            icon: 'trophy',     emoji: '🏆' },
+  { type: 'league_runner_up',  label: 'Segundo',                  description: 'El subcampeón',                    icon: 'medal',      emoji: '🥈' },
   { type: 'top_scorer',        label: 'Pichichi',                 description: 'Máximo goleador',                  icon: 'football',   emoji: '⚽' },
+  // --- PRO ---
   { type: 'golden_glove',      label: 'Zamora',                   description: 'Portero menos goleado',            icon: 'hand-right', emoji: '🧤', proOnly: true },
-  { type: 'league_runner_up',  label: 'Segundo',                  description: 'El subcampeón',                    icon: 'medal',      emoji: '🥈', proOnly: true },
   { type: 'league_third',      label: 'Tercero',                  description: 'El tercer clasificado',            icon: 'medal',      emoji: '🥉', proOnly: true },
   { type: 'league_europa',     label: 'Europa League',            description: 'Clasificados a Europa League',     icon: 'shield',     emoji: '🌟', proOnly: true },
-  { type: 'league_conference', label: 'Conference',               description: 'Clasificado a Conference League',  icon: 'shield-half', emoji: '✨', proOnly: true },
   { type: 'league_relegation', label: 'Descenso',                 description: 'Los 3 equipos que bajan',          icon: 'trending-down', emoji: '⬇️', proOnly: true },
   { type: 'top_assister',      label: 'Máximo asistente',         description: 'El líder en asistencias',          icon: 'flash',      emoji: '⚡', proOnly: true },
-  { type: 'coach_sacked',      label: 'Primer destituido',        description: 'El primer entrenador cesado',      icon: 'flame',      emoji: '🧨', proOnly: true },
-  { type: 'month_mvp',         label: 'MVP del mes',              description: 'El mejor jugador de cada mes',     icon: 'calendar',   emoji: '📅', proOnly: true },
-  { type: 'league_table',      label: 'Clasificación completa',   description: 'PLATINUM — próximamente',          icon: 'list',       emoji: '📊', proOnly: true, platinumOnly: true, comingSoon: true },
+  // --- PLATINUM ---
+  { type: 'league_conference', label: 'Conference',               description: 'Clasificado a Conference League',  icon: 'shield-half', emoji: '✨', proOnly: true, platinumOnly: true },
+  { type: 'coach_sacked',      label: 'Primer destituido',        description: 'El primer entrenador cesado',      icon: 'flame',      emoji: '🧨', proOnly: true, platinumOnly: true },
+  { type: 'month_mvp',         label: 'MVP del mes',              description: 'El mejor jugador de cada mes',     icon: 'calendar',   emoji: '📅', proOnly: true, platinumOnly: true },
+  { type: 'league_table',      label: 'Clasificación completa',   description: 'Ordena toda la tabla, del 1º al último', icon: 'list',  emoji: '📊', proOnly: true, platinumOnly: true },
 ];
 
 /** Optional summary parts attached to a slot when the user has placed a pick. */
 interface SlotPick {
   teamCode?: string;   // rendered via FlagPipe in the template
+  crestUrl?: string;   // club crest URL — shown instead of the flag (LaLiga/Champions)
   text?: string;       // free-form text — e.g. "España", "Bellingham — ENG"
 }
 
@@ -192,7 +198,9 @@ function matchdayLabel(md: string): string {
             </div>
             @if (slot.pick) {
               <p class="text-xs text-sabios-primary font-semibold inline-flex items-center gap-1.5 truncate">
-                @if (slot.pick.teamCode) {
+                @if (slot.pick.crestUrl) {
+                  <img [src]="slot.pick.crestUrl" alt="" loading="lazy" class="w-4 h-4 object-contain" />
+                } @else if (slot.pick.teamCode) {
                   <span class="text-base leading-none">{{ slot.pick.teamCode | flag }}</span>
                 }
                 <span class="truncate">{{ slot.pick.text }}</span>
@@ -346,12 +354,20 @@ function matchdayLabel(md: string): string {
                     class="w-full flex items-center gap-3 px-4 py-2.5 border-t border-slate-100
                            hover:bg-white transition-colors text-left">
                     <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                      <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
+                      @if (teamCrest(m.homeTeamId); as crest) {
+                        <img [src]="crest" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
+                      }
                       <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
                         {{ teamCode(m.homeTeamId) }}
                       </span>
                       <span class="text-sabios-muted text-xs mx-1">vs</span>
-                      <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
+                      @if (teamCrest(m.awayTeamId); as crest) {
+                        <img [src]="crest" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
+                      }
                       <span class="font-extrabold text-xs tracking-wider text-sabios-primary">
                         {{ teamCode(m.awayTeamId) }}
                       </span>
@@ -539,7 +555,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       switch (p.type) {
         case 'tournament_winner': {
           const team = teamById.get((payload as TournamentWinnerPayload).teamId);
-          this.setSlotPick('tournament_winner', team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+          this.setSlotPick('tournament_winner', team ? { teamCode: team.code, crestUrl: team.crestUrl, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'top_scorer': {
@@ -604,7 +620,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         case 'top_scorer_team': {
           const team = teamById.get((payload as TopScorerTeamPayload).teamId);
           this.setSlotPick('top_scorer_team',
-            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+            team ? { teamCode: team.code, crestUrl: team.crestUrl, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'semifinalists': {
@@ -620,7 +636,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         case 'third_place': {
           const team = teamById.get((payload as ThirdPlacePayload).teamId);
           this.setSlotPick('third_place',
-            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+            team ? { teamCode: team.code, crestUrl: team.crestUrl, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'silver_ball': {
@@ -644,7 +660,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
         case 'league_third': {
           const team = teamById.get((payload as LeagueWinnerPayload).teamId);
           this.setSlotPick(p.type,
-            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+            team ? { teamCode: team.code, crestUrl: team.crestUrl, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'league_europa':
@@ -660,14 +676,24 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
           break;
         }
         case 'league_table': {
-          // Ordered-standings picker isn't built on the predict page yet — the
-          // slot shows "próximamente". Nothing to summarise.
+          // Ordered final standings — summarise as the champion (1st) + a count
+          // of teams ordered, mirroring how `prediction-describe` renders it.
+          const set = payload as LeagueTeamSetPayload;
+          const ids = set.teamIds ?? [];
+          if (ids.length > 0) {
+            const champion = teamById.get(ids[0]);
+            const text = champion
+              ? `${this.spanishName(champion.code, champion.name)} · ${ids.length} equipos`
+              : `${ids.length} equipos ordenados`;
+            this.setSlotPick('league_table',
+              champion ? { teamCode: champion.code, crestUrl: champion.crestUrl, text } : { text });
+          }
           break;
         }
         case 'coach_sacked': {
           const team = teamById.get((payload as CoachSackedPayload).teamId);
           this.setSlotPick('coach_sacked',
-            team ? { teamCode: team.code, text: this.spanishName(team.code, team.name) } : undefined);
+            team ? { teamCode: team.code, crestUrl: team.crestUrl, text: this.spanishName(team.code, team.name) } : undefined);
           break;
         }
         case 'month_mvp': {
@@ -696,7 +722,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
     if (!player) return undefined;
     const team = teamById.get(player.teamId);
     const codePart = team ? ` — ${team.code}` : '';
-    return { teamCode: team?.code, text: `${player.name}${codePart}` };
+    return { teamCode: team?.code, crestUrl: team?.crestUrl, text: `${player.name}${codePart}` };
   }
 
   protected matchdayLabel(md: string): string {
@@ -706,6 +732,12 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   protected teamCode(teamId: string | undefined): string {
     if (!teamId) return '';
     return this.teams.find((t) => t.id === teamId)?.code ?? '';
+  }
+
+  /** Club crest URL for a team (LaLiga/Champions); null for WC countries → flag. */
+  protected teamCrest(teamId: string | undefined): string | null {
+    if (!teamId) return null;
+    return this.teams.find((t) => t.id === teamId)?.crestUrl ?? null;
   }
 
   protected kickoffLabel(m: Match): string {

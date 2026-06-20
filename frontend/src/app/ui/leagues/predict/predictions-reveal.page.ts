@@ -122,7 +122,9 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
                   <p class="text-sm text-sabios-primary font-semibold flex items-center gap-x-2.5 gap-y-0.5 flex-wrap mt-0.5">
                     @for (part of r.pick.parts; track $index) {
                       <span class="inline-flex items-center gap-1">
-                        @if (part.flag) {
+                        @if (part.crestUrl) {
+                          <img [src]="part.crestUrl" alt="" loading="lazy" class="w-4 h-4 object-contain" />
+                        } @else if (part.flag) {
                           <span class="text-base leading-none">{{ part.flag | flag }}</span>
                         }
                         <span>{{ part.label }}</span>

@@ -73,7 +73,8 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
         ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads,
-            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent());
+            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent(),
+            app.sabios.core.prediction.scoring.TestPlayerPositionProvider.absent());
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
 
         // Two users predict match m1 — one exact, one wrong outcome.
@@ -120,7 +121,8 @@ class ScorePredictionsForMatchHandlerTest {
         rules.put(ScoringService.K_JOKER_MULTIPLIER, 2);
 
         ScoringService scoringService = new ScoringService(rules, new NoOpLeagueRules(), payloads,
-            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent());
+            app.sabios.core.prediction.scoring.TestStakeMultiplierProvider.absent(),
+            app.sabios.core.prediction.scoring.TestPlayerPositionProvider.absent());
         PlacePredictionHandlerTest.InMemoryRepo repo = new PlacePredictionHandlerTest.InMemoryRepo();
         Prediction pick = new Prediction(matchExactCmd("p1", "u1", "L1", "m1", 2, 1, false));
         repo.predictions.add(pick);

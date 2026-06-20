@@ -112,7 +112,8 @@ public class UserLeaguesController {
         emailVerification.requireVerified(me.id());
         return bus.handle(new CreateLeague(
             body.id(), body.name(), me.id(), body.crestEmoji(), body.bannerColor(),
-            body.competitionCode(), body.coinsEnabled() != null && body.coinsEnabled()
+            body.competitionCode(), body.coinsEnabled() != null && body.coinsEnabled(),
+            body.splits()
         ));
     }
 
@@ -178,7 +179,7 @@ public class UserLeaguesController {
     ) {
         SessionUser me = session.me(request);
         emailVerification.requireVerified(me.id());
-        bus.handle(new UpdateLeagueSettings(id, me.id(), body.coinsEnabled()));
+        bus.handle(new UpdateLeagueSettings(id, me.id(), body.coinsEnabled(), body.splits()));
         return Map.of("success", true);
     }
 
@@ -381,7 +382,9 @@ public class UserLeaguesController {
         // Optional: WC (default) | PD (LaLiga) | CL (Champions). Validated in the aggregate.
         @Size(max = 16) String competitionCode,
         // Optional initial config; defaults to false ("configure later").
-        Boolean coinsEnabled
+        Boolean coinsEnabled,
+        // Optional season tramos for club leagues: 1 (none) | 3 | 4. Validated in the aggregate.
+        Integer splits
     ) {}
 
     public record JoinLeagueRequest(
@@ -399,7 +402,9 @@ public class UserLeaguesController {
 
     public record UpdateLeagueSettingsRequest(
         // Optional: leave null to keep the current value. Competition is immutable.
-        Boolean coinsEnabled
+        Boolean coinsEnabled,
+        // Optional season tramos: 1 (none) | 3 | 4. Pre-start only (handler-gated).
+        Integer splits
     ) {}
 
     public record CustomizeLeagueRequest(

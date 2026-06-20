@@ -16,7 +16,8 @@ public record CreateLeague(
     String crestEmoji,
     String bannerColor,
     String competitionCode,
-    boolean coinsEnabled
+    boolean coinsEnabled,
+    Integer splits
 ) implements Command {
 
     /**
@@ -26,6 +27,16 @@ public record CreateLeague(
      */
     public CreateLeague(String id, String name, String ownerUserId,
                         String crestEmoji, String bannerColor) {
-        this(id, name, ownerUserId, crestEmoji, bannerColor, null, false);
+        this(id, name, ownerUserId, crestEmoji, bannerColor, null, false, null);
+    }
+
+    /**
+     * Back-compat ctor for callers that predate season splits: defaults to a
+     * single full-season window ({@code splits=null} → 1 in the aggregate).
+     */
+    public CreateLeague(String id, String name, String ownerUserId,
+                        String crestEmoji, String bannerColor,
+                        String competitionCode, boolean coinsEnabled) {
+        this(id, name, ownerUserId, crestEmoji, bannerColor, competitionCode, coinsEnabled, null);
     }
 }

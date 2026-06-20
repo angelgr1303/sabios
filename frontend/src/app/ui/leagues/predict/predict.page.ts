@@ -16,6 +16,7 @@ import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { coinFly } from '@domain/function/animation.helper';
+import { groupByPosition, PositionGroup } from '@domain/function/player-position';
 
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
@@ -36,7 +37,7 @@ import {
   FinalMatchupPayload, TopScorerTeamPayload, SemifinalistsPayload,
   ThirdPlacePayload, SilverBallPayload, MatchCardsPayload,
   FinalScorePayload,
-  LeagueWinnerPayload, LeagueTeamSetPayload,
+  LeagueWinnerPayload, LeagueTeamSetPayload, LeagueTablePayload,
   CoachSackedPayload, MonthMvpPayload,
   isProOnly, isPlatinumOnly,
 } from '@domain/model/prediction.model';
@@ -45,8 +46,8 @@ import { PlacePrediction } from '@domain/command/prediction.command';
 interface MatchView {
   id: string;
   matchday: string;
-  homeTeam: { id: string; code: string; name: string };
-  awayTeam: { id: string; code: string; name: string };
+  homeTeam: { id: string; code: string; name: string; crestUrl?: string };
+  awayTeam: { id: string; code: string; name: string; crestUrl?: string };
   kickoffAt: string;
   status: Match['status'];
   homeGoals?: number;
@@ -147,7 +148,12 @@ function matchdayLabel(md: string): string {
             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-6">
               <!-- Home -->
               <div class="flex flex-col items-center text-center gap-1">
-                <span class="text-5xl leading-none">{{ singleMatch.homeTeam.code | flag }}</span>
+                @if (singleMatch.homeTeam.crestUrl) {
+                  <img [src]="singleMatch.homeTeam.crestUrl" alt="" loading="lazy"
+                       class="w-14 h-14 object-contain" />
+                } @else {
+                  <span class="text-5xl leading-none">{{ singleMatch.homeTeam.code | flag }}</span>
+                }
                 <span class="mt-1 text-sm font-extrabold tracking-wider text-sabios-primary">
                   {{ singleMatch.homeTeam.code }}
                 </span>
@@ -177,7 +183,12 @@ function matchdayLabel(md: string): string {
 
               <!-- Away -->
               <div class="flex flex-col items-center text-center gap-1">
-                <span class="text-5xl leading-none">{{ singleMatch.awayTeam.code | flag }}</span>
+                @if (singleMatch.awayTeam.crestUrl) {
+                  <img [src]="singleMatch.awayTeam.crestUrl" alt="" loading="lazy"
+                       class="w-14 h-14 object-contain" />
+                } @else {
+                  <span class="text-5xl leading-none">{{ singleMatch.awayTeam.code | flag }}</span>
+                }
                 <span class="mt-1 text-sm font-extrabold tracking-wider text-sabios-primary">
                   {{ singleMatch.awayTeam.code }}
                 </span>
@@ -231,7 +242,11 @@ function matchdayLabel(md: string): string {
                   @for (m of matchesByMatchday[md]; track m.id) {
                     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 border-t border-slate-100">
                       <div class="flex flex-col items-center text-center">
-                        <span class="text-3xl">{{ m.homeTeam.code | flag }}</span>
+                        @if (m.homeTeam.crestUrl) {
+                          <img [src]="m.homeTeam.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                        } @else {
+                          <span class="text-3xl">{{ m.homeTeam.code | flag }}</span>
+                        }
                         <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
                           {{ m.homeTeam.code }}
                         </span>
@@ -254,7 +269,11 @@ function matchdayLabel(md: string): string {
                         }
                       </div>
                       <div class="flex flex-col items-center text-center">
-                        <span class="text-3xl">{{ m.awayTeam.code | flag }}</span>
+                        @if (m.awayTeam.crestUrl) {
+                          <img [src]="m.awayTeam.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                        } @else {
+                          <span class="text-3xl">{{ m.awayTeam.code | flag }}</span>
+                        }
                         <span class="mt-1 text-xs font-extrabold tracking-wider text-sabios-primary">
                           {{ m.awayTeam.code }}
                         </span>
@@ -304,7 +323,11 @@ function matchdayLabel(md: string): string {
             <div class="grid grid-cols-2 gap-2 mt-5">
               @for (t of groupTeams(selectedGroup); track t.id) {
                 <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/8 ring-1 ring-white/10">
-                  <span class="text-xl">{{ t.code | flag }}</span>
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                  } @else {
+                    <span class="text-xl">{{ t.code | flag }}</span>
+                  }
                   <span class="text-xs font-bold tracking-wider">{{ t.code }}</span>
                   <span class="text-xs text-white/70 truncate">{{ t.code | teamName : t.name }}</span>
                 </div>
@@ -343,7 +366,11 @@ function matchdayLabel(md: string): string {
                   class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                          hover:bg-sabios-bg transition-colors"
                   [class.bg-sabios-bg]="groupFirstTeamId === t.id">
-                  <span class="text-3xl">{{ t.code | flag }}</span>
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  } @else {
+                    <span class="text-3xl">{{ t.code | flag }}</span>
+                  }
                   <div class="flex-1 text-left">
                     <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                     <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -380,7 +407,11 @@ function matchdayLabel(md: string): string {
                     class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                            hover:bg-sabios-bg transition-colors"
                     [class.bg-sabios-bg]="groupSecondTeamId === t.id">
-                    <span class="text-3xl">{{ t.code | flag }}</span>
+                    @if (t.crestUrl) {
+                      <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                    } @else {
+                      <span class="text-3xl">{{ t.code | flag }}</span>
+                    }
                     <div class="flex-1 text-left">
                       <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                       <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -449,7 +480,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="groupThirdTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -494,7 +529,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="winnerTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
@@ -531,32 +570,38 @@ function matchdayLabel(md: string): string {
                 No hay jugadores disponibles aún.
               </div>
             }
-            @for (p of filteredPlayers(); track p.id) {
-              <button
-                type="button"
-                (click)="topScorerPlayerId = p.id"
-                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
-                       hover:bg-sabios-bg transition-colors"
-                [class.bg-sabios-bg]="topScorerPlayerId === p.id">
-                <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
-                            flex items-center justify-center">
-                  {{ initials(p.name) }}
-                </div>
-                <div class="flex-1 text-left">
-                  <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
-                  @if (teamCodeFor(p.teamId)) {
-                    <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                      <span>{{ teamCodeFor(p.teamId) | flag }}</span>
-                      {{ teamCodeFor(p.teamId) }}
-                    </div>
+            @for (g of filteredPlayerGroups(); track g.bucket) {
+              <div class="px-4 pt-3 pb-1 bg-sabios-bg/60 border-t border-slate-100 first:border-t-0
+                          text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-muted">
+                {{ positionLabel(g.bucket) }}
+              </div>
+              @for (p of g.players; track p.id) {
+                <button
+                  type="button"
+                  (click)="topScorerPlayerId = p.id"
+                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100
+                         hover:bg-sabios-bg transition-colors"
+                  [class.bg-sabios-bg]="topScorerPlayerId === p.id">
+                  <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                              flex items-center justify-center">
+                    {{ initials(p.name) }}
+                  </div>
+                  <div class="flex-1 text-left">
+                    <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                    @if (teamCodeFor(p.teamId)) {
+                      <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        {{ teamCodeFor(p.teamId) }}
+                      </div>
+                    }
+                  </div>
+                  @if (topScorerPlayerId === p.id) {
+                    <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                  } @else {
+                    <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
                   }
-                </div>
-                @if (topScorerPlayerId === p.id) {
-                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
-                } @else {
-                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
-                }
-              </button>
+                </button>
+              }
             }
           </div>
           <button
@@ -583,32 +628,38 @@ function matchdayLabel(md: string): string {
                 No hay jugadores disponibles aún.
               </div>
             }
-            @for (p of filteredPlayers(); track p.id) {
-              <button
-                type="button"
-                (click)="proPlayerId = p.id"
-                class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
-                       hover:bg-sabios-bg transition-colors"
-                [class.bg-sabios-bg]="proPlayerId === p.id">
-                <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
-                            flex items-center justify-center">
-                  {{ initials(p.name) }}
-                </div>
-                <div class="flex-1 text-left">
-                  <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
-                  @if (teamCodeFor(p.teamId)) {
-                    <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                      <span>{{ teamCodeFor(p.teamId) | flag }}</span>
-                      {{ teamCodeFor(p.teamId) }}
-                    </div>
+            @for (g of filteredPlayerGroups(); track g.bucket) {
+              <div class="px-4 pt-3 pb-1 bg-sabios-bg/60 border-t border-slate-100 first:border-t-0
+                          text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-muted">
+                {{ positionLabel(g.bucket) }}
+              </div>
+              @for (p of g.players; track p.id) {
+                <button
+                  type="button"
+                  (click)="proPlayerId = p.id"
+                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100
+                         hover:bg-sabios-bg transition-colors"
+                  [class.bg-sabios-bg]="proPlayerId === p.id">
+                  <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                              flex items-center justify-center">
+                    {{ initials(p.name) }}
+                  </div>
+                  <div class="flex-1 text-left">
+                    <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                    @if (teamCodeFor(p.teamId)) {
+                      <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        {{ teamCodeFor(p.teamId) }}
+                      </div>
+                    }
+                  </div>
+                  @if (proPlayerId === p.id) {
+                    <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                  } @else {
+                    <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
                   }
-                </div>
-                @if (proPlayerId === p.id) {
-                  <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
-                } @else {
-                  <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
-                }
-              </button>
+                </button>
+              }
             }
           </div>
           <button
@@ -634,7 +685,11 @@ function matchdayLabel(md: string): string {
               <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Finalista A</p>
               @if (finalMatchupTeamA(); as t) {
                 <div class="mt-1 flex flex-col items-center">
-                  <span class="text-4xl">{{ t.code | flag }}</span>
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-11 h-11 object-contain" />
+                  } @else {
+                    <span class="text-4xl">{{ t.code | flag }}</span>
+                  }
                   <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
                   <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
                 </div>
@@ -646,7 +701,11 @@ function matchdayLabel(md: string): string {
               <p class="text-[11px] uppercase tracking-wider text-sabios-muted font-bold">Finalista B</p>
               @if (finalMatchupTeamB(); as t) {
                 <div class="mt-1 flex flex-col items-center">
-                  <span class="text-4xl">{{ t.code | flag }}</span>
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-11 h-11 object-contain" />
+                  } @else {
+                    <span class="text-4xl">{{ t.code | flag }}</span>
+                  }
                   <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
                   <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
                 </div>
@@ -668,7 +727,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="isFinalMatchupPicked(t.id)">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
@@ -712,7 +775,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="topScorerTeamPickId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
@@ -762,7 +829,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 [class.bg-sabios-bg]="isSemifinalistPicked(t.id)">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
@@ -806,7 +877,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="thirdPlaceTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
@@ -932,7 +1007,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="leagueTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -982,7 +1061,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 [class.bg-sabios-bg]="isLeagueTeamSetPicked(t.id)">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -1007,7 +1090,7 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- coach_sacked (PRO) — single team picker -->
+        <!-- coach_sacked (PLATINUM) — single team picker -->
         @if (type === 'coach_sacked' && !isTypeLockedForTier()) {
           <div class="mt-3">
             <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
@@ -1026,7 +1109,11 @@ function matchdayLabel(md: string): string {
                 class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="coachTeamId === t.id">
-                <span class="text-3xl">{{ t.code | flag }}</span>
+                @if (t.crestUrl) {
+                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                } @else {
+                  <span class="text-3xl">{{ t.code | flag }}</span>
+                }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
                   <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
@@ -1051,7 +1138,112 @@ function matchdayLabel(md: string): string {
           </button>
         }
 
-        <!-- month_mvp (PRO) — month selector + player picker -->
+        <!-- league_table (PLATINUM) — order the whole final standings, 1º → último -->
+        @if (type === 'league_table' && !isTypeLockedForTier()) {
+          <!-- Progress + reset/undo -->
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-4 py-3 mt-3
+                      flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-sabios-primary">Ordena del 1º al último</span>
+            <span class="text-sm font-extrabold text-sabios-accent">{{ leagueTableIds.length }}/{{ teams.length }}</span>
+          </div>
+
+          @if (leagueTableOrdered().length > 0) {
+            <div class="flex items-center justify-end gap-2 mt-2 px-1">
+              <button
+                type="button"
+                (click)="undoLeagueTable()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white ring-1 ring-black/5
+                       text-xs font-bold text-sabios-primary active:scale-95 transition-all">
+                <ion-icon name="arrow-undo"></ion-icon> Deshacer
+              </button>
+              <button
+                type="button"
+                (click)="resetLeagueTable()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white ring-1 ring-black/5
+                       text-xs font-bold text-sabios-danger active:scale-95 transition-all">
+                <ion-icon name="refresh"></ion-icon> Reiniciar
+              </button>
+            </div>
+          }
+
+          <!-- Already placed — the live standings, numbered 1..n -->
+          @if (leagueTableOrdered().length > 0) {
+            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-2">
+              @for (t of leagueTableOrdered(); track t.id) {
+                <div class="w-full flex items-center gap-3 px-4 py-2.5 border-t border-slate-100 first:border-t-0">
+                  <span class="w-7 h-7 shrink-0 rounded-full bg-sabios-gold text-sabios-primary
+                               text-xs font-extrabold flex items-center justify-center">
+                    {{ leagueTablePosition(t.id) }}
+                  </span>
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-7 h-7 object-contain" />
+                  } @else {
+                    <span class="text-2xl leading-none">{{ t.code | flag }}</span>
+                  }
+                  <div class="flex-1 text-left min-w-0">
+                    <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                    <div class="text-xs text-sabios-muted truncate">{{ t.code | teamName : t.name }}</div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="removeLeagueTable(t.id)"
+                    class="text-sabios-muted hover:text-sabios-danger active:scale-90 transition-all p-1">
+                    <ion-icon name="close-circle" class="text-xl"></ion-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Remaining teams to place (tap to append to the next position) -->
+          @if (leagueTableRemaining().length > 0) {
+            <div class="mt-3">
+              <ion-searchbar [(ngModel)]="teamQuery" placeholder="Busca equipo..."
+                             class="sabios-search"></ion-searchbar>
+            </div>
+            <div class="px-1 mb-1 mt-1 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
+              Siguiente: {{ leagueTableIds.length + 1 }}º
+            </div>
+            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[45vh] overflow-y-auto">
+              @if (teams.length === 0) {
+                <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                  No hay equipos disponibles aún.
+                </div>
+              }
+              @for (t of leagueTableRemaining(); track t.id) {
+                <button
+                  type="button"
+                  (click)="pickLeagueTable(t.id)"
+                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
+                         hover:bg-sabios-bg transition-colors">
+                  @if (t.crestUrl) {
+                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  } @else {
+                    <span class="text-3xl">{{ t.code | flag }}</span>
+                  }
+                  <div class="flex-1 text-left">
+                    <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
+                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  </div>
+                  <ion-icon name="add-circle" class="text-2xl text-sabios-accent"></ion-icon>
+                </button>
+              }
+            </div>
+          }
+
+          <button
+            type="button"
+            (click)="submitLeagueTable()"
+            [disabled]="!leagueTableReady()"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                   font-extrabold tracking-wide shadow-sabios-glow
+                   hover:brightness-105 active:scale-[0.98] transition-all
+                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            Guardar clasificación
+          </button>
+        }
+
+        <!-- month_mvp (PLATINUM) — month selector + player picker -->
         @if (type === 'month_mvp' && !isTypeLockedForTier()) {
           <div class="mt-3 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 px-3 py-2">
             <p class="px-1 mb-1 text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent">
@@ -1085,32 +1277,38 @@ function matchdayLabel(md: string): string {
                   No hay jugadores disponibles aún.
                 </div>
               }
-              @for (p of filteredPlayers(); track p.id) {
-                <button
-                  type="button"
-                  (click)="monthMvpPlayerId = p.id"
-                  class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
-                         hover:bg-sabios-bg transition-colors"
-                  [class.bg-sabios-bg]="monthMvpPlayerId === p.id">
-                  <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
-                              flex items-center justify-center">
-                    {{ initials(p.name) }}
-                  </div>
-                  <div class="flex-1 text-left">
-                    <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
-                    @if (teamCodeFor(p.teamId)) {
-                      <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
-                        {{ teamCodeFor(p.teamId) }}
-                      </div>
+              @for (g of filteredPlayerGroups(); track g.bucket) {
+                <div class="px-4 pt-3 pb-1 bg-sabios-bg/60 border-t border-slate-100 first:border-t-0
+                            text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-muted">
+                  {{ positionLabel(g.bucket) }}
+                </div>
+                @for (p of g.players; track p.id) {
+                  <button
+                    type="button"
+                    (click)="monthMvpPlayerId = p.id"
+                    class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100
+                           hover:bg-sabios-bg transition-colors"
+                    [class.bg-sabios-bg]="monthMvpPlayerId === p.id">
+                    <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                                flex items-center justify-center">
+                      {{ initials(p.name) }}
+                    </div>
+                    <div class="flex-1 text-left">
+                      <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                      @if (teamCodeFor(p.teamId)) {
+                        <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                          <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                          {{ teamCodeFor(p.teamId) }}
+                        </div>
+                      }
+                    </div>
+                    @if (monthMvpPlayerId === p.id) {
+                      <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                    } @else {
+                      <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
                     }
-                  </div>
-                  @if (monthMvpPlayerId === p.id) {
-                    <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
-                  } @else {
-                    <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
-                  }
-                </button>
+                  </button>
+                }
               }
             </div>
             <button
@@ -1233,6 +1431,14 @@ export class PredictPage extends BasePage implements OnInit {
   // league context (for PRO gating)
   public league: League | null = null;
 
+  // Raw (all-competition) data straight from the stores; `teams`/`players`/
+  // `allMatches` below are the league-competition-scoped views derived from
+  // these in rescopeData() so a club league never shows WC entities (and vice
+  // versa). All competitions coexist in the stores; we just filter per league.
+  private rawTeams: Team[] = [];
+  private rawPlayers: Player[] = [];
+  private rawMatches: Match[] = [];
+
   // match_exact
   private allMatches: Match[] = [];
   public matches: MatchView[] = [];
@@ -1293,6 +1499,8 @@ export class PredictPage extends BasePage implements OnInit {
   // month_mvp — month key "YYYY-MM" + player.
   public selectedMonth: string | null = null;
   public monthMvpPlayerId: string | null = null;
+  // league_table — full ordered final standings (1st → last), in pick order.
+  public leagueTableIds: string[] = [];
 
   // my predictions in this league
   public myPredictions: Prediction[] = [];
@@ -1327,7 +1535,10 @@ export class PredictPage extends BasePage implements OnInit {
     });
 
     if (this.leagueId) {
-      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => (this.league = l));
+      this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
+        this.league = l;
+        this.rescopeData();
+      });
       this.subscribe(this.predictionApi.byLeague$(this.leagueId), (preds) => {
         this.myPredictions = preds;
         this.hydrateFromPredictions();
@@ -1345,14 +1556,17 @@ export class PredictPage extends BasePage implements OnInit {
     }
 
     this.subscribe(this.tournamentApi.teams$(), (teams) => {
-      this.teams = teams;
-      this.rebuildMatchViews();
+      this.rawTeams = teams;
+      this.rescopeData();
     });
     this.subscribe(this.tournamentApi.matches$(), (matches) => {
-      this.allMatches = matches;
-      this.rebuildMatchViews();
+      this.rawMatches = matches;
+      this.rescopeData();
     });
-    this.subscribe(this.tournamentApi.players$(), (p) => (this.players = p));
+    this.subscribe(this.tournamentApi.players$(), (p) => {
+      this.rawPlayers = p;
+      this.rescopeData();
+    });
 
     defer(async () => {
       try {
@@ -1371,6 +1585,22 @@ export class PredictPage extends BasePage implements OnInit {
     });
   }
 
+  /**
+   * Re-derive the league-scoped `teams` / `players` / `allMatches` from the raw
+   * all-competition stores, keeping only the entities of THIS league's
+   * competition (WC vs PD vs CL). Called whenever the raw data or the league
+   * loads. With no competition resolved yet we fall back to the raw data.
+   */
+  private rescopeData(): void {
+    const code = this.league?.competitionCode;
+    this.teams = code ? this.rawTeams.filter((t) => t.competitionCode === code) : this.rawTeams;
+    this.players = code ? this.rawPlayers.filter((p) => p.competitionCode === code) : this.rawPlayers;
+    this.allMatches = code
+      ? this.rawMatches.filter((m) => (m.competitionCode ?? 'WC') === code)
+      : this.rawMatches;
+    this.rebuildMatchViews();
+  }
+
   private rebuildMatchViews(): void {
     const teams = this.teams;
     if (teams.length === 0 || this.allMatches.length === 0) {
@@ -1387,8 +1617,8 @@ export class PredictPage extends BasePage implements OnInit {
       status: m.status,
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
-      homeTeam: { id: m.homeTeamId, code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '' },
-      awayTeam: { id: m.awayTeamId, code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '' },
+      homeTeam: { id: m.homeTeamId, code: byId.get(m.homeTeamId)?.code ?? '', name: byId.get(m.homeTeamId)?.name ?? '', crestUrl: byId.get(m.homeTeamId)?.crestUrl },
+      awayTeam: { id: m.awayTeamId, code: byId.get(m.awayTeamId)?.code ?? '', name: byId.get(m.awayTeamId)?.name ?? '', crestUrl: byId.get(m.awayTeamId)?.crestUrl },
     }));
     views.sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
     this.matches = views;
@@ -1482,6 +1712,9 @@ export class PredictPage extends BasePage implements OnInit {
         this.leagueTeamSetIds = Array.isArray(set.teamIds)
           ? set.teamIds.slice(0, this.leagueTeamSetMax())
           : [];
+      } else if (p.type === 'league_table' && this.type === 'league_table') {
+        const tbl = payload as LeagueTablePayload;
+        this.leagueTableIds = Array.isArray(tbl.teamIds) ? [...tbl.teamIds] : [];
       } else if (p.type === 'coach_sacked' && this.type === 'coach_sacked') {
         this.coachTeamId = (payload as CoachSackedPayload).teamId;
       } else if (p.type === 'month_mvp' && this.type === 'month_mvp') {
@@ -1586,6 +1819,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'league_europa':          return 'Europa League';
       case 'league_conference':      return 'Conference League';
       case 'league_relegation':      return 'Descenso';
+      case 'league_table':           return 'Clasificación completa';
       case 'coach_sacked':           return 'Primer destituido';
       case 'month_mvp':              return 'MVP del mes';
       default:                       return 'Predicción';
@@ -1617,6 +1851,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'league_europa':          return 'Los equipos clasificados a Europa League.';
       case 'league_conference':      return 'El equipo clasificado a Conference League.';
       case 'league_relegation':      return 'Los 3 equipos que descienden.';
+      case 'league_table':           return 'Ordena toda la tabla, del 1º al último.';
       case 'coach_sacked':           return 'El primer entrenador en ser destituido.';
       case 'month_mvp':              return 'El mejor jugador del mes.';
       default:                       return '';
@@ -1648,6 +1883,7 @@ export class PredictPage extends BasePage implements OnInit {
       case 'league_europa':          return '🌟';
       case 'league_conference':      return '✨';
       case 'league_relegation':      return '⬇️';
+      case 'league_table':           return '📊';
       case 'coach_sacked':           return '🧨';
       case 'month_mvp':              return '📅';
       default:                       return '🎯';
@@ -1757,6 +1993,21 @@ export class PredictPage extends BasePage implements OnInit {
     const q = this.playerQuery.trim().toLowerCase();
     if (!q) return this.players;
     return this.players.filter((p) => p.name.toLowerCase().includes(q));
+  }
+
+  /** Filtered players grouped into the ordered position buckets (GK→DEF→MID→FWD). */
+  protected filteredPlayerGroups(): PositionGroup[] {
+    return groupByPosition(this.filteredPlayers());
+  }
+
+  /** Spanish section header for a position bucket (this page uses literal ES). */
+  protected positionLabel(bucket: PositionGroup['bucket']): string {
+    switch (bucket) {
+      case 'GK':  return 'Portero';
+      case 'DEF': return 'Defensa';
+      case 'MID': return 'Mediocentro';
+      case 'FWD': return 'Delantero';
+    }
   }
 
   protected teamCodeFor(teamId: string | undefined): string {
@@ -2165,7 +2416,7 @@ export class PredictPage extends BasePage implements OnInit {
       'silver_ball','final_score',
       // Club competition (PD/CL) season globals + props.
       'league_winner','league_runner_up','league_third',
-      'league_europa','league_conference','league_relegation',
+      'league_europa','league_conference','league_relegation','league_table',
       'coach_sacked','month_mvp',
     ];
     return (allowed as string[]).includes(t) ? (t as PredictionType) : 'match_exact';
@@ -2265,7 +2516,74 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
-  // --- coach_sacked (PRO) — single team picker --------------------------------
+  // --- league_table (PLATINUM) — full ordered final standings -----------------
+
+  /** 1-based position of a team in the ordered table (0 if not yet placed). */
+  protected leagueTablePosition(teamId: string): number {
+    return this.leagueTableIds.indexOf(teamId) + 1;
+  }
+
+  protected isLeagueTablePicked(teamId: string): boolean {
+    return this.leagueTableIds.includes(teamId);
+  }
+
+  /** Teams still waiting to be placed, in the searchbar's filtered order. */
+  protected leagueTableRemaining(): Team[] {
+    return this.filteredTeams().filter((t) => !this.isLeagueTablePicked(t.id));
+  }
+
+  /** The ordered standings as resolved Team objects (for the numbered list). */
+  protected leagueTableOrdered(): Team[] {
+    return this.leagueTableIds
+      .map((id) => this.teams.find((t) => t.id === id))
+      .filter((t): t is Team => !!t);
+  }
+
+  /** Append a team to the end of the standings (next free position). */
+  protected pickLeagueTable(teamId: string): void {
+    if (this.isLeagueTablePicked(teamId)) return;
+    this.leagueTableIds = [...this.leagueTableIds, teamId];
+  }
+
+  /** Remove a team from the standings; everyone below shifts up one place. */
+  protected removeLeagueTable(teamId: string): void {
+    this.leagueTableIds = this.leagueTableIds.filter((id) => id !== teamId);
+  }
+
+  /** Undo the last placement. */
+  protected undoLeagueTable(): void {
+    this.leagueTableIds = this.leagueTableIds.slice(0, -1);
+  }
+
+  protected resetLeagueTable(): void {
+    this.leagueTableIds = [];
+  }
+
+  /** Ready to submit once every team is placed (a full, complete table). */
+  protected leagueTableReady(): boolean {
+    return this.teams.length > 0 && this.leagueTableIds.length === this.teams.length;
+  }
+
+  protected async submitLeagueTable(): Promise<void> {
+    if (!this.leagueId || !this.leagueTableReady()) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.leagueId,
+        type: 'league_table',
+        targetId: null,
+        payloadJson: serializePayload({ teamIds: this.leagueTableIds } as LeagueTablePayload, 'league_table'),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Clasificación guardada', 'success');
+      if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- coach_sacked (PLATINUM) — single team picker ---------------------------
 
   protected async submitCoachSacked(): Promise<void> {
     if (!this.leagueId || !this.coachTeamId) return;
@@ -2286,7 +2604,7 @@ export class PredictPage extends BasePage implements OnInit {
     }
   }
 
-  // --- month_mvp (PRO) — month selector + player picker -----------------------
+  // --- month_mvp (PLATINUM) — month selector + player picker ------------------
 
   /**
    * Season months for the league's competition, derived from the loaded

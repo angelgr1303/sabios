@@ -9,6 +9,8 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
 import { LeaderboardEntry } from '@domain/model/leaderboard.model';
+import { LeagueApi } from '@domain/service/api/league.api';
+import { League, hasTramos, splitsOf } from '@domain/model/league.model';
 import { Router } from '@domain/ionic/router';
 import { defer } from '@domain/function/promise.helper';
 
@@ -22,6 +24,38 @@ import { defer } from '@domain/function/promise.helper';
   imports: [CommonModule, IonicModule, ScrollingModule, TranslocoModule, EmptyStateComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- Tramo selector (club leagues with >1 tramo). "Total" = full season. -->
+    @if (showTramoSelector()) {
+      <ng-container *transloco="let t">
+        <div class="px-3 pt-3 flex gap-2 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            (click)="selectTramo(0)"
+            [class.bg-sabios-gold]="selectedTramo === 0"
+            [class.text-sabios-primary]="selectedTramo === 0"
+            [class.bg-white]="selectedTramo !== 0"
+            [class.text-sabios-muted]="selectedTramo !== 0"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ring-1 ring-slate-200
+                   active:scale-[0.97] transition-all">
+            {{ t('leaderboard.tramoTotal') }}
+          </button>
+          @for (n of tramoIndexes(); track n) {
+            <button
+              type="button"
+              (click)="selectTramo(n)"
+              [class.bg-sabios-gold]="selectedTramo === n"
+              [class.text-sabios-primary]="selectedTramo === n"
+              [class.bg-white]="selectedTramo !== n"
+              [class.text-sabios-muted]="selectedTramo !== n"
+              class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ring-1 ring-slate-200
+                     active:scale-[0.97] transition-all">
+              {{ t('leaderboard.tramoN', { n: n }) }}
+            </button>
+          }
+        </div>
+      </ng-container>
+    }
+
     @if (entries.length === 0) {
       <app-empty-state
         icon="trophy-outline"
@@ -204,7 +238,8 @@ import { defer } from '@domain/function/promise.helper';
         </div>
       }
 
-      <!-- Evolution chart button -->
+      <!-- Evolution chart button (season-wide; hidden in a tramo view) -->
+      @if (selectedTramo === 0) {
       <div class="mt-4 px-4 pb-4">
         <button type="button" (click)="openHistory()"
           class="w-full flex items-center justify-center gap-2 py-3 rounded-xl
@@ -215,6 +250,7 @@ import { defer } from '@domain/function/promise.helper';
           Ver evolución
         </button>
       </div>
+      }
     }
   `,
 })
@@ -223,6 +259,7 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   public entries: LeaderboardEntry[] = [];
 
   private readonly leaderboardApi = inject(LeaderboardApi);
+  private readonly leagueApi = inject(LeagueApi);
   private readonly router = inject(Router);
 
   /** Pixel height of one virtualized row — keep in sync with the row template. */
@@ -230,6 +267,15 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
 
   /** Once the rest-of-league list exceeds this size, switch to virtual scroll. */
   protected readonly VIRTUAL_THRESHOLD = 50;
+
+  /** The league (for tramo count). Drives whether the tramo selector shows. */
+  protected league: League | null = null;
+
+  /** 0 = Total (full season). 1..n = the selected tramo. */
+  protected selectedTramo = 0;
+
+  /** Cached season rows so switching back to "Total" is instant (no refetch). */
+  private seasonEntries: LeaderboardEntry[] = [];
 
   public ngOnInit(): void {
     if (this.leagueId) {
@@ -239,19 +285,67 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
 
   public ngOnChanges(): void {
     if (this.leagueId) {
+      this.selectedTramo = 0;
       this.wireLeague(this.leagueId);
     }
   }
 
   private wireLeague(leagueId: string): void {
+    this.subscribe(this.leagueApi.byId$(leagueId), (l) => {
+      this.league = l;
+      // A tramo that no longer exists (e.g. splits lowered) falls back to Total.
+      if (this.selectedTramo > splitsOf(l)) {
+        this.selectTramo(0);
+      }
+    });
     this.subscribe(this.leaderboardApi.byLeague$(leagueId), (rows) => {
-      this.entries = rows;
+      this.seasonEntries = rows;
+      if (this.selectedTramo === 0) {
+        this.entries = rows;
+      }
     });
     defer(async () => {
       try {
         await this.leaderboardApi.fetchForLeague(leagueId);
       } catch {
         // store-sub hydrates when data lands
+      }
+    });
+  }
+
+  /** True for club leagues split into more than one tramo. */
+  protected showTramoSelector(): boolean {
+    return hasTramos(this.league);
+  }
+
+  /** 1..n tramo indexes for the chip row. */
+  protected tramoIndexes(): number[] {
+    const n = splitsOf(this.league);
+    return Array.from({ length: n }, (_, i) => i + 1);
+  }
+
+  /** Switch the displayed leaderboard between Total (0) and a tramo (1..n). */
+  protected selectTramo(tramo: number): void {
+    this.selectedTramo = tramo;
+    if (tramo === 0) {
+      this.entries = this.seasonEntries;
+      return;
+    }
+    if (!this.leagueId) return;
+    const leagueId = this.leagueId;
+    defer(async () => {
+      try {
+        const rows = await this.leaderboardApi.fetchTramo(leagueId, tramo);
+        // Guard against a stale response after the user switched chips again.
+        if (this.selectedTramo === tramo) {
+          this.entries = rows;
+          this.cdr.markForCheck();
+        }
+      } catch {
+        if (this.selectedTramo === tramo) {
+          this.entries = [];
+          this.cdr.markForCheck();
+        }
       }
     });
   }

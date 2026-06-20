@@ -15,6 +15,7 @@ export const ES: Translation = {
     next: 'Siguiente',
     confirm: 'Confirmar',
     loading: 'Cargando...',
+    applying: 'Aplicando...',
     error: 'Se ha producido un error',
     ok: 'OK',
     close: 'Cerrar',
@@ -244,6 +245,11 @@ export const ES: Translation = {
     allMatchdays: 'Todas',
     group: 'Grupo',
     allGroups: 'Todos',
+    competition: {
+      WC: 'Mundial',
+      PD: 'LaLiga',
+      CL: 'Champions',
+    },
     empty: {
       title: 'Sin partidos',
       subtitle: 'Aún no hay partidos cargados para este filtro.',
@@ -371,6 +377,11 @@ export const ES: Translation = {
     config: {
       coinsToggle: 'Activar SabiCoins',
       coinsHint: 'Economía de monedas y power-ups dentro de la liga. Sin premios reales.',
+      splitsTitle: 'Temporada por tramos',
+      splitsHint: 'Divide la liga en mini-ligas, cada una con su ganador. Quien se descuelgue pronto sigue teniendo algo que ganar. Solo antes de empezar la temporada.',
+      splitsOption1: 'Sin tramos',
+      splitsOption3: '3 tramos',
+      splitsOption4: '4 tramos',
     },
     join: {
       title: 'Unirse a una liga',
@@ -437,6 +448,10 @@ export const ES: Translation = {
       coinsSection: 'SabiCoins',
       coinsSaved: 'Configuración guardada',
       coinsError: 'No se pudo guardar la configuración',
+      splitsSection: 'Temporada por tramos',
+      splitsSaved: 'Tramos actualizados',
+      splitsError: 'No se pudieron actualizar los tramos',
+      splitsLocked: 'La temporada ya ha empezado: los tramos están bloqueados.',
       reopenSection: 'Reabrir predicciones',
       reopenGlobals: 'Predicciones globales',
       reopenGroups: 'Predicciones de grupos',
@@ -450,6 +465,12 @@ export const ES: Translation = {
     },
   },
   predictions: {
+    positions: {
+      gk: 'Portero',
+      def: 'Defensa',
+      mid: 'Mediocentro',
+      fwd: 'Delantero',
+    },
     title: 'Predicción',
     loading: 'Cargando partido...',
     noMatchday: 'Sin jornada',
@@ -524,6 +545,13 @@ export const ES: Translation = {
       cta: 'Cambiar mi predicción',
       confirm: 'Cambia tu elección por 🪙{{cost}} SabiCoins, aunque la jornada ya empezó.',
     },
+    paidPlace: {
+      offer: 'Pagar 🪙{{cost}} para predecir este partido',
+      cta: 'Predecir por',
+      sheetTitle: 'Repesca',
+      confirm: 'La jornada ya está cerrada, pero este partido aún no empieza. Coloca tu pronóstico por 🪙{{cost}} SabiCoins. ¿Seguro?',
+      placed: 'Pronóstico colocado 🪙',
+    },
     doubleOrNothing: {
       cta: 'Doble o nada',
       sheetTitle: 'Doble o nada',
@@ -559,6 +587,10 @@ export const ES: Translation = {
       windowClosed: 'Ya no se puede cambiar (el partido ha empezado).',
       alreadySpied: 'Ya has espiado a este jugador.',
       alreadyDoubled: 'Ya arriesgaste este pronóstico.',
+      alreadyPlaced: 'Ya tienes un pronóstico de este tipo para este partido.',
+      jornadaNotLocked: 'La jornada aún no está cerrada; coloca tu pronóstico gratis.',
+      notClubCompetition: 'La repesca solo está en ligas de clubes.',
+      invalidPayload: 'El pronóstico no es válido.',
     },
   },
   season: {
@@ -670,6 +702,8 @@ export const ES: Translation = {
     },
     matchdayCoins: 'Los 3 primeros de cada jornada ganan SabiCoins',
     matchdayCoinsTooltip: 'Al cerrar cada jornada, los 3 mejores reciben SabiCoins según sus puntos. La racha de predicción da un bonus extra.',
+    tramoTotal: 'Total',
+    tramoN: 'Tramo {{ n }}',
   },
   ads: {
     house: {

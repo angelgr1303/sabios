@@ -68,10 +68,14 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
 
     @Cacheable(cacheNames = CacheConfig.PUBLIC_PLAYERS, key = "'all'")
     public List<PlayerView> allAsView() {
+        // Join team → tournament so each player carries its competitionCode (WC/PD/CL)
+        // → the client scopes player pickers to the league's competition.
         return hql(
             "SELECT new app.sabios.core.tournament.application.query.PlayerView(" +
-                "p.id, p.externalId, p.name, p.position, p.teamId, p.tournamentGoals, p.tournamentAssists)" +
-                " FROM Player p WHERE p.active = true ORDER BY p.name ASC",
+                "p.id, p.externalId, p.name, p.position, p.teamId, p.tournamentGoals, p.tournamentAssists, tn.competitionCode)" +
+                " FROM Player p, Team t, Tournament tn" +
+                " WHERE t.id = p.teamId AND tn.id = t.tournamentId AND p.active = true" +
+                " ORDER BY p.name ASC",
             PlayerView.class
         );
     }

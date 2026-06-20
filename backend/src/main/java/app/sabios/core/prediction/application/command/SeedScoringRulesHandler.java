@@ -83,7 +83,14 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_SILVER_BALL,               10);
         values.put(ScoringService.K_MATCH_CARDS_CORRECT,        3); // per match
         values.put(ScoringService.K_MATCH_MVP_CORRECT,          4); // per match
-        values.put(ScoringService.K_MATCH_SCORER_CORRECT,       3); // per goal the predicted goalscorer scored (brace = 6, hat-trick = 9…)
+        values.put(ScoringService.K_MATCH_SCORER_CORRECT,       3); // legacy/flat fallback per goal when position can't be resolved
+        // Position-weighted goalscorer — per goal, by the predicted player's position
+        // bucket (strictly descending GK > DEF > MID > FWD: a GK/DEF goal is rare).
+        // Bucket mapping owned by PlayerPositionBucket; mirrored by the frontend.
+        values.put(ScoringService.K_MATCH_SCORER_GK,           10); // goalkeeper scores — rarest
+        values.put(ScoringService.K_MATCH_SCORER_DEF,           7); // defender scores
+        values.put(ScoringService.K_MATCH_SCORER_MID,           5); // midfielder scores (also the unknown-position fallback bucket)
+        values.put(ScoringService.K_MATCH_SCORER_FWD,           3); // forward scores — most common
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Club competition (LaLiga / Champions) season globals ---
