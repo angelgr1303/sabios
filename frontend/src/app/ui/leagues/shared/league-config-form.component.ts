@@ -22,8 +22,8 @@ import { TranslocoModule } from '@ngneat/transloco';
         <!-- SabiCoins -->
         <div class="flex items-start gap-3 rounded-2xl bg-white ring-1 ring-slate-200 px-4 py-3
                     dark:bg-slate-800 dark:ring-slate-700">
-          <div class="w-10 h-10 rounded-xl bg-sabios-gold/15 flex items-center justify-center text-xl shrink-0">
-            🪙
+          <div class="w-10 h-10 rounded-xl bg-sabios-gold/15 flex items-center justify-center shrink-0">
+            <img src="assets/icons/sabicoin.svg" alt="" width="28" height="28" style="width:28px;height:28px;" />
           </div>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sabios-primary dark:text-white">{{ t('leagues.config.coinsToggle') }}</p>

@@ -86,7 +86,7 @@ import { defaultError } from '@domain/function/bus.helper';
             <td>{{ row.leagueCount }}</td>
             <td>{{ row.membershipCount }}</td>
             <td>{{ row.predictionCount }}</td>
-            <td><span class="admin-coins">🪙 {{ row.coinBalance }}</span></td>
+            <td><span class="admin-coins"><ion-icon name="sabicoin" style="width:15px;height:15px;vertical-align:-2px;"></ion-icon> {{ row.coinBalance }}</span></td>
             <td>{{ row.createdAt | date:'short' }}</td>
             <td class="admin-table__actions">
               <button
@@ -94,7 +94,7 @@ import { defaultError } from '@domain/function/bus.helper';
                 class="admin-btn admin-btn--ghost"
                 title="Ajustar SabiCoins"
                 (click)="onAdjustCoins(row)">
-                <ion-icon name="cash-outline"></ion-icon>
+                <ion-icon name="sabicoin" style="width:18px;height:18px;"></ion-icon>
               </button>
               <button
                 *ngIf="!isAdmin(row)"
@@ -231,7 +231,8 @@ export class AdminUsersPage extends BasePage implements OnInit {
   protected async onAdjustCoins(row: AdminUserRow): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Ajustar SabiCoins',
-      message: `Saldo actual de ${row.email}: ${row.coinBalance} 🪙. Introduce una cantidad con signo (positiva acredita, negativa descuenta).`,
+      cssClass: ['alert-modal', 'sabios-alert-preline', 'sabios-alert-coin'],
+      message: `Saldo actual de ${row.email}: ${row.coinBalance} SabiCoins. Introduce una cantidad con signo (positiva acredita, negativa descuenta).`,
       inputs: [
         { name: 'amount', type: 'number', placeholder: 'Cantidad (p.ej. 50 o -20)' },
         { name: 'reason', type: 'text', placeholder: 'Motivo (opcional)' },
@@ -262,7 +263,7 @@ export class AdminUsersPage extends BasePage implements OnInit {
         'Ajustando…',
       );
       row.coinBalance = res.balance;
-      await this.toast.show(`Saldo actualizado: ${res.balance} 🪙`, 'success');
+      await this.toast.show(`Saldo actualizado: ${res.balance} SabiCoins`, 'success', 3000, 'sabicoin');
       this.cdr.markForCheck();
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });

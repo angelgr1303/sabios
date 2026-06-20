@@ -98,7 +98,11 @@ type TierFilter = '' | 'free' | 'pro' | 'platinum';
               <span class="admin-badge"
                     [class.admin-badge--green]="row.coinsEnabled"
                     [class.admin-badge--muted]="!row.coinsEnabled">
-                {{ row.coinsEnabled ? '🪙 ON' : 'OFF' }}
+                @if (row.coinsEnabled) {
+                  <ion-icon name="sabicoin" style="width:14px;height:14px;vertical-align:-2px;"></ion-icon> ON
+                } @else {
+                  OFF
+                }
               </span>
             </td>
             <td>

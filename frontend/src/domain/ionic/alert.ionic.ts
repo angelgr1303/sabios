@@ -17,10 +17,15 @@ export class Alert {
     await alert.present();
   }
 
-  public async confirm(header: string, message: string): Promise<boolean> {
+  /**
+   * Show a confirmation alert. Pass an optional `cssClass` to apply extra
+   * styling (e.g. `'sabios-alert-coin'` to show the SabiCoin logo before the
+   * message via a CSS `::before` rule in styles.scss).
+   */
+  public async confirm(header: string, message: string, cssClass?: string | string[]): Promise<boolean> {
     return new Promise<boolean>(async (resolve) => {
       const alert = await this.alertController.create({
-        cssClass: this.mergeCss(),
+        cssClass: this.mergeCss(cssClass),
         header,
         message,
         buttons: [

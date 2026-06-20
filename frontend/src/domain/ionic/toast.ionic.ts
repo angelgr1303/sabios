@@ -8,12 +8,17 @@ export type ToastVariant = 'success' | 'error' | 'warning' | 'info';
 export class Toast {
   private readonly toastController = inject(ToastController);
 
-  public async show(message: string, variant: ToastVariant = 'info', duration = 3000): Promise<void> {
+  /**
+   * Show a toast. Pass `icon` to display a leading icon (any registered
+   * ionicon name, including the custom 'sabicoin'). Omit for icon-free toasts.
+   */
+  public async show(message: string, variant: ToastVariant = 'info', duration = 3000, icon?: string): Promise<void> {
     const toast = await this.toastController.create({
       message,
       duration,
       color: this.colorFor(variant),
       position: 'bottom',
+      ...(icon ? { icon } : {}),
     });
     await toast.present();
   }

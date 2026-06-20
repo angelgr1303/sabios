@@ -13,6 +13,10 @@ import { AdBannerComponent } from '@app/ui/shared/components/ad-banner.component
 // standalone component renders without needing per-component addIcons.
 addIcons(allIcons as unknown as { [k: string]: string });
 
+// Register the branded SabiCoin SVG as a custom ionicon so it can be used
+// as a toast icon (`icon: 'sabicoin'`) without activating global HTML in alerts.
+addIcons({ sabicoin: '/assets/icons/sabicoin.svg' });
+
 /**
  * App root. Wires up `sabios://` deep links to the corresponding routes:
  *
