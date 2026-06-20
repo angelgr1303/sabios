@@ -214,6 +214,7 @@ export const ES: Translation = {
       empty: 'Todavía no tienes movimientos. Acierta predicciones para empezar a ganar.',
       seeAll: 'Ver todos los movimientos',
       seeMore: 'Ver más',
+      allLoaded: 'No hay más movimientos',
       loadError: 'No se pudo cargar el historial. Inténtalo más tarde.',
     },
     reason: {
@@ -538,27 +539,30 @@ export const ES: Translation = {
       protect: 'Proteger mi predicción',
       active: 'Escudo activado 🛡️',
       activeShort: 'Protegida',
-      confirm: 'Activa un escudo en tu predicción por 🪙{{cost}} SabiCoins. Nadie podrá cambiarla.',
+      confirm: 'Activa un escudo en tu predicción por {{cost}} SabiCoins. Nadie podrá cambiarla.',
       blocks: 'Esta predicción está protegida con un escudo.',
     },
     repick: {
       cta: 'Cambiar mi predicción',
-      confirm: 'Cambia tu elección por 🪙{{cost}} SabiCoins, aunque la jornada ya empezó.',
+      confirm: 'Cambia tu elección por {{cost}} SabiCoins, aunque la jornada ya empezó.',
     },
     paidPlace: {
-      offer: 'Pagar 🪙{{cost}} para predecir este partido',
-      cta: 'Predecir por',
+      offerExact: 'Predecir el resultado por ',
+      offerCards: 'Predecir las tarjetas por ',
+      offerMvp: 'Predecir el MVP por ',
+      offerScorer: 'Predecir el goleador por ',
+      cta: 'Pagar',
       sheetTitle: 'Repesca',
-      confirm: 'La jornada ya está cerrada, pero este partido aún no empieza. Coloca tu pronóstico por 🪙{{cost}} SabiCoins. ¿Seguro?',
-      placed: 'Pronóstico colocado 🪙',
+      confirm: 'La jornada ya está cerrada, pero este partido aún no empieza. Coloca tu pronóstico por {{cost}} SabiCoins. ¿Seguro?',
+      placed: 'Pronóstico colocado',
     },
     doubleOrNothing: {
       cta: 'Doble o nada',
       sheetTitle: 'Doble o nada',
-      sheetSubtitle: 'Arriesga 🪙{{cost}} SabiCoins en este pronóstico: si aciertas, ganas el DOBLE de puntos; si fallas, pierdes las monedas.',
+      sheetSubtitle: 'Arriesga {{cost}} SabiCoins en este pronóstico: si aciertas, ganas el DOBLE de puntos; si fallas, pierdes las monedas.',
       pickFirst: 'Primero haz este pronóstico para poder arriesgar.',
-      confirm: 'Arriesga 🪙{{cost}} SabiCoins en este pronóstico. Acierto = puntos x2, fallo = pierdes las monedas. ¿Seguro?',
-      confirmCta: 'Arriesgar 🪙{{cost}}',
+      confirm: 'Arriesga {{cost}} SabiCoins en este pronóstico. Acierto = puntos x2, fallo = pierdes las monedas. ¿Seguro?',
+      confirmCta: 'Arriesgar {{cost}}',
       active: 'Doble o nada activado ⚡',
       activeShort: 'Doble o nada',
       applied: 'Ya arriesgaste este pronóstico (x2).',
@@ -566,9 +570,9 @@ export const ES: Translation = {
     spy: {
       cta: 'Espiar',
       sheetTitle: 'Espía',
-      sheetSubtitle: 'Paga 🪙{{cost}} SabiCoins para descubrir el pronóstico de un rival antes de que se revele.',
-      confirm: 'Descubre el pronóstico de {{name}} por 🪙{{cost}} SabiCoins. ¿Seguro?',
-      confirmCta: 'Espiar por 🪙{{cost}}',
+      sheetSubtitle: 'Paga {{cost}} SabiCoins para descubrir el pronóstico de un rival antes de que se revele.',
+      confirm: 'Descubre el pronóstico de {{name}} por {{cost}} SabiCoins. ¿Seguro?',
+      confirmCta: 'Espiar por {{cost}}',
       revealed: 'Pronóstico revelado 🔍',
       revealedBadge: 'Espiado',
       empty: 'Nadie más ha pronosticado todavía.',
@@ -579,7 +583,7 @@ export const ES: Translation = {
     insufficientCoins: 'SabiCoins insuficientes',
     buyMore: 'Conseguir más',
     notNow: 'Ahora no',
-    spentToast: 'Has gastado 🪙{{cost}} SabiCoins.',
+    spentToast: 'Has gastado {{cost}} SabiCoins.',
     powerUpsTitle: 'Power-ups',
     errors: {
       victimShielded: 'Ese jugador tiene escudo, no puedes cambiar su predicción.',
@@ -704,6 +708,36 @@ export const ES: Translation = {
     matchdayCoinsTooltip: 'Al cerrar cada jornada, los 3 mejores reciben SabiCoins según sus puntos. La racha de predicción da un bonus extra.',
     tramoTotal: 'Total',
     tramoN: 'Tramo {{ n }}',
+    general: 'General',
+    jornadaN: 'Jornada {{ n }}',
+    jornadaSelector: 'Filtrar por jornada',
+    share: 'Compartir clasificación',
+  },
+  share: {
+    // Per-match prediction share (ported from main)
+    button: 'Compartir mi predicción',
+    dialogTitle: 'Compartir predicción',
+    cardLabel: 'Mi predicción',
+    mvpLine: 'MVP: {{name}}',
+    scorerLine: 'Goleador: {{name}}',
+    challenge: '¿Superas mi marcador?',
+    realResult: 'Resultado {{h}}-{{a}}',
+    points: '+{{pts}} pts',
+    // Caption: #SabiosPorra goes BEFORE the URL so sabiosporra.com is the
+    // final token — a trailing URL never trips X's hashtag picker, a trailing
+    // hashtag does.
+    captionPre: 'Mi predicción: {{home}} {{h}}-{{a}} {{away}} ⚽ ¿Te atreves a superarme? #SabiosPorra 👉 sabiosporra.com',
+    captionPost: '{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts en Sabios #SabiosPorra 👉 sabiosporra.com',
+    captionPostNoPoints: '{{home}} {{h}}-{{a}} {{away}} en Sabios #SabiosPorra 👉 sabiosporra.com',
+    // Leaderboard share
+    captionLeaderboard:
+      '🏆 Clasificación de "{{league}}" en Sabios — {{leader}} lidera. ¿La superas? #SabiosPorra 👉 sabiosporra.com',
+    // League-table prediction share (PLATINUM league_table global)
+    leagueTableSubtitle: 'Mi clasificación final',
+    leagueTableChallenge: '¿Coincides con mi tabla?',
+    captionLeagueTable:
+      '📊 Mi clasificación final de "{{league}}" en Sabios. ¿Coincides? #SabiosPorra 👉 sabiosporra.com',
+    fallbackToast: 'Imagen descargada. Compártela con el texto copiado.',
   },
   ads: {
     house: {

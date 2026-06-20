@@ -491,9 +491,9 @@
   "powerups": {
     "sabotage": {
       "cta": "Change their pick",
-      "confirm": "You're about to change {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?",
+      "confirm": "You're about to change {{name}}'s pick for {{cost}} SabiCoins. Sure?",
       "modalSubtitle": "Choose the score you'll set on {{name}}'s prediction.",
-      "confirmCta": "Change for 🪙{{cost}}",
+      "confirmCta": "Change for {{cost}}",
       "alreadyByYou": "You already changed this player's prediction",
       "alreadyByYouShort": "Already changed"
     },
@@ -502,27 +502,30 @@
       "protect": "Protect my pick",
       "active": "Shield activated 🛡️",
       "activeShort": "Protected",
-      "confirm": "Activate a shield on your pick for 🪙{{cost}} SabiCoins. Nobody can change it.",
+      "confirm": "Activate a shield on your pick for {{cost}} SabiCoins. Nobody can change it.",
       "blocks": "This pick is protected by a shield."
     },
     "repick": {
       "cta": "Change my pick",
-      "confirm": "Change your choice for 🪙{{cost}} SabiCoins, even after the round started."
+      "confirm": "Change your choice for {{cost}} SabiCoins, even after the round started."
     },
     "paidPlace": {
-      "offer": "Pay 🪙{{cost}} to predict this match",
-      "cta": "Predict for",
+      "offerExact": "Predict the result for ",
+      "offerCards": "Predict the cards for ",
+      "offerMvp": "Predict the MVP for ",
+      "offerScorer": "Predict the scorer for ",
+      "cta": "Pay",
       "sheetTitle": "Late pick",
-      "confirm": "The round is locked, but this match hasn't started. Place your pick for 🪙{{cost}} SabiCoins. Sure?",
-      "placed": "Pick placed 🪙"
+      "confirm": "The round is locked, but this match hasn't started. Place your pick for {{cost}} SabiCoins. Sure?",
+      "placed": "Pick placed"
     },
     "doubleOrNothing": {
       "cta": "Double or nothing",
       "sheetTitle": "Double or nothing",
-      "sheetSubtitle": "Stake 🪙{{cost}} SabiCoins on this pick: hit and you score DOUBLE points, miss and you lose the coins.",
+      "sheetSubtitle": "Stake {{cost}} SabiCoins on this pick: hit and you score DOUBLE points, miss and you lose the coins.",
       "pickFirst": "Make this pick first so you can stake on it.",
-      "confirm": "Stake 🪙{{cost}} SabiCoins on this pick. Hit = x2 points, miss = lose the coins. Sure?",
-      "confirmCta": "Stake 🪙{{cost}}",
+      "confirm": "Stake {{cost}} SabiCoins on this pick. Hit = x2 points, miss = lose the coins. Sure?",
+      "confirmCta": "Stake {{cost}}",
       "active": "Double or nothing activated ⚡",
       "activeShort": "Double or nothing",
       "applied": "You already staked this pick (x2)."
@@ -530,9 +533,9 @@
     "spy": {
       "cta": "Spy",
       "sheetTitle": "Spy",
-      "sheetSubtitle": "Pay 🪙{{cost}} SabiCoins to reveal a rival's pick before it's revealed.",
-      "confirm": "Reveal {{name}}'s pick for 🪙{{cost}} SabiCoins. Sure?",
-      "confirmCta": "Spy for 🪙{{cost}}",
+      "sheetSubtitle": "Pay {{cost}} SabiCoins to reveal a rival's pick before it's revealed.",
+      "confirm": "Reveal {{name}}'s pick for {{cost}} SabiCoins. Sure?",
+      "confirmCta": "Spy for {{cost}}",
       "revealed": "Pick revealed 🔍",
       "revealedBadge": "Spied",
       "empty": "Nobody else has predicted yet.",
@@ -543,7 +546,7 @@
     "insufficientCoins": "Not enough SabiCoins",
     "buyMore": "Get more",
     "notNow": "Not now",
-    "spentToast": "You spent 🪙{{cost}} SabiCoins.",
+    "spentToast": "You spent {{cost}} SabiCoins.",
     "powerUpsTitle": "Power-ups",
     "errors": {
       "victimShielded": "That player has a shield, you can't change their prediction.",
@@ -667,7 +670,29 @@
     "matchdayCoins": "The top 3 of each matchday earn SabiCoins",
     "matchdayCoinsTooltip": "When each matchday closes, the top 3 receive SabiCoins based on their points. The prediction streak gives an extra bonus.",
     "tramoTotal": "Total",
-    "tramoN": "Split {{ n }}"
+    "tramoN": "Split {{ n }}",
+    "general": "Overall",
+    "jornadaN": "Matchday {{ n }}",
+    "jornadaSelector": "Filter by matchday",
+    "share": "Share standings"
+  },
+  "share": {
+    "button": "Share my prediction",
+    "dialogTitle": "Share prediction",
+    "cardLabel": "My prediction",
+    "mvpLine": "MVP: {{name}}",
+    "scorerLine": "Top scorer: {{name}}",
+    "challenge": "Can you beat my score?",
+    "realResult": "Result {{h}}-{{a}}",
+    "points": "+{{pts}} pts",
+    "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? #SabiosPorra 👉 sabiosporra.com",
+    "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "captionLeaderboard": "🏆 Standings of \"{{league}}\" on Sabios — {{leader}} leads. Can you beat them? #SabiosPorra 👉 sabiosporra.com",
+    "leagueTableSubtitle": "My final table",
+    "leagueTableChallenge": "Do you agree with my table?",
+    "captionLeagueTable": "📊 My final table for \"{{league}}\" on Sabios. Do you agree? #SabiosPorra 👉 sabiosporra.com",
+    "fallbackToast": "Image downloaded. Share it with the copied text."
   },
   "ads": {
     "house": {
@@ -1081,6 +1106,7 @@
       "empty": "You have no movements yet. Get predictions right to start earning.",
       "seeAll": "See all movements",
       "seeMore": "See more",
+      "allLoaded": "No more movements",
       "loadError": "Could not load the history. Try again later."
     },
     "reason": {
