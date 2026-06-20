@@ -76,9 +76,17 @@ class PredictionTypeCatalogTest {
     }
 
     @Test
-    void champions_uses_the_same_league_set() {
-        assertThat(PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE_KO))
-            .containsExactlyInAnyOrderElementsOf(PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE));
+    void champions_extends_the_league_set_with_the_cup_final_globals() {
+        Set<String> ko = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE_KO);
+        Set<String> pd = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
+        // Champions is a superset of LaLiga's set...
+        assertThat(ko).containsAll(pd);
+        // ...plus the knockout-final globals (semis / MVP of the season / final score).
+        assertThat(ko).contains(
+            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE);
+        // LaLiga itself must NOT gain those (PD unchanged).
+        assertThat(pd).doesNotContain(
+            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE);
     }
 
     @Test

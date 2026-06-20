@@ -7,11 +7,17 @@ import { ProBadgeComponent } from '@app/ui/shared/components/pro-badge.component
 import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
+import { TranslocoService } from '@ngneat/transloco';
 import { Router } from '@domain/ionic/router';
+import { Toast } from '@domain/ionic/toast.ionic';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { PredictionApi } from '@domain/service/api/prediction.api';
+import {
+  PredictionShareService,
+  ShareFallbackError,
+} from '@domain/service/share/prediction-share.service';
 import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
@@ -120,6 +126,36 @@ const LEAGUE_GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'league_table',      label: 'Clasificación completa',   description: 'Ordena toda la tabla, del 1º al último', icon: 'list',  emoji: '📊', proOnly: true, platinumOnly: true },
 ];
 
+/**
+ * Champions League (CL) season globals. A knockout-shaped competition has no
+ * Europa/Conference qualification, no relegation, no league-third and no
+ * month/coach props; it DOES crown a final (exact score) and a UEFA Player of
+ * the Season (the {@code mvp} type). So the set diverges from LaLiga's:
+ *
+ * <ul>
+ *   <li>"Finalista" reuses {@code league_runner_up} (the team that loses the final).</li>
+ *   <li>"Semifinalistas" reuses {@code semifinalists} (the multi-team set).</li>
+ *   <li>"Mejor jugador de la temporada" reuses {@code mvp} (UEFA CL Player of the Season).</li>
+ *   <li>"Resultado exacto de la final" reuses {@code final_score}.</li>
+ * </ul>
+ *
+ * Ordered FREE → PRO → PLATINUM like the other sets.
+ */
+const CHAMPIONS_GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
+  // --- FREE ---
+  { type: 'league_winner',     label: 'Ganador',                       description: 'El campeón de la Champions',        icon: 'trophy',     emoji: '🏆' },
+  { type: 'league_runner_up',  label: 'Finalista',                     description: 'El subcampeón (pierde la final)',   icon: 'medal',      emoji: '🥈' },
+  { type: 'top_scorer',        label: 'Máximo goleador',               description: 'El pichichi de la competición',     icon: 'football',   emoji: '⚽' },
+  // --- PRO ---
+  { type: 'golden_glove',      label: 'Mejor portero',                 description: 'El portero de la temporada',        icon: 'hand-right', emoji: '🧤', proOnly: true },
+  { type: 'semifinalists',     label: 'Semifinalistas',                description: 'Los 4 equipos de semifinales',      icon: 'business',   emoji: '🏟️', proOnly: true },
+  { type: 'mvp',               label: 'Mejor jugador de la temporada', description: 'El UEFA Player of the Season',      icon: 'star',       emoji: '🥇', proOnly: true },
+  { type: 'top_assister',      label: 'Máximo asistente',              description: 'El líder en asistencias',           icon: 'flash',      emoji: '⚡', proOnly: true },
+  // --- PLATINUM ---
+  { type: 'league_table',      label: 'Clasificación completa',        description: 'Ordena toda la liguilla, del 1º al último', icon: 'list', emoji: '📊', proOnly: true, platinumOnly: true },
+  { type: 'final_score',       label: 'Resultado exacto de la final',  description: 'El marcador exacto de la final',    icon: 'ribbon',     emoji: '🏅', proOnly: true, platinumOnly: true },
+];
+
 /** Optional summary parts attached to a slot when the user has placed a pick. */
 interface SlotPick {
   teamCode?: string;   // rendered via FlagPipe in the template
@@ -209,7 +245,23 @@ function matchdayLabel(md: string): string {
               <p class="text-xs text-sabios-muted">{{ slot.summary || slot.description }}</p>
             }
           </div>
-          @if (slot.comingSoon) {
+          @if (canShareLeagueTable(slot)) {
+            <!-- Share the predicted final table (PLATINUM league_table). Stops the
+                 row click so it shares instead of opening the editor. -->
+            <span
+              role="button"
+              (click)="shareLeagueTable($event)"
+              [attr.aria-disabled]="isSharingTable"
+              [attr.aria-label]="'Compartir mi clasificación'"
+              class="sb-press shrink-0 inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full
+                     text-sabios-primary text-xs font-extrabold tracking-wide"
+              [class.opacity-50]="isSharingTable"
+              [class.pointer-events-none]="isSharingTable"
+              style="background: var(--sb-grad-gold); box-shadow: var(--sb-elev-2);">
+              <ion-icon [name]="isSharingTable ? 'hourglass-outline' : 'share-social-outline'" class="text-sm"></ion-icon>
+              Compartir
+            </span>
+          } @else if (slot.comingSoon) {
             <span class="text-[10px] font-bold uppercase tracking-wider text-sabios-muted">Próximamente</span>
           } @else if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
@@ -406,7 +458,16 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
   private readonly predictionApi = inject(PredictionApi);
+  private readonly transloco = inject(TranslocoService);
+  private readonly toast = inject(Toast);
+  private readonly shareService = inject(PredictionShareService);
   private readonly teamNamePipe = new TeamNamePipe();
+
+  /** Ordered teams of the user's `league_table` prediction (1st → last), kept so
+   *  the share card can render the whole predicted table. Empty until placed. */
+  private leagueTableTeams: Team[] = [];
+  /** Guards the league-table share button while a card renders + hands off. */
+  protected isSharingTable = false;
 
   /** Programmatic Spanish translation helper for slot summaries. */
   private spanishName(code: string | null | undefined, fallback?: string | null): string {
@@ -522,16 +583,30 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   }
 
   /**
-   * Re-scopes {@link globalSlots} to the league's competition: World Cup keeps
-   * its historical globals; club competitions (LaLiga / Champions) get the
-   * final-table globals instead. Existing pick summaries are dropped here and
-   * re-attached by the next {@link recomputeSummaries} pass.
+   * Re-scopes {@link globalSlots} to the league's competition:
+   * <ul>
+   *   <li><b>WC</b> → the historical World Cup globals.</li>
+   *   <li><b>PD</b> (LaLiga) → the league final-table globals (Europa /
+   *       Conference / relegation / coach / month MVP).</li>
+   *   <li><b>CL</b> (Champions) → its own knockout-shaped set (finalist /
+   *       semifinalists / UEFA Player of the Season / exact final score), with
+   *       no Europa/Conference/relegation/league-third/coach/month props.</li>
+   * </ul>
+   * Existing pick summaries are dropped here and re-attached by the next
+   * {@link recomputeSummaries} pass.
    */
   private rebuildGlobalSlots(): void {
-    const template = this.isWorldCup(this.league)
-      ? GLOBAL_SLOT_TEMPLATES
-      : LEAGUE_GLOBAL_SLOT_TEMPLATES;
+    const template = this.pickGlobalTemplate();
     this.globalSlots = template.map((s) => ({ ...s }));
+  }
+
+  /** The slot template for the league's competition (WC / PD / CL). */
+  private pickGlobalTemplate(): ReadonlyArray<Readonly<PredictionSlot>> {
+    switch (competitionOf(this.league)) {
+      case 'WC': return GLOBAL_SLOT_TEMPLATES;
+      case 'CL': return CHAMPIONS_GLOBAL_SLOT_TEMPLATES;
+      default:   return LEAGUE_GLOBAL_SLOT_TEMPLATES; // PD (LaLiga) — unchanged.
+    }
   }
 
   /**
@@ -680,6 +755,11 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
           // of teams ordered, mirroring how `prediction-describe` renders it.
           const set = payload as LeagueTeamSetPayload;
           const ids = set.teamIds ?? [];
+          // Keep the full ordered team list so the share card can render the
+          // whole predicted table (resolved 1st → last, dropping unknown ids).
+          this.leagueTableTeams = ids
+            .map((id) => teamById.get(id))
+            .filter((t): t is Team => !!t);
           if (ids.length > 0) {
             const champion = teamById.get(ids[0]);
             const text = champion
@@ -716,6 +796,47 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   private setSlotPick(type: PredictionType, pick: SlotPick | undefined): void {
     const slot = this.globalSlots.find((s) => s.type === type);
     if (slot) slot.pick = pick;
+  }
+
+  /** True once the user has placed (and we resolved) a `league_table` pick with
+   *  at least one ordered team — gates the "compartir" button on that slot. */
+  protected canShareLeagueTable(slot: PredictionSlot): boolean {
+    return slot.type === 'league_table' && this.leagueTableTeams.length > 0;
+  }
+
+  /**
+   * Renders the user's predicted final table into a branded image and opens the
+   * share sheet. On-demand only (never on render). Reuses the same canvas
+   * pipeline + hashtag-before-URL caption as the other share cards. `$event`
+   * stops the slot row's click from also opening the editor.
+   */
+  protected async shareLeagueTable(event: Event): Promise<void> {
+    event.stopPropagation();
+    if (this.leagueTableTeams.length === 0 || this.isSharingTable) return;
+    this.isSharingTable = true;
+    this.cdr.markForCheck();
+    try {
+      await this.shareService.shareLeagueTablePrediction({
+        leagueName: this.league?.name ?? 'Sabios',
+        rows: this.leagueTableTeams.map((team, i) => ({
+          position: i + 1,
+          name: this.spanishName(team.code, team.name),
+          code: team.code,
+          // Club crest (PD/CL). The service loads it CORS-clean and falls back
+          // to the code badge per-row if it can't, so passing it is always safe.
+          crestUrl: team.crestUrl ?? null,
+        })),
+      });
+    } catch (err) {
+      if (err instanceof ShareFallbackError) {
+        await this.toast.show(this.transloco.translate('share.fallbackToast'), 'info');
+      } else {
+        await this.toast.show(this.transloco.translate('common.error'), 'error');
+      }
+    } finally {
+      this.isSharingTable = false;
+      this.cdr.markForCheck();
+    }
   }
 
   private buildPlayerPick(player: Player | undefined, teamById: Map<string, Team>): SlotPick | undefined {

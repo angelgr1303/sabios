@@ -3,6 +3,7 @@ package app.sabios.core.prediction.application.query;
 import app.sabios.core.tournament.domain.model.tournament.CompetitionFormat;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,6 +29,11 @@ public final class ScoringRuleCatalog {
     private static final Map<String, String[]> WC = new LinkedHashMap<>();
     /** Club competition (LaLiga / Champions) ordered set. */
     private static final Map<String, String[]> CLUB = new LinkedHashMap<>();
+    /** Champions League ordered set: the club rules MINUS the LaLiga-only props
+     *  (Europa / Conference / relegation / third / coach / month MVP) PLUS the
+     *  knockout-final globals (semis / MVP of the season / exact final score).
+     *  Populated after CLUB below so it can reuse its shared rows. */
+    private static final Map<String, String[]> CHAMPIONS = new LinkedHashMap<>();
     /** Union for validation / public endpoint (WC labels win for shared keys). */
     private static final Map<String, String[]> CATALOG = new LinkedHashMap<>();
 
@@ -130,9 +136,36 @@ public final class ScoringRuleCatalog {
         CLUB.put("league_table_per_position",
             new String[] { "Clasificación completa (PLATINUM)", "PLATINUM — puntos por cada posición exacta de la clasificación final." });
 
+        // --- Champions League (knockout-shaped club competition) ------------
+        // Shared per-match + per-jornada rules + joker.
+        for (String k : List.of(
+            "match_exact_score", "match_winner_only", "match_draw_only",
+            "match_cards_correct", "match_mvp_correct",
+            "match_scorer_gk", "match_scorer_def", "match_scorer_mid", "match_scorer_fwd",
+            "joker_multiplier")) {
+            CHAMPIONS.put(k, CLUB.get(k));
+        }
+        // Season globals the Champions set keeps from the club base.
+        CHAMPIONS.put("league_winner",
+            new String[] { "Campeón de la Champions", "Acertar el equipo que gana la Champions League." });
+        CHAMPIONS.put("league_runner_up",
+            new String[] { "Finalista", "Acertar el subcampeón (el equipo que pierde la final)." });
+        CHAMPIONS.put("top_scorer", CLUB.get("top_scorer"));
+        CHAMPIONS.put("golden_glove",
+            new String[] { "Mejor portero (PRO)", "PRO/PLATINUM — acertar el mejor portero de la competición." });
+        CHAMPIONS.put("semifinalist_correct",
+            new String[] { "Semifinalista (PRO)", "PRO/PLATINUM — puntos por cada acierto en los 4 semifinalistas (máx. 16)." });
+        CHAMPIONS.put("mvp",
+            new String[] { "Mejor jugador de la temporada 👑", "PRO/PLATINUM — acertar el UEFA Player of the Season." });
+        CHAMPIONS.put("top_assister", CLUB.get("top_assister"));
+        CHAMPIONS.put("league_table_per_position", CLUB.get("league_table_per_position"));
+        CHAMPIONS.put("final_score_exact",
+            new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la final." });
+
         // Union: WC labels win for shared keys; club-exclusive keys are added.
         CATALOG.putAll(WC);
         CLUB.forEach(CATALOG::putIfAbsent);
+        CHAMPIONS.forEach(CATALOG::putIfAbsent);
     }
 
     private ScoringRuleCatalog() {}
@@ -142,7 +175,11 @@ public final class ScoringRuleCatalog {
         if (CompetitionFormat.WC_GROUPS_KO.equals(formatValue)) {
             return WC;
         }
-        // league + league_ko (LaLiga / Champions) share the club set.
+        if (CompetitionFormat.LEAGUE_KO.equals(formatValue)) {
+            // Champions: club rules minus LaLiga-only props, plus the final globals.
+            return CHAMPIONS;
+        }
+        // league (LaLiga) and any other club format share the base club set.
         return CLUB;
     }
 

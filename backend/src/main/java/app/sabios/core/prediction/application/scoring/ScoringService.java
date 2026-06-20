@@ -298,6 +298,22 @@ public class ScoringService {
         return applyJoker(prediction, raw);
     }
 
+    // --- mvp -----------------------------------------------------------------
+
+    /**
+     * PRO/PLATINUM. Awards {@link #K_MVP} when the predicted player matches the
+     * actual season MVP (the WC Balón de Oro, or the UEFA Champions League
+     * Player of the Season). Same {@code { playerId }} payload as the other
+     * single-player awards; honors the joker multiplier.
+     */
+    public int scoreMvp(Prediction prediction, String mvpPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), mvpPlayerId) ? rule(K_MVP, prediction.leagueId()) : 0;
+        return applyJoker(prediction, raw);
+    }
+
     // --- final_matchup -------------------------------------------------------
 
     /**

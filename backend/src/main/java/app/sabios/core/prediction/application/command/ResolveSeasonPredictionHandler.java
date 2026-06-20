@@ -7,6 +7,7 @@ import app.sabios.core.prediction.domain.command.ResolveSeasonPrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
 import app.sabios.core.prediction.domain.model.PredictionType;
+import app.sabios.core.prediction.domain.payload.FinalScorePayload;
 import app.sabios.core.prediction.domain.payload.LeagueTablePayload;
 import app.sabios.core.prediction.domain.payload.LeagueTeamSetPayload;
 import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
@@ -112,6 +113,10 @@ public class ResolveSeasonPredictionHandler implements CommandHandler<ResolveSea
         if (type.isTopAssister())      return scoringService.scoreTopAssister(pred, answer.playerId);
         if (type.isCoachSacked())      return scoringService.scoreCoachSacked(pred, answer.teamId);
         if (type.isMonthMvp())         return scoringService.scoreMonthMvp(pred, answer.playerId);
+        // Champions-only cup-final globals (also valid for any future club_ko).
+        if (type.isMvp())              return scoringService.scoreMvp(pred, answer.playerId);
+        if (type.isSemifinalists())    return scoringService.scoreSemifinalists(pred, answer.teamIds);
+        if (type.isFinalScore())       return scoringService.scoreFinalScore(pred, answer.finalHomeGoals, answer.finalAwayGoals);
         throw new IllegalArgumentException("Type not resolvable as a season prediction: " + type.value());
     }
 
@@ -124,7 +129,10 @@ public class ResolveSeasonPredictionHandler implements CommandHandler<ResolveSea
             LeagueWinnerPayload p = (LeagueWinnerPayload) payloads.deserialize(correctPayloadJson, type);
             requireNonBlank(p.teamId(), "teamId");
             a.teamId = p.teamId();
-        } else if (type.isLeagueEuropa() || type.isLeagueConference() || type.isLeagueRelegation()) {
+        } else if (type.isLeagueEuropa() || type.isLeagueConference() || type.isLeagueRelegation()
+                   || type.isSemifinalists()) {
+            // All multi-team sets: { teamIds:[...] }. Semifinalists reuses the
+            // same shape (the 4 semi-finalist teams, order-independent).
             LeagueTeamSetPayload p = (LeagueTeamSetPayload) payloads.deserialize(correctPayloadJson, type);
             requireNonEmpty(p.teamIds(), "teamIds");
             a.teamIds = new HashSet<>(p.teamIds());
@@ -132,10 +140,16 @@ public class ResolveSeasonPredictionHandler implements CommandHandler<ResolveSea
             LeagueTablePayload p = (LeagueTablePayload) payloads.deserialize(correctPayloadJson, type);
             requireNonEmpty(p.teamIds(), "teamIds");
             a.orderedTeamIds = p.teamIds();
-        } else if (type.isTopScorer() || type.isGoldenGlove() || type.isTopAssister() || type.isMonthMvp()) {
+        } else if (type.isTopScorer() || type.isGoldenGlove() || type.isTopAssister()
+                   || type.isMonthMvp() || type.isMvp()) {
+            // All single-player awards: { playerId }. mvp = UEFA Player of the Season.
             TopScorerPayload p = (TopScorerPayload) payloads.deserialize(correctPayloadJson, type);
             requireNonBlank(p.playerId(), "playerId");
             a.playerId = p.playerId();
+        } else if (type.isFinalScore()) {
+            FinalScorePayload p = (FinalScorePayload) payloads.deserialize(correctPayloadJson, type);
+            a.finalHomeGoals = p.homeGoals();
+            a.finalAwayGoals = p.awayGoals();
         } else {
             throw new IllegalArgumentException("Type not resolvable as a season prediction: " + type.value());
         }
@@ -160,5 +174,7 @@ public class ResolveSeasonPredictionHandler implements CommandHandler<ResolveSea
         String playerId;
         Set<String> teamIds;
         List<String> orderedTeamIds;
+        int finalHomeGoals;
+        int finalAwayGoals;
     }
 }

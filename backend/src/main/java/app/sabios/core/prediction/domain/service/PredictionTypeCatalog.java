@@ -61,12 +61,34 @@ public final class PredictionTypeCatalog {
         PredictionType.TOP_ASSISTER, PredictionType.COACH_SACKED, PredictionType.MONTH_MVP
     );
 
+    /**
+     * Champions League ({@code league_ko}): the {@link #LEAGUE_TYPES} base PLUS
+     * the knockout-shaped globals a continental cup actually crowns — the four
+     * semi-finalists, the UEFA Player of the Season ({@code mvp}) and the exact
+     * final score. Kept as a superset of {@code LEAGUE_TYPES} so it never rejects
+     * a placement LaLiga already allows; the frontend decides which slots a CL
+     * league actually offers (it drops Europa / Conference / relegation / third /
+     * coach / month-MVP for Champions).
+     */
+    private static final Set<String> LEAGUE_KO_TYPES;
+    static {
+        Set<String> ko = new LinkedHashSet<>(LEAGUE_TYPES);
+        ko.add(PredictionType.SEMIFINALISTS);
+        ko.add(PredictionType.MVP);
+        ko.add(PredictionType.FINAL_SCORE);
+        LEAGUE_KO_TYPES = Set.copyOf(ko);
+    }
+
     /** Returns the set of allowed prediction type values for a competition format value. */
     public static Set<String> typesFor(String formatValue) {
         if (CompetitionFormat.WC_GROUPS_KO.equals(formatValue)) {
             return new LinkedHashSet<>(WC_TYPES);
         }
-        // league + league_ko (and any future club format) share the league set.
+        if (CompetitionFormat.LEAGUE_KO.equals(formatValue)) {
+            // Champions: league base + the cup-final globals (semis / MVP / final score).
+            return new LinkedHashSet<>(LEAGUE_KO_TYPES);
+        }
+        // league (LaLiga) and any other club format share the base league set.
         return new LinkedHashSet<>(LEAGUE_TYPES);
     }
 
