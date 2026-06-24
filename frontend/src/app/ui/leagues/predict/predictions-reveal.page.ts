@@ -24,6 +24,8 @@ interface RevealRow {
   displayName: string;
   isJoker: boolean;
   pointsAwarded: number;
+  /** True once this slot has been resolved/scored (shows points even when 0). */
+  scored: boolean;
   pick: DescribedPick;
 }
 
@@ -122,9 +124,14 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
                     }
                   </p>
                 </div>
-                @if (r.pointsAwarded > 0) {
-                  <span class="shrink-0 px-2 py-0.5 rounded-full bg-sabios-gold text-sabios-primary
-                               text-xs font-extrabold">+{{ r.pointsAwarded }}</span>
+                @if (r.scored) {
+                  @if (r.pointsAwarded > 0) {
+                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-sabios-gold text-sabios-primary
+                                 text-xs font-extrabold">+{{ r.pointsAwarded }}</span>
+                  } @else {
+                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-slate-100 text-sabios-muted
+                                 text-xs font-bold">0</span>
+                  }
                 }
               </div>
             }
@@ -233,6 +240,7 @@ export class PredictionsRevealPage extends BasePage implements OnInit {
         displayName: p.displayName,
         isJoker: p.isJoker,
         pointsAwarded: p.pointsAwarded,
+        scored: !!p.scoredAt,
         pick,
       });
     }

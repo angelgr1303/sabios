@@ -361,6 +361,8 @@ export interface TournamentPredictionPick {
   payloadJson: string;
   isJoker: boolean;
   pointsAwarded: number;
+  /** ISO timestamp set once the slot has been resolved/scored; absent if pending. */
+  scoredAt?: string;
 }
 
 /** Wire response for the tournament-wide reveal endpoint. */

@@ -211,6 +211,7 @@ public class UserPredictionsController {
             row.put("payloadJson", p.payloadJson());
             row.put("isJoker", p.isJoker());
             row.put("pointsAwarded", p.pointsAwarded());
+            row.put("scoredAt", p.scoredAt());
             predictions.add(row);
         }
 
@@ -270,6 +271,7 @@ public class UserPredictionsController {
             row.put("payloadJson", p.payloadJson());
             row.put("isJoker", p.isJoker());
             row.put("pointsAwarded", p.pointsAwarded());
+            row.put("scoredAt", p.scoredAt());
             predictions.add(row);
         }
 

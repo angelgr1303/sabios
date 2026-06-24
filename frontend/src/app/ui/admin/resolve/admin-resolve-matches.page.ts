@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 
 import {
   AdminApi,
+  GroupStandingInput,
   MatchPlayerOption,
   PendingResolutionMatch,
   TournamentAwardRow,
@@ -14,13 +15,23 @@ import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header
 import { firstValueFrom } from 'rxjs';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { TournamentApi } from '@domain/service/api/tournament.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
 
-type Tab = 'matches' | 'awards';
+type Tab = 'matches' | 'awards' | 'groups';
 type MatchSource = 'pending' | 'finished';
+
+/** One group's 1st/2nd/3rd selection in the standings tab. */
+interface GroupStandingForm {
+  groupKey: string;
+  teams: Team[];
+  firstTeamId: string;
+  secondTeamId: string;
+  thirdTeamId: string;
+}
 
 interface MatchForm {
   match: PendingResolutionMatch;
@@ -85,6 +96,14 @@ interface MatchForm {
         (click)="switchToAwards()">
         <ion-icon name="medal-outline"></ion-icon>
         Premios del torneo
+      </button>
+      <button
+        type="button"
+        class="tab-strip__btn"
+        [class.tab-strip__btn--active]="activeTab === 'groups'"
+        (click)="switchToGroups()">
+        <ion-icon name="podium-outline"></ion-icon>
+        Grupos
       </button>
     </div>
 
@@ -350,6 +369,83 @@ interface MatchForm {
           </button>
         </div>
       </div>
+    </ng-container>
+
+    <!-- =============== TAB: GROUPS =============== -->
+    <ng-container *ngIf="activeTab === 'groups'">
+      <div *ngIf="groupsBusy" class="admin-card admin-empty">Cargando grupos...</div>
+
+      <div *ngIf="!groupsBusy && groupForms.length === 0" class="admin-card admin-empty">
+        No hay equipos con grupo asignado todavía. Sincroniza el torneo primero.
+      </div>
+
+      <ng-container *ngIf="!groupsBusy && groupForms.length > 0">
+        <p class="groups-hint">
+          Introduce la clasificación real de cada grupo. El 1º y 2º puntúan la apuesta
+          <strong>"1º y 2º del grupo"</strong>; el 3º puntúa la apuesta
+          <strong>"3º del grupo"</strong> (solo ligas PRO/PLATINUM). Puedes guardar un
+          grupo en cuanto termine — no hace falta esperar al resto.
+        </p>
+
+        <div class="groups-grid">
+          <div class="group-resolve-card" *ngFor="let g of groupForms; trackBy: trackByGroupKey">
+            <div class="group-resolve-card__header">
+              <span class="group-badge">Grupo {{ g.groupKey }}</span>
+              <span *ngIf="groupSavedKey === g.groupKey" class="resolve-ok">
+                <ion-icon name="checkmark-circle"></ion-icon> Guardado
+              </span>
+            </div>
+
+            <div class="resolve-field">
+              <label>1º del grupo</label>
+              <select [(ngModel)]="g.firstTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="resolve-field">
+              <label>2º del grupo</label>
+              <select [(ngModel)]="g.secondTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="resolve-field">
+              <label>3º del grupo <span style="font-weight:400;opacity:.6">(opcional)</span></label>
+              <select [(ngModel)]="g.thirdTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="group-resolve-card__footer">
+              <button
+                type="button"
+                class="admin-btn admin-btn--ghost"
+                [disabled]="groupsSaving || !canSaveGroup(g)"
+                (click)="onSaveGroup(g)">
+                Guardar grupo {{ g.groupKey }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="groups-actions">
+          <span *ngIf="groupsResult" class="resolve-ok">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            {{ groupsResult.scored }} predicciones puntuadas
+          </span>
+          <button
+            type="button"
+            class="admin-btn admin-btn--primary"
+            [disabled]="groupsSaving || !anyGroupReady()"
+            (click)="onSaveAllGroups()">
+            {{ groupsSaving ? 'Guardando...' : 'Guardar y puntuar todos' }}
+          </button>
+        </div>
+      </ng-container>
     </ng-container>
   `,
   styleUrls: ['../shared/admin-table.styles.css'],
@@ -685,10 +781,61 @@ interface MatchForm {
     .admin-card { background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
     :host-context(.dark) .admin-card { background: #1e293b; }
     .admin-empty { padding: 26px 14px; text-align: center; color: #64748b; }
+
+    /* Groups standings */
+    .groups-hint {
+      font-size: 13px;
+      color: #64748b;
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    :host-context(.dark) .groups-hint { color: #94a3b8; }
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .group-resolve-card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    :host-context(.dark) .group-resolve-card {
+      background: #1e293b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .group-resolve-card__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group-badge {
+      font-family: var(--sabios-font-display, inherit);
+      font-weight: 900;
+      font-size: 16px;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .group-badge { color: #f4c95d; }
+    .group-resolve-card__footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .groups-actions {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+    }
   `],
 })
 export class AdminResolveMatchesPage extends BasePage implements OnInit {
   private readonly admin = inject(AdminApi);
+  private readonly tournamentApi = inject(TournamentApi);
   private readonly teamStore = inject(TeamStore);
   private readonly playerStore = inject(PlayerStore);
 
@@ -717,6 +864,14 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public allTeams: Team[] = [];
   private teamMap = new Map<string, string>();
 
+  // Groups tab
+  public groupsBusy = false;
+  public groupsSaving = false;
+  public groupForms: GroupStandingForm[] = [];
+  /** Group key whose single-group save just succeeded (for the inline check). */
+  public groupSavedKey: string | null = null;
+  public groupsResult: { scored: number } | null = null;
+
   public ngOnInit(): void {
     defer(async () => this.loadMatches());
   }
@@ -724,8 +879,10 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   protected async onRefresh(): Promise<void> {
     if (this.activeTab === 'matches') {
       await this.loadMatches();
-    } else {
+    } else if (this.activeTab === 'awards') {
       await this.loadAwards();
+    } else {
+      await this.loadGroups();
     }
   }
 
@@ -733,6 +890,13 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     this.activeTab = 'awards';
     if (!this.awards.tournamentId) {
       defer(async () => this.loadAwards());
+    }
+  }
+
+  protected switchToGroups(): void {
+    this.activeTab = 'groups';
+    if (this.groupForms.length === 0) {
+      defer(async () => this.loadGroups());
     }
   }
 
@@ -1021,6 +1185,103 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       this.teamMap = new Map(this.allTeams.map((t) => [t.id, t.name]));
     } finally {
       this.awardsBusy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  // --- Groups -----------------------------------------------------------------
+
+  protected trackByGroupKey(_idx: number, g: GroupStandingForm): string {
+    return g.groupKey;
+  }
+
+  /** A group is submittable once a distinct 1st and 2nd are picked (3rd optional). */
+  protected canSaveGroup(g: GroupStandingForm): boolean {
+    if (!g.firstTeamId || !g.secondTeamId) return false;
+    const ids = [g.firstTeamId, g.secondTeamId, g.thirdTeamId].filter(Boolean);
+    return new Set(ids).size === ids.length;
+  }
+
+  protected anyGroupReady(): boolean {
+    return this.groupForms.some((g) => this.canSaveGroup(g));
+  }
+
+  private toInput(g: GroupStandingForm): GroupStandingInput {
+    return {
+      groupKey: g.groupKey,
+      firstTeamId: g.firstTeamId,
+      secondTeamId: g.secondTeamId,
+      thirdTeamId: g.thirdTeamId || undefined,
+    };
+  }
+
+  protected async onSaveGroup(g: GroupStandingForm): Promise<void> {
+    if (!this.canSaveGroup(g)) {
+      await this.alert.show({
+        header: 'Datos incompletos',
+        message: 'Selecciona un 1º y un 2º distintos (el 3º es opcional).',
+        buttons: ['OK'],
+      });
+      return;
+    }
+    await this.submitGroups([this.toInput(g)], g.groupKey);
+  }
+
+  protected async onSaveAllGroups(): Promise<void> {
+    const ready = this.groupForms.filter((g) => this.canSaveGroup(g));
+    if (ready.length === 0) return;
+    await this.submitGroups(ready.map((g) => this.toInput(g)), null);
+  }
+
+  private async submitGroups(inputs: GroupStandingInput[], savedKey: string | null): Promise<void> {
+    this.groupsSaving = true;
+    this.groupsResult = null;
+    this.cdr.markForCheck();
+    try {
+      const res = await this.admin.scoreGroupStandings(inputs);
+      this.groupSavedKey = savedKey;
+      this.groupsResult = { scored: res.scored };
+      await this.toast.show(`${res.scored} predicciones puntuadas`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.groupsSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadGroups(): Promise<void> {
+    this.groupsBusy = true;
+    this.groupSavedKey = null;
+    this.groupsResult = null;
+    this.cdr.markForCheck();
+    try {
+      // Make sure the team store is hydrated before grouping.
+      try {
+        await this.tournamentApi.fetchTeams();
+      } catch {
+        // Fall back to whatever the store already holds.
+      }
+      const teams = (await firstValueFrom(this.teamStore.teams$))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      const byGroup = new Map<string, Team[]>();
+      for (const t of teams) {
+        const key = (t.groupKey || '').trim().toUpperCase();
+        if (!key) continue;
+        (byGroup.get(key) ?? byGroup.set(key, []).get(key)!).push(t);
+      }
+
+      this.groupForms = [...byGroup.keys()].sort().map((key) => ({
+        groupKey: key,
+        teams: byGroup.get(key)!,
+        firstTeamId: '',
+        secondTeamId: '',
+        thirdTeamId: '',
+      }));
+    } finally {
+      this.groupsBusy = false;
       this.cdr.markForCheck();
     }
   }

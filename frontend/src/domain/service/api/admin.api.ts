@@ -97,6 +97,15 @@ export interface MatchPlayerOption {
   teamName: string;
 }
 
+/** One group's actual standings, entered by an admin to score the group bets. */
+export interface GroupStandingInput {
+  groupKey: string;
+  firstTeamId: string;
+  secondTeamId: string;
+  /** Optional — only PRO/PLATINUM leagues run the 3rd-place bet. */
+  thirdTeamId?: string;
+}
+
 export interface TournamentAwardRow {
   tournamentId?: string | null;
   mvpPlayerId?: string | null;
@@ -189,6 +198,21 @@ export class AdminApi {
     return this.api.post<{ success: boolean; recomputed: number; leagueId: string }>(
       `/admin/scoring/recompute/${leagueId}`,
       {},
+    );
+  }
+
+  /**
+   * Resolves the per-group bets (group_winner 1st/2nd + group_third 3rd) from
+   * admin-entered standings. The free football-data feed has no standings
+   * endpoint, so these points are only awarded once an admin submits this.
+   * Idempotent on the backend.
+   */
+  public scoreGroupStandings(
+    groups: GroupStandingInput[],
+  ): Promise<{ success: boolean; scored: number; groups: number }> {
+    return this.api.post<{ success: boolean; scored: number; groups: number }>(
+      '/admin/scoring/score-group-standings',
+      { groups },
     );
   }
 
