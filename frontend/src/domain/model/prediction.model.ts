@@ -453,6 +453,30 @@ export interface TournamentPredictionsInLeague {
 }
 
 /**
+ * One league member's `month_mvp` pick for a single month, returned by
+ * `GET /user/predictions/league/{leagueId}/season/month_mvp/{monthKey}`.
+ * `payloadJson` decodes to `{ playerId }` client-side, like the other reveals.
+ */
+export interface MonthMvpPick {
+  userId: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  payloadJson: string;
+  isJoker: boolean;
+  pointsAwarded: number;
+}
+
+/**
+ * Wire response for the per-month `month_mvp` reveal. `locked === revealed`:
+ * both flip at the kickoff of that month's first match in the competition.
+ */
+export interface MonthMvpPredictionsInLeague {
+  locked: boolean;
+  revealed: boolean;
+  predictions: MonthMvpPick[];
+}
+
+/**
  * One league member's PLATINUM per-match pick (cards / MVP / goalscorer),
  * returned by `GET /user/predictions/league/{leagueId}/match/{matchId}/platinum`.
  * The flat list carries `type` so the client can split it back into the three

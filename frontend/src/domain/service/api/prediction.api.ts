@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 
 import { ApiClient } from '../network/api.client';
 import { PredictionStore } from '@domain/store/prediction.store';
-import { Prediction, PredictionType, MatchPredictionPick, TournamentPredictionsInLeague, MatchPlatinumPredictionsInLeague } from '@domain/model/prediction.model';
+import { Prediction, PredictionType, MatchPredictionPick, TournamentPredictionsInLeague, MatchPlatinumPredictionsInLeague, MonthMvpPredictionsInLeague } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
 
 /** Wire response shape for the league-scoped per-match picks endpoint. */
@@ -109,6 +109,21 @@ export class PredictionApi {
   ): Promise<MatchPlatinumPredictionsInLeague> {
     return this.api.get<MatchPlatinumPredictionsInLeague>(
       `/predictions/league/${leagueId}/match/${matchId}/platinum`,
+    );
+  }
+
+  /**
+   * League-scoped `month_mvp` picks for a single month ("YYYY-MM"). A month
+   * locks == reveals at the kickoff of that month's first match: before then the
+   * response contains only the caller's own pick; once locked it contains every
+   * member's pick so the league can compare.
+   */
+  public async fetchMonthMvp(
+    leagueId: string,
+    monthKey: string,
+  ): Promise<MonthMvpPredictionsInLeague> {
+    return this.api.get<MonthMvpPredictionsInLeague>(
+      `/predictions/league/${leagueId}/season/month_mvp/${monthKey}`,
     );
   }
 

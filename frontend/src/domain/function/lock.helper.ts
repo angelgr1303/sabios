@@ -36,3 +36,27 @@ export function matchdayLocked(
   // here would let the UI offer picks the server then rejects (500).
   return inJornada.some((m) => matchKickedOff(m, now));
 }
+
+/**
+ * Pure mirror of the backend `MonthStartGate.monthLocked(...)` for the
+ * `month_mvp` season prediction: a month is LOCKED (== revealed) once its FIRST
+ * (earliest) match has kicked off. The caller is responsible for resolving WHICH
+ * match is the month's first one (the earliest kickoff among the competition's
+ * fixtures whose kickoff "YYYY-MM" matches the month) and passing its ISO
+ * kickoff string here — the backend is the source of truth, this only mirrors
+ * the boundary so the UI can dim/lock chips client-side.
+ *
+ * `firstKickoffIso` is the server timestamp of that first match (UTC-naive);
+ * pass it through `parseServerDate` at the call site so wall-clock-now matches
+ * the backend. Returns `false` when there is no such match (nothing to lock).
+ *
+ * @param firstKickoffMs  epoch millis of the month's first-match kickoff, or NaN/null
+ * @param now             current epoch millis (defaults to now)
+ */
+export function monthLockedByKickoff(
+  firstKickoffMs: number | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (firstKickoffMs == null || isNaN(firstKickoffMs)) return false;
+  return now >= firstKickoffMs;
+}

@@ -28,6 +28,17 @@ public class PredictionView {
     }
 
     public PredictionView(Prediction p) {
+        this(p, p.isLocked());
+    }
+
+    /**
+     * Variant that overrides the locked flag. Used for {@code month_mvp}, whose
+     * lock is a per-month gate ({@code MonthStartGate}) — the kickoff of that
+     * month's first match — rather than the sticky {@code lockedAt} the other
+     * types rely on, so a month pick shows locked the instant its first match
+     * kicks off, even before any relock command ran.
+     */
+    public PredictionView(Prediction p, boolean locked) {
         this.id = p.id();
         this.userId = p.userId();
         this.leagueId = p.leagueId();
@@ -39,7 +50,7 @@ public class PredictionView {
         this.pointsAwarded = p.pointsAwarded();
         this.scoredAt = p.scoredAt();
         this.isJoker = p.isJoker();
-        this.isLocked = p.isLocked();
+        this.isLocked = locked;
         this.isScored = p.isScored();
     }
 }

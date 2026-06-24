@@ -2,6 +2,7 @@ package app.sabios.core.prediction.command;
 
 import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.MonthStartGate;
 import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.command.PlacePredictionHandler;
 import app.sabios.core.prediction.application.payload.PredictionPayloads;
@@ -106,7 +107,8 @@ public class PlacePredictionHandlerTest {
             Mockito.mock(MatchRepository.class),
             Mockito.mock(PredictionStartGate.class),
             Mockito.mock(LeagueReopenState.class),
-            competition
+            competition,
+            Mockito.mock(MonthStartGate.class)
         );
     }
 

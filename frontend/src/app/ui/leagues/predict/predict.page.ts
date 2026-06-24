@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { TranslocoService } from '@ngneat/transloco';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
@@ -13,7 +14,8 @@ import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { uuid } from '@domain/function/uuid.helper';
 import { defer } from '@domain/function/promise.helper';
-import { serverTime, formatKickoff } from '@domain/function/date.helper';
+import { serverTime, formatKickoff, parseServerDate } from '@domain/function/date.helper';
+import { monthLockedByKickoff } from '@domain/function/lock.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { coinFly } from '@domain/function/animation.helper';
 import { groupByPosition, PositionGroup } from '@domain/function/player-position';
@@ -39,6 +41,7 @@ import {
   FinalScorePayload,
   LeagueWinnerPayload, LeagueTeamSetPayload, LeagueTablePayload,
   CoachSackedPayload, MonthMvpPayload,
+  MonthMvpPick,
   isProOnly, isPlatinumOnly,
 } from '@domain/model/prediction.model';
 import { PlacePrediction } from '@domain/command/prediction.command';
@@ -149,7 +152,7 @@ function matchdayLabel(md: string): string {
               <!-- Home -->
               <div class="flex flex-col items-center text-center gap-1">
                 @if (singleMatch.homeTeam.crestUrl) {
-                  <img [src]="singleMatch.homeTeam.crestUrl" alt="" loading="lazy"
+                  <img [src]="singleMatch.homeTeam.crestUrl" alt=""
                        class="w-14 h-14 object-contain" />
                 } @else {
                   <span class="text-5xl leading-none">{{ singleMatch.homeTeam.code | flag }}</span>
@@ -184,7 +187,7 @@ function matchdayLabel(md: string): string {
               <!-- Away -->
               <div class="flex flex-col items-center text-center gap-1">
                 @if (singleMatch.awayTeam.crestUrl) {
-                  <img [src]="singleMatch.awayTeam.crestUrl" alt="" loading="lazy"
+                  <img [src]="singleMatch.awayTeam.crestUrl" alt=""
                        class="w-14 h-14 object-contain" />
                 } @else {
                   <span class="text-5xl leading-none">{{ singleMatch.awayTeam.code | flag }}</span>
@@ -243,7 +246,7 @@ function matchdayLabel(md: string): string {
                     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 border-t border-slate-100">
                       <div class="flex flex-col items-center text-center">
                         @if (m.homeTeam.crestUrl) {
-                          <img [src]="m.homeTeam.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                          <img [src]="m.homeTeam.crestUrl" alt="" class="w-8 h-8 object-contain" />
                         } @else {
                           <span class="text-3xl">{{ m.homeTeam.code | flag }}</span>
                         }
@@ -270,7 +273,7 @@ function matchdayLabel(md: string): string {
                       </div>
                       <div class="flex flex-col items-center text-center">
                         @if (m.awayTeam.crestUrl) {
-                          <img [src]="m.awayTeam.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                          <img [src]="m.awayTeam.crestUrl" alt="" class="w-8 h-8 object-contain" />
                         } @else {
                           <span class="text-3xl">{{ m.awayTeam.code | flag }}</span>
                         }
@@ -324,7 +327,7 @@ function matchdayLabel(md: string): string {
               @for (t of groupTeams(selectedGroup); track t.id) {
                 <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/8 ring-1 ring-white/10">
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-5 h-5 object-contain" />
                   } @else {
                     <span class="text-xl">{{ t.code | flag }}</span>
                   }
@@ -367,7 +370,7 @@ function matchdayLabel(md: string): string {
                          hover:bg-sabios-bg transition-colors"
                   [class.bg-sabios-bg]="groupFirstTeamId === t.id">
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                   } @else {
                     <span class="text-3xl">{{ t.code | flag }}</span>
                   }
@@ -408,7 +411,7 @@ function matchdayLabel(md: string): string {
                            hover:bg-sabios-bg transition-colors"
                     [class.bg-sabios-bg]="groupSecondTeamId === t.id">
                     @if (t.crestUrl) {
-                      <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                      <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                     } @else {
                       <span class="text-3xl">{{ t.code | flag }}</span>
                     }
@@ -481,7 +484,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="groupThirdTeamId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -530,7 +533,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="winnerTeamId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -590,7 +593,11 @@ function matchdayLabel(md: string): string {
                     <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
                     @if (teamCodeFor(p.teamId)) {
                       <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        @if (teamCrestFor(p.teamId)) {
+                          <img [src]="teamCrestFor(p.teamId)" alt="" class="w-5 h-5 object-contain" />
+                        } @else {
+                          <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        }
                         {{ teamCodeFor(p.teamId) }}
                       </div>
                     }
@@ -648,7 +655,11 @@ function matchdayLabel(md: string): string {
                     <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
                     @if (teamCodeFor(p.teamId)) {
                       <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                        <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        @if (teamCrestFor(p.teamId)) {
+                          <img [src]="teamCrestFor(p.teamId)" alt="" class="w-5 h-5 object-contain" />
+                        } @else {
+                          <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                        }
                         {{ teamCodeFor(p.teamId) }}
                       </div>
                     }
@@ -686,7 +697,7 @@ function matchdayLabel(md: string): string {
               @if (finalMatchupTeamA(); as t) {
                 <div class="mt-1 flex flex-col items-center">
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-11 h-11 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-11 h-11 object-contain" />
                   } @else {
                     <span class="text-4xl">{{ t.code | flag }}</span>
                   }
@@ -702,7 +713,7 @@ function matchdayLabel(md: string): string {
               @if (finalMatchupTeamB(); as t) {
                 <div class="mt-1 flex flex-col items-center">
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-11 h-11 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-11 h-11 object-contain" />
                   } @else {
                     <span class="text-4xl">{{ t.code | flag }}</span>
                   }
@@ -728,7 +739,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="isFinalMatchupPicked(t.id)">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -776,7 +787,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="topScorerTeamPickId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -830,7 +841,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 [class.bg-sabios-bg]="isSemifinalistPicked(t.id)">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -878,7 +889,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="thirdPlaceTeamId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -927,7 +938,12 @@ function matchdayLabel(md: string): string {
                 [class.bg-sabios-bg]="silverBallPlayerId === p.id">
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm">{{ p.name }}</div>
-                  <div class="text-xs text-sabios-muted">{{ teamCodeFor(p.teamId) }}</div>
+                  <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                    @if (teamCrestFor(p.teamId)) {
+                      <img [src]="teamCrestFor(p.teamId)" alt="" class="w-5 h-5 object-contain" />
+                    }
+                    {{ teamCodeFor(p.teamId) }}
+                  </div>
                 </div>
                 @if (silverBallPlayerId === p.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -1008,7 +1024,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="leagueTeamId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -1062,7 +1078,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 [class.bg-sabios-bg]="isLeagueTeamSetPicked(t.id)">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -1110,7 +1126,7 @@ function matchdayLabel(md: string): string {
                        hover:bg-sabios-bg transition-colors"
                 [class.bg-sabios-bg]="coachTeamId === t.id">
                 @if (t.crestUrl) {
-                  <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                  <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                 } @else {
                   <span class="text-3xl">{{ t.code | flag }}</span>
                 }
@@ -1176,7 +1192,7 @@ function matchdayLabel(md: string): string {
                     {{ leagueTablePosition(t.id) }}
                   </span>
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-7 h-7 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-7 h-7 object-contain" />
                   } @else {
                     <span class="text-2xl leading-none">{{ t.code | flag }}</span>
                   }
@@ -1217,7 +1233,7 @@ function matchdayLabel(md: string): string {
                   class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0
                          hover:bg-sabios-bg transition-colors">
                   @if (t.crestUrl) {
-                    <img [src]="t.crestUrl" alt="" loading="lazy" class="w-8 h-8 object-contain" />
+                    <img [src]="t.crestUrl" alt="" class="w-8 h-8 object-contain" />
                   } @else {
                     <span class="text-3xl">{{ t.code | flag }}</span>
                   }
@@ -1258,7 +1274,15 @@ function matchdayLabel(md: string): string {
                     type="button"
                     (click)="onMonthChange(mo.key)"
                     [class.sabios-group-chip-active]="selectedMonth === mo.key"
-                    class="sabios-group-chip whitespace-nowrap px-3 text-xs">
+                    [class.opacity-50]="isMonthLockedYet(mo.key)"
+                    [class.ring-1]="selectedMonth !== mo.key"
+                    [class.ring-slate-200]="selectedMonth !== mo.key"
+                    class="sabios-group-chip whitespace-nowrap px-3 text-xs inline-flex items-center gap-1 dark:ring-slate-700">
+                    @if (isMonthLockedYet(mo.key)) {
+                      <ion-icon name="lock-closed" class="text-[11px]"></ion-icon>
+                    } @else if (hasMonthPick(mo.key)) {
+                      <ion-icon name="checkmark-circle" class="text-[12px] text-sabios-success"></ion-icon>
+                    }
                     {{ mo.label }}
                   </button>
                 }
@@ -1267,60 +1291,114 @@ function matchdayLabel(md: string): string {
           </div>
 
           @if (selectedMonth) {
-            <div class="mt-3">
-              <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
-                             class="sabios-search"></ion-searchbar>
-            </div>
-            <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[50vh] overflow-y-auto">
-              @if (filteredPlayers().length === 0) {
-                <div class="px-6 py-10 text-center text-sabios-muted text-sm">
-                  No hay jugadores disponibles aún.
-                </div>
-              }
-              @for (g of filteredPlayerGroups(); track g.bucket) {
-                <div class="px-4 pt-3 pb-1 bg-sabios-bg/60 border-t border-slate-100 first:border-t-0
-                            text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-muted">
-                  {{ positionLabel(g.bucket) }}
-                </div>
-                @for (p of g.players; track p.id) {
-                  <button
-                    type="button"
-                    (click)="monthMvpPlayerId = p.id"
-                    class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100
-                           hover:bg-sabios-bg transition-colors"
-                    [class.bg-sabios-bg]="monthMvpPlayerId === p.id">
+            @if (isMonthLockedYet(selectedMonth)) {
+              <!-- LOCKED month: editing closed → reveal every member's pick -->
+              <div class="mt-3 px-3 py-2 rounded-xl bg-sabios-muted/10 ring-1 ring-black/5
+                          text-xs text-sabios-muted flex items-center gap-2">
+                <ion-icon name="lock-closed" class="text-base shrink-0"></ion-icon>
+                <span>{{ t('predictions.lockedHint') }}</span>
+              </div>
+              <div class="mt-3 rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
+                @if (monthMvpReveal.length === 0) {
+                  <div class="px-6 py-8 text-center text-sabios-muted text-sm">
+                    {{ t('predictions.noPredictions') }}
+                  </div>
+                }
+                @for (pick of monthMvpReveal; track pick.userId) {
+                  <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0">
                     <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
-                                flex items-center justify-center">
-                      {{ initials(p.name) }}
-                    </div>
-                    <div class="flex-1 text-left">
-                      <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
-                      @if (teamCodeFor(p.teamId)) {
-                        <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
-                          <span>{{ teamCodeFor(p.teamId) | flag }}</span>
-                          {{ teamCodeFor(p.teamId) }}
-                        </div>
+                                flex items-center justify-center overflow-hidden">
+                      @if (pick.avatarUrl) {
+                        <img [src]="pick.avatarUrl" alt="" class="w-full h-full object-cover" />
+                      } @else {
+                        {{ initials(pick.displayName) }}
                       }
                     </div>
-                    @if (monthMvpPlayerId === p.id) {
-                      <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
-                    } @else {
-                      <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                    <div class="flex-1 text-left">
+                      <div class="font-semibold text-sabios-primary text-sm">{{ pick.displayName }}</div>
+                      <div class="text-xs text-sabios-muted">{{ monthPickPlayerName(pick) }}</div>
+                    </div>
+                    @if (pick.isJoker) {
+                      <span class="text-xs font-bold text-sabios-gold">🃏 ×2</span>
                     }
-                  </button>
+                  </div>
                 }
+              </div>
+            } @else {
+              <!-- OPEN month: deadline note (first match of the month) + picker -->
+              @if (monthDeadlineNote(selectedMonth); as note) {
+                <div class="mt-3 px-3 py-2 rounded-xl bg-sabios-accent/10 ring-1 ring-sabios-accent/20
+                            text-xs text-sabios-primary flex items-center gap-2">
+                  <ion-icon name="time-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
+                  <span>{{ note }}</span>
+                </div>
               }
-            </div>
-            <button
-              type="button"
-              (click)="submitMonthMvp()"
-              [disabled]="!monthMvpPlayerId"
-              class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all
-                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-              Guardar MVP del mes
-            </button>
+              @if (monthMvpPlayerName(); as chosen) {
+                <div class="mt-3 px-3 py-2 rounded-xl bg-sabios-gold/15 ring-1 ring-sabios-gold/30
+                            text-xs text-sabios-primary flex items-center gap-2">
+                  <ion-icon name="checkmark-circle" class="text-sabios-success text-base shrink-0"></ion-icon>
+                  <span>Tu elección: <span class="font-bold">{{ chosen }}</span></span>
+                </div>
+              }
+              <div class="mt-3">
+                <ion-searchbar [(ngModel)]="playerQuery" placeholder="Busca jugador..."
+                               class="sabios-search"></ion-searchbar>
+              </div>
+              <div class="rounded-3xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden max-h-[38vh] overflow-y-auto">
+                @if (filteredPlayers().length === 0) {
+                  <div class="px-6 py-10 text-center text-sabios-muted text-sm">
+                    No hay jugadores disponibles aún.
+                  </div>
+                }
+                @for (g of filteredPlayerGroups(); track g.bucket) {
+                  <div class="px-4 pt-3 pb-1 bg-sabios-bg/60 border-t border-slate-100 first:border-t-0
+                              text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-muted">
+                    {{ positionLabel(g.bucket) }}
+                  </div>
+                  @for (p of g.players; track p.id) {
+                    <button
+                      type="button"
+                      (click)="monthMvpPlayerId = p.id"
+                      class="w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100
+                             hover:bg-sabios-bg transition-colors"
+                      [class.bg-sabios-bg]="monthMvpPlayerId === p.id">
+                      <div class="w-10 h-10 rounded-full bg-sabios-primary text-white text-sm font-bold
+                                  flex items-center justify-center">
+                        {{ initials(p.name) }}
+                      </div>
+                      <div class="flex-1 text-left">
+                        <div class="font-semibold text-sabios-primary text-sm">{{ p.name }}</div>
+                        @if (teamCodeFor(p.teamId)) {
+                          <div class="text-xs text-sabios-muted inline-flex items-center gap-1.5">
+                            @if (teamCrestFor(p.teamId)) {
+                              <img [src]="teamCrestFor(p.teamId)" alt="" class="w-5 h-5 object-contain" />
+                            } @else {
+                              <span>{{ teamCodeFor(p.teamId) | flag }}</span>
+                            }
+                            {{ teamCodeFor(p.teamId) }}
+                          </div>
+                        }
+                      </div>
+                      @if (monthMvpPlayerId === p.id) {
+                        <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
+                      } @else {
+                        <span class="w-6 h-6 rounded-full ring-2 ring-slate-200"></span>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+              <button
+                type="button"
+                (click)="submitMonthMvp()"
+                [disabled]="!monthMvpPlayerId"
+                class="sticky bottom-3 z-10 mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
+                       font-extrabold tracking-wide shadow-sabios-glow
+                       hover:brightness-105 active:scale-[0.98] transition-all
+                       disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+                Guardar MVP del mes
+              </button>
+            }
           }
         }
 
@@ -1433,6 +1511,7 @@ export class PredictPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly powerUpApi = inject(PowerUpApi);
   private readonly walletStore = inject(WalletStore);
+  private readonly transloco = inject(TranslocoService);
 
   /** Display-only power-up costs (authoritative debit is server-side). */
   protected readonly POWER_UP_COST = POWER_UP_COST;
@@ -1606,7 +1685,10 @@ export class PredictPage extends BasePage implements OnInit {
   private rescopeData(): void {
     const code = this.league?.competitionCode;
     this.teams = code ? this.rawTeams.filter((t) => t.competitionCode === code) : this.rawTeams;
-    this.players = code ? this.rawPlayers.filter((p) => p.competitionCode === code) : this.rawPlayers;
+    // No cross-competition leak: until the league's competition is known, show
+    // NO players rather than the full WC+PD+CL roster (which let users pick a
+    // World Cup player in a LaLiga league during the initial load race).
+    this.players = code ? this.rawPlayers.filter((p) => p.competitionCode === code) : [];
     this.allMatches = code
       ? this.rawMatches.filter((m) => (m.competitionCode ?? 'WC') === code)
       : this.rawMatches;
@@ -1652,7 +1734,13 @@ export class PredictPage extends BasePage implements OnInit {
     // month_mvp: default the selector to the first season month once fixtures load.
     if (this.type === 'month_mvp' && !this.selectedMonth) {
       const months = this.seasonMonths();
-      if (months.length > 0) this.selectedMonth = months[0].key;
+      if (months.length > 0) {
+        this.selectedMonth = months[0].key;
+        // If the default month is already locked, load its reveal.
+        if (this.isMonthLockedYet(this.selectedMonth)) {
+          void this.loadMonthMvpReveal(this.selectedMonth);
+        }
+      }
     }
     this.hydrateFromPredictions();
   }
@@ -2003,8 +2091,14 @@ export class PredictPage extends BasePage implements OnInit {
 
   protected filteredPlayers(): Player[] {
     const q = this.playerQuery.trim().toLowerCase();
-    if (!q) return this.players;
-    return this.players.filter((p) => p.name.toLowerCase().includes(q));
+    // golden_glove ("Mejor portero") may only pick goalkeepers. Every other
+    // player-picker type (top_scorer / mvp / top_assister / match_mvp /
+    // best_young_player / silver_ball) keeps the full roster.
+    const pool = this.type === 'golden_glove'
+      ? this.players.filter((p) => p.position === 'Goalkeeper')
+      : this.players;
+    if (!q) return pool;
+    return pool.filter((p) => p.name.toLowerCase().includes(q));
   }
 
   /** Filtered players grouped into the ordered position buckets (GK→DEF→MID→FWD). */
@@ -2025,6 +2119,11 @@ export class PredictPage extends BasePage implements OnInit {
   protected teamCodeFor(teamId: string | undefined): string {
     if (!teamId) return '';
     return this.teams.find((t) => t.id === teamId)?.code ?? '';
+  }
+
+  protected teamCrestFor(teamId: string | undefined): string | undefined {
+    if (!teamId) return undefined;
+    return this.teams.find((t) => t.id === teamId)?.crestUrl;
   }
 
   protected isSingleMatchReady(): boolean {
@@ -2655,6 +2754,27 @@ export class PredictPage extends BasePage implements OnInit {
       const payload = parsePayload(existing) as MonthMvpPayload | null;
       if (payload) this.monthMvpPlayerId = payload.playerId;
     }
+    // Locked month → switch to the reveal view: load every member's pick.
+    this.monthMvpReveal = [];
+    if (this.isMonthLockedYet(month)) {
+      void this.loadMonthMvpReveal(month);
+    }
+  }
+
+  /** Name of the player currently chosen for the selected month (null if none).
+   *  Surfaced as a "Tu elección: X" banner so the pick is visible without
+   *  scrolling the long roster when re-entering an already-answered month. */
+  protected monthMvpPlayerName(): string | null {
+    if (!this.monthMvpPlayerId) return null;
+    // Resolve from the FULL roster (not the competition-scoped list) so the
+    // chosen player's name always renders, independent of load order.
+    return this.rawPlayers.find((p) => p.id === this.monthMvpPlayerId)?.name ?? null;
+  }
+
+  /** True when the user already has a month_mvp pick for this month → the month
+   *  chip shows a check so answered months are obvious at a glance. */
+  protected hasMonthPick(monthKey: string): boolean {
+    return this.myPredictions.some((p) => p.type === 'month_mvp' && p.targetId === monthKey);
   }
 
   protected async submitMonthMvp(): Promise<void> {
@@ -2673,6 +2793,94 @@ export class PredictPage extends BasePage implements OnInit {
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  // --- month_mvp per-month lock + reveal --------------------------------------
+
+  /**
+   * ISO kickoff of the FIRST (earliest) match of `monthKey` ("YYYY-MM") in this
+   * league's competition, or null when the month has no fixtures. This is the
+   * instant the month locks/reveals — the same "first match of the month" the
+   * backend `MonthStartGate` uses. `allMatches` is already competition-scoped
+   * (rescopeData), but we re-check `competitionCode` defensively.
+   */
+  protected monthFirstKickoff(monthKey: string): string | null {
+    const code = this.league?.competitionCode;
+    let earliest: string | null = null;
+    for (const m of this.allMatches) {
+      if (!m.kickoffAt) continue;
+      if (code && m.competitionCode && m.competitionCode !== code) continue;
+      // kickoffAt is UTC-naive — the YYYY-MM prefix is the calendar month.
+      if (m.kickoffAt.slice(0, 7) !== monthKey) continue;
+      if (earliest === null || m.kickoffAt < earliest) earliest = m.kickoffAt;
+    }
+    return earliest;
+  }
+
+  /**
+   * Client-side mirror of the backend per-month lock: true once the month's
+   * first match has kicked off. Source of truth is the backend; this only
+   * dims/locks the UI. Uses `parseServerDate` so wall-clock-now matches the
+   * server's instant.
+   */
+  protected isMonthLockedYet(monthKey: string): boolean {
+    const first = this.monthFirstKickoff(monthKey);
+    if (!first) return false;
+    return monthLockedByKickoff(parseServerDate(first).getTime());
+  }
+
+  /** Localized "first match of the month" deadline datetime for an OPEN month. */
+  protected monthDeadlineLabel(monthKey: string): string {
+    const first = this.monthFirstKickoff(monthKey);
+    return first ? formatKickoff(first, { long: true }) : '';
+  }
+
+  /**
+   * Full deadline NOTE for the OPEN month picker, mirroring the per-match
+   * `predictions.editDeadline` label — "Puedes predecir hasta el primer partido
+   * del mes: {when}". Empty when the month has no fixtures.
+   */
+  protected monthDeadlineNote(monthKey: string): string {
+    const when = this.monthDeadlineLabel(monthKey);
+    if (!when) return '';
+    return this.transloco.translate('predictions.editDeadlineMonth', { when });
+  }
+
+  /** All members' picks for the selected month, populated only once revealed. */
+  public monthMvpReveal: MonthMvpPick[] = [];
+
+  /**
+   * Fetches the per-month reveal for the selected month. Populates
+   * `monthMvpReveal` with every member's pick when the month is locked/revealed;
+   * leaves it empty otherwise (the backend only returns the caller's own pick).
+   */
+  protected async loadMonthMvpReveal(monthKey: string): Promise<void> {
+    this.monthMvpReveal = [];
+    if (!this.leagueId) return;
+    try {
+      const res = await this.predictionApi.fetchMonthMvp(this.leagueId, monthKey);
+      this.monthMvpReveal = res.revealed ? res.predictions : [];
+    } catch {
+      this.monthMvpReveal = [];
+    }
+    // OnPush: the reveal arrives after an await, so nudge change detection or
+    // the freshly-loaded picks never paint.
+    this.cdr.markForCheck();
+  }
+
+  /** Template i18n helper — translates a key with optional interpolation params. */
+  protected t(key: string, params?: Record<string, unknown>): string {
+    return this.transloco.translate(key, params);
+  }
+
+  /** Player display name for a revealed month_mvp pick (decodes `{ playerId }`). */
+  protected monthPickPlayerName(pick: MonthMvpPick): string {
+    try {
+      const playerId = (JSON.parse(pick.payloadJson) as MonthMvpPayload).playerId;
+      return this.rawPlayers.find((p) => p.id === playerId)?.name ?? 'Jugador';
+    } catch {
+      return 'Jugador';
     }
   }
 }

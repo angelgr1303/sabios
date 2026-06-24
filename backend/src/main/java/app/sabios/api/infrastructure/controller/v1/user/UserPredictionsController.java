@@ -5,6 +5,7 @@ import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.league.application.MembershipGuard;
 import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.MonthStartGate;
 import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
@@ -70,6 +71,7 @@ public class UserPredictionsController {
     private final UserRepository userRepository;
     private final LeagueReopenState reopenState;
     private final PredictionStartGate startGate;
+    private final MonthStartGate monthStartGate;
     private final LeagueCompetition leagueCompetition;
     private final PowerUpUsageRepository powerUps;
     private final LeagueCoinsState leagueCoins;
@@ -89,6 +91,7 @@ public class UserPredictionsController {
         UserRepository userRepository,
         LeagueReopenState reopenState,
         PredictionStartGate startGate,
+        MonthStartGate monthStartGate,
         LeagueCompetition leagueCompetition,
         PowerUpUsageRepository powerUps,
         LeagueCoinsState leagueCoins,
@@ -107,6 +110,7 @@ public class UserPredictionsController {
         this.userRepository = userRepository;
         this.reopenState = reopenState;
         this.startGate = startGate;
+        this.monthStartGate = monthStartGate;
         this.leagueCompetition = leagueCompetition;
         this.powerUps = powerUps;
         this.leagueCoins = leagueCoins;
@@ -119,8 +123,18 @@ public class UserPredictionsController {
     public List<PredictionView> myPredictions(@PathVariable String leagueId, HttpServletRequest request) {
         SessionUser me = session.me(request);
         membershipGuard.requireActiveMember(leagueId, me.id());
+        String competitionCode = leagueCompetition.competitionCode(leagueId);
         return repository.findByUserAndLeague(me.id(), leagueId).stream()
-            .map(PredictionView::new)
+            .map(p -> {
+                // month_mvp locks per-month at the kickoff of that month's first
+                // match, NOT via the sticky lockedAt the other types rely on — so
+                // override isLocked from MonthStartGate. Every other type keeps its
+                // own lockedAt-derived flag.
+                if ("month_mvp".equals(p.type().value())) {
+                    return new PredictionView(p, monthStartGate.monthLocked(competitionCode, p.targetId()));
+                }
+                return new PredictionView(p);
+            })
             .toList();
     }
 
@@ -405,6 +419,63 @@ public class UserPredictionsController {
 
         return java.util.Map.of(
             "locked", locked,
+            "predictions", predictions
+        );
+    }
+
+    /**
+     * All league members' {@code month_mvp} picks for a single month
+     * ({@code monthKey} = "YYYY-MM").
+     *
+     * <p>Mirrors the per-match reveal: a month locks == reveals at the kickoff of
+     * that month's FIRST (earliest) match in the league's competition. Before
+     * then the response only contains the caller's own pick; once locked every
+     * member's pick is returned so the league can compare. {@code locked} and
+     * {@code revealed} are the same boolean for {@code month_mvp}.</p>
+     */
+    @GetMapping("/league/{leagueId}/season/month_mvp/{monthKey}")
+    public java.util.Map<String, Object> monthMvpPredictions(
+        @PathVariable String leagueId,
+        @PathVariable String monthKey,
+        HttpServletRequest request
+    ) {
+        SessionUser me = session.me(request);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+        String competitionCode = leagueCompetition.competitionCode(leagueId);
+        // For month_mvp lock == reveal: both flip at the month's first-match kickoff.
+        boolean locked = monthStartGate.monthLocked(competitionCode, monthKey);
+        boolean revealed = locked;
+
+        List<app.sabios.core.prediction.domain.model.Prediction> all =
+            repository.findByLeagueAndType(leagueId, "month_mvp").stream()
+                .filter(p -> monthKey.equals(p.targetId()))
+                .toList();
+        List<app.sabios.core.prediction.domain.model.Prediction> visible = revealed
+            ? all
+            : all.stream().filter(p -> me.id().equals(p.userId())).toList();
+
+        // Resolve display names + avatars once per distinct user (no N+1).
+        Map<String, String> nameCache = new HashMap<>();
+        Map<String, String> avatarCache = new HashMap<>();
+        List<Map<String, Object>> predictions = new ArrayList<>(visible.size());
+        for (app.sabios.core.prediction.domain.model.Prediction p : visible) {
+            String displayName = nameCache.computeIfAbsent(p.userId(),
+                uid -> userRepository.findBy(uid).map(User::displayName).orElse("Jugador"));
+            String avatarUrl = avatarCache.computeIfAbsent(p.userId(),
+                uid -> userRepository.findBy(uid).map(User::avatarUrl).orElse(null));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", p.userId());
+            row.put("displayName", displayName);
+            row.put("avatarUrl", avatarUrl);
+            row.put("payloadJson", p.payloadJson());
+            row.put("isJoker", p.isJoker());
+            row.put("pointsAwarded", p.pointsAwarded());
+            predictions.add(row);
+        }
+
+        return java.util.Map.of(
+            "locked", locked,
+            "revealed", revealed,
             "predictions", predictions
         );
     }

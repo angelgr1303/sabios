@@ -2,6 +2,7 @@ package app.sabios.core.prediction.application.command;
 
 import app.sabios.core.prediction.application.LeagueCompetition;
 import app.sabios.core.prediction.application.LeagueReopenState;
+import app.sabios.core.prediction.application.MonthStartGate;
 import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
@@ -31,25 +32,29 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
 
     private static final Set<String> MATCH_BOUND_TYPES = Set.of("match_exact", "match_mvp", "match_cards", "match_scorer");
     private static final Set<String> GROUP_TYPES = Set.of("group_winner", "group_third");
+    private static final String MONTH_MVP = "month_mvp";
 
     private final PredictionRepository repository;
     private final MatchRepository matchRepository;
     private final PredictionStartGate startGate;
     private final LeagueReopenState reopenState;
     private final LeagueCompetition competition;
+    private final MonthStartGate monthStartGate;
 
     public PlacePredictionHandler(
         PredictionRepository repository,
         MatchRepository matchRepository,
         PredictionStartGate startGate,
         LeagueReopenState reopenState,
-        LeagueCompetition competition
+        LeagueCompetition competition,
+        MonthStartGate monthStartGate
     ) {
         this.repository = repository;
         this.matchRepository = matchRepository;
         this.startGate = startGate;
         this.reopenState = reopenState;
         this.competition = competition;
+        this.monthStartGate = monthStartGate;
     }
 
     @Override
@@ -89,11 +94,23 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
             if (command.targetId() != null && groupLockedForLeague(command.leagueId(), command.targetId())) {
                 throw new IllegalStateException("Group predictions are locked once the group starts.");
             }
+        } else if (MONTH_MVP.equals(command.type())) {
+            // MVP del mes — per-month lock: each month's pick targets "YYYY-MM"
+            // and closes independently at the kickoff of that month's FIRST
+            // (earliest) match in this competition, NOT at the competition's
+            // opening match. So future months stay editable while the
+            // current/past months lock one by one. (Deliberately excluded from
+            // the global-lock branch below.)
+            if (monthStartGate.monthLocked(code, command.targetId())) {
+                throw new IllegalStateException("Month MVP predictions are locked once the month's first match kicks off.");
+            }
         } else if (!MATCH_BOUND_TYPES.contains(command.type()) && globalLockedForLeague(command.leagueId(), code)) {
             // Global bets (champion, pichichi, …) close when the competition's
             // opening match kicks off. Existing rows are already locked then, so
             // this only guards brand-new rows the lock command never touched —
             // UNLESS this league's owner has explicitly reopened the globals scope.
+            // NOTE: month_mvp is handled by its own per-month branch above and must
+            // NOT fall through here.
             throw new IllegalStateException("Tournament predictions are locked after the tournament starts.");
         }
 
