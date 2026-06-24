@@ -89,7 +89,7 @@ import {
               [value]="selectedMatchday"
               (ionChange)="onJornadaChange($event)">
               <ion-select-option [value]="null">{{ t('leaderboard.general') }}</ion-select-option>
-              @for (md of matchdays; track md) {
+              @for (md of visibleMatchdays(); track md) {
                 <ion-select-option [value]="md">{{ t('leaderboard.jornadaN', { n: md }) }}</ion-select-option>
               }
             </ion-select>
@@ -325,6 +325,13 @@ import {
       --padding-start: 0;
       --padding-end: 0;
     }
+    /* Hide the horizontal scrollbar on the tramo chip row. The global Tailwind
+       build does not ship a no-scrollbar utility, and Angular's emulated
+       encapsulation means the copy in match.page.ts does not reach here, so the
+       rule is declared locally. Keeps the chips scrollable on narrow screens
+       (genuine overflow) without ever painting a visible bar/gutter. */
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
   `],
 })
 export class LeaderboardSegmentComponent extends BaseComponent implements OnInit, OnChanges {
@@ -418,6 +425,57 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
   protected tramoIndexes(): number[] {
     const n = splitsOf(this.league);
     return Array.from({ length: n }, (_, i) => i + 1);
+  }
+
+  /**
+   * The jornadas offered in the selector for the current scope. In "Total"
+   * (selectedTramo === 0) every matchday is listed; with a tramo selected only
+   * that tramo's contiguous slice is listed. Mirrors the backend
+   * {@code TramoWindowing} partition exactly: matchdays are ordered by their
+   * trailing numeric suffix ("MD2" before "MD10"), then split into `splits`
+   * contiguous blocks with the remainder going to the FIRST tramos.
+   */
+  protected visibleMatchdays(): string[] {
+    const ordered = this.orderedMatchdays();
+    if (this.selectedTramo === 0) return ordered;
+    return this.matchdaysForTramo(ordered, splitsOf(this.league), this.selectedTramo);
+  }
+
+  /** Matchdays ordered numerically by trailing digit run ("MD2" before "MD10"),
+   *  with a natural string tie-break — identical to TramoWindowing.ordered(). */
+  private orderedMatchdays(): string[] {
+    return [...this.matchdays].sort((a, b) => {
+      const na = this.numericOrder(a);
+      const nb = this.numericOrder(b);
+      if (na !== nb) return na - nb;
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+  }
+
+  /** Trailing run of digits as a number ("MD10" → 10); 0 when there are none. */
+  private numericOrder(matchday: string): number {
+    const m = /(\d+)$/.exec(matchday ?? '');
+    return m ? Number(m[1]) : 0;
+  }
+
+  /** The contiguous slice of the (already ordered) matchdays that belongs to the
+   *  1-based `tramoIndex`. Replicates TramoWindowing.matchdaysForTramo: base =
+   *  floor(n/k), the first (n mod k) tramos get one extra. Empty when out of
+   *  range or there are no matchdays. */
+  private matchdaysForTramo(ordered: string[], splits: number, tramoIndex: number): string[] {
+    const n = ordered.length;
+    if (n === 0) return [];
+    const count = Math.max(1, Math.min(splits, n));
+    if (tramoIndex < 1 || tramoIndex > count) return [];
+    const base = Math.floor(n / count);
+    const remainder = n % count;
+    let start = 0;
+    for (let i = 0; i < count; i++) {
+      const size = base + (i < remainder ? 1 : 0);
+      if (i + 1 === tramoIndex) return ordered.slice(start, start + size);
+      start += size;
+    }
+    return [];
   }
 
   /** Switch the displayed leaderboard between Total (0) and a tramo (1..n).

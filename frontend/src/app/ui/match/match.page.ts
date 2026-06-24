@@ -11,6 +11,7 @@ import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { PointsPillComponent } from '@app/ui/shared/components/points-pill.component';
 import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { ReactionBarComponent } from '@app/ui/shared/components/reaction-bar.component';
+import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
 import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { coinFly } from '@domain/function/animation.helper';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
@@ -86,7 +87,7 @@ interface MatchLike {
     CommonModule, FormsModule, IonicModule,
     EmptyStateComponent,
     AppFooterComponent, SabiosHeaderComponent, AvatarComponent, PointsPillComponent, FlagPipe,
-    ReactionBarComponent,
+    ReactionBarComponent, CoinBalanceChipComponent,
     AnimateInDirective,
     TranslocoModule,
   ],
@@ -94,11 +95,21 @@ interface MatchLike {
   template: `
     <ng-container *transloco="let t">
     <app-sabios-header backHref="/home/matches" [transparent]="true">
-      @if (myPrediction && selectedLeagueId) {
-        <ion-button trailing (click)="sharePrediction()" [attr.aria-label]="t('share.button')">
-          <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
-        </ion-button>
-      }
+      <div trailing class="flex items-center gap-2">
+        @if (myPrediction && selectedLeagueId) {
+          <ion-button (click)="sharePrediction()" [attr.aria-label]="t('share.button')">
+            <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
+          </ion-button>
+        }
+        <!-- SabiCoins balance (tap → Tienda) -->
+        <button
+          type="button"
+          (click)="goToTienda()"
+          [attr.aria-label]="t('home.tabs.tienda')"
+          class="active:scale-95 transition-transform">
+          <app-coin-balance-chip></app-coin-balance-chip>
+        </button>
+      </div>
     </app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
@@ -1141,7 +1152,7 @@ interface MatchLike {
               class="flex-1 py-3 rounded-xl bg-sabios-danger text-white
                      font-extrabold tracking-wide shadow-sabios-glow
                      hover:brightness-105 active:scale-[0.98] transition-all">
-              {{ t('powerups.sabotage.confirmCta', { cost: POWER_UP_COST.sabotage }) }}
+              {{ sabotageConfirmLabel() }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.sabotage }}
             </button>
           </div>
         </div>
@@ -2056,6 +2067,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
     await this.router.navigate(['/leagues', leagueId, 'upgrade']);
   }
 
+  /** Tap on the SabiCoins balance chip → open the Tienda (coin shop) tab. */
+  protected async goToTienda(): Promise<void> {
+    await this.router.navigate(['/home/tienda']);
+  }
+
   // ---- Power-ups (SabiCoins) --------------------------------------------------
 
   /** True when the selected league has the coin economy enabled. */
@@ -2274,6 +2290,20 @@ export class MatchDetailPage extends BasePage implements OnInit {
       this.sabotageAway = Math.min(9, Math.max(0, this.sabotageAway + delta));
     }
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Label for the sabotage confirm button, minus the coin glyph + cost.
+   * The `confirmCta` string ships the cost inline as a 🪙 emoji
+   * (`Cambiar por 🪙{{cost}}`); we strip that tail so the template can render
+   * the real SabiCoins SVG + numeric cost, matching every other cost button.
+   */
+  protected sabotageConfirmLabel(): string {
+    const full = this.transloco.translate('powerups.sabotage.confirmCta', {
+      cost: POWER_UP_COST.sabotage,
+    });
+    // Drop everything from the coin glyph onward (e.g. "🪙3"), trimming the gap.
+    return full.replace(/\s*🪙.*$/u, '').trim();
   }
 
   /** Confirm the sabotage: spend coins, refetch, then close the modal. */

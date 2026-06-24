@@ -29,7 +29,7 @@ interface TeamLike {
       @if (team?.crestUrl) {
         <!-- Club teams (LaLiga/Champions) ship a crest image; country teams (WC)
              pass no crestUrl and fall through to the flag emoji below. -->
-        <img [src]="team!.crestUrl!" alt="" loading="lazy"
+        <img [src]="team!.crestUrl!" alt=""
              class="w-6 h-6 object-contain select-none" />
       } @else if (team?.code) {
         <span class="text-2xl leading-none select-none" aria-hidden="true">

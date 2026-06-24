@@ -235,7 +235,7 @@ function matchdayLabel(md: string): string {
             @if (slot.pick) {
               <p class="text-xs text-sabios-primary font-semibold inline-flex items-center gap-1.5 truncate">
                 @if (slot.pick.crestUrl) {
-                  <img [src]="slot.pick.crestUrl" alt="" loading="lazy" class="w-4 h-4 object-contain" />
+                  <img [src]="slot.pick.crestUrl" alt="" class="w-4 h-4 object-contain" />
                 } @else if (slot.pick.teamCode) {
                   <span class="text-base leading-none">{{ slot.pick.teamCode | flag }}</span>
                 }
@@ -265,7 +265,7 @@ function matchdayLabel(md: string): string {
             <span class="text-[10px] font-bold uppercase tracking-wider text-sabios-muted">Próximamente</span>
           } @else if (isSlotLocked(slot)) {
             <ion-icon name="lock-closed" class="text-sabios-muted"></ion-icon>
-          } @else if (globalLocked()) {
+          } @else if (globalLocked() && slot.type !== 'month_mvp') {
             <ion-icon name="people" class="text-sabios-muted" title="Ver predicciones de la liga"></ion-icon>
           } @else {
             <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
@@ -407,7 +407,7 @@ function matchdayLabel(md: string): string {
                            hover:bg-white transition-colors text-left">
                     <div class="flex items-center gap-1.5 min-w-0 flex-1">
                       @if (teamCrest(m.homeTeamId); as crest) {
-                        <img [src]="crest" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                        <img [src]="crest" alt="" class="w-5 h-5 object-contain" />
                       } @else {
                         <span class="text-xl leading-none">{{ teamCode(m.homeTeamId) | flag }}</span>
                       }
@@ -416,7 +416,7 @@ function matchdayLabel(md: string): string {
                       </span>
                       <span class="text-sabios-muted text-xs mx-1">vs</span>
                       @if (teamCrest(m.awayTeamId); as crest) {
-                        <img [src]="crest" alt="" loading="lazy" class="w-5 h-5 object-contain" />
+                        <img [src]="crest" alt="" class="w-5 h-5 object-contain" />
                       } @else {
                         <span class="text-xl leading-none">{{ teamCode(m.awayTeamId) | flag }}</span>
                       }
@@ -983,7 +983,11 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
       return;
     }
-    if (this.globalLocked()) {
+    // month_mvp is NOT closed when the tournament starts: each month locks
+    // independently at its own first match. Always route to the editor, which
+    // shows the per-month selector (open months editable, started months
+    // locked + revealing everyone's pick) inside.
+    if (this.globalLocked() && slot.type !== 'month_mvp') {
       // Bets are locked — show what every league member picked.
       await this.router.navigate(['/leagues', this.leagueId, 'reveal', slot.type]);
       return;

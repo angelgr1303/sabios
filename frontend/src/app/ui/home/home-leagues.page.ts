@@ -8,6 +8,7 @@ import { LeagueCardComponent } from '@app/ui/shared/components/league-card.compo
 import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { CountdownChipComponent } from '@app/ui/shared/components/countdown-chip.component';
+import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
 import { AvatarComponent } from '@app/ui/shared/components/avatar.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { SessionUser } from '@domain/model/auth/session-user.model';
@@ -30,6 +31,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
     CommonModule, IonicModule, TranslocoModule,
     LeagueCardComponent, EmptyStateComponent,
     CountdownChipComponent, AvatarComponent,
+    CoinBalanceChipComponent,
     AnimateInDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +40,16 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
     <ion-header class="ion-no-border">
       <ion-toolbar style="--background: transparent; --border-width: 0;">
         <ion-title style="--color: transparent;">{{ t('home.tabs.leagues') }}</ion-title>
+        <!-- SabiCoins balance (tap → Tienda). Lives in the toolbar so the tap is
+             not swallowed by the transparent header over the fullscreen content. -->
+        <button
+          slot="end"
+          type="button"
+          (click)="goToTienda()"
+          [attr.aria-label]="t('home.tabs.tienda')"
+          class="mr-3 active:scale-95 transition-transform">
+          <app-coin-balance-chip></app-coin-balance-chip>
+        </button>
       </ion-toolbar>
     </ion-header>
 
@@ -207,6 +219,11 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
 
   protected summaryFor(leagueId: string): SummaryLike | null {
     return this.summaries[leagueId] ?? null;
+  }
+
+  /** Tap on the SabiCoins balance chip → open the Tienda (coin shop) tab. */
+  protected async goToTienda(): Promise<void> {
+    await this.router.navigate(['/home/tienda']);
   }
 
   protected async openLeague(id: string): Promise<void> {
