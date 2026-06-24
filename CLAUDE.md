@@ -68,10 +68,14 @@ npm run sync:android     # build + cap sync android
 ### Backend
 ```bash
 cd backend
-make docker-up           # MySQL on 3357
+make docker-up           # MySQL on 3357 (requires Docker)
 ./gradlew bootRun        # http://localhost:8185
 ./gradlew test
 ```
+> **Mac sin Docker:** `make docker-up` solo levanta MySQL. Para arrancar en local
+> sin Docker (MySQL nativo de Homebrew en :3357 + Java 21), ver
+> [backend/LOCAL-MAC.md](./backend/LOCAL-MAC.md). No afecta a prod (Docker corre
+> en el servidor; desde local solo `git push` a `main`).
 
 ## Commit conventions
 
