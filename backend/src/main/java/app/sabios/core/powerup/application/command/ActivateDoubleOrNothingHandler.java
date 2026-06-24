@@ -1,8 +1,10 @@
 package app.sabios.core.powerup.application.command;
 
+import app.sabios.core.powerup.application.LeaguePurchaseConfig;
 import app.sabios.core.powerup.application.PowerUpWindow;
 import app.sabios.core.powerup.domain.command.ActivateDoubleOrNothing;
 import app.sabios.core.powerup.domain.model.PowerUpException;
+import app.sabios.core.powerup.domain.model.PowerUpType;
 import app.sabios.core.powerup.domain.model.PowerUpUsage;
 import app.sabios.core.powerup.domain.model.PowerUpUsageRepository;
 import app.sabios.core.powerup.infrastructure.config.PowerUpCostConfig;
@@ -32,17 +34,20 @@ public class ActivateDoubleOrNothingHandler implements CommandHandler<ActivateDo
     private final PredictionRepository predictions;
     private final PowerUpUsageRepository usages;
     private final LeagueCoinsState leagueCoins;
+    private final LeaguePurchaseConfig purchaseConfig;
     private final PowerUpWindow window;
     private final PowerUpCostConfig costs;
 
     public ActivateDoubleOrNothingHandler(PredictionRepository predictions,
                                           PowerUpUsageRepository usages,
                                           LeagueCoinsState leagueCoins,
+                                          LeaguePurchaseConfig purchaseConfig,
                                           PowerUpWindow window,
                                           PowerUpCostConfig costs) {
         this.predictions = predictions;
         this.usages = usages;
         this.leagueCoins = leagueCoins;
+        this.purchaseConfig = purchaseConfig;
         this.window = window;
         this.costs = costs;
     }
@@ -51,6 +56,9 @@ public class ActivateDoubleOrNothingHandler implements CommandHandler<ActivateDo
     public Object handle(ActivateDoubleOrNothing command) {
         if (!leagueCoins.coinsEnabled(command.leagueId())) {
             throw PowerUpException.coinsDisabled();
+        }
+        if (!purchaseConfig.isAllowed(command.leagueId(), PowerUpType.DOUBLE_OR_NOTHING)) {
+            throw PowerUpException.purchaseNotAllowed(PowerUpType.DOUBLE_OR_NOTHING);
         }
 
         Prediction target = predictions.find(command.targetPredictionId());

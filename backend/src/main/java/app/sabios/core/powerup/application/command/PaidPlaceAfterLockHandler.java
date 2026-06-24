@@ -1,8 +1,10 @@
 package app.sabios.core.powerup.application.command;
 
+import app.sabios.core.powerup.application.LeaguePurchaseConfig;
 import app.sabios.core.powerup.application.PowerUpWindow;
 import app.sabios.core.powerup.domain.command.PaidPlaceAfterLock;
 import app.sabios.core.powerup.domain.model.PowerUpException;
+import app.sabios.core.powerup.domain.model.PowerUpType;
 import app.sabios.core.powerup.domain.model.PowerUpUsage;
 import app.sabios.core.powerup.domain.model.PowerUpUsageRepository;
 import app.sabios.core.powerup.infrastructure.config.PowerUpCostConfig;
@@ -53,6 +55,7 @@ public class PaidPlaceAfterLockHandler implements CommandHandler<PaidPlaceAfterL
     private final MatchRepository matches;
     private final PowerUpUsageRepository usages;
     private final LeagueCoinsState leagueCoins;
+    private final LeaguePurchaseConfig purchaseConfig;
     private final LeagueCompetition competition;
     private final PowerUpWindow window;
     private final PowerUpCostConfig costs;
@@ -62,6 +65,7 @@ public class PaidPlaceAfterLockHandler implements CommandHandler<PaidPlaceAfterL
                                      MatchRepository matches,
                                      PowerUpUsageRepository usages,
                                      LeagueCoinsState leagueCoins,
+                                     LeaguePurchaseConfig purchaseConfig,
                                      LeagueCompetition competition,
                                      PowerUpWindow window,
                                      PowerUpCostConfig costs,
@@ -70,6 +74,7 @@ public class PaidPlaceAfterLockHandler implements CommandHandler<PaidPlaceAfterL
         this.matches = matches;
         this.usages = usages;
         this.leagueCoins = leagueCoins;
+        this.purchaseConfig = purchaseConfig;
         this.competition = competition;
         this.window = window;
         this.costs = costs;
@@ -80,6 +85,9 @@ public class PaidPlaceAfterLockHandler implements CommandHandler<PaidPlaceAfterL
     public Object handle(PaidPlaceAfterLock command) {
         if (!leagueCoins.coinsEnabled(command.leagueId())) {
             throw PowerUpException.coinsDisabled();
+        }
+        if (!purchaseConfig.isAllowed(command.leagueId(), PowerUpType.PAID_PLACE)) {
+            throw PowerUpException.purchaseNotAllowed(PowerUpType.PAID_PLACE);
         }
 
         // The repesca only exists for the club competitions whose WHOLE jornada

@@ -5,7 +5,8 @@ import app.sabios.shared.ddd.DomainEvent;
 
 /**
  * Emitted when a league owner changes per-league configuration via the settings
- * (gear) menu. Currently carries the {@code coinsEnabled} flag.
+ * (gear) menu. Carries the {@code coinsEnabled} flag and the CSV of allowed
+ * coin-spend power-up purchases.
  *
  * <p>Consumed by the wallet/power-up contexts so they can react to the coin
  * economy being switched on or off for a league.</p>
@@ -19,8 +20,8 @@ public class LeagueSettingsChanged extends DomainEvent<LeagueSettingsChanged.Cmd
         super();
     }
 
-    public LeagueSettingsChanged(String leagueId, boolean coinsEnabled) {
-        super(new Cmd(leagueId, coinsEnabled));
+    public LeagueSettingsChanged(String leagueId, boolean coinsEnabled, String allowedPurchases) {
+        super(new Cmd(leagueId, coinsEnabled, allowedPurchases));
     }
 
     public String leagueId() {
@@ -31,5 +32,10 @@ public class LeagueSettingsChanged extends DomainEvent<LeagueSettingsChanged.Cmd
         return command() != null && command().coinsEnabled();
     }
 
-    public record Cmd(String leagueId, boolean coinsEnabled) implements Command {}
+    /** CSV of allowed coin-spend power-ups at the time of the change. */
+    public String allowedPurchases() {
+        return command() != null ? command().allowedPurchases() : null;
+    }
+
+    public record Cmd(String leagueId, boolean coinsEnabled, String allowedPurchases) implements Command {}
 }

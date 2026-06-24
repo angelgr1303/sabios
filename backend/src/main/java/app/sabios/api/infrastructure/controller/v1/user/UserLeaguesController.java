@@ -179,7 +179,8 @@ public class UserLeaguesController {
     ) {
         SessionUser me = session.me(request);
         emailVerification.requireVerified(me.id());
-        bus.handle(new UpdateLeagueSettings(id, me.id(), body.coinsEnabled(), body.splits()));
+        bus.handle(new UpdateLeagueSettings(
+            id, me.id(), body.coinsEnabled(), body.splits(), body.allowedPurchases()));
         return Map.of("success", true);
     }
 
@@ -404,7 +405,10 @@ public class UserLeaguesController {
         // Optional: leave null to keep the current value. Competition is immutable.
         Boolean coinsEnabled,
         // Optional season tramos: 1 (none) | 3 | 4. Pre-start only (handler-gated).
-        Integer splits
+        Integer splits,
+        // Optional CSV of allowed coin-spend power-ups (e.g. "sabotage,shield").
+        // Null leaves it untouched; "" means none allowed. Editable any time.
+        String allowedPurchases
     ) {}
 
     public record CustomizeLeagueRequest(

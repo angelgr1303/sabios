@@ -67,7 +67,35 @@ export interface League {
    * the season starts (the backend rejects changes once it has kicked off).
    */
   splits?: number;
+  /**
+   * Comma-separated list of the coin-spend power-up types the owner allows to be
+   * bought with SabiCoins (e.g. `"sabotage,shield,repick,double_or_nothing,spy,paid_place"`).
+   * Absent on legacy read models → treat as ALL allowed. Editable any time by the
+   * owner (not gated to pre-season).
+   */
+  allowedPurchases?: string;
 }
+
+/**
+ * The six coin-spend power-up types the owner can toggle per league. Order is
+ * the canonical UI order. String-literal union, never a TS enum.
+ */
+export type PurchaseType =
+  | 'sabotage'
+  | 'shield'
+  | 'repick'
+  | 'double_or_nothing'
+  | 'spy'
+  | 'paid_place';
+
+export const PURCHASE_TYPES: PurchaseType[] = [
+  'sabotage',
+  'shield',
+  'repick',
+  'double_or_nothing',
+  'spy',
+  'paid_place',
+];
 
 export function emptyLeague(): League {
   return {
@@ -124,12 +152,23 @@ export function coinsEnabled(league: League | null | undefined): boolean {
 }
 
 /**
- * Number of season tramos for a league, normalised: club leagues with a valid
- * stored value (3 or 4) keep it, everything else (World Cup, legacy, absent) is
- * 1 (single full-season window).
+ * True only for competitions that offer season tramos (splits) — currently just
+ * LaLiga (`PD`). Champions (`CL`) is a club competition (it still uses fantasy
+ * jornada locking, so `isFantasyLocked` stays true for it) but deliberately has
+ * NO tramos. This is the splits-specific gate; do NOT use `isFantasyLocked` to
+ * gate the tramos UI, as that would also affect CL's other club behaviour.
+ */
+export function canHaveTramos(league: League | null | undefined): boolean {
+  return competitionOf(league) === 'PD';
+}
+
+/**
+ * Number of season tramos for a league, normalised: tramo-capable leagues (PD)
+ * with a valid stored value (3 or 4) keep it, everything else (Champions, World
+ * Cup, legacy, absent) is 1 (single full-season window).
  */
 export function splitsOf(league: League | null | undefined): number {
-  if (!isFantasyLocked(league)) return 1;
+  if (!canHaveTramos(league)) return 1;
   const s = league?.splits;
   return s === 3 || s === 4 ? s : 1;
 }
@@ -139,5 +178,24 @@ export function hasTramos(league: League | null | undefined): boolean {
   return splitsOf(league) > 1;
 }
 
-/** Allowed split choices offered in the create wizard / settings (club leagues only). */
+/** Allowed split choices offered in the create wizard / settings (LaLiga only). */
 export const SPLIT_CHOICES: number[] = [1, 3, 4];
+
+/**
+ * The set of coin-spend power-up types allowed in a league. Parses the stored
+ * CSV; a null/blank/absent value is the legacy default of ALL types allowed, so
+ * every existing league keeps every power-up enabled until the owner opts out.
+ */
+export function allowedPurchasesOf(league: League | null | undefined): Set<PurchaseType> {
+  const csv = league?.allowedPurchases;
+  if (csv == null || csv.trim() === '') {
+    return new Set(PURCHASE_TYPES);
+  }
+  const tokens = new Set(
+    csv
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length > 0),
+  );
+  return new Set(PURCHASE_TYPES.filter((t) => tokens.has(t)));
+}

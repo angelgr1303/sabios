@@ -16,9 +16,12 @@ import { Match, isLocked as matchKickedOff } from '@domain/model/match.model';
 import {
   League,
   CompetitionCode,
+  PurchaseType,
+  PURCHASE_TYPES,
   competitionOf,
-  isFantasyLocked,
+  canHaveTramos,
   splitsOf,
+  allowedPurchasesOf,
   SPLIT_CHOICES,
   isPro as leagueIsPro,
   isPlatinum as leagueIsPlatinum,
@@ -154,7 +157,10 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
           </h2>
           <app-league-config-form
             [coinsEnabled]="coinsDraft"
-            (coinsEnabledChange)="onCoinsChange($event)">
+            [showPurchases]="true"
+            [allowedPurchases]="purchasesDraft"
+            (coinsEnabledChange)="onCoinsChange($event)"
+            (allowedPurchasesChange)="onPurchasesChange($event)">
           </app-league-config-form>
         </section>
 
@@ -282,6 +288,8 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
   public mottoDraft = '';
   public coinsDraft = false;
   public splitsDraft = 1;
+  /** Allowed coin-spend power-ups, synced from the league; defaults to ALL. */
+  public purchasesDraft: Set<PurchaseType> = new Set(PURCHASE_TYPES);
   /**
    * Mirrors the backend `SeasonStartState` gate: tramos are frozen once any
    * fixture of the league's competition has kicked off. Recomputed whenever the
@@ -315,6 +323,7 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
     this.mottoDraft = l.motto ?? '';
     this.coinsDraft = !!l.coinsEnabled;
     this.splitsDraft = splitsOf(l);
+    this.purchasesDraft = allowedPurchasesOf(l);
     this.cdr.markForCheck();
   }
 
@@ -354,9 +363,9 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
     return COMPETITION_LABEL_KEY[competitionOf(this.league)];
   }
 
-  /** Tramos are a club-only (PD/CL) feature — hidden for World Cup leagues. */
+  /** Tramos are a LaLiga-only (PD) feature — hidden for Champions and World Cup. */
   protected showSplits(): boolean {
-    return isFantasyLocked(this.league);
+    return canHaveTramos(this.league);
   }
 
   /**
@@ -434,6 +443,30 @@ export class LeagueSettingsPage extends BasePage implements OnInit {
       this.coinsDraft = !!this.league?.coinsEnabled;
       this.cdr.markForCheck();
       await this.toast.show(this.transloco.translate('leagues.settings.coinsError'), 'error');
+    }
+  }
+
+  /**
+   * Persist a new set of allowed coin-spend power-ups. Editable any time (not a
+   * pre-start setting). Builds the CSV in canonical order and reverts the draft
+   * on failure. An empty selection sends `""` (none allowed).
+   */
+  protected async onPurchasesChange(next: Set<PurchaseType>): Promise<void> {
+    if (!this.leagueId) return;
+    const previous = this.purchasesDraft;
+    this.purchasesDraft = next;
+    const csv = PURCHASE_TYPES.filter((p) => next.has(p)).join(',');
+    try {
+      await this.leagueApi.updateSettings({
+        id: this.leagueId,
+        coinsEnabled: this.coinsDraft,
+        allowedPurchases: csv,
+      });
+      await this.toast.show(this.transloco.translate('leagues.settings.purchasesSaved'), 'success');
+    } catch {
+      this.purchasesDraft = previous;
+      this.cdr.markForCheck();
+      await this.toast.show(this.transloco.translate('leagues.settings.purchasesError'), 'error');
     }
   }
 

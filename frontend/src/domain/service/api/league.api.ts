@@ -147,6 +147,7 @@ export class LeagueApi {
     await this.api.post(`/leagues/${command.id}/settings`, {
       coinsEnabled: command.coinsEnabled,
       splits: command.splits,
+      ...(command.allowedPurchases != null ? { allowedPurchases: command.allowedPurchases } : {}),
     });
     const cached = this.store.syncById(command.id);
     if (cached) {
@@ -154,6 +155,7 @@ export class LeagueApi {
         ...cached,
         coinsEnabled: command.coinsEnabled,
         ...(command.splits != null ? { splits: command.splits } : {}),
+        ...(command.allowedPurchases != null ? { allowedPurchases: command.allowedPurchases } : {}),
       });
       this.store.snapshot();
     }

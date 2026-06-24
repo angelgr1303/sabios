@@ -1,7 +1,9 @@
 package app.sabios.core.powerup.application.command;
 
+import app.sabios.core.powerup.application.LeaguePurchaseConfig;
 import app.sabios.core.powerup.domain.command.ActivateShield;
 import app.sabios.core.powerup.domain.model.PowerUpException;
+import app.sabios.core.powerup.domain.model.PowerUpType;
 import app.sabios.core.powerup.domain.model.PowerUpUsage;
 import app.sabios.core.powerup.domain.model.PowerUpUsageRepository;
 import app.sabios.core.powerup.infrastructure.config.PowerUpCostConfig;
@@ -28,15 +30,18 @@ public class ActivateShieldHandler implements CommandHandler<ActivateShield> {
     private final PredictionRepository predictions;
     private final PowerUpUsageRepository usages;
     private final LeagueCoinsState leagueCoins;
+    private final LeaguePurchaseConfig purchaseConfig;
     private final PowerUpCostConfig costs;
 
     public ActivateShieldHandler(PredictionRepository predictions,
                                  PowerUpUsageRepository usages,
                                  LeagueCoinsState leagueCoins,
+                                 LeaguePurchaseConfig purchaseConfig,
                                  PowerUpCostConfig costs) {
         this.predictions = predictions;
         this.usages = usages;
         this.leagueCoins = leagueCoins;
+        this.purchaseConfig = purchaseConfig;
         this.costs = costs;
     }
 
@@ -44,6 +49,9 @@ public class ActivateShieldHandler implements CommandHandler<ActivateShield> {
     public Object handle(ActivateShield command) {
         if (!leagueCoins.coinsEnabled(command.leagueId())) {
             throw PowerUpException.coinsDisabled();
+        }
+        if (!purchaseConfig.isAllowed(command.leagueId(), PowerUpType.SHIELD)) {
+            throw PowerUpException.purchaseNotAllowed(PowerUpType.SHIELD);
         }
 
         Prediction target = predictions.find(command.targetPredictionId());

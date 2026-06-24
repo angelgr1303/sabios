@@ -18,6 +18,11 @@ public class PowerUpException extends DomainException {
             "Esta liga no tiene los SabiCoins activados.");
     }
 
+    public static PowerUpException purchaseNotAllowed(String type) {
+        return new PowerUpException("POWERUP_PURCHASE_NOT_ALLOWED",
+            "El administrador de la liga ha desactivado este power-up.");
+    }
+
     public static PowerUpException windowClosed() {
         return new PowerUpException("POWERUP_WINDOW_CLOSED",
             "No puedes usar este power-up todavía o el resultado ya está cerrado.");

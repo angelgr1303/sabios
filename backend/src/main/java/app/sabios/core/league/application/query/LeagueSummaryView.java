@@ -24,6 +24,8 @@ public class LeagueSummaryView {
     public String competitionCode;
     public boolean coinsEnabled;
     public int splits;
+    /** CSV of allowed coin-spend power-ups; legacy null/blank means "all allowed". */
+    public String allowedPurchases;
 
     public LeagueSummaryView(
         String id,
@@ -40,7 +42,8 @@ public class LeagueSummaryView {
         boolean groupsReopened,
         String competitionCode,
         boolean coinsEnabled,
-        int splits
+        int splits,
+        String allowedPurchases
     ) {
         this.id = id;
         this.name = name;
@@ -57,5 +60,6 @@ public class LeagueSummaryView {
         this.competitionCode = competitionCode;
         this.coinsEnabled = coinsEnabled;
         this.splits = splits;
+        this.allowedPurchases = allowedPurchases;
     }
 }

@@ -167,11 +167,14 @@ class PaidPlaceAfterLockHandlerTest {
         PaidPlaceAfterLockHandler handler() {
             LeagueCoinsState coins = Mockito.mock(LeagueCoinsState.class);
             Mockito.when(coins.coinsEnabled(Mockito.anyString())).thenReturn(coinsEnabled);
+            app.sabios.core.powerup.application.LeaguePurchaseConfig purchaseConfig =
+                Mockito.mock(app.sabios.core.powerup.application.LeaguePurchaseConfig.class);
+            Mockito.when(purchaseConfig.isAllowed(Mockito.anyString(), Mockito.anyString())).thenReturn(true);
             Mockito.when(competition.locksPerMatchday(Mockito.anyString())).thenReturn(locksPerMatchday);
             Mockito.when(window.jornadaLocked(Mockito.anyString(), Mockito.any())).thenReturn(jornadaLocked);
             Mockito.when(window.matchKickedOff(Mockito.any(Match.class))).thenReturn(matchKickedOff);
             return new PaidPlaceAfterLockHandler(
-                predictions, matches, usages, coins, competition, window, costs, payloads);
+                predictions, matches, usages, coins, purchaseConfig, competition, window, costs, payloads);
         }
     }
 

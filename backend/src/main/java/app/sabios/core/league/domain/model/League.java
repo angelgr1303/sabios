@@ -120,6 +120,20 @@ public class League extends AggregateRoot {
     @Column(name = "splits", nullable = false, columnDefinition = "int default 1")
     private int splits;
 
+    // --- Allowed coin purchases (power-ups) ------------------------------------
+    // SAFETY: a comma-separated list of the power-up types the owner allows to be
+    // bought with SabiCoins. Defaults to ALL six types so every existing league
+    // survives hbm2ddl=update with every power-up allowed — byte-for-byte legacy
+    // behaviour. A null/blank value is ALSO treated as "all allowed" (legacy) by
+    // isPurchaseAllowed, so legacy rows are safe even before the column backfills.
+    @Column(name = "allowed_purchases", length = 255, nullable = false,
+        columnDefinition = "varchar(255) default 'sabotage,shield,repick,double_or_nothing,spy,paid_place'")
+    private String allowedPurchases;
+
+    /** Default allow-all CSV — every coin-spend power-up enabled (legacy behaviour). */
+    private static final String ALL_PURCHASES =
+        "sabotage,shield,repick,double_or_nothing,spy,paid_place";
+
     protected League() {
         // Hibernate requires a no-arg ctor.
     }
@@ -140,6 +154,7 @@ public class League extends AggregateRoot {
         this.competitionCode = normalizeCompetition(command.competitionCode());
         this.coinsEnabled = command.coinsEnabled();
         this.splits = normalizeSplits(command.splits(), this.competitionCode);
+        this.allowedPurchases = ALL_PURCHASES;
 
         DomainEventPublisher.publish(new LeagueCreated(command));
     }
@@ -154,9 +169,14 @@ public class League extends AggregateRoot {
         return upper;
     }
 
-    /** True for club competitions (LaLiga / Champions) — the only ones with tramos. */
+    /**
+     * True for the only competition with tramos (LaLiga / {@code PD}). Champions
+     * ({@code CL}) is a club competition but deliberately has NO tramos: it
+     * normalises to a single full-season window via {@link #normalizeSplits} and
+     * its split changes are rejected in {@link #updateSettings}.
+     */
     private static boolean isClubCompetition(String competitionCode) {
-        return "PD".equals(competitionCode) || "CL".equals(competitionCode);
+        return "PD".equals(competitionCode);
     }
 
     /**
@@ -173,6 +193,53 @@ public class League extends AggregateRoot {
             throw new IllegalArgumentException("Unsupported split count: " + requested);
         }
         return requested;
+    }
+
+    /** The six coin-spend power-up types the owner can toggle on/off per league. */
+    private static final java.util.Set<String> KNOWN_PURCHASES = java.util.Set.of(
+        "sabotage", "shield", "repick", "double_or_nothing", "spy", "paid_place");
+
+    /**
+     * Normalises a requested allowed-purchases CSV into a clean, ordered, de-duped
+     * CSV of only known power-up types. Unknown tokens are dropped so a crafted
+     * payload can never persist a bogus type. An empty/blank request means "none
+     * allowed" (the owner turned everything off), which is a valid configuration.
+     */
+    private static String normalizePurchases(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return "";
+        }
+        // Keep the canonical declaration order for a stable, comparable value.
+        return java.util.Arrays.stream(ALL_PURCHASES.split(","))
+            .filter(t -> java.util.Arrays.stream(csv.split(","))
+                .map(s -> s.trim().toLowerCase())
+                .anyMatch(t::equals))
+            .reduce((a, b) -> a + "," + b)
+            .orElse("");
+    }
+
+    private String currentPurchasesCsv() {
+        // A null/blank stored value is the legacy "all allowed" default.
+        return (allowedPurchases == null || allowedPurchases.isBlank())
+            ? ALL_PURCHASES : allowedPurchases;
+    }
+
+    /**
+     * True when the given coin-spend power-up type may be bought in this league.
+     * A null/blank stored value is the legacy default of "all allowed", so every
+     * existing league keeps every power-up enabled until the owner opts out.
+     */
+    public boolean isPurchaseAllowed(String powerUpType) {
+        if (powerUpType == null) {
+            return false;
+        }
+        if (allowedPurchases == null || allowedPurchases.isBlank()) {
+            return true; // legacy default: everything allowed
+        }
+        String needle = powerUpType.trim().toLowerCase();
+        return java.util.Arrays.stream(allowedPurchases.split(","))
+            .map(s -> s.trim().toLowerCase())
+            .anyMatch(needle::equals);
     }
 
     public void rename(RenameLeague command) {
@@ -232,11 +299,21 @@ public class League extends AggregateRoot {
                 changed = true;
             }
         }
+        // Allowed coin purchases: null = "no change" (like coinsEnabled). May be
+        // edited ANY time — it is not a pre-start-only setting.
+        if (command.allowedPurchases() != null) {
+            String normalized = normalizePurchases(command.allowedPurchases());
+            if (!normalized.equals(currentPurchasesCsv())) {
+                this.allowedPurchases = normalized;
+                changed = true;
+            }
+        }
         if (!changed) {
             return;
         }
         touch();
-        DomainEventPublisher.publish(new LeagueSettingsChanged(id, this.coinsEnabled));
+        DomainEventPublisher.publish(
+            new LeagueSettingsChanged(id, this.coinsEnabled, this.allowedPurchases));
     }
 
     /**
@@ -311,6 +388,8 @@ public class League extends AggregateRoot {
     public boolean coinsEnabled()    { return coinsEnabled; }
     /** Number of season tramos (1 = none). Only club leagues ever differ from 1. */
     public int splits()              { return splits < 1 ? 1 : splits; }
+    /** CSV of allowed coin-spend power-ups; legacy null/blank means "all allowed". */
+    public String allowedPurchases() { return currentPurchasesCsv(); }
 
     /**
      * Owner-only, PLATINUM-only toggle for the tournament-wide (global)

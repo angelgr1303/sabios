@@ -25,10 +25,20 @@ export interface UpdateLeagueSettings {
   coinsEnabled?: boolean;
   /** Season tramos: 1 (none) | 3 | 4. Pre-start only — backend rejects after kickoff. */
   splits?: number;
+  /**
+   * CSV of allowed coin-spend power-ups (e.g. `"sabotage,shield"`). Omit to leave
+   * unchanged; `""` means none allowed. Editable any time.
+   */
+  allowedPurchases?: string;
 }
 
 export function updateLeagueSettingsFromEntity(league: League): UpdateLeagueSettings {
-  return { id: league.id, coinsEnabled: !!league.coinsEnabled, splits: league.splits ?? 1 };
+  return {
+    id: league.id,
+    coinsEnabled: !!league.coinsEnabled,
+    splits: league.splits ?? 1,
+    allowedPurchases: league.allowedPurchases,
+  };
 }
 
 /** `POST /user/leagues/join`. */
