@@ -70,8 +70,15 @@ public class AdminScoringController {
             }
         }
         Object result = bus.handle(new ScoreGroupStandings(standings));
-        int scored = result instanceof Integer ? (int) result : 0;
-        return Map.of("success", true, "scored", scored, "groups", standings.size());
+        ScoreGroupStandings.Result r = result instanceof ScoreGroupStandings.Result res
+            ? res
+            : new ScoreGroupStandings.Result(0, 0);
+        return Map.of(
+            "success", true,
+            "scored", r.scored(),
+            "failed", r.failed(),
+            "groups", standings.size()
+        );
     }
 
     private static boolean isBlank(String s) {

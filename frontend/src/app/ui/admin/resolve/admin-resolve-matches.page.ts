@@ -1241,7 +1241,8 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       const res = await this.admin.scoreGroupStandings(inputs);
       this.groupSavedKey = savedKey;
       this.groupsResult = { scored: res.scored };
-      await this.toast.show(`${res.scored} predicciones puntuadas`, 'success');
+      const suffix = res.failed > 0 ? ` · ${res.failed} omitidas` : '';
+      await this.toast.show(`${res.scored} predicciones puntuadas${suffix}`, 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     } finally {

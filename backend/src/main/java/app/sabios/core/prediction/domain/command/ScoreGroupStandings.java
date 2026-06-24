@@ -20,4 +20,12 @@ import java.util.Map;
 public record ScoreGroupStandings(
     Map<String, GroupStandingPayload> standings
 ) implements Command {
+
+    /**
+     * Outcome of a scoring pass.
+     *
+     * @param scored predictions whose points were (re)computed
+     * @param failed predictions skipped due to a corrupt payload (logged)
+     */
+    public record Result(int scored, int failed) {}
 }

@@ -209,8 +209,8 @@ export class AdminApi {
    */
   public scoreGroupStandings(
     groups: GroupStandingInput[],
-  ): Promise<{ success: boolean; scored: number; groups: number }> {
-    return this.api.post<{ success: boolean; scored: number; groups: number }>(
+  ): Promise<{ success: boolean; scored: number; failed: number; groups: number }> {
+    return this.api.post<{ success: boolean; scored: number; failed: number; groups: number }>(
       '/admin/scoring/score-group-standings',
       { groups },
     );
