@@ -314,6 +314,12 @@ export const ES: Translation = {
       cta: 'Descubrir PLATINUM',
       dismiss: 'Ahora no',
     },
+    priceDrop: {
+      title: '¡Hemos bajado los precios!',
+      message: 'Llega la eliminatoria y queremos que la disfrutéis a tope. PRO y PLATINUM ahora cuestan menos, pago único por liga.',
+      cta: 'Ver planes',
+      dismiss: 'Ahora no',
+    },
   },
   predictions: {
     title: 'Predicción',
@@ -396,6 +402,9 @@ export const ES: Translation = {
     subtitle: 'Sube de nivel',
     description: 'Elige el plan que mejor encaje con tu peña.',
     plan: 'Plan',
+    priceDrop: {
+      tag: 'Rebajado',
+    },
     pro: {
       name: 'Liga PRO',
       badge: 'PRO',

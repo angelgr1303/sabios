@@ -107,8 +107,12 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
                 <span class="sabios-pro-pill">{{ t('premium.pro.badge') }}</span>
               </div>
 
+              <div class="flex items-center gap-2 mb-1">
+                <span class="font-display text-lg font-bold text-sabios-muted line-through decoration-2 decoration-sabios-danger/70">10 €</span>
+                <span class="px-2 py-0.5 rounded-full bg-sabios-success/15 text-sabios-success text-[10px] font-extrabold tracking-wide uppercase">{{ t('premium.priceDrop.tag') }}</span>
+              </div>
               <div class="flex items-baseline gap-1 mb-4">
-                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">10</span>
+                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">4,99</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
                 <span class="text-xs text-sabios-muted ml-2">{{ t('premium.pro.perPayment') }}</span>
               </div>
@@ -164,8 +168,12 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
                 <span class="sabios-pro-pill sabios-platinum-pill">{{ t('premium.platinum.badge') }}</span>
               </div>
 
+              <div class="flex items-center gap-2 mb-1">
+                <span class="font-display text-lg font-bold text-sabios-muted line-through decoration-2 decoration-sabios-danger/70">15 €</span>
+                <span class="px-2 py-0.5 rounded-full bg-sabios-success/15 text-sabios-success text-[10px] font-extrabold tracking-wide uppercase">{{ t('premium.priceDrop.tag') }}</span>
+              </div>
               <div class="flex items-baseline gap-1 mb-4">
-                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">15</span>
+                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">8,99</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
                 <span class="text-xs text-sabios-muted ml-2">{{ t('premium.platinum.perPayment') }}</span>
               </div>

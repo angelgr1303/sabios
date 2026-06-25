@@ -306,6 +306,12 @@
       "message": "Didn't get to finish your global picks or the groups that have already started? With a PLATINUM league you can reopen them.",
       "cta": "Discover PLATINUM",
       "dismiss": "Not now"
+    },
+    "priceDrop": {
+      "title": "We've lowered our prices!",
+      "message": "The knockout stage is here and we want you to enjoy it to the fullest. PRO and PLATINUM now cost less — one-time payment per league.",
+      "cta": "See plans",
+      "dismiss": "Not now"
     }
   },
   "predictions": {
@@ -387,6 +393,9 @@
     "subtitle": "Level up",
     "description": "Choose the plan that best fits your crew.",
     "plan": "Plan",
+    "priceDrop": {
+      "tag": "Lowered"
+    },
     "pro": {
       "name": "Liga PRO",
       "badge": "PRO",
@@ -655,7 +664,7 @@
       },
       "q3": {
         "question": "Is it free to start a pool with friends?",
-        "answer": "Yes. The FREE league allows up to 5 members and 2 leagues at no cost. For larger groups there are the PRO (10 members, 10 €) and Platinum (unlimited, 15 €) plans. It's a one-time payment per league, not a subscription."
+        "answer": "Yes. The FREE league allows up to 5 members and 2 leagues at no cost. For larger groups there are the PRO (10 members, 4,99 €) and Platinum (unlimited, 8,99 €) plans. It's a one-time payment per league, not a subscription."
       },
       "q4": {
         "question": "How many prediction types are there?",

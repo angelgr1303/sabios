@@ -20,6 +20,7 @@ import { defer } from '@domain/function/promise.helper';
 
 const INTERSTITIAL_KEY = 'sabios_interstitial_count';
 const REOPEN_UPSELL_KEY = 'sabios_reopen_upsell_seen';
+const PRICE_DROP_KEY = 'sabios_pricedrop_seen';
 
 type SegmentKey = 'leaderboard' | 'predictions' | 'matches' | 'members' | 'scoring';
 
@@ -202,7 +203,41 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           </button>
         </div>
       }
-      @if (showReopenUpsell) {
+      @if (showPriceDrop) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+             (click)="dismissPriceDrop()">
+          <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
+                      ring-1 ring-white/20 shadow-sabios-card p-8 text-center text-white"
+               (click)="$event.stopPropagation()">
+            <div class="text-4xl mb-2">🎉</div>
+            <h2 class="font-display text-2xl font-extrabold mb-3">{{ t('leagues.priceDrop.title') }}</h2>
+            <p class="text-sm text-white/90 mb-5">{{ t('leagues.priceDrop.message') }}</p>
+            <div class="flex justify-center gap-3 mb-6">
+              <div class="flex-1 rounded-2xl bg-white/10 ring-1 ring-white/15 p-3">
+                <div class="text-[11px] uppercase tracking-wider text-white/60 font-bold">PRO</div>
+                <div class="text-xs text-white/50 line-through">10 €</div>
+                <div class="font-display text-xl font-extrabold text-sabios-gold">4,99 €</div>
+              </div>
+              <div class="flex-1 rounded-2xl bg-white/10 ring-1 ring-white/15 p-3">
+                <div class="text-[11px] uppercase tracking-wider text-white/60 font-bold">PLATINUM</div>
+                <div class="text-xs text-white/50 line-through">15 €</div>
+                <div class="font-display text-xl font-extrabold text-sabios-gold">8,99 €</div>
+              </div>
+            </div>
+            <button type="button" (click)="goUpgradeFromPriceDrop()"
+              class="w-full py-3 rounded-2xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all text-base">
+              {{ t('leagues.priceDrop.cta') }}
+            </button>
+            <button type="button" (click)="dismissPriceDrop()"
+              class="mt-3 text-xs text-white/50 hover:text-white/70 transition-colors">
+              {{ t('leagues.priceDrop.dismiss') }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (showReopenUpsell && !showPriceDrop) {
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
              (click)="dismissReopenUpsell()">
           <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
@@ -225,7 +260,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           </div>
         </div>
       }
-      @if (showInterstitial && !showReopenUpsell) {
+      @if (showInterstitial && !showReopenUpsell && !showPriceDrop) {
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
              (click)="dismissInterstitial()">
           <div class="mx-6 w-full max-w-sm rounded-3xl bg-sabios-glass backdrop-blur-xl
@@ -292,6 +327,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   public segment: SegmentKey = 'leaderboard';
   public showInterstitial = false;
   public showReopenUpsell = false;
+  public showPriceDrop = false;
 
   public readonly tabs: SegmentTab[] = [
     { key: 'leaderboard', label: 'Tabla',        icon: 'trophy' },
@@ -306,6 +342,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     if (this.leagueId) {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
         this.league = l;
+        this.maybeShowPriceDrop();
         this.maybeShowReopenUpsell();
       });
       defer(async () => {
@@ -437,7 +474,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
       if (this.interstitialChecked) return;
       if (leagues.length === 0) return;
       this.interstitialChecked = true;
-      if (this.showReopenUpsell) return; // upsell takes priority this visit
+      if (this.showReopenUpsell || this.showPriceDrop) return; // those take priority this visit
       if (leagues.some((l) => leagueIsPro(l))) return;
       this.showInterstitial = true;
       this.cdr.markForCheck();
@@ -467,6 +504,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
    */
   private maybeShowReopenUpsell(): void {
     if (this.reopenUpsellChecked) return;
+    if (this.showPriceDrop) return; // price-drop announcement takes priority this visit
     const league = this.league;
     const userId = this.currentUserId();
     if (!league || !userId) return;
@@ -487,6 +525,43 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected async goPlatinumFromUpsell(): Promise<void> {
     this.showReopenUpsell = false;
+    this.cdr.markForCheck();
+    if (this.leagueId) {
+      await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
+    }
+  }
+
+  private priceDropChecked = false;
+
+  /**
+   * One-time (per user, globally) price-drop announcement: the first time a user
+   * opens a FREE or PRO league, tell them PRO/PLATINUM are now cheaper for the
+   * knockout launch. Gated by a per-user localStorage flag so it shows once ever,
+   * and takes priority over the reopen upsell and the generic interstitial.
+   */
+  private maybeShowPriceDrop(): void {
+    if (this.priceDropChecked) return;
+    const league = this.league;
+    const userId = this.currentUserId();
+    if (!league || !userId) return;
+    if (league.tier !== 'free' && league.tier !== 'pro') return;
+    this.priceDropChecked = true;
+    const key = `${PRICE_DROP_KEY}_${userId}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    this.showPriceDrop = true;
+    this.showReopenUpsell = false;
+    this.showInterstitial = false; // never stack modals
+    this.cdr.markForCheck();
+  }
+
+  protected dismissPriceDrop(): void {
+    this.showPriceDrop = false;
+    this.cdr.markForCheck();
+  }
+
+  protected async goUpgradeFromPriceDrop(): Promise<void> {
+    this.showPriceDrop = false;
     this.cdr.markForCheck();
     if (this.leagueId) {
       await this.router.navigate(['/leagues', this.leagueId, 'upgrade']);
