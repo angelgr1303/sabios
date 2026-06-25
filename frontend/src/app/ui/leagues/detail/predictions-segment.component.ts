@@ -97,6 +97,7 @@ function matchdayOrder(md: string): number {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R32')) return 95;
   if (up.startsWith('R16')) return 100;
   if (up.startsWith('QF'))  return 200 + parseInt(up.replace(/\D/g, '') || '0', 10);
   if (up.startsWith('SF'))  return 300 + parseInt(up.replace(/\D/g, '') || '0', 10);
@@ -110,6 +111,8 @@ function matchdayLabel(md: string): string {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return `Jornada ${m[1]}`;
+  if (up === 'R32') return 'Dieciseisavos';
+  if (up.startsWith('R32')) return `Dieciseisavos ${up.replace('R32', '').trim() || ''}`.trim();
   if (up === 'R16') return 'Octavos';
   if (up.startsWith('R16')) return `Octavos ${up.replace('R16', '').trim() || ''}`.trim();
   if (up.startsWith('QF')) return `Cuartos ${up.replace('QF', '').trim() || ''}`.trim();

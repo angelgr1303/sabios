@@ -95,7 +95,7 @@ interface MatchLike {
     <ion-content [fullscreen]="true">
       @if (match) {
         <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
-          <p class="text-xs uppercase tracking-wider opacity-80">{{ match.stage || t('match.groupStage') }}</p>
+          <p class="text-xs uppercase tracking-wider opacity-80">{{ stageLabel(match.stage) }}</p>
 
           <div class="flex items-center justify-around mt-4 gap-3">
             <div class="flex-1 flex flex-col items-center gap-2">
@@ -1323,10 +1323,22 @@ export class MatchDetailPage extends BasePage implements OnInit {
         && Number(this.editHome) >= 0 && Number(this.editAway) >= 0;
   }
 
-  /** True for a knockout-stage fixture (R16 / QF / SF / Final). */
+  /** Localised round label for the banner (e.g. "Octavos", "Dieciseisavos"). */
+  protected stageLabel(stage?: string): string {
+    const key: Record<string, string> = {
+      round_of_32: 'matches.roundOf32',
+      round_of_16: 'matches.roundOf16',
+      quarter:     'matches.quarterFinals',
+      semi:        'matches.semiFinals',
+      final:       'matches.final',
+    };
+    return this.transloco.translate(key[stage ?? ''] ?? 'match.groupStage');
+  }
+
+  /** True for a knockout-stage fixture (R32 / R16 / QF / SF / Final). */
   protected isKnockoutMatch(): boolean {
     const s = this.match?.stage;
-    return s === 'round_of_16' || s === 'quarter' || s === 'semi' || s === 'final';
+    return s === 'round_of_32' || s === 'round_of_16' || s === 'quarter' || s === 'semi' || s === 'final';
   }
 
   protected homeTeamId(): string { return this.match?.homeTeam?.id ?? ''; }

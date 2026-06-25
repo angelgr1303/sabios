@@ -53,8 +53,8 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
       <div class="flex items-center justify-between px-4 py-2
                   text-[11px] uppercase tracking-[0.15em] font-semibold border-b border-slate-100">
         <span class="text-sabios-muted">
-          {{ match?.stage || 'Fase de grupos' }}
-          @if (match?.matchday) { · J{{ match?.matchday }} }
+          {{ stageLabel(match?.stage) }}
+          @if (groupJornada(match?.matchday)) { · {{ groupJornada(match?.matchday) }} }
         </span>
         @if (match?.status === 'live') {
           <span class="inline-flex items-center gap-1.5 text-sabios-danger">
@@ -137,6 +137,24 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
 export class MatchCardComponent {
   @Input() public match: MatchLike | null = null;
   @Input() public myPrediction: PredictionLike | null = null;
+
+  /** Spanish round label from the stage value (falls back to group stage). */
+  protected stageLabel(stage?: string): string {
+    switch (stage) {
+      case 'round_of_32': return 'Dieciseisavos';
+      case 'round_of_16': return 'Octavos';
+      case 'quarter':     return 'Cuartos';
+      case 'semi':        return 'Semifinales';
+      case 'final':       return 'Final';
+      default:            return 'Fase de grupos';
+    }
+  }
+
+  /** "J1".."J3" for a group matchday; empty for knockout (the round names it). */
+  protected groupJornada(matchday?: string | number): string {
+    const m = String(matchday ?? '').toUpperCase().match(/^MD(\d+)$/);
+    return m ? `J${m[1]}` : '';
+  }
 
   protected isFinishedOrLive(): boolean {
     const s = this.match?.status;

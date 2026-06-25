@@ -20,6 +20,7 @@ type Filter = 'upcoming' | 'live' | 'finished';
 interface MatchVm {
   id: string;
   matchday: string;
+  stage: Match['stage'];
   homeTeam: { id: string; code: string; name: string };
   awayTeam: { id: string; code: string; name: string };
   homeGoals?: number;
@@ -33,9 +34,11 @@ function matchdayOrder(md: string): number {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R32')) return 90;
   if (up.startsWith('R16')) return 100;
   if (up.startsWith('QF')) return 200;
   if (up.startsWith('SF')) return 300;
+  if (up.startsWith('3RD')) return 350;
   if (up === 'FINAL') return 400;
   return 500;
 }
@@ -45,6 +48,7 @@ function matchdayTitle(md: string): string {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return `Jornada ${m[1]}`;
+  if (up.startsWith('R32')) return 'Dieciseisavos';
   if (up.startsWith('R16')) return 'Octavos';
   if (up.startsWith('QF')) return 'Cuartos';
   if (up.startsWith('SF')) return 'Semifinales';
@@ -327,9 +331,11 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const up = md.toUpperCase();
     const m = up.match(/^MD(\d+)$/);
     if (m) return `${this.transloco.translate('matches.matchday')} ${m[1]}`;
+    if (up.startsWith('R32')) return this.transloco.translate('matches.roundOf32');
     if (up.startsWith('R16')) return this.transloco.translate('matches.roundOf16');
     if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinals');
     if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinals');
+    if (up.startsWith('3RD')) return this.transloco.translate('matches.thirdPlace');
     if (up === 'FINAL') return this.transloco.translate('matches.final');
     return md;
   }
@@ -345,6 +351,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
       const vm: MatchVm = {
         id: match.id,
         matchday: match.matchday,
+        stage: match.stage,
         kickoffAt: match.kickoffAt,
         status: match.status,
         homeGoals: match.homeGoals,
@@ -441,6 +448,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const up = md.toUpperCase();
     const m = up.match(/^MD(\d+)$/);
     if (m) return `J${m[1]}`;
+    if (up.startsWith('R32')) return this.transloco.translate('matches.roundOf32Short');
     if (up === 'R16' || up.startsWith('R16')) return this.transloco.translate('matches.roundOf16Short');
     if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinalsShort');
     if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinalsShort');

@@ -148,14 +148,16 @@
       "subtitle": "Aún no hay partidos cargados para este filtro."
     },
     "noMatchday": "Sin jornada",
+    "roundOf32": "Dieciseisavos",
     "roundOf16": "Octavos",
     "quarterFinals": "Cuartos",
     "semiFinals": "Semifinales",
     "final": "Final",
     "thirdPlace": "3er puesto",
-    "roundOf16Short": "Octavos",
-    "quarterFinalsShort": "Cuartos",
-    "semiFinalsShort": "Semis",
+    "roundOf32Short": "R32",
+    "roundOf16Short": "R16",
+    "quarterFinalsShort": "QF",
+    "semiFinalsShort": "SF",
     "createOrJoinFirst": "Crea o únete a una liga primero"
   },
   "me": {

@@ -18,6 +18,7 @@ export const MATCH_STATUS = {
 
 export type MatchStage =
   | 'group'
+  | 'round_of_32'
   | 'round_of_16'
   | 'quarter'
   | 'semi'
@@ -25,6 +26,7 @@ export type MatchStage =
 
 export const MATCH_STAGE = {
   GROUP: 'group' as MatchStage,
+  ROUND_OF_32: 'round_of_32' as MatchStage,
   ROUND_OF_16: 'round_of_16' as MatchStage,
   QUARTER: 'quarter' as MatchStage,
   SEMI: 'semi' as MatchStage,
