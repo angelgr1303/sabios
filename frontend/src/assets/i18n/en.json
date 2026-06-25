@@ -147,6 +147,9 @@
       "title": "No matches",
       "subtitle": "There are no matches loaded for this filter yet."
     },
+    "comingSoon": {
+      "subtitle": "Coming soon · the bracket is set once the group stage ends. These matches will be available right here!"
+    },
     "noMatchday": "No matchday",
     "roundOf32": "Round of 32",
     "roundOf16": "Round of 16",

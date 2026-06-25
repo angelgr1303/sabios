@@ -57,6 +57,13 @@ function matchdayTitle(md: string): string {
 }
 
 /**
+ * WC knockout rounds, always surfaced as filter chips even before football-data
+ * assigns the teams — so users can see the bracket is coming. Selecting a round
+ * with no fixtures yet shows a "Próximamente" placeholder.
+ */
+const KNOCKOUT_ROUNDS = ['R32', 'R16', 'QF', 'SF', '3RD', 'FINAL'];
+
+/**
  * Global matches feed grouped by matchday with a top filter (próximos / en
  * vivo / finalizados). Each card shows team flags + score/kickoff. Predicting
  * happens inside a specific league (matches are global; predictions are not),
@@ -133,11 +140,19 @@ function matchdayTitle(md: string): string {
     <ion-content>
       @if (groupedKeys().length === 0) {
         <div class="px-4 py-10">
-          <app-empty-state
-            icon="football-outline"
-            [title]="t('matches.empty.title')"
-            [subtitle]="t('matches.empty.subtitle')">
-          </app-empty-state>
+          @if (comingSoonRound()) {
+            <app-empty-state
+              icon="trophy-outline"
+              [title]="comingSoonTitle()"
+              [subtitle]="t('matches.comingSoon.subtitle')">
+            </app-empty-state>
+          } @else {
+            <app-empty-state
+              icon="football-outline"
+              [title]="t('matches.empty.title')"
+              [subtitle]="t('matches.empty.subtitle')">
+            </app-empty-state>
+          }
         </div>
       } @else {
         @for (md of groupedKeys(); track md) {
@@ -419,13 +434,30 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     this.groupFilter = g;
   }
 
-  /** Matchdays present in the underlying match set (any filter), sorted. */
+  /**
+   * Matchdays to offer as chips: every matchday present in the data PLUS the
+   * full knockout bracket (R32..Final), so the cup rounds always show even
+   * before their fixtures exist. Sorted group-first, then bracket order.
+   */
   protected availableMatchdays(): string[] {
     const set = new Set<string>();
     for (const m of this.matches) {
       if (m.matchday) set.add(m.matchday);
     }
+    for (const r of KNOCKOUT_ROUNDS) set.add(r);
     return [...set].sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
+  }
+
+  /** A knockout round is selected but football-data has no fixtures for it yet. */
+  protected comingSoonRound(): boolean {
+    const md = this.matchdayFilter;
+    if (!md || !KNOCKOUT_ROUNDS.includes(md.toUpperCase())) return false;
+    return !this.matches.some((m) => m.matchday === md);
+  }
+
+  /** Localised round name for the "Próximamente" placeholder header. */
+  protected comingSoonTitle(): string {
+    return this.matchdayFilter ? this.matchdayTitle(this.matchdayFilter) : '';
   }
 
   /** All groups (A..L) actually present in teams. */
