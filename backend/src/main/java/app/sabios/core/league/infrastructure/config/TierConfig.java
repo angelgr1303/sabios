@@ -22,39 +22,39 @@ public class TierConfig {
     private final int freeMaxLeaguesPerUser;
     private final int proMaxMembers;
     private final int proMaxLeaguesPerUser;
-    private final int proPriceEur;
+    private final int proPriceCents;
     private final int platinumMaxMembers;
     private final int platinumMaxLeaguesPerUser;
-    private final int platinumPriceEur;
+    private final int platinumPriceCents;
 
     public TierConfig(
         @Value("${app.tier.free.max-members}") int freeMaxMembers,
         @Value("${app.tier.free.max-leagues-per-user}") int freeMaxLeaguesPerUser,
         @Value("${app.tier.pro.max-members}") int proMaxMembers,
         @Value("${app.tier.pro.max-leagues-per-user}") int proMaxLeaguesPerUser,
-        @Value("${app.tier.pro.price-eur}") int proPriceEur,
+        @Value("${app.tier.pro.price-cents}") int proPriceCents,
         @Value("${app.tier.platinum.max-members}") int platinumMaxMembers,
         @Value("${app.tier.platinum.max-leagues-per-user}") int platinumMaxLeaguesPerUser,
-        @Value("${app.tier.platinum.price-eur}") int platinumPriceEur
+        @Value("${app.tier.platinum.price-cents}") int platinumPriceCents
     ) {
         this.freeMaxMembers = freeMaxMembers;
         this.freeMaxLeaguesPerUser = freeMaxLeaguesPerUser;
         this.proMaxMembers = proMaxMembers;
         this.proMaxLeaguesPerUser = proMaxLeaguesPerUser;
-        this.proPriceEur = proPriceEur;
+        this.proPriceCents = proPriceCents;
         this.platinumMaxMembers = platinumMaxMembers;
         this.platinumMaxLeaguesPerUser = platinumMaxLeaguesPerUser;
-        this.platinumPriceEur = platinumPriceEur;
+        this.platinumPriceCents = platinumPriceCents;
     }
 
     public int freeMaxMembers()              { return freeMaxMembers; }
     public int freeMaxLeaguesPerUser()       { return freeMaxLeaguesPerUser; }
     public int proMaxMembers()               { return proMaxMembers; }
     public int proMaxLeaguesPerUser()        { return proMaxLeaguesPerUser; }
-    public int proPriceEur()                 { return proPriceEur; }
+    public int proPriceCents()               { return proPriceCents; }
     public int platinumMaxMembers()          { return platinumMaxMembers; }
     public int platinumMaxLeaguesPerUser()   { return platinumMaxLeaguesPerUser; }
-    public int platinumPriceEur()            { return platinumPriceEur; }
+    public int platinumPriceCents()          { return platinumPriceCents; }
 
     /** Max members for a given tier. {@link #UNLIMITED} means uncapped. */
     public int maxMembersFor(LeagueTier tier) {

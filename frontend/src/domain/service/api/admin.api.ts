@@ -17,7 +17,7 @@ export interface AdminStats {
   totalPredictions: number;
   totalCheckouts: number;
   completedCheckouts: number;
-  totalRevenueEur: number;
+  totalRevenueCents: number;
   last7DaysSignups: number;
   last7DaysPaidConversions: number;
 }

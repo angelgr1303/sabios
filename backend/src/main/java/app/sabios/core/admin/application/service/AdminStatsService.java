@@ -16,9 +16,10 @@ import java.time.LocalDateTime;
  * Aggregates KPI counts for the admin dashboard via lightweight
  * {@code SELECT COUNT(...)} queries on every repo — no entity graphs loaded.
  *
- * <p>Revenue is computed as
- * {@code (proLeagueCount × proPriceEur) + (platinumLeagueCount × platinumPriceEur)}
- * which is an upper bound: it assumes every paid league was paid for. Until
+ * <p>Revenue (in cents) is computed as
+ * {@code (proLeagueCount × proPriceCents) + (platinumLeagueCount × platinumPriceCents)}
+ * which is an upper bound: it assumes every paid league was paid for at the
+ * CURRENT tier price. Until
  * the audit-log table ships we can't tell the difference between an admin
  * manual flip and a real Stripe completion.</p>
  */
@@ -65,8 +66,8 @@ public class AdminStatsService {
         long completedCheckouts = checkoutSessionRepository.countByStatus(CheckoutStatus.COMPLETED);
         long last7DaysPaidConversions = checkoutSessionRepository.countCompletedSince(weekAgo);
 
-        long totalRevenueEur = checkoutSessionRepository.sumRevenueFromCompleted(
-            tierConfig.proPriceEur(), tierConfig.platinumPriceEur()
+        long totalRevenueCents = checkoutSessionRepository.sumRevenueFromCompleted(
+            tierConfig.proPriceCents(), tierConfig.platinumPriceCents()
         );
 
         return new AdminStatsView(
@@ -81,7 +82,7 @@ public class AdminStatsService {
             totalPredictions,
             totalCheckouts,
             completedCheckouts,
-            totalRevenueEur,
+            totalRevenueCents,
             last7DaysSignups,
             last7DaysPaidConversions
         );

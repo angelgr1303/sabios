@@ -42,6 +42,6 @@ public interface CheckoutSessionRepository {
     /** Counterpart to {@link #findPage(String, int, int)} for pagination. */
     long countPage(String status);
 
-    /** Revenue from completed Stripe checkouts: SUM of (PRO count × proPriceEur + PLAT count × platPriceEur). */
-    long sumRevenueFromCompleted(int proPriceEur, int platPriceEur);
+    /** Revenue in CENTS from completed Stripe checkouts: SUM of (PRO count × proPriceCents + PLAT count × platPriceCents). */
+    long sumRevenueFromCompleted(int proPriceCents, int platPriceCents);
 }
