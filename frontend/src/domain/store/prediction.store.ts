@@ -62,6 +62,23 @@ export class PredictionStore extends ComponentStore<PredictionState> {
     return { ...state, predictions: merged };
   });
 
+  /**
+   * Replace the caller's predictions for a single league with the authoritative
+   * set from `GET /predictions/{leagueId}`. Unlike {@link saveAll} (a merge by
+   * id), this DROPS predictions the server no longer returns — essential so a
+   * deleted conditional add-on (e.g. the penalty-winner pick after switching to
+   * extra time) doesn't linger in the store and resurface as a stale chip on
+   * reload. Other leagues' predictions are left untouched.
+   */
+  public readonly replaceForLeague = this.updater<{ leagueId: string; items: Prediction[] }>(
+    (state, { leagueId, items }) => {
+      const others = state.predictions.filter((p) => p.leagueId !== leagueId);
+      const next = [...others, ...items];
+      if (isEqual(state.predictions, next)) return state;
+      return { ...state, predictions: next };
+    },
+  );
+
   public readonly save = this.updater<Prediction>((state, item) => ({
     ...state,
     predictions: pushOrReplace(state.predictions, item),

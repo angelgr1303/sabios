@@ -55,7 +55,10 @@ export class PredictionApi {
 
   public async fetchForLeague(leagueId: string): Promise<void> {
     const items = await this.api.get<Prediction[]>(`/predictions/${leagueId}`);
-    this.store.saveAll(items);
+    // Authoritative for this league: replace its slice (don't merge) so a
+    // deleted add-on (e.g. penalty winner → switched to extra time) is removed
+    // and can't resurface as a stale chip after reload.
+    this.store.replaceForLeague({ leagueId, items });
     this.store.snapshot();
   }
 
