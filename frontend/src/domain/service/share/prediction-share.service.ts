@@ -24,6 +24,12 @@ export interface ShareCardData {
   /** PLATINUM per-match picks — rendered only when present. */
   mvpName?: string;
   scorerName?: string;
+  /** Knockout-draw tie-break pick — rendered only when present. */
+  tieKind?: 'extra_time' | 'penalty';
+  /** Flag emoji (already resolved via FlagPipe) of the backed tie-break winner. */
+  tieWinnerFlag?: string;
+  /** Display name (or code) of the backed tie-break winner. */
+  tieWinnerName?: string;
 }
 
 /** One segment of a global pick: an optional flag emoji before its label. */
@@ -235,9 +241,18 @@ export class PredictionShareService {
     ctx.font = '900 150px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     ctx.fillText(`${data.myHome} - ${data.myAway}`, cx, flagY + 40);
 
-    // PLATINUM extras (MVP / goalscorer) — only when the user picked them.
-    let extraY = 690;
+    // Per-match extras — only when the user picked them. Tie-break first (it's
+    // the headline add-on for a knockout draw), then PLATINUM MVP / goalscorer.
+    let extraY = 660;
     ctx.font = '600 38px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    if (data.tieKind) {
+      ctx.fillStyle = '#f4c95d';
+      const icon = data.tieKind === 'penalty' ? '🥅' : '⏱️';
+      const key = data.tieKind === 'penalty' ? 'share.tiePenaltyLine' : 'share.tieExtraTimeLine';
+      const name = `${data.tieWinnerFlag ?? ''} ${data.tieWinnerName ?? ''}`.trim();
+      ctx.fillText(`${icon} ${this.transloco.translate(key, { name })}`, cx, extraY);
+      extraY += 56;
+    }
     if (data.mvpName) {
       ctx.fillStyle = '#f4c95d';
       ctx.fillText(`⭐ ${this.transloco.translate('share.mvpLine', { name: data.mvpName })}`, cx, extraY);

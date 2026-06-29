@@ -385,6 +385,8 @@ export const ES: Translation = {
     cardLabel: 'Mi predicción',
     mvpLine: 'MVP: {{name}}',
     scorerLine: 'Goleador: {{name}}',
+    tieExtraTimeLine: 'Prórroga: gana {{name}}',
+    tiePenaltyLine: 'Penaltis: gana {{name}}',
     challenge: '¿Superas mi marcador?',
     realResult: 'Resultado {{h}}-{{a}}',
     points: '+{{pts}} pts',

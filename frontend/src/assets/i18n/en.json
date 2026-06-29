@@ -376,6 +376,8 @@
     "cardLabel": "My prediction",
     "mvpLine": "MVP: {{name}}",
     "scorerLine": "Top scorer: {{name}}",
+    "tieExtraTimeLine": "Extra time: {{name}} win",
+    "tiePenaltyLine": "Penalties: {{name}} win",
     "challenge": "Can you beat my score?",
     "realResult": "Result {{h}}-{{a}}",
     "points": "+{{pts}} pts",

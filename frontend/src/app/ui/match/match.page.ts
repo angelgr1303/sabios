@@ -34,7 +34,7 @@ import {
 } from '@domain/model/prediction.model';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { PlacePrediction } from '@domain/command/prediction.command';
-import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
+import { PredictionShareService, ShareFallbackError, ShareCardData } from '@domain/service/share/prediction-share.service';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -1386,6 +1386,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
     return null;
   }
 
+  /** Tie-break fields for the share card — only on a knockout draw with a pick. */
+  private shareTiePart(): Partial<ShareCardData> {
+    if (!this.isKnockoutMatch() || this.myHomeGoals !== this.myAwayGoals) return {};
+    const wid = this.myTieWinnerId();
+    if (!wid) return {};
+    return {
+      tieKind: this.etGoesToPenalties ? 'penalty' : 'extra_time',
+      tieWinnerFlag: this.flagPipe.transform(this.teamCodeForId(wid)),
+      tieWinnerName: this.teamNameForId(wid) || this.teamCodeForId(wid),
+    };
+  }
+
   /** True when the score being edited is a (filled) draw. */
   protected isDrawEdit(): boolean {
     return this.editHome !== null && this.editAway !== null
@@ -1523,6 +1535,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         pointsAwarded: this.myPrediction.pointsAwarded,
         mvpName: this.myMvpPrediction ? this.mvpPlayerName(this.myMvpPrediction.playerId) : undefined,
         scorerName: this.myScorerPrediction ? this.scorerPlayerName(this.myScorerPrediction.playerId) : undefined,
+        ...this.shareTiePart(),
       });
     } catch (err) {
       if (err instanceof ShareFallbackError) {
