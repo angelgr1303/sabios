@@ -66,6 +66,8 @@ public final class ScoringRuleCatalog {
             new String[] { "Ganador en la prórroga", "PRO/PLATINUM — en empates de eliminatoria, acertar qué selección gana en la prórroga." });
         CATALOG.put("match_penalty_winner",
             new String[] { "Ganador en los penaltis 👑", "PLATINUM — en empates de eliminatoria, acertar qué selección gana la tanda de penaltis." });
+        CATALOG.put("match_penalty_reached",
+            new String[] { "Se llega a los penaltis 👑", "PLATINUM — consolación por acertar que la eliminatoria se decide en los penaltis, aunque falles quién gana la tanda." });
     }
 
     private ScoringRuleCatalog() {}

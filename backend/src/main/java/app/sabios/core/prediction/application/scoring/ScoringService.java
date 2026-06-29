@@ -78,6 +78,7 @@ public class ScoringService {
     public static final String K_MATCH_SCORER_CORRECT       = "match_scorer_correct";
     public static final String K_MATCH_EXTRA_TIME_WINNER        = "match_extra_time_winner";
     public static final String K_MATCH_PENALTY_WINNER           = "match_penalty_winner";
+    public static final String K_MATCH_PENALTY_REACHED          = "match_penalty_reached";
 
     private final ScoringRuleRepository scoringRuleRepository;
     private final LeagueScoringRuleRepository leagueRuleRepository;
@@ -440,16 +441,27 @@ public class ScoringService {
     }
 
     /**
-     * PLATINUM-only (knockout only). Awards {@link #K_MATCH_PENALTY_WINNER} when
-     * the match went to a penalty shootout and the predicted team won it.
+     * PLATINUM-only (knockout only). When the match actually went to a penalty
+     * shootout, awards {@link #K_MATCH_PENALTY_WINNER} if the predicted team won
+     * it, or a smaller {@link #K_MATCH_PENALTY_REACHED} consolation for merely
+     * calling that the tie would reach penalties (wrong shootout winner). Reaching
+     * penalties is a genuine extra prediction — the tie survived extra time too —
+     * and isn't otherwise rewarded (unlike extra time, which only happens on a
+     * 90' draw that {@code match_exact} already scores). 0 if it didn't go to
+     * penalties at all.
      */
     public int scoreMatchPenaltyWinner(Prediction prediction, String resultDuration, String winnerTeamId) {
         MatchPenaltyWinnerPayload payload = (MatchPenaltyWinnerPayload) payloads.deserialize(
             prediction.payloadJson(), prediction.type()
         );
-        int raw = DURATION_PENALTY_SHOOTOUT.equals(resultDuration) && Objects.equals(payload.teamId(), winnerTeamId)
-            ? rule(K_MATCH_PENALTY_WINNER, prediction.leagueId())
-            : 0;
+        int raw;
+        if (!DURATION_PENALTY_SHOOTOUT.equals(resultDuration)) {
+            raw = 0;
+        } else if (Objects.equals(payload.teamId(), winnerTeamId)) {
+            raw = rule(K_MATCH_PENALTY_WINNER, prediction.leagueId());
+        } else {
+            raw = rule(K_MATCH_PENALTY_REACHED, prediction.leagueId());
+        }
         return applyJoker(prediction, raw);
     }
 }

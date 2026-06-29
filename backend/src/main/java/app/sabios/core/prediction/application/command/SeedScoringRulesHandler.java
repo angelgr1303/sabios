@@ -86,6 +86,7 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_MATCH_SCORER_CORRECT,       3); // per goal the predicted goalscorer scored (brace = 6, hat-trick = 9…)
         values.put(ScoringService.K_MATCH_EXTRA_TIME_WINNER,        6); // knockout draw: who wins IN extra time (PRO+)
         values.put(ScoringService.K_MATCH_PENALTY_WINNER,           6); // knockout draw: who wins the shootout (PLATINUM)
+        values.put(ScoringService.K_MATCH_PENALTY_REACHED,          2); // knockout draw: tie reached penalties, wrong winner (PLATINUM consolation)
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Multipliers ---

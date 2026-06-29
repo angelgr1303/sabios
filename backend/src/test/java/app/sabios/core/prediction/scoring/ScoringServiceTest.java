@@ -58,6 +58,8 @@ class ScoringServiceTest {
         rules.add(rule(ScoringService.K_GROUP_WINNER_BOTH_CORRECT, 3));
         rules.add(rule(ScoringService.K_TOURNAMENT_WINNER, 25));
         rules.add(rule(ScoringService.K_TOP_SCORER, 15));
+        rules.add(rule(ScoringService.K_MATCH_PENALTY_WINNER, 6));
+        rules.add(rule(ScoringService.K_MATCH_PENALTY_REACHED, 2));
         rules.add(rule(ScoringService.K_JOKER_MULTIPLIER, 2));
         return rules;
     }
@@ -254,7 +256,51 @@ class ScoringServiceTest {
         assertThat(points).isEqualTo(30);
     }
 
+    // --- match_penalty_winner (knockout draw → shootout) ----------------------
+
+    @Test
+    void penalty_wentToPenalties_correctWinner_awards_6() {
+        Prediction p = penaltyWinnerPrediction("m1", "esp", false);
+        int points = scoringService.scoreMatchPenaltyWinner(p, "penalty_shootout", "esp");
+        assertThat(points).isEqualTo(6);
+    }
+
+    @Test
+    void penalty_wentToPenalties_wrongWinner_awards_consolation_2() {
+        // Tie did reach penalties (a genuine extra prediction) but the wrong team won.
+        Prediction p = penaltyWinnerPrediction("m1", "esp", false);
+        int points = scoringService.scoreMatchPenaltyWinner(p, "penalty_shootout", "fra");
+        assertThat(points).isEqualTo(2);
+    }
+
+    @Test
+    void penalty_decidedInExtraTime_awards_0() {
+        // Predicted penalties but the tie was settled in extra time — no consolation.
+        Prediction p = penaltyWinnerPrediction("m1", "esp", false);
+        int points = scoringService.scoreMatchPenaltyWinner(p, "extra_time", "esp");
+        assertThat(points).isZero();
+    }
+
+    @Test
+    void penalty_joker_doubles_both_winner_and_consolation() {
+        Prediction win = penaltyWinnerPrediction("m1", "esp", true);
+        assertThat(scoringService.scoreMatchPenaltyWinner(win, "penalty_shootout", "esp")).isEqualTo(12);
+
+        Prediction reached = penaltyWinnerPrediction("m1", "esp", true);
+        assertThat(scoringService.scoreMatchPenaltyWinner(reached, "penalty_shootout", "fra")).isEqualTo(4);
+    }
+
     // --- helpers --------------------------------------------------------------
+
+    private Prediction penaltyWinnerPrediction(String matchId, String teamId, boolean joker) {
+        String json = payloads.serialize(
+            new app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload(matchId, teamId));
+        return new Prediction(new PlacePrediction(
+            "p-pen-" + matchId + "-" + teamId + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.MATCH_PENALTY_WINNER,
+            matchId, json, joker
+        ));
+    }
 
     private Prediction matchExactPrediction(String matchId, int home, int away, boolean joker) {
         String json = payloads.serialize(new MatchExactPayload(matchId, home, away));
