@@ -234,12 +234,13 @@ interface MatchLike {
               <!-- Saved knockout-draw add-on (prórroga / penaltis) — a highlighted,
                    screenshot-worthy card, shown only when the saved score is a draw. -->
               @if (isKnockoutMatch() && myHomeGoals === myAwayGoals && (etGoesToPenalties || etWinnerTeamId)) {
-                <div class="mt-2 rounded-2xl overflow-hidden ring-1 ring-sabios-accent/30 shadow-sabios-glow
-                            bg-gradient-to-br from-sabios-accent/10 via-white to-sabios-gold/15">
-                  <div class="px-4 py-3 flex items-center gap-3">
+                <div class="mt-2 rounded-2xl overflow-hidden ring-1 ring-sabios-accent/40 shadow-sabios-glow
+                            bg-white flex items-stretch">
+                  <div class="w-1.5 shrink-0 bg-sabios-gold"></div>
+                  <div class="flex-1 min-w-0 px-4 py-3 flex items-center gap-3">
                     <span class="text-3xl leading-none">{{ etGoesToPenalties ? '🥅' : '⏱️' }}</span>
                     <div class="flex-1 min-w-0 text-left">
-                      <p class="text-[10px] font-extrabold uppercase tracking-[0.15em] text-sabios-accent">
+                      <p class="text-[10px] font-extrabold uppercase tracking-[0.15em] text-sabios-gold-dk">
                         {{ etGoesToPenalties ? 'Se decide en los penaltis' : 'Se decide en la prórroga' }}
                       </p>
                       @if (myTieWinnerId(); as wid) {
