@@ -231,20 +231,27 @@ interface MatchLike {
                 </div>
               </div>
 
-              <!-- Saved knockout-draw add-on (prórroga / penaltis), shown like the
-                   score — only when the saved score is actually a draw. -->
+              <!-- Saved knockout-draw add-on (prórroga / penaltis) — a highlighted,
+                   screenshot-worthy card, shown only when the saved score is a draw. -->
               @if (isKnockoutMatch() && myHomeGoals === myAwayGoals && (etGoesToPenalties || etWinnerTeamId)) {
-                <div class="mt-2 px-3 py-2 rounded-xl bg-sabios-bg ring-1 ring-black/5
-                            text-xs font-semibold text-sabios-primary flex items-center justify-center gap-2">
-                  @if (etGoesToPenalties) {
-                    <span>🥅 Penaltis</span>
-                    @if (penWinnerTeamId) {
-                      <span class="text-sabios-muted">·</span>
-                      <span>gana {{ teamCodeForId(penWinnerTeamId) | flag }} {{ teamCodeForId(penWinnerTeamId) }}</span>
-                    }
-                  } @else {
-                    <span>⏱️ Prórroga · gana {{ teamCodeForId(etWinnerTeamId) | flag }} {{ teamCodeForId(etWinnerTeamId) }}</span>
-                  }
+                <div class="mt-2 rounded-2xl overflow-hidden ring-1 ring-sabios-accent/30 shadow-sabios-glow
+                            bg-gradient-to-br from-sabios-accent/10 via-white to-sabios-gold/15">
+                  <div class="px-4 py-3 flex items-center gap-3">
+                    <span class="text-3xl leading-none">{{ etGoesToPenalties ? '🥅' : '⏱️' }}</span>
+                    <div class="flex-1 min-w-0 text-left">
+                      <p class="text-[10px] font-extrabold uppercase tracking-[0.15em] text-sabios-accent">
+                        {{ etGoesToPenalties ? 'Se decide en los penaltis' : 'Se decide en la prórroga' }}
+                      </p>
+                      @if (myTieWinnerId(); as wid) {
+                        <p class="mt-0.5 font-display font-extrabold text-sabios-primary text-lg leading-tight flex items-center gap-2 truncate">
+                          <span class="text-2xl leading-none">{{ teamCodeForId(wid) | flag }}</span>
+                          <span class="truncate">Gana {{ teamNameForId(wid) || teamCodeForId(wid) }}</span>
+                        </p>
+                      } @else {
+                        <p class="mt-0.5 text-sm font-semibold text-sabios-muted">Sin ganador elegido</p>
+                      }
+                    </div>
+                  </div>
                 </div>
               }
 
@@ -427,6 +434,12 @@ interface MatchLike {
                       <h3 class="font-semibold">{{ p.displayName }}</h3>
                       @if (p.isJoker) {
                         <p class="text-xs text-sabios-accent font-bold uppercase tracking-wider">{{ t('predictions.jokerLabel') }}</p>
+                      }
+                      @if (tieIcon(p); as icon) {
+                        <p class="text-[11px] font-semibold text-sabios-muted flex items-center gap-1 mt-0.5">
+                          <span>{{ icon }}</span>
+                          <span>{{ teamCodeForId(p.tieWinnerTeamId ?? null) | flag }} {{ teamCodeForId(p.tieWinnerTeamId ?? null) }}</span>
+                        </p>
                       }
                       <app-reaction-bar
                         [predictionId]="p.predictionId"
@@ -1350,6 +1363,26 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (this.match?.homeTeam?.id === teamId) return this.match?.homeTeam?.code ?? '';
     if (this.match?.awayTeam?.id === teamId) return this.match?.awayTeam?.code ?? '';
     return '';
+  }
+
+  /** Full team name for a home/away team id (used in the highlighted own-pick card). */
+  protected teamNameForId(teamId: string | null): string {
+    if (!teamId) return '';
+    if (this.match?.homeTeam?.id === teamId) return this.match?.homeTeam?.name ?? '';
+    if (this.match?.awayTeam?.id === teamId) return this.match?.awayTeam?.name ?? '';
+    return '';
+  }
+
+  /** The team the current user backed for the tie-break (penalty winner takes priority). */
+  protected myTieWinnerId(): string | null {
+    return this.etGoesToPenalties ? this.penWinnerTeamId : this.etWinnerTeamId;
+  }
+
+  /** Emoji for another member's tie-break pick, or null when they made none. */
+  protected tieIcon(p: MatchPredictionPick): string | null {
+    if (p.tieKind === 'penalty') return '🥅';
+    if (p.tieKind === 'extra_time') return '⏱️';
+    return null;
   }
 
   /** True when the score being edited is a (filled) draw. */

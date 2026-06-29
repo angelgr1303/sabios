@@ -347,6 +347,10 @@ export interface MatchPredictionPick {
   pointsAwarded: number;
   isLocked: boolean;
   isJoker: boolean;
+  /** Knockout tie-break add-on (only when the 90' pick is a draw). */
+  tieKind?: 'extra_time' | 'penalty' | null;
+  /** Team backed to win in extra time / on penalties. */
+  tieWinnerTeamId?: string | null;
 }
 
 /**

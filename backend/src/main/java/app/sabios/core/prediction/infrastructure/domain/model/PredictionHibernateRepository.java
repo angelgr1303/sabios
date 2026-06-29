@@ -5,13 +5,18 @@ import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchExtraTimeWinnerPayload;
+import app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -163,7 +168,49 @@ public class PredictionHibernateRepository
             .setParameter("matchId", matchId)
             .getResultList();
 
-        return rows.stream().map(this::toMatchView).toList();
+        Map<String, String[]> tieByUser = tieBreaksByUser(leagueId, matchId);
+        return rows.stream().map(r -> toMatchView(r, tieByUser)).toList();
+    }
+
+    /**
+     * Builds a {@code userId -> [tieKind, tieWinnerTeamId]} map of knockout
+     * tie-break add-on picks (extra-time / penalty winner) for this match.
+     * A user has at most one (the frontend deletes the other on save).
+     */
+    private Map<String, String[]> tieBreaksByUser(String leagueId, String matchId) {
+        List<Object[]> rows = em.createQuery(
+                "SELECT p.userId, p.type.value, p.payloadJson " +
+                "FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId " +
+                "  AND p.targetId = :matchId " +
+                "  AND p.type.value IN (:etw, :pen)",
+                Object[].class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchId", matchId)
+            .setParameter("etw", PredictionType.MATCH_EXTRA_TIME_WINNER)
+            .setParameter("pen", PredictionType.MATCH_PENALTY_WINNER)
+            .getResultList();
+
+        Map<String, String[]> map = new HashMap<>();
+        for (Object[] row : rows) {
+            String userId = (String) row[0];
+            String typeVal = (String) row[1];
+            String payloadJson = (String) row[2];
+            boolean isPenalty = PredictionType.MATCH_PENALTY_WINNER.equals(typeVal);
+            String teamId = null;
+            try {
+                if (isPenalty) {
+                    teamId = ((MatchPenaltyWinnerPayload) payloads.deserialize(
+                        payloadJson, PredictionType.matchPenaltyWinner())).teamId();
+                } else {
+                    teamId = ((MatchExtraTimeWinnerPayload) payloads.deserialize(
+                        payloadJson, PredictionType.matchExtraTimeWinner())).teamId();
+                }
+            } catch (Exception ignored) { /* malformed payload — leave null winner */ }
+            map.put(userId, new String[] { isPenalty ? "penalty" : "extra_time", teamId });
+        }
+        return map;
     }
 
     @Override
@@ -184,7 +231,7 @@ public class PredictionHibernateRepository
             .getResultList();
     }
 
-    private MatchPredictionView toMatchView(Object[] row) {
+    private MatchPredictionView toMatchView(Object[] row, Map<String, String[]> tieByUser) {
         String predictionId = (String) row[0];
         String userId = (String) row[1];
         String displayName = (String) row[2];
@@ -200,7 +247,11 @@ public class PredictionHibernateRepository
             away = p.awayGoals();
         } catch (Exception ignored) { /* malformed payload — leave nulls */ }
 
-        return new MatchPredictionView(predictionId, userId, displayName, home, away, points, lockedAt != null, joker);
+        String[] tie = tieByUser.get(userId);
+        String tieKind = tie != null ? tie[0] : null;
+        String tieWinnerTeamId = tie != null ? tie[1] : null;
+
+        return new MatchPredictionView(predictionId, userId, displayName, home, away, points, lockedAt != null, joker, tieKind, tieWinnerTeamId);
     }
 
     @Override
