@@ -124,12 +124,16 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
-        // matchId is stored in targetId for match_exact, match_mvp, match_cards
-        // and match_scorer.
+        // matchId is stored in targetId for every match-level prediction:
+        // match_exact, match_mvp, match_cards, match_scorer and the knockout
+        // tie-break bets (match_extra_time_winner / match_penalty_winner). All of
+        // them are scored by ScorePredictionsForMatch, so all must be loaded —
+        // omitting the tie-break types here leaves prórroga/penaltis bets unscored.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.targetId = :matchId " +
-                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer)",
+                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer, " +
+                "                       :matchEtWinner, :matchPenWinner)",
                 Prediction.class
             )
             .setParameter("matchId", matchId)
@@ -137,6 +141,8 @@ public class PredictionHibernateRepository
             .setParameter("matchMvp", "match_mvp")
             .setParameter("matchCards", "match_cards")
             .setParameter("matchScorer", "match_scorer")
+            .setParameter("matchEtWinner", "match_extra_time_winner")
+            .setParameter("matchPenWinner", "match_penalty_winner")
             .getResultList();
     }
 
