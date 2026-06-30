@@ -16,4 +16,15 @@ export const environment = {
   iapEnabled: false,
   revenueCatApiKeyApple: '',
   revenueCatApiKeyGoogle: '',
+  // Native ads (AdMob). OFF until real AdMob app + unit ids are set; then flip
+  // adsEnabled:true and replace the test ids below with the real ones.
+  adsEnabled: false,
+  admob: {
+    bannerIos: 'ca-app-pub-3940256099942544/2934735716',
+    bannerAndroid: 'ca-app-pub-3940256099942544/6300978111',
+    interstitialIos: 'ca-app-pub-3940256099942544/4411468910',
+    interstitialAndroid: 'ca-app-pub-3940256099942544/1033173712',
+    rewardedIos: 'ca-app-pub-3940256099942544/1712485313',
+    rewardedAndroid: 'ca-app-pub-3940256099942544/5224354917',
+  },
 };

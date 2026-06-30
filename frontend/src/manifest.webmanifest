@@ -1,7 +1,7 @@
 {
-  "name": "Sabios — Porra del Mundial 2026",
+  "name": "Sabios — La porra de fútbol entre amigos",
   "short_name": "Sabios",
-  "description": "Crea tu porra del Mundial 2026 entre amigos. Predice resultados, compite y demuestra quién es el sabio del fútbol.",
+  "description": "Crea tu porra de fútbol entre amigos. Predice resultados, compite y demuestra quién es el sabio del fútbol.",
   "lang": "es-ES",
   "dir": "ltr",
   "start_url": "/home/leagues",
@@ -74,7 +74,7 @@
     {
       "name": "Partidos",
       "short_name": "Partidos",
-      "description": "Ver el calendario del Mundial",
+      "description": "Ver el calendario de partidos",
       "url": "/home/matches",
       "icons": [{ "src": "assets/icons/icon-192x192.png", "sizes": "192x192" }]
     }

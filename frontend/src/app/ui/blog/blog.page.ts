@@ -23,10 +23,10 @@ import { BLOG_POSTS } from './blog-posts';
       <div class="max-w-2xl mx-auto py-6 text-sabios-primary text-sm leading-relaxed">
 
         <h1 class="font-display text-2xl font-extrabold mb-2">
-          Blog del Mundial 2026 y las porras
+          Blog de Sabios — porras y predicciones de fútbol
         </h1>
         <p class="text-sabios-muted mb-6">
-          Guías, análisis y consejos para vivir el Mundial 2026 y ganar tu porra entre amigos.
+          Guías, análisis y consejos para ganar tu porra de fútbol entre amigos.
         </p>
 
         <div class="space-y-3">
@@ -69,12 +69,12 @@ export class BlogPage implements OnInit {
   public readonly posts = BLOG_POSTS;
 
   public ngOnInit(): void {
-    this.title.setTitle('Blog del Mundial 2026 — Guías, análisis y porras | Sabios');
+    this.title.setTitle('Blog de Sabios — porras y predicciones de fútbol');
     this.meta.updateTag({
       name: 'description',
       content:
-        'Blog de Sabios: guías para organizar tu porra del Mundial 2026, análisis de los favoritos, ' +
-        'estrategia de predicción e ideas de premios. Todo para vivir el Mundial con tu peña.',
+        'Blog de Sabios: guías para organizar tu porra de fútbol, análisis de los favoritos, ' +
+        'estrategia de predicción e ideas de premios. Todo para vivir el fútbol con tu peña.',
     });
   }
 }

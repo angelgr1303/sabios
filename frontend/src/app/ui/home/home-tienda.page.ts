@@ -12,6 +12,7 @@ import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { PlatformService } from '@domain/service/platform/platform.service';
 import { IapService } from '@domain/service/iap/iap.service';
+import { AdMobService } from '@domain/service/ads/admob.service';
 import { coinFly } from '@domain/function/animation.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { formatKickoff } from '@domain/function/date.helper';
@@ -170,6 +171,35 @@ import { formatKickoff } from '@domain/function/date.helper';
           </div>
         }
 
+        <!-- Rewarded video → free SabiCoins (native only) -->
+        @if (showRewardedAd) {
+          <div appAnimateIn variant="pop" [animateInIndex]="2"
+               class="relative overflow-hidden rounded-2xl bg-sabios-hero text-white
+                      shadow-sabios-card ring-1 ring-sabios-gold/30 p-5">
+            <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-amber-400/25 blur-2xl pointer-events-none"></div>
+            <div class="relative flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-sabios-gold/20 ring-1 ring-sabios-gold/40
+                          flex items-center justify-center shrink-0">
+                <ion-icon name="play-circle" class="text-2xl text-sabios-gold"></ion-icon>
+              </div>
+              <div class="flex-1 min-w-0">
+                <h2 class="font-display text-base font-extrabold leading-tight">Gana SabiCoins viendo un vídeo</h2>
+                <p class="text-xs text-white/70 leading-snug mt-0.5">Mira un anuncio corto y llévate monedas gratis.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              (click)="watchRewarded($event)"
+              class="mt-4 w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
+                     font-extrabold tracking-wide shadow-sabios-glow
+                     hover:brightness-105 active:scale-[0.98] transition-all
+                     inline-flex items-center justify-center gap-2">
+              <ion-icon name="play" class="text-base"></ion-icon>
+              Ver vídeo y ganar
+            </button>
+          </div>
+        }
+
         <!-- Pack cards -->
         <div class="grid grid-cols-1 gap-3">
           @for (pack of packs; track pack.id; let i = $index) {
@@ -289,6 +319,10 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   private readonly haptics = inject(HapticsService);
   private readonly platform = inject(PlatformService);
   private readonly iap = inject(IapService);
+  private readonly adMob = inject(AdMobService);
+
+  /** Native-only: show the "watch a video for SabiCoins" button when AdMob is live. */
+  protected readonly showRewardedAd = this.platform.isNative && this.adMob.isAvailable();
 
   /** Pack catalog with live prices. Seeded with the static catalog so the UI
    *  renders instantly, then replaced with the server's (sale-aware) prices. */
@@ -422,6 +456,26 @@ export class HomeTiendaPage extends BasePage implements OnInit {
       { key: 'tienda.rewards.matchCards', amount: r.matchCards },
       { key: 'tienda.rewards.globalCorrect', amount: r.globalCorrect },
     ];
+  }
+
+  /**
+   * Native rewarded-video flow: show an AdMob rewarded ad and, only if the user
+   * earned the reward (the reward event fired), credit the wallet server-side
+   * and give coins-fly + haptic + toast feedback. If the ad is dismissed early
+   * or unavailable, nothing happens (no charge, no credit).
+   */
+  protected async watchRewarded(event?: Event): Promise<void> {
+    const target = event?.currentTarget as HTMLElement | undefined;
+    const rewarded = await this.adMob.showRewarded();
+    if (!rewarded) return;
+    try {
+      await this.coinApi.rewardVideo();
+      coinFly(target);
+      this.haptics.success();
+      await this.toast.show(this.transloco.translate('tienda.purchasedToast'), 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
   }
 
   protected async buy(pack: CoinPack, event?: Event): Promise<void> {

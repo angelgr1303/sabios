@@ -18,13 +18,13 @@ import { ContentFooterComponent } from '@app/ui/seo/content-footer.component';
 
         <p class="mb-4">
           <strong>Sabios</strong> es una aplicación de entretenimiento creada para que grupos de amigos
-          compitan prediciendo los resultados del Mundial de Fútbol 2026. Sin apuestas con
+          compitan prediciendo los resultados del fútbol. Sin apuestas con
           dinero real, sin casas de apuestas: solo tu conocimiento futbolero contra el de tu peña.
         </p>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Nuestra misión</h2>
         <p class="mb-4">
-          Hacer que seguir el Mundial sea todavía más emocionante. Cada partido, cada gol,
+          Hacer que seguir el fútbol sea todavía más emocionante. Cada partido, cada gol,
           cada sorpresa se vive con más intensidad cuando tienes una predicción en juego.
           Sabios convierte a cada aficionado en un analista y a cada grupo de WhatsApp en
           una liga de predicciones.
@@ -34,7 +34,7 @@ import { ContentFooterComponent } from '@app/ui/seo/content-footer.component';
         <ul class="list-disc pl-5 space-y-2 mb-4">
           <li>Crea una cuenta gratuita en segundos.</li>
           <li>Abre una liga privada y comparte el código con tu grupo.</li>
-          <li>Predice marcadores exactos, ganadores de grupo, Pichichi, semifinalistas y mucho más.</li>
+          <li>Predice marcadores exactos, el campeón, el máximo goleador, semifinalistas y mucho más.</li>
           <li>Los puntos se calculan automáticamente con cada gol. El ranking se actualiza en vivo.</li>
         </ul>
 
@@ -50,7 +50,7 @@ import { ContentFooterComponent } from '@app/ui/seo/content-footer.component';
         <ul class="list-disc pl-5 space-y-2 mb-4">
           <li><strong>Responsable</strong>: Angel Garcia, persona física con domicilio fiscal en España.</li>
           <li><strong>NIF</strong>: registrado en la Agencia Tributaria (modelo 037).</li>
-          <li><strong>Datos del Mundial</strong>: proporcionados por <a href="https://www.football-data.org" class="text-sabios-accent underline" target="_blank" rel="noopener">football-data.org</a> (fuente oficial FIFA).</li>
+          <li><strong>Datos de las competiciones</strong>: proporcionados por <a href="https://www.football-data.org" class="text-sabios-accent underline" target="_blank" rel="noopener">football-data.org</a>.</li>
           <li><strong>Pagos</strong>: gestionados de forma segura por <a href="https://stripe.com" class="text-sabios-accent underline" target="_blank" rel="noopener">Stripe</a>. No almacenamos datos de tarjeta.</li>
         </ul>
 

@@ -48,22 +48,27 @@ export const appRoutes: Routes = [
       import('@app/ui/legal/contact.page').then((m) => m.ContactPage),
   },
 
-  // SEO content pages — public, no auth required
+  // SEO content pages — public, no auth required. The app is now a generic
+  // football-predictions app: the old World Cup pages became LaLiga pages.
   {
-    path: 'mundial/grupos',
+    path: 'laliga',
     loadComponent: () =>
-      import('@app/ui/seo/grupos-mundial.page').then((m) => m.GruposMundialPage),
+      import('@app/ui/seo/laliga.page').then((m) => m.LaLigaPage),
   },
   {
-    path: 'mundial/calendario',
+    path: 'laliga/clasificacion',
     loadComponent: () =>
-      import('@app/ui/seo/calendario-mundial.page').then((m) => m.CalendarioMundialPage),
+      import('@app/ui/seo/laliga-clasificacion.page').then((m) => m.LaLigaClasificacionPage),
   },
   {
-    path: 'mundial-2026',
+    path: 'laliga/calendario',
     loadComponent: () =>
-      import('@app/ui/seo/mundial-2026.page').then((m) => m.Mundial2026Page),
+      import('@app/ui/seo/laliga-calendario.page').then((m) => m.LaLigaCalendarioPage),
   },
+  // 301-style redirects from the retired World Cup URLs (preserves backlinks).
+  { path: 'mundial/grupos', redirectTo: 'laliga/clasificacion', pathMatch: 'full' },
+  { path: 'mundial/calendario', redirectTo: 'laliga/calendario', pathMatch: 'full' },
+  { path: 'mundial-2026', redirectTo: 'laliga', pathMatch: 'full' },
   {
     path: 'como-jugar',
     loadComponent: () =>
@@ -120,6 +125,29 @@ export const appRoutes: Routes = [
     path: 'auth/verify-email',
     loadComponent: () =>
       import('@app/ui/auth/verify-email.page').then((m) => m.VerifyEmailPage),
+  },
+
+  // -------------------------------------------------------------------------
+  // Native shell entry: anonymous users on iOS/Android land on the onboarding
+  // carousel + mobile-specific login/register (the web keeps its landing). The
+  // platform branch lives in redirectByAuthGuard.
+  // -------------------------------------------------------------------------
+  {
+    path: 'onboarding',
+    loadComponent: () =>
+      import('@app/ui/onboarding/onboarding.page').then((m) => m.OnboardingPage),
+  },
+  {
+    path: 'app-login',
+    canActivate: [unauthOnlyGuard],
+    loadComponent: () =>
+      import('@app/ui/onboarding/app-login.page').then((m) => m.AppLoginPage),
+  },
+  {
+    path: 'app-register',
+    canActivate: [unauthOnlyGuard],
+    loadComponent: () =>
+      import('@app/ui/onboarding/app-register.page').then((m) => m.AppRegisterPage),
   },
 
   // -------------------------------------------------------------------------

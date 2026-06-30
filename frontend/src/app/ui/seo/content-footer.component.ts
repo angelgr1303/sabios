@@ -12,7 +12,7 @@ interface ContentLink {
 
 /**
  * Shared "seguir leyendo" + CTA block rendered at the bottom of every public
- * content page (guía, reglas, FAQ, Mundial 2026, grupos, calendario).
+ * content page (guía, reglas, FAQ, LaLiga, clasificación, calendario).
  *
  * Purpose: give crawlers (and humans) a complete, statically-rendered set of
  * internal links so no content page is a dead end, plus a single register CTA.
@@ -27,7 +27,7 @@ interface ContentLink {
   imports: [CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="mt-10" aria-label="Más contenido del Mundial 2026">
+    <nav class="mt-10" aria-label="Más contenido de Sabios">
       <h2 class="font-display text-lg font-bold mb-3">Seguir leyendo</h2>
       <div class="space-y-2">
         <a *ngFor="let l of visibleLinks"
@@ -44,7 +44,7 @@ interface ContentLink {
 
     <div class="mt-8 p-6 rounded-3xl bg-sabios-hero text-center text-white">
       <h2 class="font-display text-xl font-extrabold tracking-tight mb-2">
-        Crea tu porra del Mundial 2026
+        Crea tu porra de fútbol
       </h2>
       <p class="text-sm text-white/75 mb-4">
         Monta tu liga gratis, invita a tu peña y compite prediciendo los partidos.
@@ -76,7 +76,7 @@ export class ContentFooterComponent {
       slug: 'como-jugar',
       href: '/como-jugar',
       icon: '🎯',
-      title: 'Cómo jugar a la porra del Mundial',
+      title: 'Cómo jugar a la porra de fútbol',
       subtitle: 'Guía paso a paso: crear liga, invitar y predecir',
     },
     {
@@ -87,25 +87,25 @@ export class ContentFooterComponent {
       subtitle: 'Cuántos puntos vale cada acierto, joker y bonus',
     },
     {
-      slug: 'mundial-2026',
-      href: '/mundial-2026',
-      icon: '🌎',
-      title: 'Mundial 2026: formato, sedes y fechas',
-      subtitle: '48 selecciones, 12 grupos, 104 partidos',
+      slug: 'laliga',
+      href: '/laliga',
+      icon: '🏟️',
+      title: 'LaLiga: equipos, formato y calendario',
+      subtitle: '20 equipos, 38 jornadas a ida y vuelta',
     },
     {
-      slug: 'grupos',
-      href: '/mundial/grupos',
-      icon: '🌍',
-      title: 'Grupos del Mundial 2026',
-      subtitle: 'Los 12 grupos con las 48 selecciones',
+      slug: 'laliga-clasificacion',
+      href: '/laliga/clasificacion',
+      icon: '📊',
+      title: 'Clasificación de LaLiga',
+      subtitle: 'Los 20 equipos de primera división',
     },
     {
-      slug: 'calendario',
-      href: '/mundial/calendario',
+      slug: 'laliga-calendario',
+      href: '/laliga/calendario',
       icon: '📅',
-      title: 'Calendario del Mundial 2026',
-      subtitle: 'Fechas, fases y sedes de cada partido',
+      title: 'Calendario de LaLiga',
+      subtitle: '38 jornadas, de agosto a mayo',
     },
     {
       slug: 'faq',
@@ -118,8 +118,8 @@ export class ContentFooterComponent {
       slug: 'blog',
       href: '/blog',
       icon: '📰',
-      title: 'Blog del Mundial 2026',
-      subtitle: 'Guías, análisis de favoritos y estrategia',
+      title: 'Blog de Sabios',
+      subtitle: 'Guías, análisis y estrategia para tu porra',
     },
   ];
 

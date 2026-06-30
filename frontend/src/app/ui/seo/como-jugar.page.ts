@@ -8,7 +8,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 import { ContentFooterComponent } from './content-footer.component';
 
 /**
- * Public SEO/content page: "Cómo jugar a la porra del Mundial 2026".
+ * Public SEO/content page: "Cómo jugar a la porra".
  *
  * Long-form, original Spanish content rendered statically (no @if guards, no
  * i18n keys) so the full text is in the DOM for crawlers and the AdSense
@@ -26,15 +26,15 @@ import { ContentFooterComponent } from './content-footer.component';
       <article class="max-w-2xl mx-auto py-6 text-sabios-primary text-sm leading-relaxed">
 
         <h1 class="font-display text-2xl font-extrabold mb-2">
-          Cómo jugar a la porra del Mundial 2026 con tus amigos
+          Cómo jugar a la porra de fútbol con tus amigos
         </h1>
         <p class="text-sabios-muted mb-6">
           Guía completa para organizar tu peña, hacer tus predicciones y subir al ranking.
         </p>
 
         <p class="mb-4">
-          Una <strong>porra del Mundial</strong> (también llamada quiniela o sweepstake) es la forma
-          más divertida de vivir la Copa del Mundo: tú y tu grupo de amigos predecís los resultados de
+          Una <strong>porra de fútbol</strong> (también llamada quiniela o sweepstake) es la forma
+          más divertida de vivir la temporada: tú y tu grupo de amigos predecís los resultados de
           los partidos y de la competición, y quien más acierta gana. En <strong>Sabios</strong> todo
           ocurre dentro de la app: las predicciones se bloquean automáticamente al empezar cada partido,
           los puntos se calculan solos con cada gol y el ranking se actualiza en vivo. No hay papeles,
@@ -73,12 +73,12 @@ import { ContentFooterComponent } from './content-footer.component';
           puedes apostar por el conjunto del torneo. Estas son las predicciones disponibles:
         </p>
         <ul class="list-disc pl-5 space-y-2 mb-4">
-          <li><strong>Marcador exacto</strong> de cada partido de la fase de grupos.</li>
-          <li><strong>Primero y segundo de cada grupo</strong> (las 12 llaves de A a L).</li>
-          <li><strong>Campeón del Mundial</strong> y <strong>finalistas</strong>.</li>
+          <li><strong>Marcador exacto</strong> de cada partido de la jornada.</li>
+          <li><strong>Resultado (1-X-2)</strong>: victoria local, empate o victoria visitante.</li>
+          <li><strong>Campeón de la temporada</strong> y <strong>puestos europeos</strong>.</li>
           <li><strong>Pichichi</strong> (máximo goleador) y el equipo del Pichichi.</li>
-          <li>Predicciones avanzadas en PRO/PLATINUM: <strong>semifinalistas</strong>, equipo revelación,
-              MVP, portero menos goleado, total de goles del torneo y marcador exacto de la final.</li>
+          <li>Predicciones avanzadas en PRO/PLATINUM: <strong>equipo revelación</strong>, equipos que
+              descienden, MVP, portero menos goleado y total de goles de la temporada.</li>
         </ul>
         <p class="mb-4">
           Puedes editar cada predicción tantas veces como quieras… hasta que llega su hora de cierre.
@@ -87,8 +87,8 @@ import { ContentFooterComponent } from './content-footer.component';
         <h2 class="font-display text-lg font-bold mt-8 mb-3">4. Las predicciones se bloquean solas</h2>
         <p class="mb-4">
           Cada predicción tiene una <strong>hora de cierre</strong>: la del marcador de un partido se
-          bloquea en el pitido inicial, y las del torneo (campeón, Pichichi…) al arrancar el Mundial.
-          A partir de ahí ya no se puede tocar. Es la garantía de juego limpio: nadie predice con el
+          bloquea en el pitido inicial, y las de la temporada (campeón, Pichichi…) al arrancar la
+          competición. A partir de ahí ya no se puede tocar. Es la garantía de juego limpio: nadie predice con el
           partido empezado. Te avisamos con una notificación antes de que se cierre cada jornada para
           que no se te escape ninguna.
         </p>
@@ -108,9 +108,9 @@ import { ContentFooterComponent } from './content-footer.component';
         <ul class="list-disc pl-5 space-y-2 mb-4">
           <li><strong>No te juegues todo al favorito.</strong> Clavar un marcador exacto difícil te
               distancia del resto más que acertar lo que adivina todo el mundo.</li>
-          <li><strong>Mira los grupos antes de predecir.</strong> Repasa los
-              <a routerLink="/mundial/grupos" class="text-sabios-accent underline">12 grupos del Mundial 2026</a>
-              y el <a routerLink="/mundial/calendario" class="text-sabios-accent underline">calendario</a>
+          <li><strong>Mira la clasificación antes de predecir.</strong> Repasa la
+              <a routerLink="/laliga/clasificacion" class="text-sabios-accent underline">clasificación de LaLiga</a>
+              y el <a routerLink="/laliga/calendario" class="text-sabios-accent underline">calendario</a>
               para detectar partidos trampa.</li>
           <li><strong>En PRO, usa el joker.</strong> El comodín multiplica ×2 los puntos de una predicción
               por jornada: guárdalo para el partido en el que más confíes.</li>
@@ -141,11 +141,11 @@ export class ComoJugarPage implements OnInit {
   private readonly meta = inject(Meta);
 
   public ngOnInit(): void {
-    this.title.setTitle('Cómo jugar a la porra del Mundial 2026 — Guía paso a paso | Sabios');
+    this.title.setTitle('Cómo jugar a la porra de fútbol — Guía paso a paso | Sabios');
     this.meta.updateTag({
       name: 'description',
       content:
-        'Aprende a organizar tu porra del Mundial 2026 con amigos: crear liga, invitar a tu peña, ' +
+        'Aprende a organizar tu porra de fútbol con amigos: crear liga, invitar a tu peña, ' +
         'tipos de predicción, horas de cierre y cómo se calcula el ranking en vivo. Guía completa y gratis.',
     });
   }

@@ -192,30 +192,33 @@ import { VERSION } from '../../../version';
           </div>
         </div>
 
-        <!-- Language picker -->
-        <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
-              <ion-icon name="language" class="text-xl text-sabios-primary"></ion-icon>
+        <!-- Language picker hidden: the app is Spanish-only for now. The
+             setLang() method + langOptions are kept for when we re-enable EN. -->
+        @if (false) {
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-4">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+                <ion-icon name="language" class="text-xl text-sabios-primary"></ion-icon>
+              </div>
+              <div class="flex-1">
+                <div class="font-bold text-sabios-primary">{{ t('me.language.title') }}</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.language.subtitle') }}</div>
+              </div>
             </div>
-            <div class="flex-1">
-              <div class="font-bold text-sabios-primary">{{ t('me.language.title') }}</div>
-              <div class="text-xs text-sabios-muted">{{ t('me.language.subtitle') }}</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              @for (opt of langOptions; track opt.value) {
+                <button
+                  type="button"
+                  (click)="setLang(opt.value)"
+                  [class.sabios-theme-btn-active]="currentLang === opt.value"
+                  class="sabios-theme-btn">
+                  <span class="text-base">{{ opt.flag }}</span>
+                  <span class="text-xs font-semibold mt-1">{{ t(opt.labelKey) }}</span>
+                </button>
+              }
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            @for (opt of langOptions; track opt.value) {
-              <button
-                type="button"
-                (click)="setLang(opt.value)"
-                [class.sabios-theme-btn-active]="currentLang === opt.value"
-                class="sabios-theme-btn">
-                <span class="text-base">{{ opt.flag }}</span>
-                <span class="text-xs font-semibold mt-1">{{ t(opt.labelKey) }}</span>
-              </button>
-            }
-          </div>
-        </div>
+        }
 
         <!-- Notificaciones -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">

@@ -73,32 +73,24 @@ interface BeforeInstallPromptEvent extends Event {
         <div class="absolute bottom-56 left-12 text-2xl opacity-20" aria-hidden="true">🥅</div>
         <div class="absolute top-72 right-6 text-xl opacity-20" aria-hidden="true">⭐</div>
 
-        <!-- Language selector (top-left, mirrors the in-app one) -->
-        <div class="absolute left-6 z-20" style="top: calc(env(safe-area-inset-top, 0px) + 0.75rem);">
-          <div class="inline-flex items-center gap-1 p-1 rounded-full bg-sabios-glass backdrop-blur-md ring-1 ring-white/15">
-            <button type="button" (click)="setLang('es')" aria-label="Español"
-                    [class.bg-sabios-gold]="currentLang === 'es'"
-                    [class.text-sabios-primary]="currentLang === 'es'"
-                    [class.text-white]="currentLang !== 'es'"
-                    class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">ES</button>
-            <button type="button" (click)="setLang('en')" aria-label="English"
-                    [class.bg-sabios-gold]="currentLang === 'en'"
-                    [class.text-sabios-primary]="currentLang === 'en'"
-                    [class.text-white]="currentLang !== 'en'"
-                    class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">EN</button>
+        <!-- Language selector hidden: the app is Spanish-only for now. The
+             setLang() method is kept for when we re-enable EN. -->
+        @if (false) {
+          <div class="absolute left-6 z-20" style="top: calc(env(safe-area-inset-top, 0px) + 0.75rem);">
+            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-sabios-glass backdrop-blur-md ring-1 ring-white/15">
+              <button type="button" (click)="setLang('es')" aria-label="Español"
+                      [class.bg-sabios-gold]="currentLang === 'es'"
+                      [class.text-sabios-primary]="currentLang === 'es'"
+                      [class.text-white]="currentLang !== 'es'"
+                      class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">ES</button>
+              <button type="button" (click)="setLang('en')" aria-label="English"
+                      [class.bg-sabios-gold]="currentLang === 'en'"
+                      [class.text-sabios-primary]="currentLang === 'en'"
+                      [class.text-white]="currentLang !== 'en'"
+                      class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">EN</button>
+            </div>
           </div>
-        </div>
-
-        <!-- Floating Mundial 2026 sticker -->
-        <div class="absolute top-8 right-6 z-10">
-          <div class="relative w-20 h-20 rounded-full bg-sabios-gold text-sabios-primary
-                      flex flex-col items-center justify-center font-extrabold
-                      shadow-sabios-glow ring-4 ring-white/20 animate-float">
-            <span class="text-[10px] tracking-[0.18em] opacity-80">FIFA</span>
-            <span class="text-xl leading-none">2026</span>
-            <span class="text-[9px] tracking-[0.18em] opacity-80 mt-0.5">MUNDIAL</span>
-          </div>
-        </div>
+        }
 
         <!-- Hero content. No min-h or fixed h here — content height drives
              the scrollable area inside ion-content. -->
@@ -546,7 +538,7 @@ interface BeforeInstallPromptEvent extends Event {
               {{ t('landing.internalLinks.heading') }}
             </h2>
             <div class="space-y-2">
-              <a routerLink="/mundial/grupos"
+              <a routerLink="/laliga/clasificacion"
                  class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
                 <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌍</div>
                 <div>
@@ -555,7 +547,7 @@ interface BeforeInstallPromptEvent extends Event {
                 </div>
                 <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
               </a>
-              <a routerLink="/mundial/calendario"
+              <a routerLink="/laliga/calendario"
                  class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
                 <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">📅</div>
                 <div>
@@ -582,7 +574,7 @@ interface BeforeInstallPromptEvent extends Event {
                 </div>
                 <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
               </a>
-              <a routerLink="/mundial-2026"
+              <a routerLink="/laliga"
                  class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
                 <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌎</div>
                 <div>
@@ -626,9 +618,9 @@ interface BeforeInstallPromptEvent extends Event {
                 </summary>
                 <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
                   {{ t('landing.faq.q1.answerPre') }}
-                  <a routerLink="/mundial/grupos" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkGroups') }}</a>
+                  <a routerLink="/laliga/clasificacion" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkGroups') }}</a>
                   {{ t('landing.faq.q1.answerMid') }}
-                  <a routerLink="/mundial/calendario" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkCalendar') }}</a>{{ t('landing.faq.q1.answerPost') }}
+                  <a routerLink="/laliga/calendario" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkCalendar') }}</a>{{ t('landing.faq.q1.answerPost') }}
                 </div>
               </details>
 

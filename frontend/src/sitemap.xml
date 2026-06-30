@@ -6,17 +6,17 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/mundial/grupos</loc>
+    <loc>https://sabiosporra.com/laliga/clasificacion</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/mundial/calendario</loc>
+    <loc>https://sabiosporra.com/laliga/calendario</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/mundial-2026</loc>
+    <loc>https://sabiosporra.com/laliga</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

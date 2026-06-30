@@ -147,4 +147,14 @@ export class CoinApi {
   public async createCheckoutSession(pack: CoinPackId): Promise<CoinCheckoutSession> {
     return await this.api.post<CoinCheckoutSession>(`/user/coins/checkout/${pack}`, {});
   }
+
+  /**
+   * Credits the wallet for watching a rewarded video ad (native AdMob). The
+   * award amount is server-authoritative; the client only signals that a reward
+   * event fired. Refetches the balance so the chip reflects the new total.
+   */
+  public async rewardVideo(): Promise<void> {
+    await this.api.post<void>('/user/coins/reward-video', {});
+    await this.fetchWallet();
+  }
 }

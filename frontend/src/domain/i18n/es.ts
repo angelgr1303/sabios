@@ -127,7 +127,7 @@ export const ES: Translation = {
     },
     welcome: '¡Bienvenido!',
     greeting: 'Hola, {{name}}',
-    countdown: 'Mundial 11 jun – 19 jul ·',
+    countdown: 'Cuenta atrás ·',
     daysLeft: 'días',
     leagueCount_one: 'liga',
     leagueCount_other: 'ligas',
@@ -191,7 +191,7 @@ export const ES: Translation = {
       matchMvp: 'MVP del partido',
       matchScorer: 'Goleador del partido',
       matchCards: 'Tarjetas del partido',
-      globalCorrect: 'Predicción de temporada (campeón, pichichi…)',
+      globalCorrect: 'Predicción de temporada (campeón, máximo goleador…)',
     },
     pack: {
       small: 'Pack pequeño',
@@ -247,7 +247,7 @@ export const ES: Translation = {
     group: 'Grupo',
     allGroups: 'Todos',
     competition: {
-      WC: 'Mundial',
+      WC: 'Selecciones',
       PD: 'LaLiga',
       CL: 'Champions',
     },
@@ -323,7 +323,7 @@ export const ES: Translation = {
       deleteConfirm: 'Esta acción anonimiza tu cuenta y no se puede deshacer. ¿Estás seguro?',
       deleteError: 'No se pudo borrar la cuenta',
     },
-    aboutModal: 'Sabios — Porra del Mundial 2026. Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios. Hecho con ❤️ — Mundial 2026 edition.',
+    aboutModal: 'Sabios — La porra de fútbol entre amigos. Demuestra quién es el sabio del fútbol. Sin apuestas con dinero real: la "Liga PRO" desbloquea funciones, no premios. Hecho con ❤️ para tu peña.',
     avatar: {
       proRequired: 'Disponible con Liga PRO o PLATINUM',
       proOnlyRequired: 'Disponible con Liga PRO',
@@ -340,7 +340,7 @@ export const ES: Translation = {
       proFeatureHint: 'La foto de perfil personalizada requiere Liga PRO o PLATINUM.',
       uploadError: 'No se pudo subir',
     },
-    footer: 'Sabios · Porra del Mundial 2026',
+    footer: 'Sabios · La porra de fútbol entre amigos',
     footerSubtitle: 'Demuestra quién es el sabio del fútbol.',
   },
   leagues: {
@@ -434,7 +434,7 @@ export const ES: Translation = {
       generalSection: 'General',
       nameLabel: 'Nombre de la liga',
       competitionLabel: 'Competición',
-      competitionWC: 'Mundial 2026',
+      competitionWC: 'Selecciones',
       competitionImmutable: 'La competición no se puede cambiar.',
       rename: 'Cambiar nombre',
       renameSaved: 'Nombre actualizado',
@@ -512,10 +512,10 @@ export const ES: Translation = {
     savedToast: 'Predicciones guardadas',
     nothingToSave: 'Nada que guardar',
     types: {
-      tournament_winner: 'Ganador del Mundial',
-      top_scorer: 'Pichichi',
+      tournament_winner: 'Campeón',
+      top_scorer: 'Máximo goleador',
       final_matchup: 'Finalistas',
-      top_scorer_team: 'Selección del Pichichi',
+      top_scorer_team: 'Equipo del máximo goleador',
       mvp: 'Balón de Oro',
       golden_glove: 'Mejor portero',
       best_young_player: 'Mejor jugador joven',
@@ -772,17 +772,17 @@ export const ES: Translation = {
   },
   "landing": {
     "meta": {
-      "title": "Porra Mundial 2026 gratis entre amigos — Crea tu liga | Sabios",
-      "description": "Crea tu porra del Mundial 2026 gratis entre amigos. Predice resultados, quiniela de grupos y Pichichi, y compite en tu liga privada con ranking en vivo.",
-      "keywords": "porra mundial 2026, porra entre amigos, quiniela mundial 2026, predicciones mundial 2026, crear porra mundial gratis, liga porra amigos, pichichi mundial 2026"
+      "title": "La porra de fútbol entre amigos — Crea tu liga gratis | Sabios",
+      "description": "Crea tu porra de fútbol gratis entre amigos. Predice resultados, acierta el máximo goleador y compite en tu liga privada con ranking en vivo.",
+      "keywords": "porra de fútbol, porra entre amigos, quiniela de fútbol, predicciones de fútbol, crear porra gratis, liga porra amigos, máximo goleador"
     },
     "hero": {
-      "srDescription": "Sabios: la app para crear tu porra del Mundial 2026 entre amigos. Predicciones de resultados, quiniela de grupos y ranking en vivo.",
-      "badge": "Porra del Mundial 2026",
+      "srDescription": "Sabios: la app para crear tu porra de fútbol entre amigos. Predicciones de resultados y ranking en vivo.",
+      "badge": "La porra de fútbol entre amigos",
       "tagline": "Demuestra quién es el <span class=\"text-sabios-accent font-bold\">sabio</span> del fútbol.",
-      "subtitle": "Crea tu peña, predice resultados y reta a tus amigos durante todo el Mundial.",
-      "h1Keyword": "Porra del Mundial 2026",
-      "seoIntro": "La porra del Mundial 2026 más fácil para jugar entre amigos: predice los resultados de los partidos, acierta los grupos y el Pichichi, y compite en una liga privada gratis. Crea tu porra del Mundial en segundos."
+      "subtitle": "Crea tu peña, predice resultados y reta a tus amigos durante toda la temporada.",
+      "h1Keyword": "La porra de fútbol entre amigos",
+      "seoIntro": "La porra de fútbol más fácil para jugar entre amigos: predice los resultados de los partidos, acierta el máximo goleador y compite en una liga privada gratis. Crea tu porra en segundos."
     },
     "miniFeatures": {
       "predict": "Predice",
@@ -831,7 +831,7 @@ export const ES: Translation = {
       },
       "predictions": {
         "title": "Más de 100 predicciones",
-        "body": "Marcadores, ganadores de grupo, Pichichi, Balón de Oro, marcador exacto de la final…"
+        "body": "Marcadores, campeón, máximo goleador, Balón de Oro, marcador exacto de la final…"
       },
       "ranking": {
         "title": "Ranking en vivo",
@@ -854,8 +854,8 @@ export const ES: Translation = {
       "toStart": "Para empezar"
     },
     "howItWorks": {
-      "heading": "Cómo funciona Sabios: tu porra del Mundial 2026 en 4 pasos",
-      "intro": "Crear una porra entre amigos para el Mundial nunca fue tan fácil. Sigue estos pasos y empieza a competir hoy.",
+      "heading": "Cómo funciona Sabios: tu porra de fútbol en 4 pasos",
+      "intro": "Crear una porra de fútbol entre amigos nunca fue tan fácil. Sigue estos pasos y empieza a competir hoy.",
       "step1": {
         "title": "Crea tu liga",
         "body": "Regístrate gratis y abre una liga privada en 30 segundos. Elige entre FREE, PRO o PLATINUM según el tamaño de tu grupo."
@@ -866,7 +866,7 @@ export const ES: Translation = {
       },
       "step3": {
         "title": "Haz tus predicciones",
-        "body": "Predice marcadores exactos, ganadores de grupo, Pichichi, Balón de Oro y mucho más antes de cada partido del Mundial 2026."
+        "body": "Predice marcadores exactos, campeón, máximo goleador, Balón de Oro y mucho más antes de cada partido."
       },
       "step4": {
         "title": "Sigue el ranking en vivo",
@@ -874,8 +874,8 @@ export const ES: Translation = {
       }
     },
     "predictions": {
-      "heading": "Más de 100 predicciones del Mundial 2026",
-      "intro": "Sabios no es una quiniela simple. Ofrecemos la porra más completa del Mundial con 16 categorías de pronóstico diferentes.",
+      "heading": "Más de 100 predicciones de fútbol",
+      "intro": "Sabios no es una quiniela simple. Ofrecemos la porra más completa con 16 categorías de pronóstico diferentes.",
       "exactScore": {
         "title": "Marcador exacto",
         "body": "Acierta el resultado exacto del partido. La predicción que más puntos da: 5 pts."
@@ -886,36 +886,36 @@ export const ES: Translation = {
       },
       "groupWinner": {
         "title": "Ganador del grupo",
-        "body": "Elige qué selección terminará primera en cada uno de los 12 grupos del Mundial."
+        "body": "Elige qué equipo terminará primero en cada grupo."
       },
       "champion": {
         "title": "Campeón del torneo",
-        "body": "La apuesta reina: elige qué selección levantará la copa del Mundial 2026."
+        "body": "La apuesta reina: elige qué equipo levantará el título."
       },
       "topScorer": {
-        "title": "Pichichi",
-        "body": "Predice quién será el máximo goleador del Mundial 2026. Haaland, Mbappé, Vini Jr..."
+        "title": "Máximo goleador",
+        "body": "Predice quién será el máximo goleador. Haaland, Mbappé, Vini Jr..."
       },
       "goldenBall": {
         "title": "Balón de Oro",
-        "body": "El mejor jugador del torneo. No siempre coincide con el Pichichi."
+        "body": "El mejor jugador del torneo. No siempre coincide con el máximo goleador."
       },
       "runnerUp": {
         "title": "Subcampeón",
-        "body": "Adivina qué selección llegará a la final pero se quedará sin el título."
+        "body": "Adivina qué equipo llegará a la final pero se quedará sin el título."
       },
       "finalScore": {
         "title": "Marcador de la final",
-        "body": "Predice el resultado exacto de la gran final del Mundial. Máxima puntuación."
+        "body": "Predice el resultado exacto de la gran final. Máxima puntuación."
       },
-      "more": "Y más: clasificados de octavos, cuartos, semifinales, tercer puesto, selección revelación, fase de grupos con más goles..."
+      "more": "Y más: clasificados de octavos, cuartos, semifinales, tercer puesto, equipo revelación, jornada con más goles..."
     },
     "whySabios": {
-      "heading": "¿Por qué elegir Sabios para tu porra del Mundial?",
-      "intro": "Sabios es la app de porras del Mundial 2026 diseñada para grupos de amigos, peñas y compañeros de trabajo.",
+      "heading": "¿Por qué elegir Sabios para tu porra de fútbol?",
+      "intro": "Sabios es la app de porras de fútbol diseñada para grupos de amigos, peñas y compañeros de trabajo.",
       "noGambling": {
         "title": "Sin apuestas",
-        "body": "No es una casa de apuestas. Es una porra entre amigos para el Mundial 2026. El premio lo decide tu peña: una cena, una camiseta o simplemente el honor."
+        "body": "No es una casa de apuestas. Es una porra de fútbol entre amigos. El premio lo decide tu peña: una cena, una camiseta o simplemente el honor."
       },
       "realtime": {
         "title": "Datos en tiempo real",
@@ -931,29 +931,29 @@ export const ES: Translation = {
       }
     },
     "internalLinks": {
-      "heading": "Información del Mundial 2026",
+      "heading": "Más información",
       "groups": {
-        "title": "Ver los grupos del Mundial 2026",
-        "subtitle": "Las 48 selecciones clasificadas, repartidas en 12 grupos."
+        "title": "Ver los grupos y equipos",
+        "subtitle": "Todos los equipos repartidos por grupos."
       },
       "calendar": {
         "title": "Consulta el calendario completo",
-        "subtitle": "Fechas, horarios y sedes de los 104 partidos del Mundial."
+        "subtitle": "Fechas, horarios y sedes de todos los partidos."
       }
     },
     "faq": {
-      "heading": "Preguntas frecuentes sobre la porra del Mundial 2026",
+      "heading": "Preguntas frecuentes sobre la porra de fútbol",
       "q1": {
-        "question": "¿Qué es una porra del Mundial?",
-        "answerPre": "Una porra del Mundial es un juego de predicciones entre amigos donde cada participante pronostica resultados de partidos, ganadores de grupo, el Pichichi y más. Con Sabios puedes crear tu porra del Mundial 2026 gratis y competir en ligas privadas con tu peña. Consulta los",
-        "linkGroups": "grupos del Mundial 2026",
+        "question": "¿Qué es una porra de fútbol?",
+        "answerPre": "Una porra de fútbol es un juego de predicciones entre amigos donde cada participante pronostica resultados de partidos, el campeón, el máximo goleador y más. Con Sabios puedes crear tu porra gratis y competir en ligas privadas con tu peña. Consulta los",
+        "linkGroups": "grupos y equipos",
         "answerMid": "y el",
         "linkCalendar": "calendario completo",
         "answerPost": "."
       },
       "q2": {
         "question": "¿Cómo funciona Sabios?",
-        "answer": "Creas una cuenta gratuita, abres una liga privada y compartes el código de invitación con tus amigos. Cada miembro hace sus predicciones antes de que empiece cada partido del Mundial 2026. Los puntos se calculan automáticamente y el ranking se actualiza en vivo con cada gol."
+        "answer": "Creas una cuenta gratuita, abres una liga privada y compartes el código de invitación con tus amigos. Cada miembro hace sus predicciones antes de que empiece cada partido. Los puntos se calculan automáticamente y el ranking se actualiza en vivo con cada gol."
       },
       "q3": {
         "question": "¿Es gratis crear una porra entre amigos?",
@@ -961,11 +961,11 @@ export const ES: Translation = {
       },
       "q4": {
         "question": "¿Cuántos tipos de predicciones hay?",
-        "answer": "Sabios ofrece Más de 100 predicciones: marcadores de partidos, ganadores de grupo, clasificados de octavos a la final, Pichichi, Balón de Oro, marcador exacto de la final y más. No es solo una quiniela: es la porra más completa del Mundial 2026."
+        "answer": "Sabios ofrece Más de 100 predicciones: marcadores de partidos, campeón, clasificados de octavos a la final, máximo goleador, Balón de Oro, marcador exacto de la final y más. No es solo una quiniela: es la porra más completa."
       },
       "q5": {
         "question": "¿Se apuesta dinero real?",
-        "answer": "No. Sabios no es una casa de apuestas. Es una porra entre amigos para el Mundial 2026. El premio (si lo hay) lo decide tu peña: una cena, una camiseta, derechos de presumir... lo que queráis."
+        "answer": "No. Sabios no es una casa de apuestas. Es una porra de fútbol entre amigos. El premio (si lo hay) lo decide tu peña: una cena, una camiseta, derechos de presumir... lo que queráis."
       }
     },
     "footer": {
@@ -973,186 +973,6 @@ export const ES: Translation = {
       "about": "Sobre nosotros",
       "contact": "Contacto",
       "privacy": "Privacidad"
-    }
-  },
-  "calendario": {
-    "header": "Calendario Mundial 2026",
-    "h1": "Calendario del Mundial 2026 — Fechas, Horarios y Partidos",
-    "intro": {
-      "p1": "El Mundial 2026 se disputara del <strong class=\"text-white\">11 de junio al 19 de julio</strong> en <strong class=\"text-white\">16 sedes</strong> repartidas entre Estados Unidos, Mexico y Canada. Con 48 selecciones y un total de <strong class=\"text-white\">104 partidos</strong>, sera la edicion mas grande de la historia de la Copa del Mundo.",
-      "p2Before": "A continuacion encontraras el calendario oficial por fases, desde la jornada inaugural en el Estadio Azteca hasta la gran final en el MetLife Stadium de Nueva York/Nueva Jersey. Consulta tambien los",
-      "p2Link": "grupos del Mundial 2026",
-      "p2After": "con todas las selecciones clasificadas."
-    },
-    "phases": {
-      "title": "Fases del torneo",
-      "groupStage": {
-        "name": "Fase de grupos",
-        "dates": "11 junio – 27 junio 2026",
-        "detail": "48 partidos en 12 grupos de 4 equipos. Los dos primeros y los 8 mejores terceros avanzan a la ronda de 32."
-      },
-      "roundOf32": {
-        "name": "Ronda de 32 (Dieciseisavos)",
-        "dates": "28 junio – 30 junio 2026",
-        "detail": "16 partidos. Los 32 clasificados se enfrentan en eliminatorias directas."
-      },
-      "roundOf16": {
-        "name": "Octavos de final",
-        "dates": "1 julio – 2 julio 2026",
-        "detail": "8 partidos eliminatorios. Los 16 supervivientes luchan por un puesto en cuartos."
-      },
-      "quarterFinals": {
-        "name": "Cuartos de final",
-        "dates": "4 – 5 julio 2026",
-        "detail": "4 partidos. Las 8 mejores selecciones del mundo buscan las semifinales."
-      },
-      "semiFinals": {
-        "name": "Semifinales",
-        "dates": "8 – 9 julio 2026",
-        "detail": "2 partidos en estadios de Estados Unidos. Los ganadores juegan la final."
-      },
-      "thirdPlace": {
-        "name": "Partido por el tercer puesto",
-        "dates": "18 julio 2026",
-        "detail": "Los perdedores de semifinales compiten por la medalla de bronce."
-      },
-      "final": {
-        "name": "Final",
-        "dates": "19 julio 2026",
-        "detail": "MetLife Stadium, East Rutherford (Nueva York/Nueva Jersey). La definicion del campeon del mundo."
-      }
-    },
-    "venues": {
-      "title": "Las 16 sedes del Mundial 2026"
-    },
-    "keyDates": {
-      "title": "Fechas clave",
-      "opening": {
-        "label": "Partido inaugural",
-        "date": "11 jun 2026"
-      },
-      "groupStageEnd": {
-        "label": "Fin de fase de grupos",
-        "date": "27 jun 2026"
-      },
-      "knockoutStart": {
-        "label": "Inicio de eliminatorias",
-        "date": "29 jun 2026"
-      },
-      "semiFinals": {
-        "label": "Semifinales",
-        "date": "8-9 jul 2026"
-      },
-      "thirdPlace": {
-        "label": "Tercer puesto",
-        "date": "18 jul 2026"
-      },
-      "final": {
-        "label": "Final",
-        "date": "19 jul 2026"
-      }
-    },
-    "more": {
-      "title": "Mas sobre el Mundial 2026",
-      "groupsLink": "Grupos del Mundial 2026 — Equipos y clasificaciones",
-      "homeLink": "Crea tu porra del Mundial 2026 gratis entre amigos"
-    },
-    "cta": {
-      "title": "Predice todos los partidos con tu pena",
-      "subtitle": "Crea tu porra gratis en Sabios, invita a tus amigos y compite prediciendo los 104 partidos del Mundial 2026. Ranking en vivo, más de 100 predicciones.",
-      "button": "Crear cuenta gratis",
-      "disclaimer": "Sin apuestas con dinero real · Pago unico solo para liga PRO"
-    },
-    "footer": {
-      "tagline": "Sabios · Porra del Mundial 2026",
-      "privacy": "Politica de privacidad"
-    },
-    "meta": {
-      "title": "Calendario Mundial 2026 — Fechas, Horarios, Sedes y Partidos | Sabios",
-      "description": "Calendario completo del Mundial 2026: fechas de fase de grupos, octavos, cuartos, semifinales y final. Las 16 sedes en USA, Mexico y Canada. Crea tu porra gratis en Sabios.",
-      "keywords": "calendario mundial 2026, fechas mundial 2026, horarios mundial 2026, sedes mundial 2026, partidos mundial 2026, copa del mundo 2026, porra mundial"
-    }
-  },
-  "grupos": {
-    "header": "Grupos Mundial 2026",
-    "h1": "Grupos del Mundial 2026 — Todos los equipos y clasificaciones",
-    "groupLabel": "Grupo {{letter}}",
-    "intro": {
-      "p1": "La Copa Mundial de la FIFA 2026 marca un hito historico: por primera vez participan <strong class=\"text-white\">48 selecciones</strong> repartidas en <strong class=\"text-white\">12 grupos de 4 equipos</strong>. El torneo se celebra en tres paises — Estados Unidos, Mexico y Canada — del <strong class=\"text-white\">11 de junio al 19 de julio de 2026</strong>.",
-      "p2": "Los dos primeros de cada grupo y los ocho mejores terceros avanzan a la ronda de 32, un formato ampliado que garantiza mas partidos y mas emociones desde la primera jornada. A continuacion puedes ver los 12 grupos con las selecciones que se esperan en cada uno, basados en el ranking FIFA y la clasificacion confirmada hasta la fecha.",
-      "p3Before": "Consulta tambien el",
-      "p3Link": "calendario completo del Mundial 2026",
-      "p3After": "con fechas, horarios y sedes de cada fase."
-    },
-    "more": {
-      "title": "Mas sobre el Mundial 2026",
-      "calendarLink": "Calendario del Mundial 2026 — Fechas, horarios y sedes",
-      "homeLink": "Crea tu porra del Mundial 2026 gratis entre amigos"
-    },
-    "cta": {
-      "title": "Quieres hacer tu porra?",
-      "subtitle": "Crea tu liga gratis en Sabios, invita a tu pena y predice los resultados de los 48 equipos del Mundial 2026. Ranking en vivo con cada gol.",
-      "button": "Crear cuenta gratis",
-      "disclaimer": "Sin apuestas con dinero real · Pago unico solo para liga PRO"
-    },
-    "footer": {
-      "tagline": "Sabios · Porra del Mundial 2026",
-      "privacy": "Politica de privacidad"
-    },
-    "meta": {
-      "title": "Grupos del Mundial 2026 — Equipos, Sorteo y Clasificaciones | Sabios",
-      "description": "Descubre los 12 grupos del Mundial 2026 con las 48 selecciones clasificadas. Consulta equipos, sorteo, clasificaciones y crea tu porra gratis en Sabios.",
-      "keywords": "grupos mundial 2026, sorteo mundial 2026, equipos mundial 2026, clasificacion mundial 2026, copa del mundo 2026, porra mundial, quiniela mundial"
-    },
-    "teams": {
-      "cze": "Chequia",
-      "mex": "México",
-      "rsa": "Sudáfrica",
-      "kor": "Corea del Sur",
-      "bih": "Bosnia y Herzegovina",
-      "can": "Canadá",
-      "qat": "Catar",
-      "sui": "Suiza",
-      "bra": "Brasil",
-      "mar": "Marruecos",
-      "hai": "Haití",
-      "sco": "Escocia",
-      "tur": "Turquía",
-      "usa": "Estados Unidos",
-      "par": "Paraguay",
-      "aus": "Australia",
-      "ger": "Alemania",
-      "cuw": "Curazao",
-      "civ": "Costa de Marfil",
-      "ecu": "Ecuador",
-      "swe": "Suecia",
-      "ned": "Países Bajos",
-      "jpn": "Japón",
-      "tun": "Túnez",
-      "bel": "Bélgica",
-      "egy": "Egipto",
-      "irn": "Irán",
-      "nzl": "Nueva Zelanda",
-      "esp": "España",
-      "cpv": "Cabo Verde",
-      "ksa": "Arabia Saudí",
-      "uru": "Uruguay",
-      "irq": "Irak",
-      "fra": "Francia",
-      "sen": "Senegal",
-      "nor": "Noruega",
-      "arg": "Argentina",
-      "alg": "Argelia",
-      "aut": "Austria",
-      "jor": "Jordania",
-      "cod": "R.D. Congo",
-      "por": "Portugal",
-      "uzb": "Uzbekistán",
-      "col": "Colombia",
-      "eng": "Inglaterra",
-      "cro": "Croacia",
-      "gha": "Ghana",
-      "pan": "Panamá"
     }
   },
 };

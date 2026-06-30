@@ -19,4 +19,14 @@ export const environment = {
   iapEnabled: false,
   revenueCatApiKeyApple: '',
   revenueCatApiKeyGoogle: '',
+  // Native ads (AdMob) — Google TEST unit ids; enabled on dev for verification.
+  adsEnabled: true,
+  admob: {
+    bannerIos: 'ca-app-pub-3940256099942544/2934735716',
+    bannerAndroid: 'ca-app-pub-3940256099942544/6300978111',
+    interstitialIos: 'ca-app-pub-3940256099942544/4411468910',
+    interstitialAndroid: 'ca-app-pub-3940256099942544/1033173712',
+    rewardedIos: 'ca-app-pub-3940256099942544/1712485313',
+    rewardedAndroid: 'ca-app-pub-3940256099942544/5224354917',
+  },
 };

@@ -9,6 +9,8 @@ import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { Router } from '@domain/ionic/router';
 import { League, isPro as leagueIsPro } from '@domain/model/league.model';
+import { PlatformService } from '@domain/service/platform/platform.service';
+import { AdMobService } from '@domain/service/ads/admob.service';
 
 /**
  * House-ad message shown to FREE-tier users. Rotates between upsell
@@ -45,7 +47,7 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible && !dismissed) {
+    @if (visible && !dismissed && !isNativeAds) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
         <!-- AdSense ins always in the visible banner so Google can fill it -->
         <div class="ad-banner__adsense">
@@ -162,6 +164,15 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly router = inject(Router);
   private readonly angularRouter = inject(AngularRouter);
+  private readonly platform = inject(PlatformService);
+  private readonly adMob = inject(AdMobService);
+
+  /**
+   * On the native shell we render NO HTML banner — instead the SAME visibility
+   * logic drives a native AdMob banner (show/hide). The web AdSense path is
+   * unchanged. Set once in {@link ngOnInit} (platform never changes at runtime).
+   */
+  public isNativeAds = false;
 
   /** Whether the component logic wants to show the banner. */
   public visible = false;
@@ -180,6 +191,12 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private adsenseLoaded = false;
 
   public ngOnInit(): void {
+    // Native shell: drive a native AdMob banner instead of the AdSense <ins>.
+    this.isNativeAds = this.platform.isNative && this.adMob.isAvailable();
+    if (this.isNativeAds) {
+      void this.adMob.initialize();
+    }
+
     // Combine the list with its loaded flag so an empty *unfetched* store never
     // looks like a "free-only" user — that's what flashed the banner at boot,
     // including (briefly) for paying users on PRO/PLATINUM leagues.
@@ -207,6 +224,9 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   public override ngOnDestroy(): void {
     super.ngOnDestroy();
     this.stopRotation();
+    if (this.isNativeAds) {
+      void this.adMob.hideBanner();
+    }
   }
 
   // ── visibility logic ─────────────────────────────────────────────
@@ -215,6 +235,15 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     const wasVisible = this.visible;
     this.visible = this.leaguesLoaded && this.hasFreeOnly && !this.onBlockedRoute;
     this.cdr.markForCheck();
+    // Native: same visibility logic toggles the native banner (no AdSense).
+    if (this.isNativeAds) {
+      if (this.visible) {
+        void this.adMob.showBanner();
+      } else {
+        void this.adMob.hideBanner();
+      }
+      return;
+    }
     if (this.visible && !wasVisible) {
       this.loadAdsenseScript();
     }
@@ -236,8 +265,8 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     // Public marketing / SEO content pages: anonymous-facing acquisition
     // screens whose primary CTA is "create account". No ads here — keeps them
     // clean for conversion and avoids covering the CTA with the fixed banner.
-    // `/mundial` covers /mundial/grupos, /mundial/calendario and /mundial-2026.
-    if (path.startsWith('/mundial')) return true;
+    // `/laliga` covers /laliga, /laliga/clasificacion and /laliga/calendario.
+    if (path.startsWith('/laliga')) return true;
     if (path.startsWith('/como-jugar')) return true;
     if (path.startsWith('/reglas-puntuacion')) return true;
     if (path.startsWith('/preguntas-frecuentes')) return true;
