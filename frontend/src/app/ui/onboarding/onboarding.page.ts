@@ -76,12 +76,13 @@ interface Slide {
             #swiper
             class="sb-swiper"
             pagination="false"
+            parallax="true"
             speed="520"
             (swiperslidechange)="onSlideChange($event)">
             @for (slide of slides; track slide.key) {
               <swiper-slide>
                 <div class="sb-scene">
-                  <div class="sb-art">
+                  <div class="sb-art" data-swiper-parallax="-92" data-swiper-parallax-opacity="0.4">
                     @switch (slide.key) {
                       @case ('welcome') {
                         <div class="sb-welcome">
@@ -154,7 +155,7 @@ interface Slide {
                     }
                   </div>
 
-                  <div class="sb-copy">
+                  <div class="sb-copy" data-swiper-parallax="-34" data-swiper-parallax-opacity="0.5">
                     <h1 class="sb-title sb-stg">{{ slide.title }}</h1>
                     <p class="sb-sub sb-stg">{{ slide.subtitle }}</p>
                   </div>
@@ -165,8 +166,12 @@ interface Slide {
 
           <!-- CTA -->
           <div class="sb-cta">
+            <div class="sb-hint" [class.is-hidden]="index() !== 0">
+              Desliza para explorar <span class="sb-chev">›</span>
+            </div>
             <button type="button" (click)="next()" class="sb-press sb-btn">
-              {{ isLast() ? 'Empezar' : 'Continuar' }}
+              <span class="sb-btn-label">{{ isLast() ? 'Empezar' : 'Continuar' }}</span>
+              <span class="sb-shine" aria-hidden="true"></span>
             </button>
             <button type="button" (click)="goLogin()" class="sb-press sb-login">
               ¿Ya tienes cuenta? <strong>Inicia sesión</strong>
@@ -305,10 +310,18 @@ interface Slide {
     .sb-row.is-you b, .sb-row.is-you i { color: #f4c95d; }
 
     /* ---- CTA ---- */
-    .sb-cta { padding: 6px 24px 0; display: flex; flex-direction: column; gap: 12px; }
-    .sb-btn { width: 100%; padding: 15px; border-radius: 16px; font-weight: 800; letter-spacing: .01em;
-      color: #0b1d3a; background: linear-gradient(135deg,#f7d57a,#d6a52e);
+    .sb-cta { padding: 0 24px 0; display: flex; flex-direction: column; gap: 10px; }
+    .sb-hint { text-align: center; font-size: .8rem; color: rgba(255,255,255,.55); height: 1.1rem;
+      transition: opacity var(--sb-dur-base,220ms) ease; animation: sb-nudge 1.9s ease-in-out infinite; }
+    .sb-hint.is-hidden { opacity: 0; }
+    .sb-chev { color: #f4c95d; font-weight: 800; }
+    .sb-btn { position: relative; overflow: hidden; width: 100%; padding: 15px; border-radius: 16px;
+      font-weight: 800; letter-spacing: .01em; color: #0b1d3a; background: linear-gradient(135deg,#f7d57a,#d6a52e);
       box-shadow: 0 12px 30px rgba(214,165,46,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+    .sb-btn-label { position: relative; z-index: 1; }
+    .sb-shine { position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.6) 50%, transparent 65%);
+      transform: translateX(-130%); animation: sb-shine 3.4s ease-in-out infinite 1s; }
     .sb-login { font-size: .9rem; color: rgba(255,255,255,.65); padding: 4px; }
     .sb-login strong { color: #f4c95d; }
     .sb-press { transition: transform var(--sb-dur-fast,140ms) var(--sb-ease-out,ease); }
@@ -332,6 +345,8 @@ interface Slide {
     @keyframes sb-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
     @keyframes sb-pop { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
     @keyframes sb-coinfly { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1); } }
+    @keyframes sb-shine { 0% { transform: translateX(-130%); } 40% { transform: translateX(130%); } 100% { transform: translateX(130%); } }
+    @keyframes sb-nudge { 0%,100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(5px); opacity: .85; } }
 
     @media (prefers-reduced-motion: reduce) {
       .sb-onb * { animation: none !important; }

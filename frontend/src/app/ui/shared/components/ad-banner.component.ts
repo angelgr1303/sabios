@@ -192,10 +192,11 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   public ngOnInit(): void {
     // Native shell: drive a native AdMob banner instead of the AdSense <ins>.
+    // We do NOT initialize the SDK here — doing so fires the ATT + UMP consent
+    // prompts at app launch, on top of the onboarding. Initialization is lazy
+    // (showBanner() does it) so consent only appears once an authenticated FREE
+    // user is actually about to see an ad on a content screen.
     this.isNativeAds = this.platform.isNative && this.adMob.isAvailable();
-    if (this.isNativeAds) {
-      void this.adMob.initialize();
-    }
 
     // Combine the list with its loaded flag so an empty *unfetched* store never
     // looks like a "free-only" user — that's what flashed the banner at boot,
@@ -258,6 +259,9 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     if (path === '/' || path === '') return true;
     if (path.startsWith('/landing')) return true;
     if (path.startsWith('/auth/')) return true;
+    if (path.startsWith('/onboarding')) return true;
+    if (path.startsWith('/app-login')) return true;
+    if (path.startsWith('/app-register')) return true;
     if (path.startsWith('/privacy')) return true;
     if (path.startsWith('/premium/')) return true;
     if (path.startsWith('/admin')) return true;
