@@ -931,6 +931,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   public matchId: string | null = null;
   public match: MatchLike | null = null;
+  /** Raw match kept so we can re-enrich once teams arrive (they fetch in parallel). */
+  private rawMatch: Match | null = null;
 
   /** All leagues the user is a member of (pill strip source). */
   public leagues: League[] = [];
@@ -1073,9 +1075,19 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
     this.subscribe(this.matchApi.byId$(id), (m) => {
       if (m) {
+        this.rawMatch = m;
         this.match = this.enrich(m);
         this.resolveMotmPlayer(m.motmPlayerId);
         this.loadMatchPlayers(m);
+      }
+    });
+    // Teams fetch in parallel with the match; if they land after it, re-enrich
+    // so team ids/codes populate. Without this the match keeps the id-less
+    // '???' fallback and the knockout tie-break block stays hidden.
+    this.subscribe(this.teamStore.teams$, () => {
+      if (this.rawMatch) {
+        this.match = this.enrich(this.rawMatch);
+        this.cdr.markForCheck();
       }
     });
     this.subscribe(this.leagueApi.all$(), (ls) => {
@@ -1569,8 +1581,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
       id: m.id,
       matchday: m.matchday,
       stage: m.stage,
-      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: home.crestUrl } : { code: '???' },
-      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: away.crestUrl } : { code: '???' },
+      // Keep the team id from the match itself even when the team store hasn't
+      // loaded yet — the knockout tie-break block is gated on home/away team
+      // ids, so dropping them here hides it on cold loads (deep links / push).
+      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: home.crestUrl } : { id: m.homeTeamId, code: '???' },
+      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: away.crestUrl } : { id: m.awayTeamId, code: '???' },
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
       kickoffAt: m.kickoffAt,
