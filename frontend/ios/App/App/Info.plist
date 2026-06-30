@@ -65,5 +65,28 @@
 	     export-compliance prompt on every TestFlight/App Store upload. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- AdMob: TEST app id (replace with the real one before release). -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<!-- Shown if AdMob requests App Tracking Transparency for personalised ads. -->
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Usamos este identificador para mostrarte anuncios más relevantes. Puedes seguir usando la app igual si no lo permites.</string>
+	<!-- Google AdMob SKAdNetwork id (attribution for ads). -->
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
+	<!-- Allows http connections to localhost / *.local for LOCAL DEV builds
+	     (ng build --configuration=local → http://localhost:8185). Does NOT relax
+	     ATS for public hosts (api.sabiosporra.com stays https-only), so it's safe
+	     to keep in the committed plist. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

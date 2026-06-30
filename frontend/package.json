@@ -31,6 +31,7 @@
     "@angular/router": "^18.2.0",
     "@angular/service-worker": "^18.2.14",
     "@aparajita/capacitor-secure-storage": "^6.0.1",
+    "@capacitor-community/admob": "^6.2.0",
     "@capacitor/android": "^6.1.0",
     "@capacitor/app": "^6.0.0",
     "@capacitor/browser": "^6.0.0",
@@ -58,6 +59,7 @@
     "luxon": "^3.4.4",
     "ng2-charts": "^10.0.0",
     "rxjs": "~7.8.0",
+    "swiper": "^14.0.1",
     "tslib": "^2.3.0",
     "uuid": "^10.0.0",
     "zone.js": "~0.14.10"
