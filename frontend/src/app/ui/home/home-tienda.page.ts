@@ -9,6 +9,9 @@ import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directi
 import { CoinApi, CoinRewards, CoinLedgerEntry } from '@domain/service/api/coin.api';
 import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
+import { PlatformService } from '@domain/service/platform/platform.service';
+import { IapService } from '@domain/service/iap/iap.service';
 import { coinFly } from '@domain/function/animation.helper';
 import { defaultError } from '@domain/function/bus.helper';
 import { formatKickoff } from '@domain/function/date.helper';
@@ -38,6 +41,12 @@ import { formatKickoff } from '@domain/function/date.helper';
     </ion-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
+      <!-- Native pull-to-refresh: re-pulls wallet, rewards, packs and the first
+           ledger page. The ledger's own infinite-scroll is untouched. -->
+      <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <!-- Hero band -->
       <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-12"
            style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
@@ -277,6 +286,9 @@ import { formatKickoff } from '@domain/function/date.helper';
 export class HomeTiendaPage extends BasePage implements OnInit {
   private readonly coinApi = inject(CoinApi);
   private readonly transloco = inject(TranslocoService);
+  private readonly haptics = inject(HapticsService);
+  private readonly platform = inject(PlatformService);
+  private readonly iap = inject(IapService);
 
   /** Pack catalog with live prices. Seeded with the static catalog so the UI
    *  renders instantly, then replaced with the server's (sale-aware) prices. */
@@ -314,21 +326,47 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   ]);
 
   public ngOnInit(): void {
-    // Hydrate the balance chip with the authoritative server balance.
-    void this.coinApi.fetchWallet().catch(() => undefined);
-    // Show users exactly how many SabiCoins each correct prediction awards.
-    void this.coinApi.fetchRewards().then((r) => (this.rewards = r)).catch(() => undefined);
-    // Pull current prices so any live admin sale is reflected (with strike-through).
-    void this.coinApi
-      .fetchPacks()
-      .then((p) => {
-        this.packs = p;
-        this.cdr.markForCheck();
-      })
-      .catch(() => undefined);
-    // Surface the coin ledger (matchday-rank prizes, streak bonuses, power-up
-    // debits, purchases, prediction rewards).
-    void this.loadHistory(0);
+    void this.loadAll();
+  }
+
+  /**
+   * Loads everything the page renders above the ledger pagination: the wallet
+   * balance, the per-prediction rewards, the (sale-aware) pack prices and the
+   * first ledger page. Reused by both {@link ngOnInit} and pull-to-refresh so
+   * the API logic lives in exactly one place. Awaitable for the refresher.
+   */
+  private async loadAll(): Promise<void> {
+    await Promise.all([
+      // Hydrate the balance chip with the authoritative server balance.
+      this.coinApi.fetchWallet().catch(() => undefined),
+      // Show users exactly how many SabiCoins each correct prediction awards.
+      this.coinApi.fetchRewards().then((r) => (this.rewards = r)).catch(() => undefined),
+      // Pull current prices so any live admin sale is reflected (with strike-through).
+      this.coinApi
+        .fetchPacks()
+        .then((p) => {
+          this.packs = p;
+          this.cdr.markForCheck();
+        })
+        .catch(() => undefined),
+      // Surface the coin ledger (matchday-rank prizes, streak bonuses, power-up
+      // debits, purchases, prediction rewards).
+      this.loadHistory(0),
+    ]);
+  }
+
+  /**
+   * Native pull-to-refresh: a medium tactile thud, then re-pulls all page data
+   * via the shared {@link loadAll}. `complete()` always runs (try/finally) so the
+   * refresher spinner dismisses even if a fetch rejects.
+   */
+  protected async onRefresh(ev: CustomEvent): Promise<void> {
+    this.haptics.impact();
+    try {
+      await this.loadAll();
+    } finally {
+      await (ev.target as HTMLIonRefresherElement).complete();
+    }
   }
 
   /** Loads (or appends) a page of ledger history. `isLoadingMore` guards against
@@ -387,6 +425,12 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   }
 
   protected async buy(pack: CoinPack, event?: Event): Promise<void> {
+    // Native shells must sell digital goods through the store (App Store /
+    // Play), never Stripe — route coin packs through RevenueCat IAP there.
+    if (this.platform.isNative) {
+      await this.buyNative(pack, event);
+      return;
+    }
     try {
       const session = await this.loading.wrap(
         this.coinApi.createCheckoutSession(pack.id as CoinPackId),
@@ -408,6 +452,46 @@ export class HomeTiendaPage extends BasePage implements OnInit {
         return;
       }
       window.location.href = session.checkoutUrl;
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /**
+   * Native coin purchase via RevenueCat (StoreKit / Play Billing). On success
+   * the wallet is credited server-side by the RevenueCat webhook, so we just
+   * refetch the balance. When IAP isn't configured yet (no store products), we
+   * surface the "unavailable" message instead of charging.
+   */
+  private async buyNative(pack: CoinPack, event?: Event): Promise<void> {
+    try {
+      const outcome = await this.loading.wrap(
+        this.iap.purchase(pack.id as CoinPackId),
+        this.transloco.translate('common.loading'),
+      );
+      if (outcome === 'purchased') {
+        coinFly(event?.currentTarget as HTMLElement | undefined);
+        this.haptics.success();
+        await this.coinApi.fetchWallet();
+        await this.toast.show(this.transloco.translate('tienda.purchasedToast'), 'success');
+        return;
+      }
+      if (outcome === 'cancelled') {
+        return;
+      }
+      if (outcome === 'unavailable') {
+        await this.alert.show({
+          header: this.transloco.translate('tienda.unavailable.title'),
+          message: this.transloco.translate('tienda.unavailable.body'),
+          buttons: ['OK'],
+        });
+        return;
+      }
+      await this.alert.show({
+        header: 'Error',
+        message: this.transloco.translate('tienda.unavailable.body'),
+        buttons: ['OK'],
+      });
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }

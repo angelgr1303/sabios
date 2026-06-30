@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
+import { PushNotifications } from '@capacitor/push-notifications';
 
 import { MeApi } from '@domain/service/api/me.api';
+import { Router } from '@domain/ionic/router';
+import { PlatformService } from '@domain/service/platform/platform.service';
 import { environment } from '@env/environment';
 
 /**
@@ -31,8 +34,14 @@ const PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
   private readonly meApi = inject(MeApi);
+  private readonly platform = inject(PlatformService);
+  private readonly router = inject(Router);
 
   private subscription: PushSubscription | null = null;
+
+  // --- Native (Capacitor APNs/FCM) -----------------------------------------
+  private nativeToken: string | null = null;
+  private nativeListenersBound = false;
 
   /**
    * Idempotent. Requests the browser's push permission, subscribes to the
@@ -48,6 +57,12 @@ export class PushNotificationsService {
    * </ul>
    */
   public async activate(): Promise<void> {
+    // Native shell uses APNs/FCM via @capacitor/push-notifications, not VAPID.
+    if (this.platform.isNative) {
+      await this.activateNative();
+      return;
+    }
+
     if (!this.isSupported()) {
       // eslint-disable-next-line no-console
       console.info('[push] browser does not support Web Push — skipped.');
@@ -99,10 +114,74 @@ export class PushNotificationsService {
   }
 
   /**
+   * Native push registration (APNs on iOS, FCM on Android). Requests
+   * permission, registers with the OS, and forwards the device token to the
+   * backend ({@code POST /me/device-token}). Idempotent — listeners bind once.
+   */
+  private async activateNative(): Promise<void> {
+    try {
+      let perm = await PushNotifications.checkPermissions();
+      if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+        perm = await PushNotifications.requestPermissions();
+      }
+      if (perm.receive !== 'granted') return;
+
+      this.bindNativeListeners();
+      await PushNotifications.register();
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[push] native registration failed', err);
+    }
+  }
+
+  private bindNativeListeners(): void {
+    if (this.nativeListenersBound) return;
+    this.nativeListenersBound = true;
+
+    void PushNotifications.addListener('registration', (token) => {
+      this.nativeToken = token.value;
+      const os: 'ios' | 'android' = this.platform.isIOS ? 'ios' : 'android';
+      void this.meApi.registerDeviceToken(token.value, os).catch(() => undefined);
+    });
+
+    void PushNotifications.addListener('registrationError', (err) => {
+      // eslint-disable-next-line no-console
+      console.warn('[push] native registration error', err);
+    });
+
+    // Tap on a notification → route in-app. The backend payload may carry a
+    // `path` (in-app route) and/or `url` (sabios:// deep link).
+    void PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+      const data = (action.notification.data ?? {}) as Record<string, string>;
+      const path = data['path'] || data['route'];
+      if (path) {
+        void this.router.navigateByUrl(path).catch(() => undefined);
+      }
+    });
+  }
+
+  private async deactivateNative(): Promise<void> {
+    try {
+      if (this.nativeToken) {
+        try { await this.meApi.unregisterDeviceToken(this.nativeToken); } catch { /* swallow */ }
+        this.nativeToken = null;
+      }
+      await PushNotifications.removeAllListeners();
+      this.nativeListenersBound = false;
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  /**
    * Unsubscribes from the push manager and removes the subscription from
    * the backend. Called on logout or when push is toggled off.
    */
   public async deactivate(): Promise<void> {
+    if (this.platform.isNative) {
+      await this.deactivateNative();
+      return;
+    }
     try {
       if (!this.isSupported()) return;
 
@@ -134,6 +213,7 @@ export class PushNotificationsService {
    * Whether the browser supports the Push API and service workers.
    */
   public isSupported(): boolean {
+    if (this.platform.isNative) return true;
     return 'serviceWorker' in navigator
       && 'PushManager' in window
       && 'Notification' in window;
@@ -148,6 +228,9 @@ export class PushNotificationsService {
    * - The user dismissed the prompt less than 7 days ago
    */
   public shouldShowPrompt(): boolean {
+    // Native uses the OS permission flow on activate() (driven from the
+    // settings toggle / boot), not the web VAPID soft prompt.
+    if (this.platform.isNative) return false;
     if (!this.isSupported()) return false;
     if (!environment.vapidPublicKey || environment.vapidPublicKey.startsWith('PLACEHOLDER')) return false;
 

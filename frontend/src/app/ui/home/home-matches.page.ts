@@ -14,6 +14,7 @@ import { LeagueApi } from '@domain/service/api/league.api';
 import { Match } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
 import { League, isPro as leagueIsPro, competitionOf, CompetitionCode } from '@domain/model/league.model';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 
 type Filter = 'upcoming' | 'live' | 'finished';
 
@@ -143,6 +144,9 @@ function matchdayTitle(md: string): string {
     </ion-header>
 
     <ion-content>
+      <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
       @if (groupedKeys().length === 0) {
         <div class="px-4 py-10">
           <app-empty-state
@@ -282,6 +286,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   private readonly tournamentApi = inject(TournamentApi);
   private readonly leagueApi = inject(LeagueApi);
   private readonly transloco = inject(TranslocoService);
+  private readonly haptics = inject(HapticsService);
 
   public matches: Match[] = [];
   public teams: Team[] = [];
@@ -364,7 +369,22 @@ export class HomeMatchesPage extends BasePage implements OnInit {
   }
 
   protected setFilter(value: Filter | null): void {
+    this.haptics.select();
     this.filter = value ?? 'upcoming';
+  }
+
+  /**
+   * Pull-to-refresh handler: re-runs the same matches feed load the page uses
+   * elsewhere (ionViewWillEnter / live polling), then completes the refresher.
+   * The try/finally guarantees the spinner always resolves even on fetch error.
+   */
+  protected async onRefresh(ev: Event): Promise<void> {
+    this.haptics.impact();
+    try {
+      await this.tournamentApi.fetchMatches();
+    } finally {
+      (ev.target as HTMLIonRefresherElement).complete();
+    }
   }
 
   protected liveCount(): number {

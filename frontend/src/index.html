@@ -37,6 +37,10 @@
   <!-- iOS: nuke any leftover SW on first load, then never re-register -->
   <script>
   (function() {
+    // Inside the native Capacitor shell there is no service worker and no PWA
+    // lifecycle — skip the SW-cleanup hack entirely (Capacitor injects
+    // window.Capacitor before page scripts run).
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
     if (!('serviceWorker' in navigator)) return;
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (isIOS && !sessionStorage.getItem('_sw_clean')) {
@@ -239,6 +243,10 @@
   </div>
   <script>
   (function() {
+    // Native shell: Capacitor keeps the webview alive and reloads are handled by
+    // the OS + Capgo OTA — the PWA "reload on resume / bfcache" hacks below would
+    // cause jarring reloads, so bail out on native.
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
     var lastActive = Date.now();

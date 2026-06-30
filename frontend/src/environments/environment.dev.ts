@@ -15,4 +15,8 @@ export const environment = {
   // Google Analytics 4 Measurement ID. Keep empty on dev to avoid polluting
   // prod analytics with test traffic.
   gaMeasurementId: '',
+  // Native In-App Purchases (SabiCoins) via RevenueCat — see environment.ts.
+  iapEnabled: false,
+  revenueCatApiKeyApple: '',
+  revenueCatApiKeyGoogle: '',
 };

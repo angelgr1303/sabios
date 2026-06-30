@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -53,12 +55,33 @@ export class ThemeService {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
+  /**
+   * Keeps the native status bar in sync with the active theme. No-op on web
+   * (the plugin isn't available, calls are swallowed). The bar overlays the
+   * webview (edge-to-edge): screens already pad with `env(safe-area-inset-top)`.
+   *
+   * `Style.Light` renders white text/icons (for the navy brand headers),
+   * `Style.Dark` renders dark text (for light backgrounds). On Android the bar
+   * has no overlay, so we also paint its background to match the header.
+   */
+  private syncStatusBar(dark: boolean): void {
+    if (!Capacitor.isNativePlatform()) return;
+    StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => undefined);
+    if (Capacitor.getPlatform() === 'android') {
+      StatusBar.setBackgroundColor({ color: dark ? '#0e1e34' : '#0b1d3a' }).catch(() => undefined);
+      // White status-bar text on the navy bar in both themes.
+      StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+    }
+  }
+
   private apply(): void {
     const dark = this.effective() === 'dark';
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('dark', dark);
       document.body?.classList.toggle('dark', dark);
     }
+
+    this.syncStatusBar(dark);
 
     // Manage live updates when in "system" mode.
     if (this.mediaListener && this.mediaQuery) {

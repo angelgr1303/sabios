@@ -11,4 +11,9 @@ export const environment = {
   // Google Analytics 4 Measurement ID (GA4 → Admin → Data Streams → Web).
   // Property: sabiosporra.com. Empty = analytics off.
   gaMeasurementId: 'G-G17GLV5CSP',
+  // Native In-App Purchases (SabiCoins) via RevenueCat — see environment.ts.
+  // Flip iapEnabled:true once App Store / Play products + RevenueCat are live.
+  iapEnabled: false,
+  revenueCatApiKeyApple: '',
+  revenueCatApiKeyGoogle: '',
 };

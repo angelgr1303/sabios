@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ComponentStore } from '@ngrx/component-store';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -6,6 +6,8 @@ import { map } from 'rxjs/operators';
 import { AuthState, emptyAuthState } from './auth.state';
 import { SessionUser } from '@domain/model/auth/session-user.model';
 import { User } from '@domain/model/user.model';
+import { PlatformService } from '@domain/service/platform/platform.service';
+import { SecureAuthStorage } from '@domain/service/storage/secure-auth-storage';
 
 const NAMESPACE = '__sabios_auth__';
 
@@ -31,6 +33,9 @@ const NAMESPACE = '__sabios_auth__';
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore extends ComponentStore<AuthState> {
+  private readonly platform = inject(PlatformService);
+  private readonly secure = inject(SecureAuthStorage);
+
   constructor() {
     super(emptyAuthState());
     this.restore();
@@ -145,14 +150,34 @@ export class AuthStore extends ComponentStore<AuthState> {
 
   public snapshot(): void {
     const state = this.get();
+    const json = JSON.stringify(state);
+    if (this.platform.isNative) {
+      // Native: the auth blob (JWT + refresh token) lives in the OS Keychain /
+      // Keystore, never in localStorage. Fire-and-forget — persistence must not
+      // block callers, and in-memory state is already updated. Also strip any
+      // stale localStorage copy left by an older build.
+      void this.secure.write(NAMESPACE, json);
+      try { localStorage.removeItem(NAMESPACE); } catch { /* ignore */ }
+      return;
+    }
     try {
-      localStorage.setItem(NAMESPACE, JSON.stringify(state));
+      localStorage.setItem(NAMESPACE, json);
     } catch {
       // storage quota exceeded — ignore.
     }
   }
 
+  /**
+   * Synchronous restore from localStorage. Web only — on native localStorage
+   * holds no token, so we mark ready and let {@link hydrateSecure} (awaited in
+   * the bootstrap APP_INITIALIZER, before any guard runs) load the Keychain
+   * blob into memory.
+   */
   private restore(): void {
+    if (this.platform.isNative) {
+      this.markReady();
+      return;
+    }
     try {
       const raw = localStorage.getItem(NAMESPACE);
       if (raw) {
@@ -162,6 +187,26 @@ export class AuthStore extends ComponentStore<AuthState> {
       }
     } catch {
       // corrupt state — start clean.
+    }
+    this.markReady();
+  }
+
+  /**
+   * Native-only: load the auth blob from secure storage into memory. Awaited
+   * from `SabiosBootstrap.bootstrap()` so the JWT is present before the router
+   * evaluates guards. No-op on web.
+   */
+  public async hydrateSecure(): Promise<void> {
+    if (!this.platform.isNative) return;
+    try {
+      const raw = await this.secure.read(NAMESPACE);
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthState;
+        this.setState({ ...emptyAuthState(), ...parsed, ready: true });
+        return;
+      }
+    } catch {
+      // corrupt/unavailable — start clean.
     }
     this.markReady();
   }

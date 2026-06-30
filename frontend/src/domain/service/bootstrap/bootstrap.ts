@@ -19,6 +19,7 @@ import { CoinApi } from '@domain/service/api/coin.api';
 import { TournamentApi } from '@domain/service/api/tournament.api';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { ThemeService } from '@domain/service/theme/theme.service';
+import { PlatformService } from '@domain/service/platform/platform.service';
 
 /**
  * App-init service. Called from `APP_INITIALIZER` in `app.config.ts`.
@@ -37,6 +38,7 @@ export class SabiosBootstrap {
   private readonly push = inject(PushNotificationsService);
   private readonly themeService = inject(ThemeService);
   private readonly transloco = inject(TranslocoService);
+  private readonly platform = inject(PlatformService);
 
   private readonly userStore = inject(UserStore);
   private readonly leagueStore = inject(LeagueStore);
@@ -51,6 +53,13 @@ export class SabiosBootstrap {
 
   /** Main entry point. */
   public async bootstrap(): Promise<void> {
+    // Native: load the JWT from the Keychain/Keystore into memory BEFORE the
+    // router evaluates guards (this runs inside an awaited APP_INITIALIZER). On
+    // web this is a no-op — auth already restored synchronously from localStorage.
+    if (this.platform.isNative) {
+      await this.authStore.hydrateSecure();
+    }
+
     this.themeService.getPreference();
     const savedLang = localStorage.getItem('__sabios_lang__');
     if (savedLang && ['es', 'en'].includes(savedLang)) {
@@ -123,9 +132,15 @@ export class SabiosBootstrap {
       // reads 0 until the user opens the Tienda, which made power-up actions
       // wrongly report "not enough coins".
       void this.coinApi.fetchWallet().catch(() => undefined);
-      if (user?.pushNotificationsEnabled && this.push.isSupported()
-          && Notification.permission === 'granted') {
-        try { await this.push.activate(); } catch { /* swallow */ }
+      if (user?.pushNotificationsEnabled) {
+        // Native checks OS permission inside activate(); web requires an
+        // already-granted Notification permission (no prompt on boot).
+        const webGranted = this.push.isSupported()
+          && typeof Notification !== 'undefined'
+          && Notification.permission === 'granted';
+        if (this.platform.isNative || webGranted) {
+          try { await this.push.activate(); } catch { /* swallow */ }
+        }
       }
     } catch (error: unknown) {
       const status = (error as { status?: number } | null)?.status;

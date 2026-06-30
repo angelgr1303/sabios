@@ -15,6 +15,7 @@ import { ScoringSegmentComponent } from './scoring-segment.component';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
 
@@ -63,6 +64,10 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
     </app-sabios-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
+      <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <!-- Hero banner -->
       <div class="relative overflow-hidden text-white px-6 pt-20 pb-16" [style.background]="bannerStyle()">
         <!-- soft layered glows -->
@@ -291,6 +296,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly leagueApi = inject(LeagueApi);
   private readonly transloco = inject(TranslocoService);
+  private readonly haptics = inject(HapticsService);
 
   public leagueId: string | null = null;
   public league: League | null = null;
@@ -328,7 +334,25 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   }
 
   protected setSegment(value: SegmentKey | null): void {
+    this.haptics.select();
     this.segment = value ?? 'leaderboard';
+  }
+
+  /**
+   * Native pull-to-refresh. Re-runs the same league fetch used on init, then
+   * always completes the refresher (try/finally) so the spinner never sticks.
+   */
+  protected async onRefresh(ev: CustomEvent): Promise<void> {
+    this.haptics.impact();
+    try {
+      if (this.leagueId) {
+        await this.leagueApi.fetchById(this.leagueId);
+      }
+    } catch {
+      /* swallow — a failed refresh must not break the refresher UI. */
+    } finally {
+      await (ev.target as HTMLIonRefresherElement).complete();
+    }
   }
 
   protected currentUserId(): string | null {

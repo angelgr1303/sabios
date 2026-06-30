@@ -13,6 +13,7 @@ import { Subscription } from 'rxjs';
 
 import { WalletStore } from '@domain/store/wallet.store';
 import { countUp, pulse } from '@domain/function/animation.helper';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 
 /**
  * Small gold pill showing the user's global SabiCoins balance.
@@ -56,6 +57,7 @@ import { countUp, pulse } from '@domain/function/animation.helper';
 export class CoinBalanceChipComponent implements OnInit, OnDestroy {
   private readonly walletStore = inject(WalletStore);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly haptics = inject(HapticsService);
 
   @ViewChild('pill', { static: true }) private pill!: ElementRef<HTMLElement>;
 
@@ -76,6 +78,10 @@ export class CoinBalanceChipComponent implements OnInit, OnDestroy {
       }
       if (balance === this.display) return;
       const from = this.display;
+      // Tactile reinforcement: a success bump when coins come in, a light tap
+      // when they're spent.
+      if (balance > from) this.haptics.success();
+      else this.haptics.tap();
       pulse(this.pill?.nativeElement);
       // rAF ticks run outside Angular's zone awareness for OnPush — mark each.
       countUp(from, balance, 600, (v) => {

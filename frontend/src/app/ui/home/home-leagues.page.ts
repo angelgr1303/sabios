@@ -16,6 +16,7 @@ import { defer } from '@domain/function/promise.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { AlertController } from '@ionic/angular';
 
 interface SummaryLike { points?: number; position?: number; totalMembers?: number }
@@ -54,6 +55,10 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
     </ion-header>
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
+      <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <!-- Hero band: gradient + greeting + countdown -->
       <div class="relative overflow-hidden bg-sabios-hero text-white px-5 pb-10"
            style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
@@ -159,6 +164,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
 
   private readonly push = inject(PushNotificationsService);
   private readonly alertCtrl = inject(AlertController);
+  private readonly haptics = inject(HapticsService);
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
@@ -209,6 +215,16 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
     defer(async () => {
       await this.leagueApi.fetchAll();
     });
+  }
+
+  /** Native pull-to-refresh: reloads the user's leagues. */
+  public async onRefresh(ev: CustomEvent): Promise<void> {
+    this.haptics.impact();
+    try {
+      await this.leagueApi.fetchAll();
+    } finally {
+      await (ev.target as HTMLIonRefresherElement).complete();
+    }
   }
 
   /** First name (or email local-part as fallback) for the greeting. */

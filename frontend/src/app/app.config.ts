@@ -5,6 +5,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 import { provideTransloco } from '@ngneat/transloco';
+import { Capacitor } from '@capacitor/core';
 
 import { JwtInterceptor } from '@domain/service/network/jwt.interceptor';
 import { Bootstrap } from '@domain/service/bootstrap/bootstrap';
@@ -68,7 +69,14 @@ export const appConfig: ApplicationConfig = {
       multi: true,
     },
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode() && !/iPhone|iPad|iPod/.test(navigator.userAgent),
+      // Disabled in dev, on iOS Safari PWA (SW quirks handled in index.html),
+      // and inside the native shell — Capacitor serves the bundle from disk, so
+      // a service worker adds nothing and its update/cache cycle would fight the
+      // Capgo OTA updater. The web/PWA on Android + desktop keeps it.
+      enabled:
+        !isDevMode() &&
+        !Capacitor.isNativePlatform() &&
+        !/iPhone|iPad|iPod/.test(navigator.userAgent),
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],

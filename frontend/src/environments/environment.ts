@@ -22,4 +22,10 @@ export const environment = {
   googleClientId: '',
   // Google Analytics 4 Measurement ID (G-XXXXXXXXXX). Empty = analytics off.
   gaMeasurementId: '',
+  // Native In-App Purchases (SabiCoins) via RevenueCat. `iapEnabled:false` keeps
+  // native purchase OFF until store products + RevenueCat are configured —
+  // Stripe stays the web-only path. The keys are public SDK keys (safe to ship).
+  iapEnabled: false,
+  revenueCatApiKeyApple: '',
+  revenueCatApiKeyGoogle: '',
 };
