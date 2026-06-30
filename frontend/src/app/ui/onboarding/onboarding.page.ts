@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   ViewChild,
+  ViewEncapsulation,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
@@ -22,82 +23,140 @@ register();
 /** localStorage flag persisted once the user finishes (or skips) onboarding. */
 const ONBOARDED_FLAG = '__sabios_onboarded__';
 
+type SlideKey = 'welcome' | 'league' | 'predict' | 'coins';
+
 interface Slide {
-  readonly emoji: string;
+  readonly key: SlideKey;
   readonly title: string;
   readonly subtitle: string;
-  /** When true, render the brand logo instead of the emoji. */
-  readonly logo?: boolean;
-  /** When set, render this brand asset (e.g. the SabiCoin) instead of the emoji. */
-  readonly image?: string;
 }
 
 /**
- * Premium full-screen intro carousel shown to first-time native users.
+ * First-class full-screen intro carousel for first-time native users.
  *
- * Three slides over the navy brand gradient. A "Saltar" affordance and a
- * primary CTA both land the user on `/app-login`; the CTA advances the
- * carousel until the last slide, where it reads "Empezar". All motion is
- * token-driven and disabled under `prefers-reduced-motion`.
+ * Four bespoke scenes (welcome / create league / predict / SabiCoins) over an
+ * animated navy brand backdrop with drifting light orbs, a segmented progress
+ * bar, staggered entrance motion and haptics. "Saltar" / the final "Empezar"
+ * land the user on `/app-login`; "Ya tengo cuenta" links there directly. All
+ * motion is token-driven and fully disabled under `prefers-reduced-motion`.
+ *
+ * Styles are encapsulation-free but namespaced under `.sb-onb`, so the dynamic
+ * Swiper classes (`.swiper-slide-active`) and scene keyframes resolve reliably.
  */
 @Component({
   selector: 'app-onboarding-page',
   standalone: true,
   imports: [CommonModule, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <ion-content class="ion-no-padding" [scrollY]="false">
-      <div class="relative w-full h-full overflow-hidden bg-sabios-hero text-white">
-        <!-- decorative spotlights -->
-        <div class="absolute -top-24 -right-20 w-80 h-80 rounded-full bg-sabios-accent/20 blur-[60px] pointer-events-none"></div>
-        <div class="absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-blue-500/20 blur-[65px] pointer-events-none"></div>
+      <div class="sb-onb">
+        <!-- Animated ambient backdrop -->
+        <div class="sb-bg" aria-hidden="true">
+          <div class="sb-orb sb-orb-gold"></div>
+          <div class="sb-orb sb-orb-blue"></div>
+          <div class="sb-orb sb-orb-violet"></div>
+          <div class="sb-grid"></div>
+        </div>
 
         <!-- Skip -->
-        <button
-          type="button"
-          (click)="skip()"
-          class="sb-skip absolute z-20 right-4 text-sm font-semibold text-white/70
-                 hover:text-sabios-accent active:scale-95 transition-all px-3 py-2 rounded-full"
-          style="top: calc(env(safe-area-inset-top) + 0.5rem);">
-          Saltar
-        </button>
+        <button type="button" (click)="skip()" class="sb-press sb-skip">Saltar</button>
 
-        <div
-          class="relative z-10 flex flex-col h-full"
-          style="padding-top: calc(env(safe-area-inset-top) + 3.5rem);
-                 padding-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);">
+        <div class="sb-shell">
+          <!-- Segmented progress -->
+          <div class="sb-progress" aria-hidden="true">
+            @for (s of slides; track s.key; let i = $index) {
+              <span class="sb-seg" [class.is-on]="i <= index()" [class.is-cur]="i === index()"></span>
+            }
+          </div>
 
           <swiper-container
             #swiper
-            class="flex-1 w-full"
-            pagination="true"
-            pagination-clickable="true"
-            speed="450"
+            class="sb-swiper"
+            pagination="false"
+            speed="520"
             (swiperslidechange)="onSlideChange($event)">
-            @for (slide of slides; track slide.title) {
-              <swiper-slide class="h-full">
-                <div class="sb-slide flex flex-col items-center justify-center h-full px-8 text-center gap-6">
-                  <div class="sb-art flex items-center justify-center">
-                    @if (slide.logo) {
-                      <app-sabios-logo [size]="128" [priority]="true"></app-sabios-logo>
-                    } @else if (slide.image) {
-                      <img [src]="slide.image" alt="" width="120" height="120"
-                           class="drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
-                           style="width:120px;height:120px;" />
-                    } @else {
-                      <span
-                        class="text-[88px] leading-none drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
-                        aria-hidden="true">{{ slide.emoji }}</span>
+            @for (slide of slides; track slide.key) {
+              <swiper-slide>
+                <div class="sb-scene">
+                  <div class="sb-art">
+                    @switch (slide.key) {
+                      @case ('welcome') {
+                        <div class="sb-welcome">
+                          <div class="sb-halo"></div>
+                          <div class="sb-ring"></div>
+                          <app-sabios-logo class="sb-stg" [size]="132" [priority]="true"></app-sabios-logo>
+                          <span class="sb-spark sb-spark-1">✦</span>
+                          <span class="sb-spark sb-spark-2">✦</span>
+                          <span class="sb-spark sb-spark-3">✦</span>
+                        </div>
+                      }
+                      @case ('league') {
+                        <div class="sb-card sb-stg">
+                          <div class="sb-card-head">
+                            <div class="sb-crest">⚽</div>
+                            <div class="sb-card-meta">
+                              <span class="sb-card-name">La Peña del Barrio</span>
+                              <span class="sb-card-sub">Liga privada · 6 miembros</span>
+                            </div>
+                          </div>
+                          <div class="sb-avatars">
+                            <span style="background:#f4c95d;color:#0b1d3a">A</span>
+                            <span style="background:#3b82f6">M</span>
+                            <span style="background:#10b981">J</span>
+                            <span style="background:#ef4444">L</span>
+                            <span class="sb-av-more">+2</span>
+                          </div>
+                          <div class="sb-code">Código <strong>7X4K2</strong></div>
+                        </div>
+                      }
+                      @case ('predict') {
+                        <div class="sb-card sb-stg">
+                          <div class="sb-match-comp">Jornada 12 · Hoy 21:00</div>
+                          <div class="sb-match">
+                            <div class="sb-team">
+                              <span class="sb-badge" style="background:#0b1d3a">RMA</span>
+                              <span class="sb-team-name">Real Madrid</span>
+                            </div>
+                            <div class="sb-score">
+                              <input class="sb-num" value="2" readonly />
+                              <span class="sb-dash">–</span>
+                              <input class="sb-num" value="1" readonly />
+                            </div>
+                            <div class="sb-team">
+                              <span class="sb-badge" style="background:#7a1c2b">FCB</span>
+                              <span class="sb-team-name">Barcelona</span>
+                            </div>
+                          </div>
+                          <div class="sb-pts">+3 pts</div>
+                        </div>
+                      }
+                      @case ('coins') {
+                        <div class="sb-coins">
+                          <div class="sb-coin-glow"></div>
+                          <img class="sb-coin" src="assets/icons/sabicoin.svg" alt=""
+                               width="124" height="124" style="width:124px;height:124px;" />
+                          <span class="sb-fly sb-fly-1">
+                            <img src="assets/icons/sabicoin.svg" alt="" width="22" height="22" /></span>
+                          <span class="sb-fly sb-fly-2">
+                            <img src="assets/icons/sabicoin.svg" alt="" width="16" height="16" /></span>
+                          <span class="sb-fly sb-fly-3">
+                            <img src="assets/icons/sabicoin.svg" alt="" width="28" height="28" /></span>
+                          <div class="sb-board sb-stg">
+                            <div class="sb-row"><span>1</span><b>Ana</b><i>+320</i></div>
+                            <div class="sb-row is-you"><span>2</span><b>Tú</b><i>+250</i></div>
+                            <div class="sb-row"><span>3</span><b>Luis</b><i>+180</i></div>
+                          </div>
+                        </div>
+                      }
                     }
                   </div>
-                  <div class="flex flex-col items-center gap-3 max-w-sm">
-                    <h1 class="sb-title font-display text-3xl font-extrabold tracking-tight">
-                      {{ slide.title }}
-                    </h1>
-                    <p class="sb-sub text-base text-white/70 leading-relaxed">
-                      {{ slide.subtitle }}
-                    </p>
+
+                  <div class="sb-copy">
+                    <h1 class="sb-title sb-stg">{{ slide.title }}</h1>
+                    <p class="sb-sub sb-stg">{{ slide.subtitle }}</p>
                   </div>
                 </div>
               </swiper-slide>
@@ -105,14 +164,12 @@ interface Slide {
           </swiper-container>
 
           <!-- CTA -->
-          <div class="px-6 pt-2">
-            <button
-              type="button"
-              (click)="next()"
-              class="w-full py-3.5 rounded-xl bg-sabios-gold text-sabios-primary
-                     font-bold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all">
+          <div class="sb-cta">
+            <button type="button" (click)="next()" class="sb-press sb-btn">
               {{ isLast() ? 'Empezar' : 'Continuar' }}
+            </button>
+            <button type="button" (click)="goLogin()" class="sb-press sb-login">
+              ¿Ya tienes cuenta? <strong>Inicia sesión</strong>
             </button>
           </div>
         </div>
@@ -120,49 +177,165 @@ interface Slide {
     </ion-content>
   `,
   styles: [`
-    :host { --ion-background-color: #04102a; }
-    ion-content { --background: #04102a; }
+    app-onboarding-page { display: block; height: 100%; }
+    app-onboarding-page ion-content { --background: #04102a; }
 
-    swiper-container {
-      --swiper-pagination-color: var(--sabios-gold, #f4c95d);
-      --swiper-pagination-bullet-inactive-color: #ffffff;
-      --swiper-pagination-bullet-inactive-opacity: 0.3;
-      --swiper-pagination-bullet-size: 8px;
+    .sb-onb {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      color: #fff;
+      background:
+        radial-gradient(120% 80% at 50% -10%, #1a3258 0%, #0b1d3a 45%, #04102a 100%);
     }
 
-    .sb-skip { backdrop-filter: blur(6px); }
-
-    /* Entrance motion — token-driven, compositor-only. */
-    .sb-art,
-    .sb-title,
-    .sb-sub {
-      opacity: 0;
-      transform: translateY(14px);
-      animation: sb-rise var(--sb-dur-slow, 320ms) var(--sb-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
-    }
-    .sb-art   { animation-delay: 40ms; }
-    .sb-title { animation-delay: 120ms; }
-    .sb-sub   { animation-delay: 200ms; }
-
-    /* Re-trigger entrance for the active slide. */
-    swiper-slide:not(.swiper-slide-active) .sb-art,
-    swiper-slide:not(.swiper-slide-active) .sb-title,
-    swiper-slide:not(.swiper-slide-active) .sb-sub {
-      opacity: 1;
-      transform: none;
-      animation: none;
+    /* ---- Ambient backdrop ---- */
+    .sb-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .sb-orb { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .55; will-change: transform; }
+    .sb-orb-gold   { width: 320px; height: 320px; top: -90px; right: -70px; background: #f4c95d; opacity: .35;
+                     animation: sb-float-a 14s ease-in-out infinite; }
+    .sb-orb-blue   { width: 340px; height: 340px; bottom: -120px; left: -90px; background: #2563eb; opacity: .4;
+                     animation: sb-float-b 18s ease-in-out infinite; }
+    .sb-orb-violet { width: 220px; height: 220px; top: 38%; left: -60px; background: #7c3aed; opacity: .28;
+                     animation: sb-float-a 22s ease-in-out infinite reverse; }
+    .sb-grid {
+      position: absolute; inset: 0; opacity: .06;
+      background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+      background-size: 44px 44px; mask-image: radial-gradient(70% 60% at 50% 40%, #000 0%, transparent 75%);
     }
 
-    @keyframes sb-rise {
-      to { opacity: 1; transform: none; }
+    /* ---- Layout ---- */
+    .sb-shell {
+      position: relative; z-index: 10; display: flex; flex-direction: column; height: 100%;
+      padding-top: calc(env(safe-area-inset-top) + 3.4rem);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 1.1rem);
     }
+    .sb-skip {
+      position: absolute; z-index: 20; right: 12px; top: calc(env(safe-area-inset-top) + 8px);
+      padding: 8px 14px; border-radius: 9999px; font-size: 14px; font-weight: 600;
+      color: rgba(255,255,255,.72); background: rgba(255,255,255,.08);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+
+    .sb-progress { display: flex; gap: 6px; padding: 0 24px 6px; }
+    .sb-seg { flex: 1; height: 4px; border-radius: 9999px; background: rgba(255,255,255,.16); overflow: hidden;
+              transition: background var(--sb-dur-base,220ms) var(--sb-ease-out,ease); }
+    .sb-seg.is-on  { background: linear-gradient(135deg, #f7d57a, #d6a52e); }
+    .sb-seg.is-cur { box-shadow: 0 0 14px rgba(244,201,93,.7); }
+
+    .sb-swiper { flex: 1; width: 100%; min-height: 0; }
+    swiper-slide { height: 100%; }
+    .sb-scene { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                height: 100%; padding: 8px 28px 0; text-align: center; gap: 26px; }
+    .sb-art { display: flex; align-items: center; justify-content: center; min-height: 232px; position: relative; }
+    .sb-copy { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 22rem; }
+    .sb-title { font-weight: 800; font-size: 1.72rem; line-height: 1.12; letter-spacing: -.01em; }
+    .sb-sub { font-size: 1rem; line-height: 1.55; color: rgba(255,255,255,.72); }
+
+    /* ---- Scene: welcome ---- */
+    .sb-welcome { position: relative; display: flex; align-items: center; justify-content: center; width: 220px; height: 220px; }
+    .sb-halo { position: absolute; width: 190px; height: 190px; border-radius: 9999px;
+               background: radial-gradient(closest-side, rgba(244,201,93,.45), transparent 70%); filter: blur(10px);
+               animation: sb-pulse-soft 3.2s ease-in-out infinite; }
+    .sb-ring { position: absolute; width: 210px; height: 210px; border-radius: 9999px;
+               border: 1.5px dashed rgba(244,201,93,.4); animation: sb-spin 22s linear infinite; }
+    .sb-spark { position: absolute; color: #f4c95d; font-size: 14px; opacity: .9;
+                animation: sb-twinkle 2.4s ease-in-out infinite; }
+    .sb-spark-1 { top: 6%; left: 24%; animation-delay: .1s; }
+    .sb-spark-2 { bottom: 12%; right: 18%; font-size: 18px; animation-delay: .7s; }
+    .sb-spark-3 { top: 30%; right: 6%; font-size: 11px; animation-delay: 1.3s; }
+
+    /* ---- Shared glass card ---- */
+    .sb-card {
+      width: 300px; max-width: 84vw; border-radius: 22px; padding: 18px;
+      background: rgba(255,255,255,.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,.16); box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      text-align: left; position: relative;
+    }
+    .sb-card-head { display: flex; align-items: center; gap: 12px; }
+    .sb-crest { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px;
+                background: linear-gradient(135deg,#f7d57a,#d6a52e); }
+    .sb-card-meta { display: flex; flex-direction: column; }
+    .sb-card-name { font-weight: 800; font-size: 1rem; }
+    .sb-card-sub { font-size: .72rem; color: rgba(255,255,255,.6); }
+    .sb-avatars { display: flex; margin-top: 14px; }
+    .sb-avatars > span { width: 32px; height: 32px; border-radius: 9999px; margin-left: -8px;
+      display: grid; place-items: center; font-size: .72rem; font-weight: 800; color: #fff;
+      border: 2px solid #0b1d3a; }
+    .sb-avatars > span:first-child { margin-left: 0; }
+    .sb-av-more { background: rgba(255,255,255,.18); }
+    .sb-code { margin-top: 14px; display: inline-block; padding: 7px 12px; border-radius: 10px;
+      font-size: .8rem; letter-spacing: .12em; color: rgba(255,255,255,.85);
+      background: rgba(11,29,58,.5); border: 1px dashed rgba(244,201,93,.45); }
+    .sb-code strong { color: #f4c95d; }
+
+    /* ---- Scene: predict ---- */
+    .sb-match-comp { font-size: .7rem; color: rgba(255,255,255,.55); margin-bottom: 12px; letter-spacing: .04em; }
+    .sb-match { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sb-team { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78px; }
+    .sb-badge { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      font-size: .72rem; font-weight: 800; color: #fff; }
+    .sb-team-name { font-size: .72rem; color: rgba(255,255,255,.78); }
+    .sb-score { display: flex; align-items: center; gap: 6px; }
+    .sb-num { width: 40px; height: 46px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 1.3rem;
+      color: #0b1d3a; background: #fff; border: none; }
+    .sb-dash { color: rgba(255,255,255,.5); font-weight: 700; }
+    .sb-pts { position: absolute; top: -12px; right: -8px; padding: 5px 11px; border-radius: 9999px;
+      font-size: .78rem; font-weight: 800; color: #0b1d3a; background: linear-gradient(135deg,#f7d57a,#d6a52e);
+      box-shadow: 0 6px 18px rgba(214,165,46,.5); animation: sb-pop 600ms var(--sb-ease-spring,cubic-bezier(.34,1.56,.64,1)) both .5s; }
+
+    /* ---- Scene: coins ---- */
+    .sb-coins { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .sb-coin-glow { position: absolute; top: -6px; width: 150px; height: 150px; border-radius: 9999px;
+      background: radial-gradient(closest-side, rgba(244,201,93,.5), transparent 70%); filter: blur(8px);
+      animation: sb-pulse-soft 2.6s ease-in-out infinite; }
+    .sb-coin { position: relative; filter: drop-shadow(0 10px 26px rgba(0,0,0,.5)); animation: sb-bob 3s ease-in-out infinite; }
+    .sb-fly { position: absolute; opacity: 0; }
+    .sb-fly-1 { left: 8%;  top: 30%; animation: sb-coinfly 2.8s ease-in infinite .2s; }
+    .sb-fly-2 { right: 12%; top: 46%; animation: sb-coinfly 3.4s ease-in infinite 1.1s; }
+    .sb-fly-3 { right: 4%; top: 18%; animation: sb-coinfly 3s ease-in infinite 1.8s; }
+    .sb-board { width: 256px; max-width: 78vw; border-radius: 16px; padding: 8px;
+      background: rgba(255,255,255,.07); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.14); }
+    .sb-row { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; font-size: .84rem; }
+    .sb-row span { color: rgba(255,255,255,.5); font-weight: 700; }
+    .sb-row b { text-align: left; font-weight: 700; }
+    .sb-row i { font-style: normal; font-weight: 800; color: rgba(255,255,255,.85); }
+    .sb-row.is-you { background: linear-gradient(135deg, rgba(244,201,93,.22), rgba(214,165,46,.12));
+      box-shadow: inset 0 0 0 1px rgba(244,201,93,.45); }
+    .sb-row.is-you b, .sb-row.is-you i { color: #f4c95d; }
+
+    /* ---- CTA ---- */
+    .sb-cta { padding: 6px 24px 0; display: flex; flex-direction: column; gap: 12px; }
+    .sb-btn { width: 100%; padding: 15px; border-radius: 16px; font-weight: 800; letter-spacing: .01em;
+      color: #0b1d3a; background: linear-gradient(135deg,#f7d57a,#d6a52e);
+      box-shadow: 0 12px 30px rgba(214,165,46,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+    .sb-login { font-size: .9rem; color: rgba(255,255,255,.65); padding: 4px; }
+    .sb-login strong { color: #f4c95d; }
+    .sb-press { transition: transform var(--sb-dur-fast,140ms) var(--sb-ease-out,ease); }
+    .sb-press:active { transform: scale(.96); }
+
+    /* ---- Staggered entrance: re-fires on each active slide ---- */
+    .sb-onb .sb-stg { opacity: 0; transform: translateY(16px); }
+    swiper-slide.swiper-slide-active .sb-stg {
+      animation: sb-rise var(--sb-dur-slow,320ms) var(--sb-ease-out,cubic-bezier(.22,1,.36,1)) both;
+    }
+    swiper-slide.swiper-slide-active .sb-art .sb-stg { animation-delay: 60ms; }
+    swiper-slide.swiper-slide-active .sb-title { animation-delay: 150ms; }
+    swiper-slide.swiper-slide-active .sb-sub   { animation-delay: 230ms; }
+
+    @keyframes sb-rise { to { opacity: 1; transform: none; } }
+    @keyframes sb-float-a { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(24px,30px) scale(1.08); } }
+    @keyframes sb-float-b { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-30px,-24px) scale(1.1); } }
+    @keyframes sb-pulse-soft { 0%,100% { opacity: .45; transform: scale(1); } 50% { opacity: .75; transform: scale(1.06); } }
+    @keyframes sb-spin { to { transform: rotate(360deg); } }
+    @keyframes sb-twinkle { 0%,100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes sb-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes sb-pop { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
+    @keyframes sb-coinfly { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1); } }
 
     @media (prefers-reduced-motion: reduce) {
-      .sb-art, .sb-title, .sb-sub {
-        opacity: 1 !important;
-        transform: none !important;
-        animation: none !important;
-      }
+      .sb-onb * { animation: none !important; }
+      .sb-onb .sb-stg { opacity: 1 !important; transform: none !important; }
     }
   `],
 })
@@ -173,28 +346,31 @@ export class OnboardingPage extends BasePage implements AfterViewInit {
 
   protected readonly slides: readonly Slide[] = [
     {
-      emoji: '🏟️',
-      title: 'Crea tu peña y reta a tus amigos',
-      subtitle: 'Monta tu liga privada en segundos e invita a quien quieras con un código.',
-      logo: true,
+      key: 'welcome',
+      title: 'Bienvenido a Sabios',
+      subtitle: 'La porra de fútbol entre amigos. Predice, compite y demuestra quién manda.',
     },
     {
-      emoji: '🎯',
-      title: 'Predice resultados y suma puntos',
+      key: 'league',
+      title: 'Crea tu peña en segundos',
+      subtitle: 'Monta tu liga privada e invita a quien quieras con un simple código.',
+    },
+    {
+      key: 'predict',
+      title: 'Predice y suma puntos',
       subtitle: 'Acierta los marcadores de cada jornada y escala posiciones semana a semana.',
     },
     {
-      emoji: '🪙',
-      image: 'assets/icons/sabicoin.svg',
-      title: 'Gana SabiCoins y sube en la clasificación',
-      subtitle: 'Convierte tus aciertos en SabiCoins y demuestra quién es el más sabio.',
+      key: 'coins',
+      title: 'Gana SabiCoins',
+      subtitle: 'Convierte tus aciertos en SabiCoins y sube en la clasificación.',
     },
   ];
 
   protected readonly index = signal(0);
 
   public ngAfterViewInit(): void {
-    // Nothing to initialize eagerly — the web component self-initializes.
+    // The Swiper web component self-initializes; nothing to do eagerly.
   }
 
   protected isLast(): boolean {
@@ -220,6 +396,11 @@ export class OnboardingPage extends BasePage implements AfterViewInit {
   }
 
   protected skip(): void {
+    this.haptics.tap();
+    void this.finish();
+  }
+
+  protected goLogin(): void {
     this.haptics.tap();
     void this.finish();
   }
