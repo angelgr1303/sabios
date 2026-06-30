@@ -955,6 +955,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** Inline-edit state. */
   public editing = false;
+  /**
+   * True only while a save is in flight. A NEW prediction saves with
+   * editing=false (the form shows because there's no prediction yet); place()
+   * refreshes the store mid-save and fires recomputeMyPrediction, which would
+   * otherwise null the just-picked prórroga/penaltis winner before reconcile
+   * persists it. This flag guards that window.
+   */
+  private saving = false;
   public editHome: number | null = null;
   public editAway: number | null = null;
 
@@ -1279,8 +1287,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
     };
 
     // Hydrate the knockout-draw add-on so editing pre-selects the saved choice.
-    // Skip while actively editing so we don't clobber the user's in-progress pick.
-    if (!this.editing) {
+    // Skip while editing OR mid-save so we don't clobber the user's in-progress
+    // pick (a new prediction saves with editing=false, and place() refreshes the
+    // store → this recompute would otherwise null the pick before reconcile runs).
+    if (!this.editing && !this.saving) {
       const pen = predictions.find((p) =>
         p.leagueId === leagueId && p.type === 'match_penalty_winner' && p.targetId === matchId);
       const etw = predictions.find((p) =>
@@ -1527,6 +1537,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
     const home = Number(this.editHome);
     const away = Number(this.editAway);
+    this.saving = true;
     try {
       const command: PlacePrediction = {
         id: this.myPrediction?.id ?? uuid(),
@@ -1561,6 +1572,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
       // recomputeMyPrediction will fire via the subscription.
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.saving = false;
     }
   }
 
