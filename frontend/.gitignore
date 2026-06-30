@@ -39,6 +39,8 @@ testem.log
 Thumbs.db
 
 # Capacitor
-/android
-/ios
+# The native projects ARE committed: they carry hand-edited native config
+# (Info.plist deep-link scheme + push, AndroidManifest intent-filters, icons,
+# signing) that CI's `cap sync` does NOT regenerate. Build artifacts and the
+# copied web bundle are ignored by ios/.gitignore and android/.gitignore.
 .capacitor

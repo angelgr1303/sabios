@@ -3,7 +3,10 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'app.sabios',
   appName: 'Sabios',
-  webDir: 'www',
+  // Angular 18's application builder emits the app under `www/browser` (the
+  // same directory the Cloudflare web deploy serves — see wrangler.toml), so
+  // Capacitor's webDir must point there, NOT at `www`.
+  webDir: 'www/browser',
   server: {
     androidScheme: 'https',
   },
@@ -12,7 +15,12 @@ const config: CapacitorConfig = {
   // lives in the native projects (iOS Info.plist / Android AndroidManifest.xml).
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1500,
+      // We hide the splash manually once Angular has booted (see
+      // app.component.ts → SplashScreen.hide with a fade), so the native splash
+      // never lifts to a blank webview. launchAutoHide:false keeps it up until
+      // we explicitly dismiss it.
+      launchAutoHide: false,
+      launchShowDuration: 3000,
       backgroundColor: '#0b1d3a',
       androidSplashResourceName: 'splash',
       splashFullScreen: true,
@@ -20,6 +28,19 @@ const config: CapacitorConfig = {
     },
     Keyboard: {
       resize: 'body',
+    },
+    PushNotifications: {
+      // Show heads-up banner + badge + sound while the app is in foreground.
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
+    // Capgo OTA: ship JS/asset hotfixes without a full App Store / Play release.
+    // autoUpdate pulls the latest bundle for the configured channel on launch;
+    // app.component.ts calls notifyAppReady() so a bad bundle auto-rolls back.
+    // The channel/app is configured in the Capgo dashboard (needs CAPGO_TOKEN).
+    CapacitorUpdater: {
+      autoUpdate: true,
+      resetWhenUpdate: true,
+      directUpdate: true,
     },
   },
 };

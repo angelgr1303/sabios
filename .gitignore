@@ -22,8 +22,10 @@ www/
 # Auto-generated build metadata (rewritten by scripts/write-version.js)
 frontend/src/version.ts
 .ionic/
-ios/
-android/
+# NOTE: the Capacitor native projects frontend/ios and frontend/android ARE
+# committed (they carry hand-edited native config). Their build artifacts are
+# ignored by frontend/ios/.gitignore and frontend/android/.gitignore. Only
+# ignore stray top-level ios/android (none exist in this repo today).
 
 # Logs
 *.log
