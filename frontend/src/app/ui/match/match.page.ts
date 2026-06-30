@@ -351,7 +351,7 @@ interface MatchLike {
                         </button>
                       }
                       <p class="text-[11px] text-sabios-muted mt-2 text-center">
-                        Opcional — solo cuenta si el partido acaba en empate.
+                        Obligatorio para guardar — solo puntúa si el partido acaba en empate.
                       </p>
 
                       @if (selectedLeague?.tier === 'platinum' && etGoesToPenalties) {
@@ -1353,8 +1353,29 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   protected isReadyToSubmit(): boolean {
-    return this.editHome !== null && this.editAway !== null
+    const scoreOk = this.editHome !== null && this.editAway !== null
         && Number(this.editHome) >= 0 && Number(this.editAway) >= 0;
+    return scoreOk && !this.tieBreakRequiredButMissing();
+  }
+
+  /**
+   * A knockout draw in a PRO/PLATINUM league must carry a prórroga/penaltis
+   * winner before it can be saved — a tie has to resolve. FREE leagues have no
+   * picker, so the draw alone is enough. Mirrors the picker's visibility
+   * condition (incl. team ids) so the Save button is never disabled when the
+   * picker can't render.
+   */
+  protected tieBreakRequiredButMissing(): boolean {
+    const tier = this.selectedLeague?.tier;
+    if (tier !== 'pro' && tier !== 'platinum') return false;
+    if (!this.isKnockoutMatch() || !this.isDrawEdit()) return false;
+    if (!this.homeTeamId() || !this.awayTeamId()) return false;
+    return !this.tieBreakComplete();
+  }
+
+  /** True once the knockout tie-break pick is complete for the current mode. */
+  protected tieBreakComplete(): boolean {
+    return this.etGoesToPenalties ? !!this.penWinnerTeamId : !!this.etWinnerTeamId;
   }
 
   /** Localised round label for the banner (e.g. "Octavos", "Dieciseisavos"). */
