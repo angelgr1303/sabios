@@ -89,6 +89,10 @@ export interface PendingResolutionMatch {
   totalCards?: number | null;
   motmPlayerId?: string | null;
   scorerPlayerIds?: string[] | null;
+  /** Who advanced in a knockout (lets the admin form pre-fill the tie-break). */
+  winnerTeamId?: string | null;
+  /** How a knockout tie was settled: 'extra_time' | 'penalty_shootout'. */
+  resultDuration?: string | null;
 }
 
 export interface MatchPlayerOption {
@@ -241,20 +245,23 @@ export class AdminApi {
   /**
    * Sets or corrects a finished match's final score. A match can land in
    * {@code finished} with a null/wrong score that ingestion will never fix;
-   * this lets an admin override it. {@code winnerTeamId} is only meaningful
-   * for a knockout draw decided on penalties.
+   * this lets an admin override it. The score is the 90-minute result.
+   * {@code winnerTeamId} + {@code duration} ('extra_time' | 'penalty_shootout')
+   * are only meaningful for a knockout level on the 90-minute score.
    */
   public correctMatchScore(
     matchId: string,
     homeGoals: number,
     awayGoals: number,
     winnerTeamId?: string,
+    duration?: string,
   ): Promise<{ success: boolean }> {
-    const body: { homeGoals: number; awayGoals: number; winnerTeamId?: string } = {
+    const body: { homeGoals: number; awayGoals: number; winnerTeamId?: string; duration?: string } = {
       homeGoals,
       awayGoals,
     };
     if (winnerTeamId) body.winnerTeamId = winnerTeamId;
+    if (duration) body.duration = duration;
     return this.api.post<{ success: boolean }>(`/admin/matches/${matchId}/score`, body);
   }
 

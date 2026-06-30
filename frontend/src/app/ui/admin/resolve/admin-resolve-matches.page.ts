@@ -37,7 +37,10 @@ interface MatchForm {
   match: PendingResolutionMatch;
   scoreHome: number | null;
   scoreAway: number | null;
-  scoreWinnerTeamId: string;
+  /** Prórroga (extra-time) winner picker: '' | homeId | awayId | PENALTIES sentinel. */
+  scoreEtWinnerId: string;
+  /** Penalty-shootout winner picker (only when scoreEtWinnerId === PENALTIES). */
+  scorePenWinnerId: string;
   scoreSaving: boolean;
   scoreSaved: boolean;
   totalCards: number | null;
@@ -151,9 +154,22 @@ interface MatchForm {
             </div>
           </div>
 
-          <!-- Score correction -->
+          <!-- Score correction (90-minute result) -->
           <div class="score-edit">
-            <div class="score-edit__title">Resultado final</div>
+            <div class="score-edit__title">Resultado (90 min)</div>
+
+            <!-- Persisted resolution state: lets the admin confirm the stored
+                 result_duration (prórroga / penaltis) is correct before trusting
+                 that the prórroga/penaltis points were awarded. -->
+            @if (resolutionBadge(f); as rb) {
+              <div class="res-badge"
+                   [class.res-badge--ok]="rb.tone === 'ok'"
+                   [class.res-badge--warn]="rb.tone === 'warn'">
+                <span class="res-badge__label">Guardado:</span>
+                <span>{{ rb.text }}</span>
+              </div>
+            }
+
             <div class="score-edit__row">
               <input
                 type="number"
@@ -170,14 +186,28 @@ interface MatchForm {
                 [(ngModel)]="f.scoreAway" />
             </div>
 
-            <div class="resolve-field" *ngIf="needsWinnerPicker(f)">
-              <label>Ganador (penaltis)</label>
-              <select [(ngModel)]="f.scoreWinnerTeamId">
-                <option value="">-- Seleccionar --</option>
-                <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
-                <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
-              </select>
-            </div>
+            <!-- Knockout level on 90' → who advanced, and how (prórroga / penaltis). -->
+            <ng-container *ngIf="needsWinnerPicker(f)">
+              <p class="score-edit__hint">Empate a 90 min: indica cómo se resolvió la eliminatoria.</p>
+              <div class="resolve-field">
+                <label>⏱️ Ganador en la prórroga</label>
+                <select [(ngModel)]="f.scoreEtWinnerId">
+                  <option value="">-- Seleccionar --</option>
+                  <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
+                  <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
+                  <option [value]="PENALTIES">Se decidió en penaltis →</option>
+                </select>
+              </div>
+
+              <div class="resolve-field" *ngIf="f.scoreEtWinnerId === PENALTIES">
+                <label>🥅 Ganador en los penaltis</label>
+                <select [(ngModel)]="f.scorePenWinnerId">
+                  <option value="">-- Seleccionar --</option>
+                  <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
+                  <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
+                </select>
+              </div>
+            </ng-container>
 
             <div class="score-edit__footer">
               <span *ngIf="f.scoreSaved" class="resolve-ok">
@@ -712,6 +742,30 @@ interface MatchForm {
       color: #475569;
     }
     :host-context(.dark) .score-edit__title { color: #94a3b8; }
+    .score-edit__hint {
+      margin: 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    /* Persisted result_duration badge (knockout resolution state) */
+    .res-badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(100, 116, 139, 0.12);
+      color: #475569;
+    }
+    :host-context(.dark) .res-badge { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .res-badge__label { font-weight: 600; opacity: 0.65; }
+    .res-badge--ok { background: rgba(34, 197, 94, 0.15); color: #15803d; }
+    :host-context(.dark) .res-badge--ok { background: rgba(34, 197, 94, 0.22); color: #4ade80; }
+    .res-badge--warn { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+    :host-context(.dark) .res-badge--warn { background: rgba(245, 158, 11, 0.24); color: #fbbf24; }
     .score-edit__row {
       display: flex;
       align-items: center;
@@ -838,6 +892,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   private readonly tournamentApi = inject(TournamentApi);
   private readonly teamStore = inject(TeamStore);
   private readonly playerStore = inject(PlayerStore);
+
+  /** Sentinel value for the prórroga picker meaning "decided on penalties". */
+  protected readonly PENALTIES = '__penalties__';
 
   public activeTab: Tab = 'matches';
   public busy = true;
@@ -992,11 +1049,59 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
 
   // --- Score correction -------------------------------------------------------
 
-  /** Knockout match with a level score needs an explicit winner (penalties). */
+  /**
+   * Persisted resolution state of a knockout match (what's actually stored, not
+   * the form inputs). Drives the "Guardado:" badge so the admin can confirm the
+   * result_duration is correct — a 90' draw that still reads "regular"/"sin fijar"
+   * means the prórroga/penaltis points were NOT awarded yet.
+   */
+  protected resolutionBadge(f: MatchForm): { text: string; tone: 'ok' | 'warn' | 'muted' } | null {
+    if (f.match.stage === 'group') return null;
+    const winnerName =
+      f.match.winnerTeamId === f.match.homeTeamId ? f.match.homeTeamName :
+      f.match.winnerTeamId === f.match.awayTeamId ? f.match.awayTeamName : null;
+    const suffix = winnerName ? ` · gana ${winnerName}` : '';
+    const draw = f.match.homeGoals != null && f.match.awayGoals != null
+      && f.match.homeGoals === f.match.awayGoals;
+    switch (f.match.resultDuration) {
+      case 'penalty_shootout': return { text: `🥅 Penaltis${suffix}`, tone: 'ok' };
+      case 'extra_time':       return { text: `⏱️ Prórroga${suffix}`, tone: 'ok' };
+      case 'regular':
+        return draw
+          ? { text: '⚠️ Marcado 90 min pero hay empate — revisar', tone: 'warn' }
+          : { text: `90 min${suffix}`, tone: 'muted' };
+      default:
+        return draw
+          ? { text: '⚠️ Desempate sin fijar (prórroga/penaltis sin puntuar)', tone: 'warn' }
+          : { text: 'Sin fijar', tone: 'muted' };
+    }
+  }
+
+  /**
+   * Knockout match level on the 90-minute score: the tie was settled in extra
+   * time or on penalties, so the admin must pick who advanced and how.
+   */
   protected needsWinnerPicker(f: MatchForm): boolean {
     const knockout = f.match.stage !== 'group';
     const draw = f.scoreHome != null && f.scoreAway != null && f.scoreHome === f.scoreAway;
     return knockout && draw;
+  }
+
+  /**
+   * Maps the two tie-break pickers to the backend (duration, winnerTeamId) pair.
+   * Only relevant for a knockout level on the 90-minute score:
+   *  - a prórroga winner chosen → duration 'extra_time'
+   *  - "se decidió en penaltis" + a penalty winner → duration 'penalty_shootout'
+   */
+  private resolveTie(f: MatchForm): { duration?: string; winnerTeamId?: string } {
+    if (!this.needsWinnerPicker(f)) return {};
+    if (f.scoreEtWinnerId === this.PENALTIES) {
+      return { duration: 'penalty_shootout', winnerTeamId: f.scorePenWinnerId || undefined };
+    }
+    if (f.scoreEtWinnerId) {
+      return { duration: 'extra_time', winnerTeamId: f.scoreEtWinnerId };
+    }
+    return {};
   }
 
   protected async onSaveScore(f: MatchForm): Promise<void> {
@@ -1008,10 +1113,11 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       });
       return;
     }
-    if (this.needsWinnerPicker(f) && !f.scoreWinnerTeamId) {
+    const tie = this.resolveTie(f);
+    if (this.needsWinnerPicker(f) && !tie.winnerTeamId) {
       await this.alert.show({
         header: 'Error',
-        message: 'Empate en eliminatoria: selecciona el ganador por penaltis.',
+        message: 'Empate a 90 min: elige el ganador en la prórroga o, si se decidió en penaltis, el ganador de los penaltis.',
         buttons: ['OK'],
       });
       return;
@@ -1024,11 +1130,23 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         f.match.id,
         f.scoreHome,
         f.scoreAway,
-        this.needsWinnerPicker(f) ? f.scoreWinnerTeamId : undefined,
+        tie.winnerTeamId,
+        tie.duration,
       );
-      // Reflect the saved score in the card header immediately.
+      // Reflect the saved score + resolution in the card immediately so the
+      // "Guardado:" badge flips to the persisted state without a reload. Mirror
+      // the backend's correctScore logic exactly.
       f.match.homeGoals = f.scoreHome;
       f.match.awayGoals = f.scoreAway;
+      if (f.match.stage !== 'group') {
+        if (f.scoreHome === f.scoreAway) {
+          f.match.resultDuration = tie.duration ?? null;
+          f.match.winnerTeamId = tie.winnerTeamId ?? null;
+        } else {
+          f.match.resultDuration = 'regular';
+          f.match.winnerTeamId = f.scoreHome > f.scoreAway ? f.match.homeTeamId : f.match.awayTeamId;
+        }
+      }
       f.scoreSaved = true;
       await this.toast.show('Resultado guardado', 'success');
     } catch (err) {
@@ -1074,13 +1192,21 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     await this.loadMatches();
   }
 
+  /** Pre-fills the prórroga picker from a match's saved tie-break, if any. */
+  private etPickerFromMatch(m: PendingResolutionMatch): string {
+    if (m.resultDuration === 'penalty_shootout') return this.PENALTIES;
+    if (m.resultDuration === 'extra_time') return m.winnerTeamId ?? '';
+    return '';
+  }
+
   /** Builds a fresh {@link MatchForm} for a match (shared by both lists). */
   private toMatchForm(m: PendingResolutionMatch): MatchForm {
     return {
       match: m,
       scoreHome: m.homeGoals ?? null,
       scoreAway: m.awayGoals ?? null,
-      scoreWinnerTeamId: '',
+      scoreEtWinnerId: this.etPickerFromMatch(m),
+      scorePenWinnerId: m.resultDuration === 'penalty_shootout' ? (m.winnerTeamId ?? '') : '',
       scoreSaving: false,
       scoreSaved: false,
       totalCards: m.totalCards ?? null,

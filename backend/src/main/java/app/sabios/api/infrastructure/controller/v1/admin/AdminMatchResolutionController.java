@@ -97,15 +97,16 @@ public class AdminMatchResolutionController {
     }
 
     /**
-     * Sets or corrects the final score of an already-finished match. Re-runs
+     * Sets or corrects the 90-minute score of an already-finished match. Re-runs
      * the finish pipeline so predictions are re-scored and the leaderboard
-     * re-snapshotted. {@code winnerTeamId} is only needed for knockout matches
-     * tied on the score.
+     * re-snapshotted. {@code winnerTeamId} and {@code duration}
+     * ({@code extra_time} / {@code penalty_shootout}) are only needed for
+     * knockout matches level on the 90-minute score.
      */
     @PostMapping("/matches/{matchId}/score")
     public Map<String, Object> correctScore(@PathVariable String matchId,
                                             @RequestBody CorrectScoreRequest body) {
-        bus.handle(new CorrectMatchScore(matchId, body.homeGoals(), body.awayGoals(), body.winnerTeamId()));
+        bus.handle(new CorrectMatchScore(matchId, body.homeGoals(), body.awayGoals(), body.winnerTeamId(), body.duration()));
         return Map.of("success", true);
     }
 
@@ -156,7 +157,7 @@ public class AdminMatchResolutionController {
 
     public record ResolveMatchRequest(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds, String duration) {}
 
-    public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId) {}
+    public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId, String duration) {}
 
     public record SaveTournamentAwardsRequest(
         String mvpPlayerId,

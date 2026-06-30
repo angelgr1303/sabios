@@ -252,6 +252,9 @@ interface MatchLike {
                         <p class="mt-0.5 text-sm font-semibold text-sabios-muted">Sin ganador elegido</p>
                       }
                     </div>
+                    @if (tieWinnerPoints > 0) {
+                      <app-points-pill class="shrink-0" [value]="tieWinnerPoints" prefix="+"></app-points-pill>
+                    }
                   </div>
                 </div>
               }
@@ -957,6 +960,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public etWinnerTeamId: string | null = null;
   public etGoesToPenalties = false;
   public penWinnerTeamId: string | null = null;
+  /** Points awarded for the saved prórroga/penaltis pick (0 until scored / if wrong). */
+  public tieWinnerPoints = 0;
 
   /** True when the user belongs to at least one PLATINUM league. */
   public hasPlatinumLeague = false;
@@ -1273,15 +1278,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.etGoesToPenalties = true;
         this.penWinnerTeamId = pp?.teamId ?? null;
         this.etWinnerTeamId = null;
+        this.tieWinnerPoints = pen.pointsAwarded ?? 0;
       } else if (etw) {
         const ep = parsePayload(etw) as MatchExtraTimeWinnerPayload | null;
         this.etWinnerTeamId = ep?.teamId ?? null;
         this.etGoesToPenalties = false;
         this.penWinnerTeamId = null;
+        this.tieWinnerPoints = etw.pointsAwarded ?? 0;
       } else {
         this.etWinnerTeamId = null;
         this.etGoesToPenalties = false;
         this.penWinnerTeamId = null;
+        this.tieWinnerPoints = 0;
       }
     }
   }

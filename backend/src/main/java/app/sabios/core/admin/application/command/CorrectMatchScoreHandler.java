@@ -23,7 +23,7 @@ public class CorrectMatchScoreHandler implements CommandHandler<CorrectMatchScor
     @Override
     public Object handle(CorrectMatchScore command) {
         Match match = matchRepository.find(command.matchId());
-        match.correctScore(command.homeGoals(), command.awayGoals(), command.winnerTeamId());
+        match.correctScore(command.homeGoals(), command.awayGoals(), command.winnerTeamId(), command.duration());
         matchRepository.save(match);
         return match.id();
     }

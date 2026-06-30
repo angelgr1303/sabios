@@ -10,12 +10,16 @@ import app.sabios.shared.ddd.Command;
  * predictions are re-scored and the leaderboard re-snapshotted.
  *
  * <p>{@code winnerTeamId} is only consulted for knockout matches tied on the
- * score; otherwise it is derived from the goals (knockout) or stays null
- * (group stage).
+ * 90-minute score; otherwise it is derived from the goals (knockout) or stays
+ * null (group stage). {@code duration} says how a knockout tie was settled —
+ * {@code extra_time} or {@code penalty_shootout} — and backs the prórroga /
+ * penaltis predictions; it is ignored when the 90-minute score already has a
+ * winner (regular time) or for group games.
  */
 public record CorrectMatchScore(
     String matchId,
     Integer homeGoals,
     Integer awayGoals,
-    String winnerTeamId
+    String winnerTeamId,
+    String duration
 ) implements Command {}
