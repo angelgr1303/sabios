@@ -42,6 +42,13 @@ const config: CapacitorConfig = {
       resetWhenUpdate: true,
       directUpdate: true,
     },
+    // Route HttpClient/fetch/XHR through the native HTTP stack on device. This
+    // bypasses webview CORS, mixed-content (capacitor:// → http://localhost) and
+    // ATS-for-localhost, so the app talks to both the local backend (:8185) and
+    // prod cleanly. Auth is a JWT bearer header (not cookies), so this is safe.
+    CapacitorHttp: {
+      enabled: true,
+    },
   },
 };
 

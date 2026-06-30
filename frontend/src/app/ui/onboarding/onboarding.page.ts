@@ -117,21 +117,23 @@ interface Slide {
                         <div class="sb-card sb-stg">
                           <div class="sb-match-comp">Jornada 12 · Hoy 21:00</div>
                           <div class="sb-match">
-                            <div class="sb-team">
+                            <div class="sb-tm">
                               <span class="sb-badge sb-badge-img">
                                 <img src="https://crests.football-data.org/86.png" alt="Real Madrid" /></span>
-                              <span class="sb-team-name">Real Madrid</span>
                             </div>
                             <div class="sb-score">
                               <input class="sb-num" value="1" readonly />
                               <span class="sb-dash">–</span>
                               <input class="sb-num" value="3" readonly />
                             </div>
-                            <div class="sb-team">
+                            <div class="sb-tm">
                               <span class="sb-badge sb-badge-img">
                                 <img src="https://crests.football-data.org/81.png" alt="Barcelona" /></span>
-                              <span class="sb-team-name">Barcelona</span>
                             </div>
+                          </div>
+                          <div class="sb-names">
+                            <div class="sb-tm"><span class="sb-tm-name">Real Madrid</span></div>
+                            <div class="sb-tm"><span class="sb-tm-name">Barcelona</span></div>
                           </div>
                           <div class="sb-pts">+3 pts</div>
                         </div>
@@ -277,12 +279,13 @@ interface Slide {
     /* ---- Scene: predict ---- */
     .sb-match-comp { font-size: .7rem; color: rgba(255,255,255,.55); margin-bottom: 12px; letter-spacing: .04em; }
     .sb-match { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .sb-team { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78px; }
+    .sb-names { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .sb-tm { width: 80px; display: flex; align-items: center; justify-content: center; }
     .sb-badge { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
       font-size: .72rem; font-weight: 800; color: #fff; }
     .sb-badge-img { background: #fff; padding: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
     .sb-badge-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .sb-team-name { font-size: .72rem; color: rgba(255,255,255,.78); }
+    .sb-tm-name { font-size: .72rem; color: rgba(255,255,255,.78); text-align: center; }
     .sb-score { display: flex; align-items: center; gap: 6px; }
     .sb-num { width: 40px; height: 46px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 1.3rem;
       color: #0b1d3a; background: #fff; border: none; }
