@@ -1386,9 +1386,20 @@ export class MatchDetailPage extends BasePage implements OnInit {
     return '';
   }
 
-  /** Full team name for a home/away team id (used in the highlighted own-pick card). */
+  /**
+   * Localized team name for a home/away team id (used in the highlighted
+   * own-pick card and the share image). Resolves the country name in the
+   * user's language via `grupos.teams.<code>`, falling back to the English
+   * name the API provides when a code isn't mapped.
+   */
   protected teamNameForId(teamId: string | null): string {
     if (!teamId) return '';
+    const code = this.teamCodeForId(teamId);
+    if (code) {
+      const key = `grupos.teams.${code.toLowerCase()}`;
+      const localized = this.transloco.translate(key);
+      if (localized && localized !== key) return localized;
+    }
     if (this.match?.homeTeam?.id === teamId) return this.match?.homeTeam?.name ?? '';
     if (this.match?.awayTeam?.id === teamId) return this.match?.awayTeam?.name ?? '';
     return '';
