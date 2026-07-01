@@ -37,6 +37,9 @@ interface MatchForm {
   scorerPlayerIds: string[];
   scorerSearch: string;
   scorerShowSuggestions: boolean;
+  assisterPlayerIds: string[];
+  assisterSearch: string;
+  assisterShowSuggestions: boolean;
   players: MatchPlayerOption[];
   loadingPlayers: boolean;
   saving: boolean;
@@ -259,6 +262,45 @@ interface MatchForm {
                 <p class="resolve-field__loading">Cada gol suma. Usa + para un doblete/triplete del mismo jugador.</p>
               } @else {
                 <p class="resolve-field__loading">Sin goleadores (deja vacío para un 0-0).</p>
+              }
+            </div>
+
+            <div class="resolve-field resolve-field--autocomplete">
+              <label>Asistentes del partido</label>
+              <input
+                type="text"
+                [placeholder]="f.loadingPlayers ? 'Cargando...' : 'Añade los jugadores que asistieron'"
+                [(ngModel)]="f.assisterSearch"
+                (input)="f.assisterShowSuggestions = true"
+                (focus)="f.assisterShowSuggestions = true"
+                class="resolve-input" />
+              @if (f.assisterSearch && f.assisterShowSuggestions) {
+                <div class="autocomplete-list">
+                  @for (p of filterAssisterPlayers(f); track p.id) {
+                    <button type="button" class="autocomplete-item" (click)="addAssister(f, p)">
+                      <span class="autocomplete-name">{{ p.name }}</span>
+                      <span class="autocomplete-team">{{ p.teamName }}</span>
+                    </button>
+                  }
+                </div>
+              }
+              @if (f.assisterPlayerIds.length) {
+                <div class="scorer-chips">
+                  @for (g of assisterGroups(f); track g.id) {
+                    <span class="scorer-chip">
+                      <button type="button" class="scorer-chip__step" (click)="removeAssist(f, g.id)" aria-label="Quitar una asistencia">
+                        <ion-icon name="remove"></ion-icon>
+                      </button>
+                      {{ g.name }} <strong>×{{ g.count }}</strong>
+                      <button type="button" class="scorer-chip__step" (click)="addAssist(f, g.id)" aria-label="Añadir una asistencia">
+                        <ion-icon name="add"></ion-icon>
+                      </button>
+                    </span>
+                  }
+                </div>
+                <p class="resolve-field__loading">Cada asistencia suma. Usa + para varias asistencias del mismo jugador.</p>
+              } @else {
+                <p class="resolve-field__loading">Sin asistentes (deja vacío si no hubo asistencias).</p>
               }
             </div>
           </div>
@@ -840,6 +882,53 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     return found ? found.name : id;
   }
 
+  // --- Assisters (multi-select) ----------------------------------------------
+
+  protected filterAssisterPlayers(f: MatchForm): MatchPlayerOption[] {
+    // Players stay selectable even after being added — multiple assists are
+    // represented by adding the same player once per assist.
+    const q = (f.assisterSearch || '').toLowerCase().trim();
+    if (!q) return f.players.slice(0, 10);
+    return f.players.filter((p) =>
+      p.name.toLowerCase().includes(q) || (p.teamName || '').toLowerCase().includes(q),
+    ).slice(0, 10);
+  }
+
+  protected addAssister(f: MatchForm, p: MatchPlayerOption): void {
+    // Append (no dedupe): each entry is one assist.
+    f.assisterPlayerIds = [...f.assisterPlayerIds, p.id];
+    f.assisterSearch = '';
+    f.assisterShowSuggestions = false;
+    this.cdr.markForCheck();
+  }
+
+  /** Assisters grouped by player with their assist count (e.g. Messi ×2). */
+  protected assisterGroups(f: MatchForm): { id: string; name: string; count: number }[] {
+    const counts = new Map<string, number>();
+    for (const id of f.assisterPlayerIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return [...counts.entries()].map(([id, count]) => ({ id, name: this.assisterName(f, id), count }));
+  }
+
+  protected addAssist(f: MatchForm, id: string): void {
+    f.assisterPlayerIds = [...f.assisterPlayerIds, id];
+    this.cdr.markForCheck();
+  }
+
+  /** Removes a single assist (one entry) for the player. */
+  protected removeAssist(f: MatchForm, id: string): void {
+    const i = f.assisterPlayerIds.indexOf(id);
+    if (i < 0) return;
+    const next = [...f.assisterPlayerIds];
+    next.splice(i, 1);
+    f.assisterPlayerIds = next;
+    this.cdr.markForCheck();
+  }
+
+  protected assisterName(f: MatchForm, id: string): string {
+    const found = f.players.find((p) => p.id === id);
+    return found ? found.name : id;
+  }
+
   // --- Score correction -------------------------------------------------------
 
   /** Knockout match with a level score needs an explicit winner (penalties). */
@@ -898,6 +987,7 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         totalCards: f.totalCards,
         motmPlayerId: f.motmPlayerId || null,
         scorerPlayerIds: f.scorerPlayerIds,
+        assisterPlayerIds: f.assisterPlayerIds,
       });
       f.saved = true;
       // In the "pending" list a resolved match no longer belongs, so drop it
@@ -940,6 +1030,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       scorerPlayerIds: m.scorerPlayerIds ? [...m.scorerPlayerIds] : [],
       scorerSearch: '',
       scorerShowSuggestions: false,
+      assisterPlayerIds: m.assisterPlayerIds ? [...m.assisterPlayerIds] : [],
+      assisterSearch: '',
+      assisterShowSuggestions: false,
       players: [],
       loadingPlayers: true,
       saving: false,

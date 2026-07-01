@@ -26,6 +26,7 @@ import { uuid } from '@domain/function/uuid.helper';
  *  - `match_cards`           — predict card range for a match
  *  - `match_mvp`             — predict MOTM player for a match
  *  - `match_scorer`          — predict a goalscorer for a match
+ *  - `match_assister`        — predict an assist provider for a match
  *  - `final_score`           — exact score of the final (home/away)
  *
  * Club competition (LaLiga / Champions) season-long globals:
@@ -55,6 +56,7 @@ export type PredictionType =
   | 'match_cards'
   | 'match_mvp'
   | 'match_scorer'
+  | 'match_assister'
   | 'final_matchup'
   | 'top_scorer_team'
   | 'semifinalists'
@@ -84,6 +86,7 @@ export const PREDICTION_TYPE = {
   MATCH_CARDS: 'match_cards' as PredictionType,
   MATCH_MVP: 'match_mvp' as PredictionType,
   MATCH_SCORER: 'match_scorer' as PredictionType,
+  MATCH_ASSISTER: 'match_assister' as PredictionType,
   FINAL_MATCHUP: 'final_matchup' as PredictionType,
   TOP_SCORER_TEAM: 'top_scorer_team' as PredictionType,
   SEMIFINALISTS: 'semifinalists' as PredictionType,
@@ -130,6 +133,7 @@ export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'match_cards',
   'match_mvp',
   'match_scorer',
+  'match_assister',
   'final_score',
   // Club competition PLATINUM globals + season props.
   'league_conference',
@@ -200,6 +204,12 @@ export interface MatchMvpPayload {
 
 /** PLATINUM — predict a goalscorer for a match (wins if the player scores). */
 export interface MatchScorerPayload {
+  matchId: string;
+  playerId: string;
+}
+
+/** PLATINUM — predict an assist provider for a match (wins if the player assists). */
+export interface MatchAssisterPayload {
   matchId: string;
   playerId: string;
 }
@@ -293,6 +303,7 @@ export type PredictionPayload =
   | MatchCardsPayload
   | MatchMvpPayload
   | MatchScorerPayload
+  | MatchAssisterPayload
   | FinalMatchupPayload
   | TopScorerTeamPayload
   | SemifinalistsPayload

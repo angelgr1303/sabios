@@ -514,6 +514,7 @@
       "offerCards": "Predict the cards for ",
       "offerMvp": "Predict the MVP for ",
       "offerScorer": "Predict the scorer for ",
+      "offerAssister": "Predict the assister for ",
       "cta": "Pay",
       "sheetTitle": "Late pick",
       "confirm": "The round is locked, but this match hasn't started. Place your pick for {{cost}} SabiCoins. Sure?",

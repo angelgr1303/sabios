@@ -52,6 +52,8 @@ export interface Match {
   motmPlayerId?: string;
   /** Player ids who scored in the match (admin-resolved after finish). */
   scorerPlayerIds?: string[];
+  /** Player ids who assisted in the match (admin-resolved after finish). */
+  assisterPlayerIds?: string[];
 }
 
 export function emptyMatch(): Match {

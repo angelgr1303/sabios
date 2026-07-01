@@ -562,6 +562,7 @@ export const ES: Translation = {
       offerCards: 'Predecir las tarjetas por ',
       offerMvp: 'Predecir el MVP por ',
       offerScorer: 'Predecir el goleador por ',
+      offerAssister: 'Predecir el asistente por ',
       cta: 'Pagar',
       sheetTitle: 'Repesca',
       confirm: 'La jornada ya está cerrada, pero este partido aún no empieza. Coloca tu pronóstico por {{cost}} SabiCoins. ¿Seguro?',

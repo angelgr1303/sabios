@@ -32,7 +32,7 @@ import { Player } from '@domain/model/player.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
 import { groupByPosition, positionBucketLabelKey, PositionGroup } from '@domain/function/player-position';
 import {
-  Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload,
+  Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload, MatchAssisterPayload,
   MatchPredictionPick, MatchPlatinumPredictionPick, MatchCardsRange,
   parsePayload, serializePayload,
 } from '@domain/model/prediction.model';
@@ -69,6 +69,7 @@ interface MatchLike {
   totalCards?: number;
   motmPlayerId?: string;
   scorerPlayerIds?: string[];
+  assisterPlayerIds?: string[];
 }
 
 /**
@@ -992,6 +993,180 @@ interface MatchLike {
                 </div>
                 }
               </div>
+
+              <!-- match_assister (collapsible) -->
+              <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card overflow-hidden mt-3">
+                <button type="button" (click)="assisterOpen = !assisterOpen"
+                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                    <span aria-hidden="true" class="mr-2">&#x26A1;</span>
+                    Asistente del partido
+                  </span>
+                  <span class="flex items-center gap-2">
+                    @if (myAssisterPrediction) {
+                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ assisterPlayerName(myAssisterPrediction.playerId) }}</span>
+                    }
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="assisterOpen"></ion-icon>
+                  </span>
+                </button>
+                @if (assisterOpen) {
+                <div class="px-4 pb-4">
+                @if (!isLockedYet() || placingAssister) {
+                  <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada asistencia que reparta (doble = doble, triple = triple).</p>
+                  <!-- Home team -->
+                  @if (homePlayers.length) {
+                    <div class="mb-1">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        @if (match.homeTeam?.crestUrl) {
+                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
+                        }
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
+                      </div>
+                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedAssisterPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedAssisterPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                  <!-- Away team -->
+                  @if (awayPlayers.length) {
+                    <div class="mt-3">
+                      <div class="flex items-center gap-2 mb-2 px-1">
+                        @if (match.awayTeam?.crestUrl) {
+                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
+                        } @else {
+                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
+                        }
+                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
+                      </div>
+                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
+                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                          {{ t(positionLabelKey(g.bucket)) }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          @for (p of g.players; track p.id) {
+                            <button type="button" (click)="selectedAssisterPlayerId = p.id"
+                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
+                                     ring-1"
+                              [class]="selectedAssisterPlayerId === p.id
+                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (placingAssister) {
+                    @if (selectedAssisterPlayerId) {
+                      <!-- Repesca: pay coins to place this forgotten assister pick. -->
+                      <button
+                        type="button"
+                        (click)="paidPlaceAssister()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.paidPlace.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                      </button>
+                    }
+                  } @else if (selectedAssisterPlayerId && (!myAssisterPrediction || myAssisterPrediction.playerId !== selectedAssisterPlayerId)) {
+                    @if (repickWindowOpen() && myAssisterPrediction) {
+                      <button
+                        type="button"
+                        (click)="repickAssister()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="submitAssisterPrediction()"
+                        class="w-full mt-4 py-2.5 rounded-xl bg-sabios-gold text-sabios-primary
+                               font-extrabold tracking-wide shadow-sabios-glow
+                               hover:brightness-105 active:scale-[0.98] transition-all">
+                        {{ t('common.save') }}
+                      </button>
+                    }
+                  }
+                  <!-- Doble o nada: stake coins on this own assister pick (x2 / lose). -->
+                  @if (coinsOn() && doubleWindowOpen() && myAssisterPrediction
+                       && (!selectedAssisterPlayerId || myAssisterPrediction.playerId === selectedAssisterPlayerId)) {
+                    @if (hasDoubledProp('match_assister')) {
+                      <p class="mt-3 text-center text-[11px] font-extrabold uppercase tracking-wider
+                                text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="doubleOrNothing('match_assister', $event)"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               font-extrabold tracking-wide active:scale-[0.98] transition-all
+                               inline-flex items-center justify-center gap-2">
+                        ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
+                      </button>
+                    }
+                  }
+                } @else {
+                  @if (myAssisterPrediction) {
+                    <div class="flex items-center gap-2 text-sm flex-wrap">
+                      <span class="font-semibold text-sabios-primary">Tu prediccion:</span>
+                      <span class="px-2 py-1 rounded-lg bg-sabios-bg font-bold">{{ assisterPlayerName(myAssisterPrediction.playerId) }}</span>
+                    </div>
+                    @if (matchAssisterNames().length) {
+                      <p class="text-xs text-sabios-muted mt-2">Asistentes: {{ matchAssisterNames().join(', ') }}</p>
+                    }
+                  } @else if (canPaidPlace('match_assister')) {
+                    <!-- Repesca: jornada locked, match upcoming → pay to place. -->
+                    <button
+                      type="button"
+                      (click)="startPaidPlace('match_assister')"
+                      class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                             text-sm font-extrabold active:scale-[0.98] transition-all
+                             inline-flex items-center justify-center gap-2">
+                      {{ t('powerups.paidPlace.offerAssister') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                    </button>
+                  } @else {
+                    <p class="text-sm text-sabios-muted text-center">No predijiste el asistente.</p>
+                  }
+                  @if (othersAssister.length) {
+                    <div class="mt-3 pt-3 reveal-sep">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-sabios-muted mb-2">Resto de la liga</p>
+                      @for (o of othersAssister; track o.userId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                          <app-avatar [displayName]="o.displayName" [userId]="o.userId" [size]="28"></app-avatar>
+                          <span class="text-sm font-semibold text-sabios-primary truncate flex-1">{{ o.displayName }}</span>
+                          @if (o.isJoker) {
+                            <span class="text-[10px] uppercase font-extrabold text-sabios-accent">&#9733;</span>
+                          }
+                          <span class="text-sm font-bold text-sabios-primary truncate max-w-[40%] text-right">{{ o.label }}</span>
+                          @if (o.pointsAwarded > 0) {
+                            <app-points-pill [value]="o.pointsAwarded" prefix="+"></app-points-pill>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+                </div>
+                }
+              </div>
             </div>
           } @else {
             <!-- FREE/PRO user: locked PLATINUM teaser -->
@@ -1359,6 +1534,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public selectedScorerPlayerId = '';
   public myScorerPrediction: MatchScorerPayload | null = null;
 
+  /** PLATINUM: match_assister prediction state. */
+  public selectedAssisterPlayerId = '';
+  public myAssisterPrediction: MatchAssisterPayload | null = null;
+
   /**
    * Other league members' PLATINUM per-match picks, revealed once the match
    * kicks off (empty before lock, on non-platinum leagues, or when nobody else
@@ -1367,6 +1546,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public othersCards: RevealPick[] = [];
   public othersMvp: RevealPick[] = [];
   public othersScorer: RevealPick[] = [];
+  public othersAssister: RevealPick[] = [];
 
   /**
    * Collapsed/expanded state for the PLATINUM per-match prediction cards.
@@ -1375,6 +1555,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public cardsOpen = false;
   public mvpOpen = false;
   public scorerOpen = false;
+  public assisterOpen = false;
 
   /** Paid-repick edit mode (post-lock player re-selection for MVP / scorer). */
   public repickingMvp = false;
@@ -1389,6 +1570,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public placingCards = false;
   public placingMvp = false;
   public placingScorer = false;
+  public placingAssister = false;
 
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
@@ -1632,12 +1814,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.othersCards = [];
         this.othersMvp = [];
         this.othersScorer = [];
+        this.othersAssister = [];
         return;
       }
       const myId = this.authStore.syncMe()?.id ?? '';
       const cards: RevealPick[] = [];
       const mvp: RevealPick[] = [];
       const scorer: RevealPick[] = [];
+      const assister: RevealPick[] = [];
       for (const p of result.predictions) {
         if (p.userId === myId) continue; // self already shown above
         const label = this.revealLabel(p);
@@ -1652,15 +1836,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
         if (p.type === 'match_cards') cards.push(row);
         else if (p.type === 'match_mvp') mvp.push(row);
         else if (p.type === 'match_scorer') scorer.push(row);
+        else if (p.type === 'match_assister') assister.push(row);
       }
       this.othersCards = cards;
       this.othersMvp = mvp;
       this.othersScorer = scorer;
+      this.othersAssister = assister;
       this.cdr.markForCheck();
     } catch {
       this.othersCards = [];
       this.othersMvp = [];
       this.othersScorer = [];
+      this.othersAssister = [];
     }
   }
 
@@ -1679,6 +1866,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         return this.mvpPlayerName((payload as MatchMvpPayload).playerId);
       case 'match_scorer':
         return this.scorerPlayerName((payload as MatchScorerPayload).playerId);
+      case 'match_assister':
+        return this.assisterPlayerName((payload as MatchAssisterPayload).playerId);
       default:
         return '';
     }
@@ -1858,6 +2047,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       totalCards: m.totalCards,
       motmPlayerId: m.motmPlayerId,
       scorerPlayerIds: m.scorerPlayerIds,
+      assisterPlayerIds: m.assisterPlayerIds,
     };
   }
 
@@ -1926,6 +2116,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (!matchId || !leagueId) {
       this.myCardsPrediction = null;
       this.myMvpPrediction = null;
+      this.myScorerPrediction = null;
+      this.myAssisterPrediction = null;
       return;
     }
 
@@ -1960,6 +2152,17 @@ export class MatchDetailPage extends BasePage implements OnInit {
       if (payload) this.selectedScorerPlayerId = payload.playerId;
     } else {
       this.myScorerPrediction = null;
+    }
+
+    const assisterPred = predictions.find((p) =>
+      p.leagueId === leagueId && p.type === 'match_assister' && p.targetId === matchId,
+    );
+    if (assisterPred) {
+      const payload = parsePayload(assisterPred) as MatchAssisterPayload | null;
+      this.myAssisterPrediction = payload;
+      if (payload) this.selectedAssisterPlayerId = payload.playerId;
+    } else {
+      this.myAssisterPrediction = null;
     }
   }
 
@@ -2014,6 +2217,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Prediccion guardada', 'success');
+      // Collapse the (long) player list now the pick is committed.
+      this.mvpOpen = false;
+      this.cdr.markForCheck();
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
@@ -2040,6 +2246,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Prediccion guardada', 'success');
+      // Collapse the (long) player list now the pick is committed.
+      this.scorerOpen = false;
+      this.cdr.markForCheck();
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
@@ -2053,6 +2262,41 @@ export class MatchDetailPage extends BasePage implements OnInit {
   /** Names of the match's actual goalscorers (admin-resolved), for display. */
   protected matchScorerNames(): string[] {
     const ids = this.match?.scorerPlayerIds ?? [];
+    return ids.map((id) => this.playerStore.syncById(id)?.name ?? '—');
+  }
+
+  protected async submitAssisterPrediction(): Promise<void> {
+    if (!this.selectedLeagueId || !this.matchId || !this.selectedAssisterPlayerId) return;
+    try {
+      const command: PlacePrediction = {
+        id: uuid(),
+        leagueId: this.selectedLeagueId,
+        type: 'match_assister',
+        targetId: this.matchId,
+        payloadJson: serializePayload(
+          { matchId: this.matchId, playerId: this.selectedAssisterPlayerId } as MatchAssisterPayload,
+          'match_assister',
+        ),
+        isJoker: false,
+      };
+      await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      await this.toast.show('Prediccion guardada', 'success');
+      // Collapse the (long) player list now the pick is committed.
+      this.assisterOpen = false;
+      this.cdr.markForCheck();
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  protected assisterPlayerName(playerId: string): string {
+    const player = this.playerStore.syncById(playerId);
+    return player?.name ?? 'Jugador desconocido';
+  }
+
+  /** Names of the match's actual assisters (admin-resolved), for display. */
+  protected matchAssisterNames(): string[] {
+    const ids = this.match?.assisterPlayerIds ?? [];
     return ids.map((id) => this.playerStore.syncById(id)?.name ?? '—');
   }
 
@@ -2112,7 +2356,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** True when the selected league's tier unlocks the given match-level type. */
-  private tierUnlocks(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+  private tierUnlocks(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister'): boolean {
     // match_exact (resultado) is FREE; cards/mvp/scorer are PLATINUM-only —
     // mirrors the predict-page tier gating + the PLATINUM section guard here.
     if (type === 'match_exact') return true;
@@ -2125,7 +2369,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
    * yet, the league tier unlocks the type, and the user has NO pick of that type
    * for this match. Mirrors the backend `PaidPlaceAfterLockHandler` validations.
    */
-  protected canPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+  protected canPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister'): boolean {
     return this.coinsOn()
       && this.isClubCompetition()
       && this.isLockedYet()              // jornada locked (or this match already started — excluded next)
@@ -2136,22 +2380,24 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** True when the user already has a placed pick of {@code type} for this match. */
-  private hasOwnPick(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): boolean {
+  private hasOwnPick(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister'): boolean {
     if (type === 'match_exact') return !!this.myPrediction;
     if (type === 'match_cards') return !!this.myCardsPrediction;
     if (type === 'match_mvp') return !!this.myMvpPrediction;
-    return !!this.myScorerPrediction;
+    if (type === 'match_scorer') return !!this.myScorerPrediction;
+    return !!this.myAssisterPrediction;
   }
 
   /** Display cost for the repesca CTA (reuses the repick price). */
   protected readonly PAID_PLACE_COST = POWER_UP_COST.paid_place;
 
   /** Enter paid-place mode for a type (opens the picker; submit routes to repesca). */
-  protected startPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer'): void {
+  protected startPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister'): void {
     if (type === 'match_exact') { this.editHome = 0; this.editAway = 0; this.placingExact = true; }
     if (type === 'match_cards') this.placingCards = true;
     if (type === 'match_mvp') this.placingMvp = true;
     if (type === 'match_scorer') this.placingScorer = true;
+    if (type === 'match_assister') this.placingAssister = true;
     this.cdr.markForCheck();
   }
 
@@ -2161,7 +2407,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
    * from "place" to the placed view.
    */
   private async paidPlace(
-    type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer',
+    type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister',
     payload: string,
   ): Promise<void> {
     const leagueId = this.selectedLeagueId;
@@ -2183,7 +2429,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.transloco.translate('common.applying'),
       );
       await this.toast.show(this.transloco.translate('powerups.paidPlace.placed'), 'success', 3000, 'sabicoin');
-      this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = false;
+      this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = this.placingAssister = false;
       await this.fetchMatchInLeague(leagueId, this.matchId);
       this.cdr.markForCheck();
     } catch (err) {
@@ -2229,6 +2475,16 @@ export class MatchDetailPage extends BasePage implements OnInit {
       'match_scorer',
     );
     await this.paidPlace('match_scorer', payload);
+  }
+
+  /** Confirm a repesca for the match_assister pick. */
+  protected async paidPlaceAssister(): Promise<void> {
+    if (!this.matchId || !this.selectedAssisterPlayerId) return;
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedAssisterPlayerId } as MatchAssisterPayload,
+      'match_assister',
+    );
+    await this.paidPlace('match_assister', payload);
   }
 
   /**
@@ -2385,7 +2641,20 @@ export class MatchDetailPage extends BasePage implements OnInit {
     await this.repick('match_scorer', payload);
   }
 
-  private async repick(type: 'match_mvp' | 'match_scorer', payload: string): Promise<void> {
+  /** Repick the user's own assister after the jornada started (paid). */
+  protected async repickAssister(): Promise<void> {
+    if (!this.selectedAssisterPlayerId) {
+      await this.toast.show('Elige un jugador primero.', 'info');
+      return;
+    }
+    const payload = serializePayload(
+      { matchId: this.matchId, playerId: this.selectedAssisterPlayerId } as MatchAssisterPayload,
+      'match_assister',
+    );
+    await this.repick('match_assister', payload);
+  }
+
+  private async repick(type: 'match_mvp' | 'match_scorer' | 'match_assister', payload: string): Promise<void> {
     const leagueId = this.selectedLeagueId;
     if (!leagueId || !this.matchId) return;
     const own = this.predictionApi.syncByLeague(leagueId).find(
@@ -2420,7 +2689,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
    * The caller's own prediction id for one of the sta"kable" match props
    * (match_mvp / match_cards / match_scorer) in the selected league, or null.
    */
-  private ownMatchPropId(type: 'match_mvp' | 'match_cards' | 'match_scorer'): string | null {
+  private ownMatchPropId(type: 'match_mvp' | 'match_cards' | 'match_scorer' | 'match_assister'): string | null {
     const leagueId = this.selectedLeagueId;
     if (!leagueId || !this.matchId) return null;
     const own = this.predictionApi.syncByLeague(leagueId).find(
@@ -2430,7 +2699,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** True if the user already staked a double-or-nothing on this match-prop pick (this session). */
-  protected hasDoubledProp(type: 'match_mvp' | 'match_cards' | 'match_scorer'): boolean {
+  protected hasDoubledProp(type: 'match_mvp' | 'match_cards' | 'match_scorer' | 'match_assister'): boolean {
     const id = this.ownMatchPropId(type);
     return !!id && this.powerUpStore.hasDoubledOrNothing(id);
   }
@@ -2442,7 +2711,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** Stake a double-or-nothing on one of the user's own match props. */
   protected async doubleOrNothing(
-    type: 'match_mvp' | 'match_cards' | 'match_scorer',
+    type: 'match_mvp' | 'match_cards' | 'match_scorer' | 'match_assister',
     event?: Event,
   ): Promise<void> {
     const leagueId = this.selectedLeagueId;
