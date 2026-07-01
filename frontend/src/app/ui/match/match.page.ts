@@ -718,7 +718,7 @@ interface MatchLike {
                 }
                 @if (mvpOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet() || placingMvp) {
+                @if (!isLockedYet() || placingMvp || repickingMvp) {
                   <!-- Team tabs (crest + code) so the picker shows one team at a
                        time — cuts the scroll roughly in half. -->
                   <div class="flex gap-2 mb-3">
@@ -818,6 +818,14 @@ interface MatchLike {
                         <span class="text-sabios-muted ml-auto">MVP: {{ motmPlayerName }}</span>
                       }
                     </div>
+                    @if (repickWindowOpen()) {
+                      <!-- Jornada started, match upcoming: pay to change an existing pick. -->
+                      <button type="button" (click)="startRepick('match_mvp')"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
+                      </button>
+                    }
                   } @else if (canPaidPlace('match_mvp')) {
                     <!-- Repesca: jornada locked, match upcoming → pay to place. -->
                     <button
@@ -895,7 +903,7 @@ interface MatchLike {
                 }
                 @if (scorerOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet() || placingScorer) {
+                @if (!isLockedYet() || placingScorer || repickingScorer) {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada gol que marque (doblete = doble, triplete = triple).</p>
                   <!-- Team tabs — one team at a time to cut scrolling. -->
                   <div class="flex gap-2 mb-3">
@@ -995,6 +1003,14 @@ interface MatchLike {
                     @if (matchScorerNames().length) {
                       <p class="text-xs text-sabios-muted mt-2">Goleadores: {{ matchScorerNames().join(', ') }}</p>
                     }
+                    @if (repickWindowOpen()) {
+                      <!-- Jornada started, match upcoming: pay to change an existing pick. -->
+                      <button type="button" (click)="startRepick('match_scorer')"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
+                      </button>
+                    }
                   } @else if (canPaidPlace('match_scorer')) {
                     <!-- Repesca: jornada locked, match upcoming → pay to place. -->
                     <button
@@ -1072,7 +1088,7 @@ interface MatchLike {
                 }
                 @if (assisterOpen) {
                 <div class="px-4 pb-4">
-                @if (!isLockedYet() || placingAssister) {
+                @if (!isLockedYet() || placingAssister || repickingAssister) {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada asistencia que reparta (doble = doble, triple = triple).</p>
                   <!-- Team tabs — one team at a time to cut scrolling. -->
                   <div class="flex gap-2 mb-3">
@@ -1171,6 +1187,14 @@ interface MatchLike {
                     </div>
                     @if (matchAssisterNames().length) {
                       <p class="text-xs text-sabios-muted mt-2">Asistentes: {{ matchAssisterNames().join(', ') }}</p>
+                    }
+                    @if (repickWindowOpen()) {
+                      <!-- Jornada started, match upcoming: pay to change an existing pick. -->
+                      <button type="button" (click)="startRepick('match_assister')"
+                        class="w-full mt-3 py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.repick.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.repick }}
+                      </button>
                     }
                   } @else if (canPaidPlace('match_assister')) {
                     <!-- Repesca: jornada locked, match upcoming → pay to place. -->
@@ -1613,9 +1637,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public scorerOpen = false;
   public assisterOpen = false;
 
-  /** Paid-repick edit mode (post-lock player re-selection for MVP / scorer). */
+  /** Paid-repick edit mode (post-lock player re-selection for MVP / scorer / assister). */
   public repickingMvp = false;
   public repickingScorer = false;
+  public repickingAssister = false;
 
   /**
    * Paid-place (repesca) edit mode: the user opened the picker for a forgotten
@@ -1783,7 +1808,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.editing = false;
     this.repickingMvp = false;
     this.repickingScorer = false;
-    this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = false;
+    this.repickingAssister = false;
+    this.placingExact = this.placingCards = this.placingMvp = this.placingScorer = this.placingAssister = false;
     this.othersPredictions = [];
     this.predictors = [];
     this.myPredictorRow = null;
@@ -2771,6 +2797,28 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** Repick the user's own MVP after the jornada started (paid, bypasses lock). */
+  /**
+   * Enter paid-repick mode for an EXISTING pick after the jornada locked (match
+   * still upcoming): open the picker seeded with the current player so any new
+   * selection routes to the paid repick flow.
+   */
+  protected startRepick(type: 'match_mvp' | 'match_scorer' | 'match_assister'): void {
+    if (type === 'match_mvp') {
+      this.repickingMvp = true;
+      this.mvpOpen = true;
+      this.selectedMvpPlayerId = this.myMvpPrediction?.playerId ?? '';
+    } else if (type === 'match_scorer') {
+      this.repickingScorer = true;
+      this.scorerOpen = true;
+      this.selectedScorerPlayerId = this.myScorerPrediction?.playerId ?? '';
+    } else {
+      this.repickingAssister = true;
+      this.assisterOpen = true;
+      this.selectedAssisterPlayerId = this.myAssisterPrediction?.playerId ?? '';
+    }
+    this.cdr.markForCheck();
+  }
+
   protected async repickMvp(): Promise<void> {
     if (!this.selectedMvpPlayerId) {
       await this.toast.show('Elige un jugador primero.', 'info');
