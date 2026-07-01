@@ -1,5 +1,6 @@
 package app.sabios.core.wallet.domain.model.coin;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -18,4 +19,11 @@ public interface CoinLedgerEntryRepository {
 
     /** Newest-first page of the user's ledger entries. */
     List<CoinLedgerEntry> pageForUser(String userId, int limit, int offset);
+
+    /**
+     * Number of the user's ledger entries with the given {@code reason} created
+     * at or after {@code since}. Powers the daily rewarded-video cap (count
+     * today's {@code reward_video} credits).
+     */
+    int countByUserAndReasonSince(String userId, String reason, LocalDateTime since);
 }

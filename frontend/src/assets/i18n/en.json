@@ -166,6 +166,13 @@
       "medium": "Medium pack · +10% extra",
       "large": "Large pack · +25% extra"
     },
+    "rewardedVideo": {
+      "title": "Earn SabiCoins by watching a video",
+      "subtitle": "Watch a short ad and grab free coins.",
+      "cta": "Watch a video to earn",
+      "remaining": "You have {{remaining}}/{{cap}} videos left today",
+      "capReached": "Come back tomorrow for more videos"
+    },
     "buy": "Buy",
     "onSale": "SALE",
     "purchasedToast": "SabiCoins added to your balance!",

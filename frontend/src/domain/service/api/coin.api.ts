@@ -57,6 +57,23 @@ interface CoinPackResponse {
   onSale: boolean;
 }
 
+/**
+ * Server response to `GET /user/coins/reward-video` (and the shape returned by
+ * the POST after a successful claim, plus `applied/granted/balance`). Drives the
+ * "watch a video for coins" card: how many videos remain today and the per-video
+ * reward. The daily cap is enforced server-side; this is only for UX.
+ */
+export interface VideoRewardState {
+  /** Coins granted per rewarded video. */
+  reward: number;
+  /** Max rewarded videos per user per calendar day. */
+  cap: number;
+  /** How many the user has already cashed in today. */
+  usedToday: number;
+  /** Videos still claimable today (`cap - usedToday`, floored at 0). */
+  remaining: number;
+}
+
 /** Server response to `POST /user/coins/checkout/{pack}`. */
 export interface CoinCheckoutSession {
   /** Stripe-hosted checkout URL to redirect to. Absent when {@link devUnlock}. */
@@ -149,12 +166,24 @@ export class CoinApi {
   }
 
   /**
-   * Credits the wallet for watching a rewarded video ad (native AdMob). The
-   * award amount is server-authoritative; the client only signals that a reward
-   * event fired. Refetches the balance so the chip reflects the new total.
+   * Reads today's rewarded-video state (per-video reward, daily cap and how many
+   * videos remain today). Lets the Tienda show "{remaining}/{cap} restantes" and
+   * disable the button when the server-enforced cap is exhausted.
    */
-  public async rewardVideo(): Promise<void> {
-    await this.api.post<void>('/user/coins/reward-video', {});
+  public async fetchVideoRewardState(): Promise<VideoRewardState> {
+    return await this.api.get<VideoRewardState>('/user/coins/reward-video');
+  }
+
+  /**
+   * Credits the wallet for watching a rewarded video ad (native AdMob). The
+   * award amount AND the daily cap are server-authoritative; the client only
+   * signals that a reward event fired. The server rejects (HTTP 409) once the
+   * daily cap is reached. Refetches the balance and returns the fresh
+   * {@link VideoRewardState} so the card can update remaining/disabled.
+   */
+  public async rewardVideo(): Promise<VideoRewardState> {
+    const state = await this.api.post<VideoRewardState>('/user/coins/reward-video', {});
     await this.fetchWallet();
+    return state;
   }
 }

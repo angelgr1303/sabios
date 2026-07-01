@@ -56,6 +56,14 @@ public class CoinRewardConfig {
     @Value("${app.coins.reward.default}")
     private int defaultReward;
 
+    /** Coins granted for watching one rewarded video ad. A small teaser vs packs. */
+    @Value("${app.coins.reward.video:15}")
+    private int videoReward;
+
+    /** Max rewarded videos a user can cash in per calendar day (app timezone). */
+    @Value("${app.coins.reward.video-daily-cap:3}")
+    private int videoDailyCap;
+
     /**
      * Resolves the coin reward for a given prediction {@code type} string
      * (a {@link PredictionType} constant value). Per-match types map to their
@@ -96,4 +104,6 @@ public class CoinRewardConfig {
     public int matchCards()    { return matchCards; }
     public int globalCorrect() { return globalCorrect; }
     public int defaultReward() { return defaultReward; }
+    public int videoReward()   { return videoReward; }
+    public int videoDailyCap() { return videoDailyCap; }
 }

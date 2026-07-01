@@ -28,10 +28,11 @@ public class CoinReason {
     public static final String PREDICTION_STREAK          = "prediction_streak";
     public static final String POWERUP_DOUBLE_OR_NOTHING  = "powerup_double_or_nothing";
     public static final String POWERUP_SPY                = "powerup_spy";
+    public static final String REWARD_VIDEO               = "reward_video";
 
     private static final List<String> VALUES = List.of(
         PREDICTION_REWARD, PURCHASE, POWERUP_SABOTAGE, POWERUP_SHIELD, POWERUP_REPICK, ADMIN_ADJUST,
-        MATCHDAY_RANK, PREDICTION_STREAK, POWERUP_DOUBLE_OR_NOTHING, POWERUP_SPY
+        MATCHDAY_RANK, PREDICTION_STREAK, POWERUP_DOUBLE_OR_NOTHING, POWERUP_SPY, REWARD_VIDEO
     );
 
     @Column(name = "reason", length = 32, nullable = false)
@@ -58,6 +59,7 @@ public class CoinReason {
     public static CoinReason predictionStreak() { return new CoinReason(PREDICTION_STREAK); }
     public static CoinReason powerupDoubleOrNothing() { return new CoinReason(POWERUP_DOUBLE_OR_NOTHING); }
     public static CoinReason powerupSpy()       { return new CoinReason(POWERUP_SPY); }
+    public static CoinReason rewardVideo()      { return new CoinReason(REWARD_VIDEO); }
 
     public static CoinReason of(String value) { return new CoinReason(value); }
 

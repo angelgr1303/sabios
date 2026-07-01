@@ -4,7 +4,9 @@ import app.sabios.core.infrastructure.security.session.Session;
 import app.sabios.core.infrastructure.security.session.SessionUser;
 import app.sabios.core.user.application.EmailVerificationGuard;
 import app.sabios.core.wallet.application.query.CoinLedgerEntryView;
+import app.sabios.core.wallet.domain.command.ClaimVideoReward;
 import app.sabios.core.wallet.domain.model.coin.CoinLedgerEntry;
+import app.sabios.core.wallet.domain.model.coin.CoinReason;
 import app.sabios.core.wallet.application.query.WalletView;
 import app.sabios.core.wallet.infrastructure.config.CoinRewardConfig;
 import app.sabios.core.wallet.infrastructure.domain.model.coin.CoinLedgerEntryHibernateRepository;
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,6 +60,7 @@ public class UserCoinsController {
     private final StripeClient stripeClient;
     private final CoinRewardConfig rewards;
     private final CoinPackCatalog packCatalog;
+    private final Clock clock;
 
     public UserCoinsController(
         Session session,
@@ -64,7 +69,8 @@ public class UserCoinsController {
         EmailVerificationGuard emailVerification,
         StripeClient stripeClient,
         CoinRewardConfig rewards,
-        CoinPackCatalog packCatalog
+        CoinPackCatalog packCatalog,
+        Clock clock
     ) {
         this.session = session;
         this.ledger = ledger;
@@ -73,6 +79,7 @@ public class UserCoinsController {
         this.stripeClient = stripeClient;
         this.rewards = rewards;
         this.packCatalog = packCatalog;
+        this.clock = clock;
     }
 
     /**
@@ -196,5 +203,39 @@ public class UserCoinsController {
             UUID.randomUUID().toString(), null, me.id(), null, "coinpack", coinPack, salePriceId
         ));
         return Map.of("checkoutUrl", url);
+    }
+
+    /**
+     * Today's rewarded-video state for the caller, so the Tienda can show
+     * "{remaining}/{cap} restantes" and disable the button when none remain.
+     * Read-only: {@code {reward, cap, usedToday, remaining}} where the cap is per
+     * user per calendar day (app timezone). The POST is still authoritative.
+     */
+    @GetMapping("/reward-video")
+    public Map<String, Object> rewardVideoState(HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        int cap = rewards.videoDailyCap();
+        int used = ledger.countByUserAndReasonSince(
+            me.id(), CoinReason.REWARD_VIDEO, LocalDate.now(clock).atStartOfDay());
+        return Map.of(
+            "reward", rewards.videoReward(),
+            "cap", cap,
+            "usedToday", used,
+            "remaining", Math.max(0, cap - used)
+        );
+    }
+
+    /**
+     * Credit the SabiCoins reward for watching a rewarded video ad.
+     *
+     * <p>Authoritative daily cap: the {@code (cap+1)}-th claim of the day is
+     * rejected with HTTP 409 ({@code VIDEO_REWARD_CAP_REACHED}) — the client
+     * cannot bypass it. Returns {@code {applied, granted, balance, cap,
+     * usedToday, remaining}} on success.</p>
+     */
+    @PostMapping("/reward-video")
+    public Object rewardVideo(HttpServletRequest request) {
+        SessionUser me = session.me(request);
+        return bus.handle(new ClaimVideoReward(me.id()));
     }
 }

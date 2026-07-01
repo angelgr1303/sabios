@@ -5,6 +5,7 @@ import app.sabios.core.wallet.domain.model.coin.CoinLedgerEntryRepository;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -51,5 +52,18 @@ public class CoinLedgerEntryHibernateRepository
             .setFirstResult(Math.max(offset, 0))
             .setMaxResults(Math.max(limit, 1))
             .getResultList();
+    }
+
+    @Override
+    public int countByUserAndReasonSince(String userId, String reason, LocalDateTime since) {
+        Long count = em.createQuery(
+                "SELECT COUNT(e) FROM CoinLedgerEntry e " +
+                "WHERE e.userId = :userId AND e.reason.value = :reason AND e.createdAt >= :since",
+                Long.class)
+            .setParameter("userId", userId)
+            .setParameter("reason", reason)
+            .setParameter("since", since)
+            .getSingleResult();
+        return count == null ? 0 : count.intValue();
     }
 }

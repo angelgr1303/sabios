@@ -6,7 +6,7 @@ import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { CoinBalanceChipComponent } from '@app/ui/shared/components/coin-balance-chip.component';
 import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
-import { CoinApi, CoinRewards, CoinLedgerEntry } from '@domain/service/api/coin.api';
+import { CoinApi, CoinRewards, CoinLedgerEntry, VideoRewardState } from '@domain/service/api/coin.api';
 import { CoinPack, CoinPackId, COIN_PACKS } from '@domain/model/wallet.model';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
@@ -183,19 +183,28 @@ import { formatKickoff } from '@domain/function/date.helper';
                 <ion-icon name="play-circle" class="text-2xl text-sabios-gold"></ion-icon>
               </div>
               <div class="flex-1 min-w-0">
-                <h2 class="font-display text-base font-extrabold leading-tight">Gana SabiCoins viendo un vídeo</h2>
-                <p class="text-xs text-white/70 leading-snug mt-0.5">Mira un anuncio corto y llévate monedas gratis.</p>
+                <h2 class="font-display text-base font-extrabold leading-tight">{{ t('tienda.rewardedVideo.title') }}</h2>
+                <p class="text-xs text-white/70 leading-snug mt-0.5">{{ t('tienda.rewardedVideo.subtitle') }}</p>
+                @if (videoReward) {
+                  <p class="text-[11px] text-sabios-gold font-bold mt-1">
+                    {{ t('tienda.rewardedVideo.remaining', { remaining: videoReward.remaining, cap: videoReward.cap }) }}
+                  </p>
+                }
               </div>
             </div>
             <button
               type="button"
               (click)="watchRewarded($event)"
+              [disabled]="!canWatchVideo"
               class="mt-4 w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
                      font-extrabold tracking-wide shadow-sabios-glow
                      hover:brightness-105 active:scale-[0.98] transition-all
-                     inline-flex items-center justify-center gap-2">
+                     inline-flex items-center justify-center gap-2
+                     disabled:opacity-50 disabled:pointer-events-none">
               <ion-icon name="play" class="text-base"></ion-icon>
-              Ver vídeo y ganar
+              {{ (videoReward && videoReward.remaining <= 0)
+                  ? t('tienda.rewardedVideo.capReached')
+                  : t('tienda.rewardedVideo.cta') }}
             </button>
           </div>
         }
@@ -329,6 +338,12 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   public packs: CoinPack[] = COIN_PACKS;
   protected rewards: CoinRewards | null = null;
 
+  /** Today's rewarded-video state (per-video reward + how many remain today).
+   *  Null until fetched; the server enforces the daily cap authoritatively. */
+  protected videoReward: VideoRewardState | null = null;
+  /** True while a rewarded video is being watched/claimed (guards double taps). */
+  protected claimingVideo = false;
+
   /** Coin ledger history (newest first), surfaced as a movements list. */
   protected history: CoinLedgerEntry[] = [];
   protected historyError = false;
@@ -383,6 +398,16 @@ export class HomeTiendaPage extends BasePage implements OnInit {
           this.cdr.markForCheck();
         })
         .catch(() => undefined),
+      // Native only: how many rewarded videos remain today (server-enforced cap).
+      this.showRewardedAd
+        ? this.coinApi
+            .fetchVideoRewardState()
+            .then((s) => {
+              this.videoReward = s;
+              this.cdr.markForCheck();
+            })
+            .catch(() => undefined)
+        : Promise.resolve(),
       // Surface the coin ledger (matchday-rank prizes, streak bonuses, power-up
       // debits, purchases, prediction rewards).
       this.loadHistory(0),
@@ -458,23 +483,42 @@ export class HomeTiendaPage extends BasePage implements OnInit {
     ];
   }
 
+  /** Whether the "watch a video" button can be tapped right now: native ad
+   *  available, not mid-claim, and the server says videos remain today. */
+  protected get canWatchVideo(): boolean {
+    return !this.claimingVideo && (this.videoReward?.remaining ?? 1) > 0;
+  }
+
   /**
    * Native rewarded-video flow: show an AdMob rewarded ad and, only if the user
    * earned the reward (the reward event fired), credit the wallet server-side
    * and give coins-fly + haptic + toast feedback. If the ad is dismissed early
    * or unavailable, nothing happens (no charge, no credit).
+   *
+   * The daily cap is enforced by the server; the returned state refreshes the
+   * remaining counter and disables the button when 0 remain. A cap hit (HTTP
+   * 409) still re-reads the state so the UI settles on the correct disabled view.
    */
   protected async watchRewarded(event?: Event): Promise<void> {
+    if (!this.canWatchVideo) return;
     const target = event?.currentTarget as HTMLElement | undefined;
-    const rewarded = await this.adMob.showRewarded();
-    if (!rewarded) return;
+    this.claimingVideo = true;
     try {
-      await this.coinApi.rewardVideo();
+      const rewarded = await this.adMob.showRewarded();
+      if (!rewarded) return;
+      const state = await this.coinApi.rewardVideo();
+      this.videoReward = state;
       coinFly(target);
       this.haptics.success();
       await this.toast.show(this.transloco.translate('tienda.purchasedToast'), 'success');
     } catch (err) {
+      // On any failure (incl. the cap-reached 409) re-sync the server state so
+      // the remaining counter / disabled button reflect reality.
+      await this.coinApi.fetchVideoRewardState().then((s) => (this.videoReward = s)).catch(() => undefined);
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.claimingVideo = false;
+      this.cdr.markForCheck();
     }
   }
 

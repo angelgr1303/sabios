@@ -198,6 +198,13 @@ export const ES: Translation = {
       medium: 'Pack mediano · +10% extra',
       large: 'Pack grande · +25% extra',
     },
+    rewardedVideo: {
+      title: 'Gana SabiCoins viendo un vídeo',
+      subtitle: 'Mira un anuncio corto y llévate monedas gratis.',
+      cta: 'Ver vídeo y ganar',
+      remaining: 'Te quedan {{remaining}}/{{cap}} vídeos hoy',
+      capReached: 'Vuelve mañana para más vídeos',
+    },
     buy: 'Comprar',
     onSale: 'OFERTA',
     purchasedToast: '¡SabiCoins añadidos a tu saldo!',
