@@ -372,6 +372,7 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   private static readonly KNOWN_REASONS = new Set([
     'prediction_reward', 'purchase', 'powerup_sabotage', 'powerup_shield', 'powerup_repick',
     'powerup_double_or_nothing', 'powerup_spy', 'admin_adjust', 'matchday_rank', 'prediction_streak',
+    'reward_video',
   ]);
 
   public ngOnInit(): void {

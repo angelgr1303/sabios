@@ -235,6 +235,7 @@ export const ES: Translation = {
       admin_adjust: 'Ajuste de administrador',
       matchday_rank: 'Premio por puesto de jornada',
       prediction_streak: 'Bonus por racha',
+      reward_video: 'Vídeo visto',
       unknown: 'Movimiento',
     },
   },
