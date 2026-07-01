@@ -348,6 +348,13 @@ import { VERSION } from '../../../version';
                     hover:text-sabios-primary hover:ring-sabios-accent active:scale-95 transition-all">
             <ion-icon name="logo-instagram" class="text-xl"></ion-icon>
           </a>
+          <a href="https://x.com/sabiosporra" target="_blank" rel="noopener"
+             aria-label="Sabios Porra en Twitter/X"
+             class="w-11 h-11 inline-flex items-center justify-center rounded-full
+                    ring-1 ring-sabios-muted/30 text-sabios-muted
+                    hover:text-sabios-primary hover:ring-sabios-accent active:scale-95 transition-all">
+            <ion-icon name="logo-x" class="text-xl"></ion-icon>
+          </a>
         </div>
 
         <!-- Footer tagline -->
