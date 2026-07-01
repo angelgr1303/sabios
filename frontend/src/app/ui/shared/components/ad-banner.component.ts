@@ -11,6 +11,7 @@ import { Router } from '@domain/ionic/router';
 import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 import { PlatformService } from '@domain/service/platform/platform.service';
 import { AdMobService } from '@domain/service/ads/admob.service';
+import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
 
 /**
  * House-ad message shown to FREE-tier users. Rotates between upsell
@@ -166,6 +167,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   private readonly angularRouter = inject(AngularRouter);
   private readonly platform = inject(PlatformService);
   private readonly adMob = inject(AdMobService);
+  private readonly adSuppression = inject(AdSuppressionService);
 
   /**
    * On the native shell we render NO HTML banner — instead the SAME visibility
@@ -188,6 +190,8 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
   /** Stay hidden until leagues are actually fetched — see {@link recompute}. */
   private leaguesLoaded = false;
   private onBlockedRoute = false;
+  /** True while a screen (e.g. a PLATINUM league page) is suppressing ads. */
+  private adSuppressed = false;
   private adsenseLoaded = false;
 
   public ngOnInit(): void {
@@ -219,6 +223,12 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
       },
     );
 
+    // PLATINUM league pages (and any other premium context) can force-hide ads.
+    this.subscribe(this.adSuppression.suppressed$, (suppressed: boolean) => {
+      this.adSuppressed = suppressed;
+      this.recompute();
+    });
+
     this.startRotation();
   }
 
@@ -234,7 +244,8 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
 
   private recompute(): void {
     const wasVisible = this.visible;
-    this.visible = this.leaguesLoaded && this.hasFreeOnly && !this.onBlockedRoute;
+    this.visible =
+      this.leaguesLoaded && this.hasFreeOnly && !this.onBlockedRoute && !this.adSuppressed;
     this.cdr.markForCheck();
     // Native: same visibility logic toggles the native banner (no AdSense).
     if (this.isNativeAds) {
