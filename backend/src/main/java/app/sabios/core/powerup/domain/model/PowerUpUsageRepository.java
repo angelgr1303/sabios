@@ -56,6 +56,17 @@ public interface PowerUpUsageRepository {
     List<PowerUpUsage> findAppliedSpiesByActor(String actorUserId, List<String> predictionIds);
 
     /**
+     * ALL applied power-up usages (any type) that {@code actorUserId} holds over
+     * the given target predictions. Read model for hydrating the client's UI: lets
+     * the app tell that the current user already spent a self-targeted power-up
+     * (double_or_nothing / shield / repick / paid_place …) on their own pick, so it
+     * hides the "buy" button and avoids an "already purchased" re-buy. APPLIED only,
+     * mirroring the activation guards ({@link #hasAppliedDoubleOrNothing},
+     * {@link #hasActiveShield}).
+     */
+    List<PowerUpUsage> findAppliedByActorForPredictions(String actorUserId, List<String> targetPredictionIds);
+
+    /**
      * True when {@code actorUserId} already holds an applied/pending {@code spy}
      * on {@code targetPredictionId} — so the actor isn't charged twice. Counts
      * pending too (the debit happens AFTER_COMMIT, the slot is already consumed).

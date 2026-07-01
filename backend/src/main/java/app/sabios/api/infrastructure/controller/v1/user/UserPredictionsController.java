@@ -358,9 +358,26 @@ public class UserPredictionsController {
             predictions.add(row);
         }
 
+        // The CURRENT user's own APPLIED power-up usages on their own picks for this
+        // match (double_or_nothing / shield / repick / paid_place). Hydrates the
+        // client so it can hide the "buy" button and not attempt an already-spent
+        // re-buy. Scoped to the caller (actor == me) and their own predictions only.
+        List<String> myPredictionIds = all.stream()
+            .filter(p -> me.id().equals(p.userId()))
+            .map(app.sabios.core.prediction.domain.model.Prediction::id)
+            .toList();
+        List<Map<String, Object>> ownPowerUps = new ArrayList<>();
+        for (PowerUpUsage u : powerUps.findAppliedByActorForPredictions(me.id(), myPredictionIds)) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("predictionId", u.targetPredictionId());
+            row.put("type", u.type().value());
+            ownPowerUps.add(row);
+        }
+
         return java.util.Map.of(
             "locked", locked,
-            "predictions", predictions
+            "predictions", predictions,
+            "ownPowerUps", ownPowerUps
         );
     }
 

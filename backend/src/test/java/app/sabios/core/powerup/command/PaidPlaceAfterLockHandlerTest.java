@@ -195,5 +195,6 @@ class PaidPlaceAfterLockHandlerTest {
         @Override public boolean hasAppliedDoubleOrNothing(String t) { return false; }
         @Override public java.util.List<PowerUpUsage> findAppliedSpiesByActor(String a, java.util.List<String> ids) { return java.util.List.of(); }
         @Override public boolean hasSpyByActor(String a, String t) { return false; }
+        @Override public java.util.List<PowerUpUsage> findAppliedByActorForPredictions(String a, java.util.List<String> ids) { return java.util.List.of(); }
     }
 }

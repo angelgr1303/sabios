@@ -156,6 +156,24 @@ public class PowerUpUsageHibernateRepository
     }
 
     @Override
+    public List<PowerUpUsage> findAppliedByActorForPredictions(String actorUserId, List<String> targetPredictionIds) {
+        if (targetPredictionIds == null || targetPredictionIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT u FROM PowerUpUsage u " +
+                "WHERE u.actorUserId = :actor " +
+                "  AND u.targetPredictionId IN :pids " +
+                "  AND u.status.value = :status",
+                PowerUpUsage.class
+            )
+            .setParameter("actor", actorUserId)
+            .setParameter("pids", targetPredictionIds)
+            .setParameter("status", PowerUpStatus.APPLIED)
+            .getResultList();
+    }
+
+    @Override
     public boolean hasSpyByActor(String actorUserId, String targetPredictionId) {
         // Count pending+applied: a pending row already consumed the slot (the
         // debit happens AFTER_COMMIT), so it blocks a duplicate charge.
