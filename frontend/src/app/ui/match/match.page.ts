@@ -2489,7 +2489,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
    * (the match's own kickoff). Once the match starts the pick is frozen.
    */
   protected repickWindowOpen(): boolean {
-    return this.coinsOn() && !this.isLockedYet();
+    // Paying to change a pick only applies once the jornada has STARTED but this
+    // match hasn't kicked off. While the jornada is still open, changes are free
+    // (just re-submit) — mirrors canPaidPlace()'s window.
+    return this.coinsOn() && this.isLockedYet() && !this.matchOwnKickoffPassed();
   }
 
   // ---- Power-up: repesca (paid place into a locked jornada) ------------------
