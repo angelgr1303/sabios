@@ -1908,6 +1908,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
           targetPredictionId: pu.predictionId,
         });
       }
+      // Reflect the hydrated power-up state immediately (this method returns
+      // early below when the jornada isn't locked, skipping the later
+      // markForCheck) so the double-or-nothing button flips to "active" without
+      // needing a tap.
+      this.cdr.markForCheck();
       if (!result.locked) {
         this.othersCards = [];
         this.othersMvp = [];
