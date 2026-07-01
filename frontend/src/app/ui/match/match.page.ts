@@ -30,7 +30,8 @@ import { Match } from '@domain/model/match.model';
 import { League, isPro, coinsEnabled, competitionOf } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
-import { groupByPosition, positionBucketLabelKey, PositionGroup } from '@domain/function/player-position';
+import { groupByPosition, positionBucketLabelKey, PositionGroup, PositionBucket } from '@domain/function/player-position';
+import { ApiClient } from '@domain/service/network/api.client';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload, MatchAssisterPayload,
   MatchPredictionPick, MatchPlatinumPredictionPick, MatchCardsRange,
@@ -41,7 +42,7 @@ import { PlacePrediction } from '@domain/command/prediction.command';
 import { PowerUpApi } from '@domain/service/api/powerup.api';
 import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
-import { POWER_UP_COST } from '@domain/model/powerup.model';
+import { POWER_UP_COST, PowerUpType } from '@domain/model/powerup.model';
 import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
 import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
 import { InterstitialAdService } from '@domain/service/ads/interstitial-ad.service';
@@ -718,63 +719,43 @@ interface MatchLike {
                 @if (mvpOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingMvp) {
-                  <!-- Home team -->
-                  @if (homePlayers.length) {
-                    <div class="mb-1">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.homeTeam?.crestUrl) {
-                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedMvpPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedMvpPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                  <!-- Team tabs (crest + code) so the picker shows one team at a
+                       time — cuts the scroll roughly in half. -->
+                  <div class="flex gap-2 mb-3">
+                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.homeTeam?.crestUrl) {
+                        <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.homeTeam?.code || '') | flag }}</span>
                       }
-                    </div>
-                  }
-                  <!-- Away team -->
-                  @if (awayPlayers.length) {
-                    <div class="mt-3">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.awayTeam?.crestUrl) {
-                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedMvpPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedMvpPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                      {{ match.homeTeam?.code }}
+                    </button>
+                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.awayTeam?.crestUrl) {
+                        <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.awayTeam?.code || '') | flag }}</span>
+                      }
+                      {{ match.awayTeam?.code }}
+                    </button>
+                  </div>
+                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                    <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                      {{ t(positionLabelKey(g.bucket)) }}
+                    </p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      @for (p of g.players; track p.id) {
+                        <button type="button" (click)="selectedMvpPlayerId = p.id"
+                          class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
+                          [class]="selectedMvpPlayerId === p.id
+                            ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                            : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                          {{ p.name }}
+                        </button>
                       }
                     </div>
                   }
@@ -916,63 +897,42 @@ interface MatchLike {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingScorer) {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada gol que marque (doblete = doble, triplete = triple).</p>
-                  <!-- Home team -->
-                  @if (homePlayers.length) {
-                    <div class="mb-1">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.homeTeam?.crestUrl) {
-                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedScorerPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedScorerPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                  <!-- Team tabs — one team at a time to cut scrolling. -->
+                  <div class="flex gap-2 mb-3">
+                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.homeTeam?.crestUrl) {
+                        <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.homeTeam?.code || '') | flag }}</span>
                       }
-                    </div>
-                  }
-                  <!-- Away team -->
-                  @if (awayPlayers.length) {
-                    <div class="mt-3">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.awayTeam?.crestUrl) {
-                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedScorerPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedScorerPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                      {{ match.homeTeam?.code }}
+                    </button>
+                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.awayTeam?.crestUrl) {
+                        <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.awayTeam?.code || '') | flag }}</span>
+                      }
+                      {{ match.awayTeam?.code }}
+                    </button>
+                  </div>
+                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                    <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                      {{ t(positionLabelKey(g.bucket)) }}@if (scorerBucketPoints(g.bucket) !== null) {<span class="ml-1.5 text-sabios-accent normal-case tracking-normal">· {{ scorerBucketPoints(g.bucket) }} pts</span>}
+                    </p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      @for (p of g.players; track p.id) {
+                        <button type="button" (click)="selectedScorerPlayerId = p.id"
+                          class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
+                          [class]="selectedScorerPlayerId === p.id
+                            ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                            : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                          {{ p.name }}
+                        </button>
                       }
                     </div>
                   }
@@ -1114,63 +1074,42 @@ interface MatchLike {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingAssister) {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada asistencia que reparta (doble = doble, triple = triple).</p>
-                  <!-- Home team -->
-                  @if (homePlayers.length) {
-                    <div class="mb-1">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.homeTeam?.crestUrl) {
-                          <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.homeTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.homeTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(homePlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedAssisterPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedAssisterPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                  <!-- Team tabs — one team at a time to cut scrolling. -->
+                  <div class="flex gap-2 mb-3">
+                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.homeTeam?.crestUrl) {
+                        <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.homeTeam?.code || '') | flag }}</span>
                       }
-                    </div>
-                  }
-                  <!-- Away team -->
-                  @if (awayPlayers.length) {
-                    <div class="mt-3">
-                      <div class="flex items-center gap-2 mb-2 px-1">
-                        @if (match.awayTeam?.crestUrl) {
-                          <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-6 h-6 object-contain" />
-                        } @else {
-                          <span class="text-lg">{{ (match.awayTeam?.code || '') | flag }}</span>
-                        }
-                        <span class="text-xs font-bold text-sabios-muted uppercase tracking-wider">{{ match.awayTeam?.code }}</span>
-                      </div>
-                      @for (g of groupedPlayers(awayPlayers); track g.bucket) {
-                        <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
-                          {{ t(positionLabelKey(g.bucket)) }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-1.5">
-                          @for (p of g.players; track p.id) {
-                            <button type="button" (click)="selectedAssisterPlayerId = p.id"
-                              class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all
-                                     ring-1"
-                              [class]="selectedAssisterPlayerId === p.id
-                                ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
-                                : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
+                      {{ match.homeTeam?.code }}
+                    </button>
+                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                      class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
+                             text-xs font-bold uppercase tracking-wider transition-all">
+                      @if (match.awayTeam?.crestUrl) {
+                        <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-5 h-5 object-contain" />
+                      } @else {
+                        <span class="text-base">{{ (match.awayTeam?.code || '') | flag }}</span>
+                      }
+                      {{ match.awayTeam?.code }}
+                    </button>
+                  </div>
+                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                    <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
+                      {{ t(positionLabelKey(g.bucket)) }}
+                    </p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      @for (p of g.players; track p.id) {
+                        <button type="button" (click)="selectedAssisterPlayerId = p.id"
+                          class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-all ring-1"
+                          [class]="selectedAssisterPlayerId === p.id
+                            ? 'bg-sabios-gold/20 text-sabios-primary ring-sabios-gold'
+                            : 'bg-sabios-bg text-sabios-primary ring-black/5 active:scale-95'">
+                          {{ p.name }}
+                        </button>
                       }
                     </div>
                   }
@@ -1546,6 +1485,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly shareService = inject(PredictionShareService);
   private readonly adSuppression = inject(AdSuppressionService);
   private readonly interstitial = inject(InterstitialAdService);
+  private readonly apiClient = inject(ApiClient);
+
+  /** Active team tab in the player pickers (MVP/scorer/assister) — cuts scroll. */
+  public playerTab: 'home' | 'away' = 'home';
+
+  /** Per-position goalscorer points from THIS league's scoring rules (reactive). */
+  private scorerPointsByBucket: Partial<Record<PositionBucket, number>> = {};
   private readonly flagPipe = new FlagPipe();
 
   /** Display-only power-up costs (the authoritative debit is server-side). */
@@ -1889,6 +1835,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
           this.fetchMatchInLeague(leagueId, matchId),
           this.fetchMatchPlatinumInLeague(leagueId, matchId),
           this.reactionApi.fetchForMatch(leagueId, matchId),
+          this.fetchScorerRules(leagueId),
         ]);
       } catch {
         // Silent.
@@ -1949,6 +1896,18 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
     try {
       const result = await this.predictionApi.fetchMatchPlatinumInLeague(leagueId, matchId);
+      // Hydrate the (session-only) power-up store with the server-authoritative
+      // active power-ups on our own picks, so the double-or-nothing / shield UI
+      // reflects reality on re-entry (and we don't offer to re-buy what we own).
+      // Must run BEFORE the `!locked` early-return: doubles are valid pre-lock.
+      for (const pu of result.ownPowerUps ?? []) {
+        this.powerUpStore.record({
+          id: `${pu.predictionId}:${pu.type}`,
+          type: pu.type as PowerUpType,
+          leagueId,
+          targetPredictionId: pu.predictionId,
+        });
+      }
       if (!result.locked) {
         this.othersCards = [];
         this.othersMvp = [];
@@ -2237,6 +2196,43 @@ export class MatchDetailPage extends BasePage implements OnInit {
   /** i18n label key for a position bucket, e.g. `predictions.positions.gk`. */
   protected positionLabelKey(bucket: PositionGroup['bucket']): string {
     return positionBucketLabelKey(bucket);
+  }
+
+  /** Per-goal goalscorer points for a position bucket in THIS league, or null. */
+  protected scorerBucketPoints(bucket: PositionBucket): number | null {
+    return this.scorerPointsByBucket[bucket] ?? null;
+  }
+
+  /** Players of the currently-selected team tab (home/away) in the pickers. */
+  protected activeTabPlayers(): Player[] {
+    return this.playerTab === 'home' ? this.homePlayers : this.awayPlayers;
+  }
+
+  /** CSS classes for a team tab chip (active vs inactive). */
+  protected teamTabClass(which: 'home' | 'away'): string {
+    return this.playerTab === which
+      ? 'bg-sabios-gold/20 ring-2 ring-sabios-gold text-sabios-primary'
+      : 'bg-sabios-bg ring-1 ring-black/5 text-sabios-muted active:scale-95';
+  }
+
+  /** Load this league's per-position goalscorer points (reactive to overrides). */
+  private async fetchScorerRules(leagueId: string): Promise<void> {
+    try {
+      const rules = await this.apiClient.get<{ ruleKey: string; points: number }[]>(
+        `/leagues/${leagueId}/scoring/rules`,
+      );
+      const map: Partial<Record<PositionBucket, number>> = {};
+      for (const r of rules) {
+        if (r.ruleKey === 'match_scorer_gk') map.GK = r.points;
+        else if (r.ruleKey === 'match_scorer_def') map.DEF = r.points;
+        else if (r.ruleKey === 'match_scorer_mid') map.MID = r.points;
+        else if (r.ruleKey === 'match_scorer_fwd') map.FWD = r.points;
+      }
+      this.scorerPointsByBucket = map;
+      this.cdr.markForCheck();
+    } catch {
+      this.scorerPointsByBucket = {};
+    }
   }
 
   /** Load players from both teams for the match_mvp selector. */

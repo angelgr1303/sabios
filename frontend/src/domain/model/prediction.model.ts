@@ -516,7 +516,16 @@ export interface MatchPlatinumPredictionPick {
 }
 
 /** Wire response for the PLATINUM per-match reveal endpoint. */
+/** One of the caller's own APPLIED power-ups on their pick for this match. */
+export interface OwnPowerUp {
+  predictionId: string;
+  /** Frontend PowerUpType string, e.g. 'double_or_nothing' | 'shield'. */
+  type: string;
+}
+
 export interface MatchPlatinumPredictionsInLeague {
   locked: boolean;
   predictions: MatchPlatinumPredictionPick[];
+  /** The caller's own active power-ups on their picks (server-authoritative). */
+  ownPowerUps?: OwnPowerUp[];
 }
