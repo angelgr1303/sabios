@@ -41,7 +41,7 @@ export class AdMobService {
   private lastInterstitialAt = 0;
 
   /** Minimum gap between interstitials (ms). Keeps ads from spamming the user. */
-  private static readonly INTERSTITIAL_MIN_INTERVAL_MS = 3 * 60_000;
+  private static readonly INTERSTITIAL_MIN_INTERVAL_MS = 5 * 60_000;
 
   /** Whether native ads can be used right now. */
   public isAvailable(): boolean {

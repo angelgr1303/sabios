@@ -44,6 +44,7 @@ import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
 import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
+import { InterstitialAdService } from '@domain/service/ads/interstitial-ad.service';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -1332,7 +1333,11 @@ interface MatchLike {
           }
         }
 
-        <div class="h-24"></div>
+        <!-- Bottom clearance. On non-PLATINUM leagues a FREE-tier user may see
+             the fixed ad banner (footer ~72px + banner ~88px), so reserve
+             enough space that the "Desbloquear PLATINUM" block scrolls clear of
+             it. PLATINUM has no ad → smaller spacer. -->
+        <div [class]="selectedLeague?.tier === 'platinum' ? 'h-24' : 'h-48'"></div>
       } @else {
         <div class="px-4 pt-8">
           <ion-skeleton-text animated="true" style="width: 100%; height: 220px; border-radius: 16px;"></ion-skeleton-text>
@@ -1540,6 +1545,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly transloco = inject(TranslocoService);
   private readonly shareService = inject(PredictionShareService);
   private readonly adSuppression = inject(AdSuppressionService);
+  private readonly interstitial = inject(InterstitialAdService);
   private readonly flagPipe = new FlagPipe();
 
   /** Display-only power-up costs (the authoritative debit is server-side). */
@@ -1688,6 +1694,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.stopLivePolling();
     document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.releaseAdSuppression();
+    // Natural break point: occasionally show a full-screen ad to FREE users
+    // (heavily gated inside the service so it stays subtle).
+    this.interstitial.maybeShow();
   }
 
   public override ngOnDestroy(): void {
