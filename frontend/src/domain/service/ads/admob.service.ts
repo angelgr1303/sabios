@@ -33,6 +33,10 @@ export class AdMobService {
   private initPromise: Promise<boolean> | null = null;
   /** Whether the native banner is currently displayed (guards duplicate calls). */
   private bannerShown = false;
+  /** The DESIRED banner state — decouples intent from the async show/hide so a
+   *  hide requested mid-show (or vice-versa) always wins. Prevents the "banner
+   *  stuck on for paying users" race (show() is slow: AdMob init + load). */
+  private wantBanner = false;
   /** Wall-clock of the last interstitial shown — throttles to one / few minutes. */
   private lastInterstitialAt = 0;
 
@@ -92,8 +96,12 @@ export class AdMobService {
    */
   public async showBanner(): Promise<void> {
     if (!this.isAvailable()) return;
+    this.wantBanner = true;
     if (this.bannerShown) return;
+    // init + show are slow; a hideBanner() can land in between. Re-check the
+    // desired state after each await so a hide that arrived mid-flight wins.
     if (!(await this.initialize())) return;
+    if (!this.wantBanner) return;
     try {
       const options: BannerAdOptions = {
         adId: this.bannerId(),
@@ -105,6 +113,8 @@ export class AdMobService {
       };
       await AdMob.showBanner(options);
       this.bannerShown = true;
+      // A hide was requested while we were showing → honour it now.
+      if (!this.wantBanner) await this.hideBanner();
     } catch {
       /* banner failed to load — ignore. */
     }
@@ -113,6 +123,7 @@ export class AdMobService {
   /** Hides (removes) the native banner. No-op off-native or when not shown. */
   public async hideBanner(): Promise<void> {
     if (!this.isAvailable()) return;
+    this.wantBanner = false;
     if (!this.bannerShown) return;
     try {
       await AdMob.removeBanner();

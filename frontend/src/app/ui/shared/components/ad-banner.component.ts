@@ -209,7 +209,12 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
       combineLatest([this.leagueApi.all$(), this.leagueApi.loaded$()]),
       ([leagues, loaded]: [League[], boolean]) => {
         this.leaguesLoaded = loaded;
-        this.hasFreeOnly = !leagues.some((l) => leagueIsPro(l));
+        // Treat an EMPTY list as "not free-only". `fetchAll()` does
+        // `reset() → saveAll()`, and the reset() emits [] for a tick — with
+        // `loaded` already true that briefly looked like a free-only user and
+        // flipped the banner ON for paying users (then a race left the native
+        // banner stuck). Require at least one league, none of them paid.
+        this.hasFreeOnly = leagues.length > 0 && !leagues.some((l) => leagueIsPro(l));
         this.recompute();
       },
     );
