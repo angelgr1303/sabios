@@ -43,6 +43,7 @@ import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
+import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
 
 type MatchStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled';
 
@@ -546,6 +547,33 @@ interface MatchLike {
                     <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="cardsOpen"></ion-icon>
                   </span>
                 </button>
+                <!-- Compact actions (collapsed): keep doble-o-nada / repesca
+                     reachable without re-opening the picker. Conditions mirror
+                     the open body. -->
+                @if (!cardsOpen) {
+                  @if (coinsOn() && doubleWindowOpen() && myCardsPrediction
+                       && (!selectedCardsRange || myCardsPrediction.range === selectedCardsRange)) {
+                    <div class="px-4 pb-3">
+                      @if (hasDoubledProp('match_cards')) {
+                        <p class="text-center text-[11px] font-extrabold uppercase tracking-wider text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                      } @else {
+                        <button type="button" (click)="doubleOrNothing('match_cards', $event)"
+                          class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                                 font-extrabold tracking-wide active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                          ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
+                        </button>
+                      }
+                    </div>
+                  } @else if (canPaidPlace('match_cards')) {
+                    <div class="px-4 pb-3">
+                      <button type="button" (click)="startPaidPlace('match_cards')"
+                        class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.paidPlace.offerCards') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                      </button>
+                    </div>
+                  }
+                }
                 @if (cardsOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingCards) {
@@ -662,6 +690,30 @@ interface MatchLike {
                     <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="mvpOpen"></ion-icon>
                   </span>
                 </button>
+                @if (!mvpOpen) {
+                  @if (coinsOn() && doubleWindowOpen() && myMvpPrediction
+                       && (!selectedMvpPlayerId || myMvpPrediction.playerId === selectedMvpPlayerId)) {
+                    <div class="px-4 pb-3">
+                      @if (hasDoubledProp('match_mvp')) {
+                        <p class="text-center text-[11px] font-extrabold uppercase tracking-wider text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                      } @else {
+                        <button type="button" (click)="doubleOrNothing('match_mvp', $event)"
+                          class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                                 font-extrabold tracking-wide active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                          ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
+                        </button>
+                      }
+                    </div>
+                  } @else if (canPaidPlace('match_mvp')) {
+                    <div class="px-4 pb-3">
+                      <button type="button" (click)="startPaidPlace('match_mvp')"
+                        class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.paidPlace.offerMvp') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                      </button>
+                    </div>
+                  }
+                }
                 @if (mvpOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingMvp) {
@@ -835,6 +887,30 @@ interface MatchLike {
                     <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="scorerOpen"></ion-icon>
                   </span>
                 </button>
+                @if (!scorerOpen) {
+                  @if (coinsOn() && doubleWindowOpen() && myScorerPrediction
+                       && (!selectedScorerPlayerId || myScorerPrediction.playerId === selectedScorerPlayerId)) {
+                    <div class="px-4 pb-3">
+                      @if (hasDoubledProp('match_scorer')) {
+                        <p class="text-center text-[11px] font-extrabold uppercase tracking-wider text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                      } @else {
+                        <button type="button" (click)="doubleOrNothing('match_scorer', $event)"
+                          class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                                 font-extrabold tracking-wide active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                          ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
+                        </button>
+                      }
+                    </div>
+                  } @else if (canPaidPlace('match_scorer')) {
+                    <div class="px-4 pb-3">
+                      <button type="button" (click)="startPaidPlace('match_scorer')"
+                        class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.paidPlace.offerScorer') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                      </button>
+                    </div>
+                  }
+                }
                 @if (scorerOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingScorer) {
@@ -1009,6 +1085,30 @@ interface MatchLike {
                     <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="assisterOpen"></ion-icon>
                   </span>
                 </button>
+                @if (!assisterOpen) {
+                  @if (coinsOn() && doubleWindowOpen() && myAssisterPrediction
+                       && (!selectedAssisterPlayerId || myAssisterPrediction.playerId === selectedAssisterPlayerId)) {
+                    <div class="px-4 pb-3">
+                      @if (hasDoubledProp('match_assister')) {
+                        <p class="text-center text-[11px] font-extrabold uppercase tracking-wider text-sabios-accent">⚡ {{ t('powerups.doubleOrNothing.activeShort') }}</p>
+                      } @else {
+                        <button type="button" (click)="doubleOrNothing('match_assister', $event)"
+                          class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                                 font-extrabold tracking-wide active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                          ⚡ {{ t('powerups.doubleOrNothing.cta') }} <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ POWER_UP_COST.double_or_nothing }}
+                        </button>
+                      }
+                    </div>
+                  } @else if (canPaidPlace('match_assister')) {
+                    <div class="px-4 pb-3">
+                      <button type="button" (click)="startPaidPlace('match_assister')"
+                        class="w-full py-2.5 rounded-xl bg-white text-sabios-primary ring-1 ring-sabios-accent/40
+                               text-sm font-extrabold active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+                        {{ t('powerups.paidPlace.offerAssister') }}<img src="assets/icons/sabicoin.svg" alt="" width="14" height="14" class="inline-block align-text-bottom" style="width:14px;height:14px;" />{{ PAID_PLACE_COST }}
+                      </button>
+                    </div>
+                  }
+                }
                 @if (assisterOpen) {
                 <div class="px-4 pb-4">
                 @if (!isLockedYet() || placingAssister) {
@@ -1439,6 +1539,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly walletStore = inject(WalletStore);
   private readonly transloco = inject(TranslocoService);
   private readonly shareService = inject(PredictionShareService);
+  private readonly adSuppression = inject(AdSuppressionService);
   private readonly flagPipe = new FlagPipe();
 
   /** Display-only power-up costs (the authoritative debit is server-side). */
@@ -1503,6 +1604,9 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** True when the user belongs to at least one PLATINUM league. */
   public hasPlatinumLeague = false;
+
+  /** Whether THIS page is currently force-hiding the ad banner (platinum). */
+  private adSuppressed = false;
 
   /** The currently selected league object (derived from the pill strip). */
   protected get selectedLeague(): League | null {
@@ -1583,12 +1687,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public ionViewDidLeave(): void {
     this.stopLivePolling();
     document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.releaseAdSuppression();
   }
 
   public override ngOnDestroy(): void {
     super.ngOnDestroy();
     this.stopLivePolling();
     document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.releaseAdSuppression();
   }
 
   private startLivePolling(): void {
@@ -1738,8 +1844,32 @@ export class MatchDetailPage extends BasePage implements OnInit {
     this.reloadLeagueData();
   }
 
+  /** Hide/show the global ad banner based on the selected league's tier. */
+  private syncAdSuppression(): void {
+    const shouldSuppress = this.selectedLeague?.tier === 'platinum';
+    if (shouldSuppress && !this.adSuppressed) {
+      this.adSuppression.suppress();
+      this.adSuppressed = true;
+    } else if (!shouldSuppress && this.adSuppressed) {
+      this.adSuppression.release();
+      this.adSuppressed = false;
+    }
+  }
+
+  /** Release any ad suppression this page holds (on leave/destroy). */
+  private releaseAdSuppression(): void {
+    if (this.adSuppressed) {
+      this.adSuppression.release();
+      this.adSuppressed = false;
+    }
+  }
+
   /** Fetch predictions + match-in-league picks + reactions for the selected league. */
   private reloadLeagueData(): void {
+    // PLATINUM is a premium, ad-free context — hide the banner while the
+    // selected league is platinum (also stops it overlapping the PLATINUM
+    // prediction sections at the bottom of the page).
+    this.syncAdSuppression();
     const leagueId = this.selectedLeagueId;
     const matchId = this.matchId;
     if (!leagueId || !matchId) return;
@@ -2196,6 +2326,10 @@ export class MatchDetailPage extends BasePage implements OnInit {
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
       await this.toast.show('Prediccion guardada', 'success');
+      // Collapse the range picker now the pick is committed (parity with the
+      // MVP/scorer/assister sections).
+      this.cardsOpen = false;
+      this.cdr.markForCheck();
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
@@ -2394,10 +2528,12 @@ export class MatchDetailPage extends BasePage implements OnInit {
   /** Enter paid-place mode for a type (opens the picker; submit routes to repesca). */
   protected startPaidPlace(type: 'match_exact' | 'match_cards' | 'match_mvp' | 'match_scorer' | 'match_assister'): void {
     if (type === 'match_exact') { this.editHome = 0; this.editAway = 0; this.placingExact = true; }
-    if (type === 'match_cards') this.placingCards = true;
-    if (type === 'match_mvp') this.placingMvp = true;
-    if (type === 'match_scorer') this.placingScorer = true;
-    if (type === 'match_assister') this.placingAssister = true;
+    // Also expand the section so the picker is revealed — the repesca CTA can
+    // now be tapped from the collapsed compact state, not just the open body.
+    if (type === 'match_cards') { this.placingCards = true; this.cardsOpen = true; }
+    if (type === 'match_mvp') { this.placingMvp = true; this.mvpOpen = true; }
+    if (type === 'match_scorer') { this.placingScorer = true; this.scorerOpen = true; }
+    if (type === 'match_assister') { this.placingAssister = true; this.assisterOpen = true; }
     this.cdr.markForCheck();
   }
 
