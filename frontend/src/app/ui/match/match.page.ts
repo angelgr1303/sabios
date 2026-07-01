@@ -681,15 +681,15 @@ interface MatchLike {
               <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card mb-3 overflow-hidden">
                 <button type="button" (click)="mvpOpen = !mvpOpen"
                   class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
-                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center flex-shrink-0">
                     <span aria-hidden="true" class="mr-2">&#x2B50;</span>
                     MVP del partido
                   </span>
-                  <span class="flex items-center gap-2">
+                  <span class="flex items-center gap-2 min-w-0 flex-1 justify-end">
                     @if (myMvpPrediction) {
-                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ mvpPlayerName(myMvpPrediction.playerId) }}</span>
+                      <span class="text-xs font-bold text-sabios-accent truncate min-w-0">{{ mvpPlayerName(myMvpPrediction.playerId) }}</span>
                     }
-                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="mvpOpen"></ion-icon>
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform flex-shrink-0" [class.rotate-180]="mvpOpen"></ion-icon>
                   </span>
                 </button>
                 @if (!mvpOpen) {
@@ -858,15 +858,15 @@ interface MatchLike {
               <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card overflow-hidden">
                 <button type="button" (click)="scorerOpen = !scorerOpen"
                   class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
-                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center flex-shrink-0">
                     <span aria-hidden="true" class="mr-2">&#x26BD;</span>
                     Goleador del partido
                   </span>
-                  <span class="flex items-center gap-2">
+                  <span class="flex items-center gap-2 min-w-0 flex-1 justify-end">
                     @if (myScorerPrediction) {
-                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ scorerPlayerName(myScorerPrediction.playerId) }}</span>
+                      <span class="text-xs font-bold text-sabios-accent truncate min-w-0">{{ scorerPlayerName(myScorerPrediction.playerId) }}</span>
                     }
-                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="scorerOpen"></ion-icon>
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform flex-shrink-0" [class.rotate-180]="scorerOpen"></ion-icon>
                   </span>
                 </button>
                 @if (!scorerOpen) {
@@ -1035,15 +1035,15 @@ interface MatchLike {
               <div class="bg-white rounded-2xl ring-1 ring-amber-300/50 shadow-sabios-card overflow-hidden mt-3">
                 <button type="button" (click)="assisterOpen = !assisterOpen"
                   class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left">
-                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center">
+                  <span class="text-sm font-bold text-sabios-primary inline-flex items-center flex-shrink-0">
                     <span aria-hidden="true" class="mr-2">&#x26A1;</span>
                     Asistente del partido
                   </span>
-                  <span class="flex items-center gap-2">
+                  <span class="flex items-center gap-2 min-w-0 flex-1 justify-end">
                     @if (myAssisterPrediction) {
-                      <span class="text-xs font-bold text-sabios-accent truncate max-w-[120px]">{{ assisterPlayerName(myAssisterPrediction.playerId) }}</span>
+                      <span class="text-xs font-bold text-sabios-accent truncate min-w-0">{{ assisterPlayerName(myAssisterPrediction.playerId) }}</span>
                     }
-                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform" [class.rotate-180]="assisterOpen"></ion-icon>
+                    <ion-icon name="chevron-down" class="text-sabios-muted transition-transform flex-shrink-0" [class.rotate-180]="assisterOpen"></ion-icon>
                   </span>
                 </button>
                 @if (!assisterOpen) {
@@ -1741,6 +1741,12 @@ export class MatchDetailPage extends BasePage implements OnInit {
       } catch {
         // Silent: the stores will retry on next mount.
       }
+      // Players/teams may have arrived AFTER the fixture, so re-derive the
+      // rosters and refresh: `mvpPlayerName()` etc. use `syncById` at render
+      // time and there's no player-store subscription to re-run CD, so a pick's
+      // name would otherwise stay "Jugador desconocido" until the next tap.
+      if (this.rawMatch) this.loadMatchPlayers(this.rawMatch);
+      this.cdr.markForCheck();
     });
   }
 
