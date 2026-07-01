@@ -430,12 +430,6 @@ export const ES: Translation = {
       cta: 'Ver planes →',
       dismiss: 'Ahora no',
     },
-    reopenUpsell: {
-      title: '🔓 ¿Te quedaste sin tiempo?',
-      message: '¿No te ha dado tiempo a completar tus predicciones globales o de los grupos que ya han empezado? Con la liga PLATINUM puedes reabrirlas.',
-      cta: 'Descubrir PLATINUM',
-      dismiss: 'Ahora no',
-    },
     settings: {
       title: 'Ajustes de la liga',
       generalSection: 'General',
