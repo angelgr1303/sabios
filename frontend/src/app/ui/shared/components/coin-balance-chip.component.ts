@@ -12,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 
 import { WalletStore } from '@domain/store/wallet.store';
+import { CoinApi } from '@domain/service/api/coin.api';
 import { countUp, pulse } from '@domain/function/animation.helper';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
 
@@ -56,6 +57,7 @@ import { HapticsService } from '@domain/service/haptics/haptics.service';
 })
 export class CoinBalanceChipComponent implements OnInit, OnDestroy {
   private readonly walletStore = inject(WalletStore);
+  private readonly coinApi = inject(CoinApi);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly haptics = inject(HapticsService);
 
@@ -68,6 +70,11 @@ export class CoinBalanceChipComponent implements OnInit, OnDestroy {
   private first = true;
 
   public ngOnInit(): void {
+    // Ensure the balance is fresh whenever the chip is shown. On a fresh
+    // form login the boot-time wallet hydration doesn't re-run, so without
+    // this the home chip read 0 until the user opened the Tienda.
+    void this.coinApi.fetchWallet().catch(() => undefined);
+
     this.sub = this.walletStore.balance$.subscribe((balance) => {
       if (this.first) {
         // First emission: snap, no animation (avoids a count-up from 0 on load).
