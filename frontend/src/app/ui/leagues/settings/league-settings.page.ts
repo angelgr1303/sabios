@@ -187,12 +187,10 @@ const COMPETITION_LABEL_KEY: Record<CompetitionCode, string> = {
                     type="button"
                     (click)="onSplitsChange(s)"
                     [disabled]="seasonStarted || s === splitsDraft"
-                    [class.ring-sabios-primary]="splitsDraft === s"
-                    [class.ring-2]="splitsDraft === s"
-                    [class.ring-slate-200]="splitsDraft !== s"
-                    [class.ring-1]="splitsDraft !== s"
-                    class="py-2.5 rounded-xl text-sm font-bold text-sabios-primary
-                           dark:text-white hover:bg-sabios-bg active:scale-[0.97] transition-all
+                    [ngClass]="splitsDraft === s
+                      ? 'ring-2 ring-sabios-accent bg-sabios-accent/15 text-sabios-primary dark:bg-sabios-accent/25 dark:text-white'
+                      : 'ring-1 ring-slate-200 bg-sabios-bg text-sabios-primary hover:bg-slate-100 dark:ring-slate-600 dark:bg-slate-700/60 dark:text-white dark:hover:bg-slate-600'"
+                    class="py-2.5 rounded-xl text-sm font-bold active:scale-[0.97] transition-all
                            disabled:opacity-40 disabled:cursor-not-allowed">
                     {{ t('leagues.config.splitsOption' + s) }}
                   </button>
