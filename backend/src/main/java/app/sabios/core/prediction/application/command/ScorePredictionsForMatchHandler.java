@@ -82,6 +82,11 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
                     prediction.markScored(points, clock);
                     repository.save(prediction);
                     totalScored++;
+                } else if (prediction.type().isMatchAssister() && snapshot.assisterPlayerIds() != null) {
+                    int points = scoringService.scoreMatchAssister(prediction, snapshot.assisterPlayerIds());
+                    prediction.markScored(points, clock);
+                    repository.save(prediction);
+                    totalScored++;
                 }
             } catch (RuntimeException e) {
                 log.error("[scoring] skipped poison prediction -- predictionId={}, type={}, matchId={}",

@@ -41,6 +41,7 @@ public class PredictionType {
     public static final String MATCH_CARDS        = "match_cards";
     public static final String MATCH_MVP          = "match_mvp";
     public static final String MATCH_SCORER       = "match_scorer";
+    public static final String MATCH_ASSISTER     = "match_assister";
     public static final String FINAL_SCORE        = "final_score";
 
     // Club competition (LaLiga / Champions) season-long globals.
@@ -64,7 +65,7 @@ public class PredictionType {
     private static final List<String> VALUES = List.of(
         MATCH_EXACT, GROUP_WINNER, TOURNAMENT_WINNER, TOP_SCORER, FINAL_MATCHUP, TOP_SCORER_TEAM,
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         LEAGUE_WINNER, LEAGUE_RUNNER_UP, LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_CONFERENCE,
         LEAGUE_RELEGATION, LEAGUE_TABLE,
         COACH_SACKED, MONTH_MVP
@@ -78,7 +79,7 @@ public class PredictionType {
     private static final Set<String> PRO_ONLY_TYPES = Set.of(
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
         // PLATINUM-only items are also "pro+" gated.
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         // Club competition PRO globals (league_winner + league_runner_up stay FREE).
         LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_RELEGATION,
         // PLATINUM-only globals — like the other PLATINUM items, also pro+ gated.
@@ -92,7 +93,7 @@ public class PredictionType {
      * them locked with the PLATINUM upgrade upsell.
      */
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
-        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, FINAL_SCORE,
+        THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         // Club competition PLATINUM globals + season props.
         LEAGUE_CONFERENCE, LEAGUE_TABLE, COACH_SACKED, MONTH_MVP
     );
@@ -131,6 +132,7 @@ public class PredictionType {
     public static PredictionType matchCards()                 { return new PredictionType(MATCH_CARDS); }
     public static PredictionType matchMvp()                   { return new PredictionType(MATCH_MVP); }
     public static PredictionType matchScorer()                { return new PredictionType(MATCH_SCORER); }
+    public static PredictionType matchAssister()              { return new PredictionType(MATCH_ASSISTER); }
     public static PredictionType finalScore()                 { return new PredictionType(FINAL_SCORE); }
     public static PredictionType leagueWinner()               { return new PredictionType(LEAGUE_WINNER); }
     public static PredictionType leagueRunnerUp()             { return new PredictionType(LEAGUE_RUNNER_UP); }
@@ -162,6 +164,7 @@ public class PredictionType {
     public boolean isMatchCards()             { return MATCH_CARDS.equals(value); }
     public boolean isMatchMvp()               { return MATCH_MVP.equals(value); }
     public boolean isMatchScorer()            { return MATCH_SCORER.equals(value); }
+    public boolean isMatchAssister()          { return MATCH_ASSISTER.equals(value); }
     public boolean isFinalScore()             { return FINAL_SCORE.equals(value); }
     public boolean isLeagueWinner()           { return LEAGUE_WINNER.equals(value); }
     public boolean isLeagueRunnerUp()         { return LEAGUE_RUNNER_UP.equals(value); }
@@ -174,7 +177,7 @@ public class PredictionType {
     public boolean isMonthMvp()               { return MONTH_MVP.equals(value); }
 
     /** True if this type is tied to a specific match (uses matchId as targetId). */
-    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value); }
+    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value) || MATCH_ASSISTER.equals(value); }
 
     /** True if this type requires at least Liga PRO (PRO or PLATINUM). */
     public boolean isProOnly()                { return PRO_ONLY_TYPES.contains(value); }

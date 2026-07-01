@@ -91,6 +91,7 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_MATCH_SCORER_DEF,           7); // defender scores
         values.put(ScoringService.K_MATCH_SCORER_MID,           5); // midfielder scores (also the unknown-position fallback bucket)
         values.put(ScoringService.K_MATCH_SCORER_FWD,           3); // forward scores — most common
+        values.put(ScoringService.K_MATCH_ASSISTER_CORRECT,     4); // per assist — flat (assists aren't position-weighted)
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Club competition (LaLiga / Champions) season globals ---

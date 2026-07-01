@@ -26,6 +26,7 @@ public class PendingResolutionMatchView {
     public Integer totalCards;
     public String motmPlayerId;
     public List<String> scorerPlayerIds;
+    public List<String> assisterPlayerIds;
 
     public PendingResolutionMatchView() {
         // For frameworks needing a no-arg ctor.
@@ -48,5 +49,6 @@ public class PendingResolutionMatchView {
         this.totalCards = match.totalCards();
         this.motmPlayerId = match.motmPlayerId();
         this.scorerPlayerIds = match.scorerPlayerIdList();
+        this.assisterPlayerIds = match.assisterPlayerIdList();
     }
 }

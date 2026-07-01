@@ -178,12 +178,12 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
-        // matchId is stored in targetId for match_exact, match_mvp, match_cards
-        // and match_scorer.
+        // matchId is stored in targetId for match_exact, match_mvp, match_cards,
+        // match_scorer and match_assister.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.targetId = :matchId " +
-                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer)",
+                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer, :matchAssister)",
                 Prediction.class
             )
             .setParameter("matchId", matchId)
@@ -191,6 +191,7 @@ public class PredictionHibernateRepository
             .setParameter("matchMvp", "match_mvp")
             .setParameter("matchCards", "match_cards")
             .setParameter("matchScorer", "match_scorer")
+            .setParameter("matchAssister", "match_assister")
             .getResultList();
     }
 
@@ -227,12 +228,13 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findMatchLevelPlatinumByLeagueAndMatch(String leagueId, String matchId) {
-        // matchId is stored in targetId for match_cards, match_mvp and match_scorer.
+        // matchId is stored in targetId for match_cards, match_mvp, match_scorer
+        // and match_assister.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.leagueId = :leagueId " +
                 "  AND p.targetId = :matchId " +
-                "  AND p.type.value IN (:cards, :mvp, :scorer)",
+                "  AND p.type.value IN (:cards, :mvp, :scorer, :assister)",
                 Prediction.class
             )
             .setParameter("leagueId", leagueId)
@@ -240,6 +242,7 @@ public class PredictionHibernateRepository
             .setParameter("cards", "match_cards")
             .setParameter("mvp", "match_mvp")
             .setParameter("scorer", "match_scorer")
+            .setParameter("assister", "match_assister")
             .getResultList();
     }
 

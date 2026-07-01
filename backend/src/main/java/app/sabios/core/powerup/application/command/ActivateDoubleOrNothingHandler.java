@@ -69,7 +69,7 @@ public class ActivateDoubleOrNothingHandler implements CommandHandler<ActivateDo
         // Only the three per-match PROP types can be doubled (NOT match_exact):
         // the scoring multiplier only applies to mvp/cards/scorer.
         PredictionType type = target.type();
-        if (!(type.isMatchMvp() || type.isMatchCards() || type.isMatchScorer())) {
+        if (!(type.isMatchMvp() || type.isMatchCards() || type.isMatchScorer() || type.isMatchAssister())) {
             throw PowerUpException.wrongType();
         }
         if (target.isScored()) {

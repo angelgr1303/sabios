@@ -17,10 +17,14 @@ public record MatchSnapshot(
     // Scorer ids with multiplicity preserved (a player listed twice scored a
     // brace), so match_scorer can award points per goal. {@code null} until the
     // match is resolved with scorers.
-    java.util.List<String> scorerPlayerIds
+    java.util.List<String> scorerPlayerIds,
+    // Assister ids with multiplicity preserved (a player listed twice provided
+    // two assists), so match_assister can award points per assist. {@code null}
+    // until the match is resolved with assisters.
+    java.util.List<String> assisterPlayerIds
 ) {
-    /** Backwards-compatible constructor for contexts that don't supply cards/motm/scorers. */
+    /** Backwards-compatible constructor for contexts that don't supply cards/motm/scorers/assisters. */
     public MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
-        this(matchId, homeGoals, awayGoals, null, null, null);
+        this(matchId, homeGoals, awayGoals, null, null, null, null);
     }
 }

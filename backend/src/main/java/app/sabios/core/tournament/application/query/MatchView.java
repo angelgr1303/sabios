@@ -34,6 +34,7 @@ public class MatchView {
     public Integer totalCards;
     public String motmPlayerId;
     public List<String> scorerPlayerIds;
+    public List<String> assisterPlayerIds;
 
     public MatchView() {
         // For frameworks needing a no-arg ctor.
@@ -83,5 +84,6 @@ public class MatchView {
         this.totalCards = match.totalCards();
         this.motmPlayerId = match.motmPlayerId();
         this.scorerPlayerIds = match.scorerPlayerIdList();
+        this.assisterPlayerIds = match.assisterPlayerIdList();
     }
 }

@@ -49,7 +49,8 @@ public class PaidPlaceAfterLockHandler implements CommandHandler<PaidPlaceAfterL
 
     private static final Set<String> MATCH_LEVEL_TYPES =
         Set.of(PredictionType.MATCH_EXACT, PredictionType.MATCH_CARDS,
-               PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER);
+               PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER,
+               PredictionType.MATCH_ASSISTER);
 
     private final PredictionRepository predictions;
     private final MatchRepository matches;

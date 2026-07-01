@@ -17,7 +17,8 @@ class PredictionTypeCatalogTest {
         PredictionType.MVP, PredictionType.GOLDEN_GLOVE, PredictionType.BEST_YOUNG_PLAYER,
         PredictionType.TOP_ASSISTER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
         PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.MATCH_CARDS,
-        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.FINAL_SCORE
+        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.MATCH_ASSISTER,
+        PredictionType.FINAL_SCORE
     );
 
     @Test

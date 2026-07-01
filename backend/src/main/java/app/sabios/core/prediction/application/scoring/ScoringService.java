@@ -15,6 +15,7 @@ import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
+import app.sabios.core.prediction.domain.payload.MatchAssisterPayload;
 import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
 import app.sabios.core.prediction.domain.payload.SilverBallPayload;
@@ -76,6 +77,9 @@ public class ScoringService {
     public static final String K_MATCH_CARDS_CORRECT        = "match_cards_correct";
     public static final String K_MATCH_MVP_CORRECT          = "match_mvp_correct";
     public static final String K_MATCH_SCORER_CORRECT       = "match_scorer_correct";
+    // Sibling of the goalscorer, but FLAT per assist (no position weighting —
+    // assists aren't position-weighted). Points = assists by the player × this key.
+    public static final String K_MATCH_ASSISTER_CORRECT     = "match_assister_correct";
 
     // Position-weighted goalscorer rule keys. A rarer scorer (GK > DEF > MID >
     // FWD) is worth more per goal. The bucket is resolved from the predicted
@@ -505,6 +509,30 @@ public class ScoringService {
             points = rule(K_MATCH_SCORER_CORRECT, leagueId);
         }
         return points;
+    }
+
+    // --- match_assister ------------------------------------------------------
+
+    /**
+     * PLATINUM-only. Exact sibling of {@link #scoreMatchScorer} but for assists:
+     * awards points <em>per assist</em> the predicted player provided in the match
+     * (two assists pays double, …). Unlike the goalscorer, assists are <strong>not
+     * position-weighted</strong>, so the points are FLAT: every assist is worth the
+     * configured {@link #K_MATCH_ASSISTER_CORRECT} (default 4), with the joker and
+     * stake multipliers composed on top exactly like the scorer.
+     *
+     * <p>The assister list is supplied by the match snapshot with multiplicity
+     * preserved (admin-resolved, since the football-data free tier does not expose
+     * per-match assists). {@code null} means the match has no assist data yet.
+     */
+    public int scoreMatchAssister(Prediction prediction, List<String> actualAssisterPlayerIds) {
+        MatchAssisterPayload payload = (MatchAssisterPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        long assists = actualAssisterPlayerIds == null ? 0
+            : actualAssisterPlayerIds.stream().filter(id -> Objects.equals(id, payload.playerId())).count();
+        int raw = (int) assists * rule(K_MATCH_ASSISTER_CORRECT, prediction.leagueId());
+        return applyStakeMultiplier(prediction, applyJoker(prediction, raw));
     }
 
     // --- best_young_player ---------------------------------------------------

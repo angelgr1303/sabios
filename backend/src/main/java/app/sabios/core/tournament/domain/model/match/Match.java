@@ -119,6 +119,16 @@ public class Match extends AggregateRoot {
     @Column(name = "scorer_player_ids", length = 2000)
     private String scorerPlayerIds;
 
+    /**
+     * Comma-separated player ids who provided an assist in this match
+     * (admin-resolved, sibling of {@link #scorerPlayerIds}). Multiplicity is
+     * meaningful: a player listed N times gave N assists. {@code null} = not
+     * resolved yet; an empty string = resolved with no assisters. Backs the
+     * {@code match_assister} prediction scoring, which awards points per assist.
+     */
+    @Column(name = "assister_player_ids", length = 2000)
+    private String assisterPlayerIds;
+
     @Column(name = "kickoff_notified_at")
     private LocalDateTime kickoffNotifiedAt;
 
@@ -270,7 +280,8 @@ public class Match extends AggregateRoot {
      * <p>Always emits {@link MatchResolved} so prediction scoring can (re)run
      * for the match-level PLATINUM predictions that depend on this data.
      */
-    public void resolve(Integer totalCards, String motmPlayerId, List<String> scorerPlayerIds) {
+    public void resolve(Integer totalCards, String motmPlayerId,
+                        List<String> scorerPlayerIds, List<String> assisterPlayerIds) {
         if (!this.status.isFinished()) {
             throw new IllegalStateException("Can only resolve a finished match.");
         }
@@ -284,17 +295,26 @@ public class Match extends AggregateRoot {
             // Persist as a comma-separated list of non-blank ids, preserving
             // multiplicity: a player listed twice scored a brace, three times a
             // hat-trick. The match_scorer rule rewards each goal separately.
-            this.scorerPlayerIds = scorerPlayerIds.stream()
-                .filter(s -> s != null && !s.isBlank())
-                .map(String::trim)
-                .reduce((a, b) -> a + "," + b)
-                .orElse("");
+            this.scorerPlayerIds = joinIds(scorerPlayerIds);
+        }
+        if (assisterPlayerIds != null) {
+            // Sibling of scorerPlayerIds: multiplicity meaningful (twice = two
+            // assists). The match_assister rule rewards each assist separately.
+            this.assisterPlayerIds = joinIds(assisterPlayerIds);
         }
         touch();
 
         DomainEventPublisher.publish(new MatchResolved(
-            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds)
+            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds, assisterPlayerIds)
         ));
+    }
+
+    private static String joinIds(List<String> ids) {
+        return ids.stream()
+            .filter(s -> s != null && !s.isBlank())
+            .map(String::trim)
+            .reduce((a, b) -> a + "," + b)
+            .orElse("");
     }
 
     public void rescheduleKickoff(LocalDateTime newKickoffAt) {
@@ -326,10 +346,22 @@ public class Match extends AggregateRoot {
 
     /** Parsed list of scorer player ids (empty when unset). */
     public List<String> scorerPlayerIdList() {
-        if (scorerPlayerIds == null || scorerPlayerIds.isBlank()) {
+        return parseIdList(scorerPlayerIds);
+    }
+
+    /** Raw persisted form: comma-separated assister player ids, or {@code null}. */
+    public String assisterPlayerIds()  { return assisterPlayerIds; }
+
+    /** Parsed list of assister player ids (empty when unset). */
+    public List<String> assisterPlayerIdList() {
+        return parseIdList(assisterPlayerIds);
+    }
+
+    private static List<String> parseIdList(String csv) {
+        if (csv == null || csv.isBlank()) {
             return List.of();
         }
-        return Arrays.stream(scorerPlayerIds.split(","))
+        return Arrays.stream(csv.split(","))
             .map(String::trim)
             .filter(s -> !s.isEmpty())
             .toList();

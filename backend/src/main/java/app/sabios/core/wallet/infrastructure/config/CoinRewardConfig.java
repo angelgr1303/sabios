@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
  *   <li>{@code match_exact}  → {@code matchExact}</li>
  *   <li>{@code match_mvp}    → {@code matchMvp}</li>
  *   <li>{@code match_scorer} → {@code matchScorer}</li>
+ *   <li>{@code match_assister} → {@code matchAssister}</li>
  *   <li>{@code match_cards}  → {@code matchCards}</li>
  *   <li>all global/tournament-wide types → {@code globalCorrect}</li>
  *   <li>anything unmapped → {@code default}</li>
@@ -43,6 +44,9 @@ public class CoinRewardConfig {
     @Value("${app.coins.reward.matchScorer}")
     private int matchScorer;
 
+    @Value("${app.coins.reward.matchAssister}")
+    private int matchAssister;
+
     @Value("${app.coins.reward.matchCards}")
     private int matchCards;
 
@@ -63,6 +67,7 @@ public class CoinRewardConfig {
             case PredictionType.MATCH_EXACT  -> matchExact;
             case PredictionType.MATCH_MVP    -> matchMvp;
             case PredictionType.MATCH_SCORER -> matchScorer;
+            case PredictionType.MATCH_ASSISTER -> matchAssister;
             case PredictionType.MATCH_CARDS  -> matchCards;
             // All tournament-wide / global predictions share one reward bucket.
             case PredictionType.GROUP_WINNER,
@@ -87,6 +92,7 @@ public class CoinRewardConfig {
     public int matchOutcome()  { return matchOutcome; }
     public int matchMvp()      { return matchMvp; }
     public int matchScorer()   { return matchScorer; }
+    public int matchAssister() { return matchAssister; }
     public int matchCards()    { return matchCards; }
     public int globalCorrect() { return globalCorrect; }
     public int defaultReward() { return defaultReward; }

@@ -9,6 +9,7 @@ import app.sabios.core.prediction.domain.payload.LeagueTablePayload;
 import app.sabios.core.prediction.domain.payload.LeagueTeamSetPayload;
 import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
+import app.sabios.core.prediction.domain.payload.MatchAssisterPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
 import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
@@ -69,6 +70,7 @@ public class PredictionPayloads {
             if (type.isMatchCards())              return objectMapper.readValue(json, MatchCardsPayload.class);
             if (type.isMatchMvp())                return objectMapper.readValue(json, MatchMvpPayload.class);
             if (type.isMatchScorer())             return objectMapper.readValue(json, MatchScorerPayload.class);
+            if (type.isMatchAssister())           return objectMapper.readValue(json, MatchAssisterPayload.class);
             // Club competition (LaLiga / Champions) season globals.
             // Single final-table position — all { teamId }.
             if (type.isLeagueWinner())            return objectMapper.readValue(json, LeagueWinnerPayload.class);

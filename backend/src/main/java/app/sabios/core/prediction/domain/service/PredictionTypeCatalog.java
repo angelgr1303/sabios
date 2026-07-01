@@ -34,7 +34,8 @@ public final class PredictionTypeCatalog {
         PredictionType.MVP, PredictionType.GOLDEN_GLOVE, PredictionType.BEST_YOUNG_PLAYER,
         PredictionType.TOP_ASSISTER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
         PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.MATCH_CARDS,
-        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.FINAL_SCORE
+        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.MATCH_ASSISTER,
+        PredictionType.FINAL_SCORE
     );
 
     /**
@@ -50,7 +51,7 @@ public final class PredictionTypeCatalog {
     private static final Set<String> LEAGUE_TYPES = Set.of(
         // Per-jornada per-match
         PredictionType.MATCH_EXACT, PredictionType.MATCH_CARDS,
-        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER,
+        PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.MATCH_ASSISTER,
         // Season-long final-table globals
         PredictionType.LEAGUE_WINNER, PredictionType.LEAGUE_RUNNER_UP, PredictionType.LEAGUE_THIRD,
         PredictionType.LEAGUE_EUROPA, PredictionType.LEAGUE_CONFERENCE, PredictionType.LEAGUE_RELEGATION,

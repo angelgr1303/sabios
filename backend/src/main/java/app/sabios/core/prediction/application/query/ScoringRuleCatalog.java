@@ -85,6 +85,8 @@ public final class ScoringRuleCatalog {
             new String[] { "MOTM del partido 👑", "PLATINUM — acertar el hombre del partido." });
         WC.put("match_scorer_correct",
             new String[] { "Goleador del partido 👑", "PLATINUM — puntos por cada gol que marque el jugador elegido." });
+        WC.put("match_assister_correct",
+            new String[] { "Asistente del partido 👑", "PLATINUM — puntos por cada asistencia que dé el jugador elegido." });
         WC.put("final_score_exact",
             new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la gran final." });
 
@@ -108,6 +110,8 @@ public final class ScoringRuleCatalog {
             new String[] { "Goleador: centrocampista (PLATINUM)", "PLATINUM — si tu goleador elegido es centrocampista y marca." });
         CLUB.put("match_scorer_fwd",
             new String[] { "Goleador: delantero (PLATINUM)", "PLATINUM — si tu goleador elegido es delantero y marca." });
+        CLUB.put("match_assister_correct",
+            new String[] { "Asistente del partido (PLATINUM)", "PLATINUM — puntos por cada asistencia que dé el jugador elegido." });
         CLUB.put("joker_multiplier",
             new String[] { "Multiplicador Joker", "Multiplicador aplicado al comodín joker. Ej: ×2 = el doble de puntos." });
         // Season-table globals
@@ -142,6 +146,7 @@ public final class ScoringRuleCatalog {
             "match_exact_score", "match_winner_only", "match_draw_only",
             "match_cards_correct", "match_mvp_correct",
             "match_scorer_gk", "match_scorer_def", "match_scorer_mid", "match_scorer_fwd",
+            "match_assister_correct",
             "joker_multiplier")) {
             CHAMPIONS.put(k, CLUB.get(k));
         }

@@ -38,17 +38,18 @@ public class MatchSnapshotProviderAdapter implements MatchSnapshotProvider {
         }
         return new MatchSnapshot(
             matchId, home, away,
-            m.totalCards(), m.motmPlayerId(), parseScorers(m.scorerPlayerIds())
+            m.totalCards(), m.motmPlayerId(),
+            parseScorers(m.scorerPlayerIds()), parseScorers(m.assisterPlayerIds())
         );
     }
 
     /**
-     * Parses the persisted comma-separated scorer player ids into a list,
-     * preserving multiplicity (a player listed twice scored a brace) so the
-     * match_scorer rule can award points per goal. {@code null} means the match
-     * has not been resolved with scorers yet (scoring is skipped); a non-null
-     * list (possibly empty for a 0-0) means the admin has supplied the
-     * goalscorers and scoring may proceed.
+     * Parses the persisted comma-separated player ids into a list, preserving
+     * multiplicity (a player listed twice scored a brace / provided two assists)
+     * so the match_scorer / match_assister rules can award points per goal or per
+     * assist. {@code null} means the match has not been resolved with that data
+     * yet (scoring is skipped); a non-null list (possibly empty for a 0-0) means
+     * the admin has supplied the data and scoring may proceed.
      */
     private static List<String> parseScorers(String csv) {
         if (csv == null) return null;
