@@ -402,6 +402,57 @@ public class ScoringService {
         return applyJoker(prediction, raw);
     }
 
+    // --- mvp (Balón de Oro) --------------------------------------------------
+
+    /**
+     * PRO/PLATINUM. Awards {@link #K_MVP} (default 15 pts) when the predicted
+     * player matches the actual Golden Ball (tournament MVP) recipient. Payload
+     * reuses {@link TopScorerPayload} ({@code playerId}).
+     */
+    public int scoreMvp(Prediction prediction, String actualMvpPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualMvpPlayerId)
+            ? rule(K_MVP, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- golden_glove (Guante de Oro / mejor portero) ------------------------
+
+    /**
+     * PRO/PLATINUM. Awards {@link #K_GOLDEN_GLOVE} (default 12 pts) when the
+     * predicted player matches the actual Golden Glove (best goalkeeper). Payload
+     * reuses {@link TopScorerPayload} ({@code playerId}).
+     */
+    public int scoreGoldenGlove(Prediction prediction, String actualGoldenGlovePlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualGoldenGlovePlayerId)
+            ? rule(K_GOLDEN_GLOVE, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
+    // --- top_assister (Máximo asistente) -------------------------------------
+
+    /**
+     * PRO/PLATINUM. Awards {@link #K_TOP_ASSISTER} (default 10 pts) when the
+     * predicted player matches the actual top assister. Payload reuses
+     * {@link TopScorerPayload} ({@code playerId}).
+     */
+    public int scoreTopAssister(Prediction prediction, String actualTopAssisterPlayerId) {
+        TopScorerPayload payload = (TopScorerPayload) payloads.deserialize(
+            prediction.payloadJson(), prediction.type()
+        );
+        int raw = Objects.equals(payload.playerId(), actualTopAssisterPlayerId)
+            ? rule(K_TOP_ASSISTER, prediction.leagueId())
+            : 0;
+        return applyJoker(prediction, raw);
+    }
+
     // --- final_score ---------------------------------------------------------
 
     /**

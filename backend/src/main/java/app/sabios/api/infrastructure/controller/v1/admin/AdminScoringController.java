@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.controller.v1.admin;
 
 import app.sabios.core.prediction.domain.command.RecomputeAllForLeague;
 import app.sabios.core.prediction.domain.command.ScoreGroupStandings;
+import app.sabios.core.prediction.domain.command.ScoreTournamentGlobals;
 import app.sabios.core.prediction.domain.payload.GroupStandingPayload;
 import app.sabios.shared.ddd.CommandBus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +26,10 @@ import java.util.Map;
  *       ({@code group_winner} 1st/2nd + {@code group_third} 3rd) from
  *       admin-entered standings, since the football-data free feed has no
  *       standings endpoint.</li>
+ *   <li>{@code POST /score-globals} scores every tournament-wide (global)
+ *       prediction — winner, finalists, semifinalists, top scorer / assister,
+ *       final score, MVP, Golden Glove, Silver Ball, best young, third place —
+ *       from the current tournament's resolved outcomes. Idempotent.</li>
  * </ul>
  */
 @RestController
@@ -79,6 +84,20 @@ public class AdminScoringController {
             "failed", r.failed(),
             "groups", standings.size()
         );
+    }
+
+    /**
+     * Scores every tournament-wide (global) prediction from the current
+     * tournament's resolved outcomes (objective ones derived from matches /
+     * players, jury awards read from the admin-entered awards). Idempotent:
+     * re-running does not move points for unchanged outcomes. Returns the number
+     * of predictions (re)scored across all leagues.
+     */
+    @PostMapping("/score-globals")
+    public Map<String, Object> scoreGlobals() {
+        Object result = bus.handle(new ScoreTournamentGlobals());
+        int scored = result instanceof Integer i ? i : 0;
+        return Map.of("success", true, "scored", scored);
     }
 
     private static boolean isBlank(String s) {

@@ -386,18 +386,73 @@ interface MatchForm {
           </div>
         </div>
 
+        <h3 class="awards-card__subtitle">Respaldo manual (opcional)</h3>
+        <p class="awards-card__hint awards-card__hint--tight">
+          Normalmente se calculan solos desde las estadísticas de goleadores del feed.
+          Rellena estos campos solo si el feed falla o quieres forzar el valor: lo que
+          pongas aquí manda sobre lo derivado; si lo dejas vacío, se usa el feed.
+        </p>
+        <div class="awards-grid">
+          <div class="resolve-field">
+            <label>Bota de Oro (máximo goleador)</label>
+            <select [(ngModel)]="awards.topScorerPlayerId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Máximo asistente</label>
+            <select [(ngModel)]="awards.topAssisterPlayerId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Selección del pichichi</label>
+            <select [(ngModel)]="awards.topScorerTeamId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let t of allTeams" [value]="t.id">
+                {{ t.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
         <div class="awards-card__footer">
-          <span *ngIf="awardsSaved" class="resolve-ok">
+          <span *ngIf="awardsSaved && globalsScoredCount === null" class="resolve-ok">
             <ion-icon name="checkmark-circle"></ion-icon> Guardado
+          </span>
+          <span *ngIf="globalsScoredCount !== null" class="resolve-ok">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            Guardado y puntuado ({{ globalsScoredCount }} predicciones)
           </span>
           <button
             type="button"
-            class="admin-btn admin-btn--primary"
-            [disabled]="awardsSaving"
+            class="admin-btn"
+            [disabled]="awardsSaving || globalsScoring"
             (click)="onSaveAwards()">
             {{ awardsSaving ? 'Guardando...' : 'Guardar premios' }}
           </button>
+          <button
+            type="button"
+            class="admin-btn admin-btn--primary"
+            [disabled]="awardsSaving || globalsScoring"
+            (click)="onScoreGlobals()">
+            {{ globalsScoring ? 'Puntuando...' : 'Guardar y puntuar predicciones' }}
+          </button>
         </div>
+        <p class="awards-card__hint">
+          «Guardar y puntuar» reparte los puntos de todas las predicciones globales
+          (campeón, finalistas, semifinalistas, bota de oro, máx. asistente, MVP,
+          guante de oro, etc.) a partir de los resultados y premios ya introducidos.
+          Se puede pulsar de nuevo sin duplicar puntos según vayas resolviendo más partidos.
+        </p>
       </div>
     </ng-container>
 
@@ -830,7 +885,25 @@ interface MatchForm {
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
+      flex-wrap: wrap;
     }
+
+    .awards-card__hint {
+      margin: 12px 0 0;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    :host-context(.dark) .awards-card__hint { color: #94a3b8; }
+
+    .awards-card__subtitle {
+      margin: 24px 0 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .awards-card__subtitle { color: #e2e8f0; }
+    .awards-card__hint--tight { margin: 0 0 12px; }
 
     .admin-card { background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
     :host-context(.dark) .admin-card { background: #1e293b; }
@@ -907,12 +980,17 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public awardsBusy = false;
   public awardsSaving = false;
   public awardsSaved = false;
+  public globalsScoring = false;
+  public globalsScoredCount: number | null = null;
   public awards: TournamentAwardRow = {
     mvpPlayerId: '',
     silverBallPlayerId: '',
     bestYoungPlayerId: '',
     goldenGlovePlayerId: '',
     thirdPlaceTeamId: '',
+    topScorerPlayerId: '',
+    topAssisterPlayerId: '',
+    topScorerTeamId: '',
   };
 
   // Cached lookups for the awards tab
@@ -1263,13 +1341,51 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         bestYoungPlayerId: this.awards.bestYoungPlayerId || undefined,
         goldenGlovePlayerId: this.awards.goldenGlovePlayerId || undefined,
         thirdPlaceTeamId: this.awards.thirdPlaceTeamId || undefined,
+        topScorerPlayerId: this.awards.topScorerPlayerId || undefined,
+        topAssisterPlayerId: this.awards.topAssisterPlayerId || undefined,
+        topScorerTeamId: this.awards.topScorerTeamId || undefined,
       });
       this.awardsSaved = true;
+      this.globalsScoredCount = null;
       await this.toast.show('Premios guardados', 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     } finally {
       this.awardsSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * Persists the jury awards, then triggers the idempotent global-scoring pass
+   * so every tournament-wide prediction (winner, finalists, semifinalists, top
+   * scorer / assister, final score, MVP, Golden Glove, Silver Ball, best young,
+   * third place) is (re)scored from the current results. Safe to press again as
+   * more matches get resolved.
+   */
+  protected async onScoreGlobals(): Promise<void> {
+    this.globalsScoring = true;
+    this.awardsSaved = false;
+    this.globalsScoredCount = null;
+    this.cdr.markForCheck();
+    try {
+      await this.admin.saveTournamentAwards({
+        mvpPlayerId: this.awards.mvpPlayerId || undefined,
+        silverBallPlayerId: this.awards.silverBallPlayerId || undefined,
+        bestYoungPlayerId: this.awards.bestYoungPlayerId || undefined,
+        goldenGlovePlayerId: this.awards.goldenGlovePlayerId || undefined,
+        thirdPlaceTeamId: this.awards.thirdPlaceTeamId || undefined,
+        topScorerPlayerId: this.awards.topScorerPlayerId || undefined,
+        topAssisterPlayerId: this.awards.topAssisterPlayerId || undefined,
+        topScorerTeamId: this.awards.topScorerTeamId || undefined,
+      });
+      const res = await this.admin.scoreTournamentGlobals();
+      this.globalsScoredCount = res.scored;
+      await this.toast.show(`Predicciones globales puntuadas (${res.scored})`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.globalsScoring = false;
       this.cdr.markForCheck();
     }
   }
@@ -1290,6 +1406,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         bestYoungPlayerId: awardsData.bestYoungPlayerId ?? '',
         goldenGlovePlayerId: awardsData.goldenGlovePlayerId ?? '',
         thirdPlaceTeamId: awardsData.thirdPlaceTeamId ?? '',
+        topScorerPlayerId: awardsData.topScorerPlayerId ?? '',
+        topAssisterPlayerId: awardsData.topAssisterPlayerId ?? '',
+        topScorerTeamId: awardsData.topScorerTeamId ?? '',
       };
 
       // Use store snapshots for player/team dropdowns

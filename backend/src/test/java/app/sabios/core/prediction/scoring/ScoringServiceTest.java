@@ -58,6 +58,11 @@ class ScoringServiceTest {
         rules.add(rule(ScoringService.K_GROUP_WINNER_BOTH_CORRECT, 3));
         rules.add(rule(ScoringService.K_TOURNAMENT_WINNER, 25));
         rules.add(rule(ScoringService.K_TOP_SCORER, 15));
+        rules.add(rule(ScoringService.K_MVP, 15));
+        rules.add(rule(ScoringService.K_GOLDEN_GLOVE, 12));
+        rules.add(rule(ScoringService.K_TOP_ASSISTER, 10));
+        rules.add(rule(ScoringService.K_FINAL_MATCHUP_MATCH, 15));
+        rules.add(rule(ScoringService.K_SEMIFINALIST_CORRECT, 4));
         rules.add(rule(ScoringService.K_MATCH_PENALTY_WINNER, 6));
         rules.add(rule(ScoringService.K_MATCH_PENALTY_REACHED, 2));
         rules.add(rule(ScoringService.K_JOKER_MULTIPLIER, 2));
@@ -290,7 +295,85 @@ class ScoringServiceTest {
         assertThat(scoringService.scoreMatchPenaltyWinner(reached, "penalty_shootout", "fra")).isEqualTo(4);
     }
 
+    // --- awards: mvp / golden_glove / top_assister ---------------------------
+
+    @Test
+    void mvp_hit_awards_15_miss_awards_0() {
+        assertThat(scoringService.scoreMvp(playerPickPrediction(app.sabios.core.prediction.domain.model.PredictionType.MVP, "messi", false), "messi")).isEqualTo(15);
+        assertThat(scoringService.scoreMvp(playerPickPrediction(app.sabios.core.prediction.domain.model.PredictionType.MVP, "messi", false), "mbappe")).isZero();
+    }
+
+    @Test
+    void goldenGlove_hit_awards_12() {
+        assertThat(scoringService.scoreGoldenGlove(playerPickPrediction(app.sabios.core.prediction.domain.model.PredictionType.GOLDEN_GLOVE, "martinez", false), "martinez")).isEqualTo(12);
+    }
+
+    @Test
+    void topAssister_hit_awards_10_joker_doubles() {
+        assertThat(scoringService.scoreTopAssister(playerPickPrediction(app.sabios.core.prediction.domain.model.PredictionType.TOP_ASSISTER, "debruyne", false), "debruyne")).isEqualTo(10);
+        assertThat(scoringService.scoreTopAssister(playerPickPrediction(app.sabios.core.prediction.domain.model.PredictionType.TOP_ASSISTER, "debruyne", true), "debruyne")).isEqualTo(20);
+    }
+
+    // --- finalists (order-independent, both must match) ----------------------
+
+    @Test
+    void finalMatchup_bothCorrect_anyOrder_awards_15() {
+        Prediction p = finalMatchupPrediction("arg", "fra", false);
+        assertThat(scoringService.scoreFinalMatchup(p, java.util.Set.of("fra", "arg"))).isEqualTo(15);
+    }
+
+    @Test
+    void finalMatchup_onlyOneCorrect_awards_0() {
+        Prediction p = finalMatchupPrediction("arg", "bra", false);
+        assertThat(scoringService.scoreFinalMatchup(p, java.util.Set.of("fra", "arg"))).isZero();
+    }
+
+    // --- semifinalists (partial credit, the "2 of 4" case) -------------------
+
+    @Test
+    void semifinalists_twoOfFourCorrect_awards_8() {
+        // Picked arg, fra, bra, esp; actual semis: arg, fra, mar, ned → 2 hits × 4 = 8.
+        Prediction p = semifinalistsPrediction(List.of("arg", "fra", "bra", "esp"), false);
+        int points = scoringService.scoreSemifinalists(p, java.util.Set.of("arg", "fra", "mar", "ned"));
+        assertThat(points).isEqualTo(8);
+    }
+
+    @Test
+    void semifinalists_allFourCorrect_capsAt_16() {
+        Prediction p = semifinalistsPrediction(List.of("arg", "fra", "mar", "ned"), false);
+        int points = scoringService.scoreSemifinalists(p, java.util.Set.of("arg", "fra", "mar", "ned"));
+        assertThat(points).isEqualTo(16);
+    }
+
     // --- helpers --------------------------------------------------------------
+
+    private Prediction playerPickPrediction(String type, String playerId, boolean joker) {
+        String json = payloads.serialize(new TopScorerPayload(playerId));
+        return new Prediction(new PlacePrediction(
+            "p-" + type + "-" + playerId + "-" + joker, "user1", "league1",
+            type, null, json, joker
+        ));
+    }
+
+    private Prediction finalMatchupPrediction(String teamAId, String teamBId, boolean joker) {
+        String json = payloads.serialize(
+            new app.sabios.core.prediction.domain.payload.FinalMatchupPayload(teamAId, teamBId));
+        return new Prediction(new PlacePrediction(
+            "p-fm-" + teamAId + "-" + teamBId + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.FINAL_MATCHUP,
+            null, json, joker
+        ));
+    }
+
+    private Prediction semifinalistsPrediction(List<String> teamIds, boolean joker) {
+        String json = payloads.serialize(
+            new app.sabios.core.prediction.domain.payload.SemifinalistsPayload(teamIds));
+        return new Prediction(new PlacePrediction(
+            "p-sf-" + String.join("_", teamIds) + "-" + joker, "user1", "league1",
+            app.sabios.core.prediction.domain.model.PredictionType.SEMIFINALISTS,
+            null, json, joker
+        ));
+    }
 
     private Prediction penaltyWinnerPrediction(String matchId, String teamId, boolean joker) {
         String json = payloads.serialize(

@@ -19,7 +19,7 @@ import java.util.Map;
  * Scores the per-group bets from admin-entered standings: {@code group_winner}
  * (1st + 2nd of the group) and {@code group_third} (3rd, PRO/PLATINUM only).
  *
- * <p>Scoped to the group bets on purpose — unlike {@link ScoreTournamentPredictionsHandler}
+ * <p>Scoped to the group bets on purpose — unlike {@link ScoreTournamentGlobalsHandler}
  * it never touches the tournament-wide globals (winner / top scorer / …), so an
  * admin can resolve group B the moment it ends without prematurely marking the
  * end-of-tournament props as scored. Idempotent: {@code markScored} is a no-op

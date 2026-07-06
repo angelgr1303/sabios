@@ -37,7 +37,10 @@ public class SaveTournamentAwardsHandler implements CommandHandler<SaveTournamen
             command.silverBallPlayerId(),
             command.bestYoungPlayerId(),
             command.goldenGlovePlayerId(),
-            command.thirdPlaceTeamId()
+            command.thirdPlaceTeamId(),
+            command.topScorerPlayerId(),
+            command.topAssisterPlayerId(),
+            command.topScorerTeamId()
         );
 
         awardRepository.save(award);

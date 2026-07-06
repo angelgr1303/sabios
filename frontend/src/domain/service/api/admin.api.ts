@@ -117,6 +117,10 @@ export interface TournamentAwardRow {
   bestYoungPlayerId?: string | null;
   goldenGlovePlayerId?: string | null;
   thirdPlaceTeamId?: string | null;
+  // Optional manual overrides for the otherwise auto-derived outcomes.
+  topScorerPlayerId?: string | null;
+  topAssisterPlayerId?: string | null;
+  topScorerTeamId?: string | null;
 }
 
 /**
@@ -217,6 +221,21 @@ export class AdminApi {
     return this.api.post<{ success: boolean; scored: number; failed: number; groups: number }>(
       '/admin/scoring/score-group-standings',
       { groups },
+    );
+  }
+
+  /**
+   * Scores every tournament-wide (global) prediction — winner, finalists,
+   * semifinalists, top scorer / assister, final score, MVP, Golden Glove,
+   * Silver Ball, best young, third place — from the current tournament's
+   * resolved outcomes. Objective outcomes are derived from matches/players;
+   * jury awards come from the saved awards. Idempotent on the backend, so it is
+   * safe to press again after entering more results.
+   */
+  public scoreTournamentGlobals(): Promise<{ success: boolean; scored: number }> {
+    return this.api.post<{ success: boolean; scored: number }>(
+      '/admin/scoring/score-globals',
+      {},
     );
   }
 

@@ -148,7 +148,10 @@ public class AdminMatchResolutionController {
             body.silverBallPlayerId(),
             body.bestYoungPlayerId(),
             body.goldenGlovePlayerId(),
-            body.thirdPlaceTeamId()
+            body.thirdPlaceTeamId(),
+            body.topScorerPlayerId(),
+            body.topAssisterPlayerId(),
+            body.topScorerTeamId()
         ));
         return Map.of("success", true);
     }
@@ -164,7 +167,10 @@ public class AdminMatchResolutionController {
         String silverBallPlayerId,
         String bestYoungPlayerId,
         String goldenGlovePlayerId,
-        String thirdPlaceTeamId
+        String thirdPlaceTeamId,
+        String topScorerPlayerId,
+        String topAssisterPlayerId,
+        String topScorerTeamId
     ) {}
 
     public record MatchPlayerOption(String id, String name, String teamName) {}
