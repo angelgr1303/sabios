@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTr
 
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { Localstorage } from '@domain/service/storage/localstorage';
+import { PlatformService } from '@domain/service/platform/platform.service';
 import { isTokenExpired } from '@domain/function/token.helper';
 import { stashPendingInvite } from '@domain/function/pending-invite.helper';
 
@@ -11,20 +12,24 @@ export class UserGuard implements CanActivate {
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly storage = inject(Localstorage);
+  private readonly platform = inject(PlatformService);
 
   public canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const token = this.authStore.syncToken();
 
-    // No token or expired token — redirect to login.
+    // No token or expired token — redirect to login. On native, the mobile
+    // login screen (not the web one): deep links / push taps while logged out
+    // must land on the app-native auth flow.
+    const loginUrl = this.platform.isNative ? '/app-login' : '/auth/login';
     if (!token || isTokenExpired(token)) {
       this.rememberInvite(state.url);
-      return this.router.createUrlTree(['/auth/login']);
+      return this.router.createUrlTree([loginUrl]);
     }
 
     const hasRole = this.authStore.syncHasRole('ROLE_USER') || this.authStore.syncHasRole('ROLE_ADMIN');
     if (!hasRole) {
       this.rememberInvite(state.url);
-      return this.router.createUrlTree(['/auth/login']);
+      return this.router.createUrlTree([loginUrl]);
     }
 
     const user = this.authStore.syncUser();

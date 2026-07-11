@@ -204,7 +204,7 @@ export class AppRegisterPage extends BasePage implements OnInit {
     const value = this.form.getRawValue() as RegisterCommand;
     try {
       if (!this.authApi.register) {
-        throw new Error('Sign-up no disponible en esta build.');
+        throw new Error('Registro no disponible en esta versión.');
       }
       await this.loading.wrap(this.authApi.register(value), 'Creando cuenta...');
       await this.router.navigate(['/auth/check-inbox'], {

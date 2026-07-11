@@ -23,7 +23,12 @@ export class JwtInterceptor implements HttpInterceptor {
   private readonly authApi = inject(AuthApi);
 
   private refreshing = false;
-  private refreshSubject = new BehaviorSubject<string | null>(null);
+  /**
+   * Outcome of the in-flight refresh. `null` while pending; on completion
+   * carries either the new token or the refresh error, so queued requests
+   * NEVER hang: they either replay with the token or fail with the error.
+   */
+  private refreshSubject = new BehaviorSubject<{ token: string } | { error: unknown } | null>(null);
 
   public intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     if (this.isPublicEndpoint(request.url)) return next.handle(request);
@@ -43,11 +48,16 @@ export class JwtInterceptor implements HttpInterceptor {
 
   private handleTokenRefresh(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     if (this.refreshing) {
-      // A refresh is already in progress — wait for it to complete and replay.
+      // A refresh is already in progress — wait for its outcome and either
+      // replay with the fresh token or propagate the refresh failure.
       return this.refreshSubject.pipe(
-        filter((token): token is string => token !== null),
+        filter((outcome): outcome is { token: string } | { error: unknown } => outcome !== null),
         take(1),
-        switchMap(token => next.handle(this.addToken(request, token))),
+        switchMap((outcome) =>
+          'token' in outcome
+            ? next.handle(this.addToken(request, outcome.token))
+            : throwError(() => outcome.error),
+        ),
       );
     }
 
@@ -58,12 +68,12 @@ export class JwtInterceptor implements HttpInterceptor {
     return from(this.authApi.refreshToken()).pipe(
       switchMap((newToken) => {
         this.refreshing = false;
-        this.refreshSubject.next(newToken);
+        this.refreshSubject.next({ token: newToken });
         return next.handle(this.addToken(request, newToken));
       }),
       catchError((refreshError) => {
         this.refreshing = false;
-        this.refreshSubject.next(null);
+        this.refreshSubject.next({ error: refreshError });
         return throwError(() => refreshError);
       }),
     );

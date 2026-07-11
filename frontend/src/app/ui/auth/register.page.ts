@@ -259,7 +259,7 @@ export class RegisterPage extends BasePage implements OnInit {
     try {
       if (!this.authApi.register) {
         // TODO(merge): remove this branch once sibling adds AuthApi.register.
-        throw new Error('Sign-up no disponible en esta build.');
+        throw new Error('Registro no disponible en esta versión.');
       }
       await this.loading.wrap(this.authApi.register(value), 'Creando cuenta...');
       await this.router.navigate(['/auth/check-inbox'], {

@@ -48,7 +48,10 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
   imports: [CommonModule, IonicModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible && !dismissed && !isNativeAds) {
+    <!-- Web-only: AdSense (and its house-ad overlay) must NEVER render inside
+         the native WebView — AdSense is forbidden in native apps. The native
+         shell is served exclusively by the AdMob branch in recompute(). -->
+    @if (isWeb && visible && !dismissed && !isNativeAds) {
       <div class="ad-banner" role="complementary" aria-label="Anuncio">
         <!-- AdSense ins always in the visible banner so Google can fill it -->
         <div class="ad-banner__adsense">
@@ -142,8 +145,9 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
     }
     .ad-banner__dismiss {
       flex-shrink: 0;
-      width: 24px;
-      height: 24px;
+      position: relative;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.08);
       color: rgba(255, 255, 255, 0.5);
@@ -153,6 +157,12 @@ const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle
       align-items: center;
       justify-content: center;
       transition: background 150ms;
+    }
+    /* Invisible hit-area extension: 28px visual, 44px touch target (HIG). */
+    .ad-banner__dismiss::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
     }
     .ad-banner__dismiss:hover,
     .ad-banner__dismiss:active {
@@ -175,6 +185,9 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
    * unchanged. Set once in {@link ngOnInit} (platform never changes at runtime).
    */
   public isNativeAds = false;
+
+  /** Web shell only — the HTML/AdSense banner is forbidden inside the native WebView. */
+  public isWeb = false;
 
   /** Whether the component logic wants to show the banner. */
   public visible = false;
@@ -201,6 +214,7 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
     // (showBanner() does it) so consent only appears once an authenticated FREE
     // user is actually about to see an ad on a content screen.
     this.isNativeAds = this.platform.isNative && this.adMob.isAvailable();
+    this.isWeb = this.platform.isWeb;
 
     // Combine the list with its loaded flag so an empty *unfetched* store never
     // looks like a "free-only" user — that's what flashed the banner at boot,
@@ -261,7 +275,9 @@ export class AdBannerComponent extends BaseComponent implements OnInit {
       }
       return;
     }
-    if (this.visible && !wasVisible) {
+    // AdSense only ever loads on the web shell. On native with AdMob disabled
+    // (adsEnabled:false) we show nothing at all — never the web fallback.
+    if (this.isWeb && this.visible && !wasVisible) {
       this.loadAdsenseScript();
     }
   }

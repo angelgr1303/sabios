@@ -51,7 +51,7 @@ interface MatchForm {
  *
  * Two tabs:
  *  1. **Partidos**: finished matches pending resolution (totalCards / MOTM).
- *  2. **Premios**: end-of-tournament awards (Balon de Oro, Silver Ball, etc.).
+ *  2. **Premios**: end-of-tournament awards (Balón de Oro, Silver Ball, etc.).
  */
 @Component({
   selector: 'app-admin-resolve-matches',
@@ -331,7 +331,7 @@ interface MatchForm {
 
         <div class="awards-grid">
           <div class="resolve-field">
-            <label>Balon de Oro (MVP)</label>
+            <label>Balón de Oro (MVP)</label>
             <select [(ngModel)]="awards.mvpPlayerId">
               <option value="">-- Seleccionar --</option>
               <option *ngFor="let p of allPlayers" [value]="p.id">
@@ -341,7 +341,7 @@ interface MatchForm {
           </div>
 
           <div class="resolve-field">
-            <label>Balon de Plata</label>
+            <label>Balón de Plata</label>
             <select [(ngModel)]="awards.silverBallPlayerId">
               <option value="">-- Seleccionar --</option>
               <option *ngFor="let p of allPlayers" [value]="p.id">

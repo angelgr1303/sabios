@@ -94,10 +94,24 @@ export class AdMobService {
    * it clear of the floating bottom tab bar; the native SDK insets BOTTOM_CENTER
    * for the home indicator, so the safe area is respected. No-op off-native.
    */
+  /** In-flight show, shared so near-simultaneous calls can't double-show. */
+  private showInFlight: Promise<void> | null = null;
+
   public async showBanner(): Promise<void> {
     if (!this.isAvailable()) return;
     this.wantBanner = true;
     if (this.bannerShown) return;
+    // Share a single in-flight show: two recompute() ticks in the same frame
+    // must not race each other into calling the SDK twice.
+    if (!this.showInFlight) {
+      this.showInFlight = this.doShowBanner().finally(() => {
+        this.showInFlight = null;
+      });
+    }
+    return this.showInFlight;
+  }
+
+  private async doShowBanner(): Promise<void> {
     // init + show are slow; a hideBanner() can land in between. Re-check the
     // desired state after each await so a hide that arrived mid-flight wins.
     if (!(await this.initialize())) return;

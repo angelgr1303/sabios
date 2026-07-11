@@ -36,8 +36,6 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
         <!-- decorative spotlights -->
         <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-blue-500/20 blur-[55px] pointer-events-none"></div>
-        <div class="absolute top-40 left-10 text-2xl opacity-20" aria-hidden="true">⚽</div>
-        <div class="absolute bottom-40 right-10 text-2xl opacity-20" aria-hidden="true">🏆</div>
 
         <div
           class="relative z-10 flex flex-col items-center justify-center px-6"
@@ -189,8 +187,8 @@ export class AppLoginPage extends BasePage implements OnInit {
       const msg = (err as Error)?.message ?? '';
       if (msg.includes('not loaded') || msg.includes('not configured')) return;
       await this.alert.show({
-        header: 'No se pudo iniciar sesion con Google',
-        message: defaultError(err, 'Intentalo de nuevo'),
+        header: 'No se pudo iniciar sesión con Google',
+        message: defaultError(err, 'Inténtalo de nuevo'),
         buttons: ['OK'],
       });
     }

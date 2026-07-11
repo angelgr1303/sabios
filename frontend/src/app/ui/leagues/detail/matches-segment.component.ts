@@ -44,7 +44,7 @@ interface PredictionLike { matchId: string; homeGoals?: number; awayGoals?: numb
       <app-empty-state
         icon="football-outline"
         title="Sin partidos cargados"
-        subtitle="Los partidos del Mundial aparecerán aquí cuando estén disponibles.">
+        subtitle="Los partidos de la competición aparecerán aquí cuando estén disponibles.">
       </app-empty-state>
     } @else {
       <div class="flex flex-col gap-3 pt-2">

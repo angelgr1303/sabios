@@ -15,6 +15,11 @@ export const ES: Translation = {
     next: 'Siguiente',
     confirm: 'Confirmar',
     loading: 'Cargando...',
+    loadError: {
+      title: 'No se pudo cargar',
+      subtitle: 'Revisa tu conexión e inténtalo de nuevo.',
+      retry: 'Reintentar',
+    },
     applying: 'Aplicando...',
     error: 'Se ha producido un error',
     ok: 'OK',
@@ -190,6 +195,7 @@ export const ES: Translation = {
       matchOutcome: 'Acertar el 1X2 (signo)',
       matchMvp: 'MVP del partido',
       matchScorer: 'Goleador del partido',
+      matchAssister: 'Asistente del partido',
       matchCards: 'Tarjetas del partido',
       globalCorrect: 'Predicción de temporada (campeón, máximo goleador…)',
     },
@@ -241,7 +247,8 @@ export const ES: Translation = {
   },
   streak: {
     chip: 'Racha',
-    label: '{{count}} jornadas seguidas',
+    label_one: '{{count}} jornada seguida',
+    label_other: '{{count}} jornadas seguidas',
     none: 'Sin racha activa',
     hint: 'Predice cada jornada para mantener tu racha y ganar más SabiCoins.',
   },
@@ -691,7 +698,7 @@ export const ES: Translation = {
     disclaimer: 'Sabios no es una casa de apuestas. La Liga PRO/PLATINUM desbloquea funciones de la app, no premios.',
     success: {
       title: 'Pago confirmado',
-      subtitle: '¡Liga ahora es {{tier}}!',
+      subtitle: '¡Tu liga ya es {{tier}}!',
       unlocked: 'Las nuevas funciones se han desbloqueado para todos los miembros.',
       whatNow: '¿Qué hago ahora?',
       goBack: 'Vuelve a tu liga y descubre las nuevas predicciones premium.',
@@ -752,6 +759,10 @@ export const ES: Translation = {
     captionLeagueTable:
       '📊 Mi clasificación final de "{{league}}" en Sabios. ¿Coincides? #SabiosPorra 👉 sabiosporra.com',
     fallbackToast: 'Imagen descargada. Compártela con el texto copiado.',
+    captionGlobals: 'Mis predicciones de temporada en Sabios #SabiosPorra 👉 sabiosporra.com',
+    globalsTitle: 'Mis globales',
+    globalsCount: '{{count}} predicciones de temporada',
+    globalChallenge: '¿Te atreves a superarme?',
   },
   ads: {
     house: {

@@ -180,6 +180,19 @@ export class SabiosBootstrap {
     this.walletStore.snapshot();
     this.powerUpStore.reset();
     // Public stores (tournament/teams/players/matches) are intentionally kept.
+
+    // Los fetch van dejando snapshots serializados en localStorage (ligas,
+    // predicciones, clasificaciones… del usuario saliente). Nunca se re-leen
+    // (no hay restore()), pero son PII persistida en un dispositivo que puede
+    // ser compartido — purgamos los namespaces por-usuario en el logout.
+    const PER_USER_NAMESPACES = [
+      '__sabios_users__', '__sabios_leagues__', '__sabios_memberships__',
+      '__sabios_predictions__', '__sabios_entitlements__',
+      '__sabios_leaderboard__',
+    ];
+    try {
+      for (const ns of PER_USER_NAMESPACES) localStorage.removeItem(ns);
+    } catch { /* storage puede no estar disponible — ignorar */ }
   }
 }
 

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { PlatformService } from '@domain/service/platform/platform.service';
 
 @Component({
   selector: 'app-contact-page',
@@ -9,7 +10,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
   imports: [CommonModule, IonicModule, SabiosHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-sabios-header title="Contacto" backHref="/landing" [transparent]="false"></app-sabios-header>
+    <app-sabios-header title="Contacto" [backHref]="backHref" [transparent]="false"></app-sabios-header>
     <ion-content class="ion-padding">
       <div class="max-w-2xl mx-auto py-6 text-sabios-primary text-sm leading-relaxed">
 
@@ -65,4 +66,9 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
     </ion-content>
   `,
 })
-export class ContactPage {}
+export class ContactPage {
+  private readonly platform = inject(PlatformService);
+  /** En nativo estas páginas se abren desde Ajustes — volver a /landing
+   *  sacaría al usuario del contexto de la app. */
+  protected readonly backHref = this.platform.isNative ? '/home/me' : '/landing';
+}

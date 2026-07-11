@@ -192,8 +192,8 @@ export class LoginPage extends BasePage implements OnInit {
       const msg = (err as Error)?.message ?? '';
       if (msg.includes('not loaded') || msg.includes('not configured')) return;
       await this.alert.show({
-        header: 'No se pudo iniciar sesion con Google',
-        message: defaultError(err, 'Intentalo de nuevo'),
+        header: 'No se pudo iniciar sesión con Google',
+        message: defaultError(err, 'Inténtalo de nuevo'),
         buttons: ['OK'],
       });
     }

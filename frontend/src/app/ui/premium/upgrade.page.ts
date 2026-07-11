@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
-import { Browser } from '@capacitor/browser';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { defaultError } from '@domain/function/bus.helper';
 import { PremiumApi, UpgradeTier } from '@domain/service/api/premium.api';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { PlatformService } from '@domain/service/platform/platform.service';
 import { League } from '@domain/model/league.model';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { TranslocoModule } from '@ngneat/transloco';
@@ -61,15 +61,17 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
       <div class="relative overflow-hidden bg-sabios-hero text-white pb-24">
 
         <!-- Hero -->
-        <div class="relative px-6 pt-16 pb-10">
+        <div class="relative px-6 pb-10"
+             style="padding-top: calc(env(safe-area-inset-top) + 3.25rem);">
           <div class="absolute -top-32 -right-24 w-72 h-72 rounded-full bg-sabios-accent/40 blur-[60px] pointer-events-none"></div>
           <div class="absolute -bottom-32 -left-20 w-72 h-72 rounded-full bg-sabios-accent/30 blur-[60px] pointer-events-none"></div>
 
           <div class="relative flex flex-col items-center text-center gap-4">
             <div class="relative">
-              <div class="absolute inset-0 rounded-full bg-sabios-accent/50 blur-2xl animate-glow"></div>
+              <div class="absolute inset-0 rounded-full bg-sabios-accent/50 blur-2xl"></div>
               <div class="relative w-20 h-20 rounded-full bg-sabios-gold ring-4 ring-white/20
-                          flex items-center justify-center text-4xl shadow-sabios-glow animate-float">
+                          flex items-center justify-center text-4xl"
+                   style="box-shadow: var(--sb-glow-gold-strong), var(--sb-inset-hi);">
                 👑
               </div>
             </div>
@@ -235,6 +237,7 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
 export class UpgradePage extends BasePage implements OnInit {
   private readonly premiumApi = inject(PremiumApi);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly platform = inject(PlatformService);
 
   public leagueId: string | null = null;
   public league: League | null = null;
@@ -269,10 +272,14 @@ export class UpgradePage extends BasePage implements OnInit {
         await this.router.navigate(['/leagues', this.leagueId]);
         return;
       }
-      if (!session.checkoutUrl) {
+      if (!session.checkoutUrl || this.platform.isNative) {
+        // Nativo: abrir Stripe Checkout dentro del WebView para un bien
+        // digital viola App Store 3.1.1 / Play Payments — hasta que el
+        // upgrade de liga tenga su producto IAP, en la app solo informamos.
+        // (Sin promesas de "próximamente": Apple lo trata como app incompleta.)
         await this.alert.show({
           header: 'Pagos no disponibles',
-          message: 'La integración con Stripe se conectará en la siguiente versión.',
+          message: 'Los pagos no están disponibles en este momento. Inténtalo más tarde.',
           buttons: ['OK'],
         });
         return;

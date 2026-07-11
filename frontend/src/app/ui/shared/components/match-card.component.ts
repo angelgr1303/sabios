@@ -7,13 +7,14 @@ import { LiveDotComponent } from './live-dot.component';
 import { FlagPipe } from './flag.pipe';
 import { TeamNamePipe } from './team-name.pipe';
 import { serverTime, parseServerDate } from '@domain/function/date.helper';
+import { matchContextLabel } from '@domain/function/match-label.helper';
 
-// TODO(merge): Real models from sibling agent at `@domain/model/tournament/*`.
 interface TeamLike { id?: string; code?: string; name?: string; crestUrl?: string }
 interface MatchLike {
   id?: string;
   matchday?: string | number;
   stage?: string;
+  competitionCode?: string;
   homeTeam?: TeamLike;
   awayTeam?: TeamLike;
   homeGoals?: number | null;
@@ -37,9 +38,9 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
     :host-context(.dark) .bg-white { background-color: #0e1e34 !important; color: #f5f7fb; }
     :host-context(.dark) .text-sabios-primary { color: #f5f7fb !important; }
     :host-context(.dark) .text-sabios-muted { color: #7a8aa3 !important; }
-    :host-context(.dark) .text-sabios-primary\/70 { color: rgba(245, 247, 251, 0.7) !important; }
+    :host-context(.dark) .text-sabios-primary\\/70 { color: rgba(245, 247, 251, 0.7) !important; }
     :host-context(.dark) .border-slate-100 { border-color: rgba(255, 255, 255, 0.08) !important; }
-    :host-context(.dark) .ring-black\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
+    :host-context(.dark) .ring-black\\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
     :host-context(.dark) .from-sabios-bg { --tw-gradient-from: #06121e !important; }
     :host-context(.dark) .to-white { --tw-gradient-to: #0e1e34 !important; }
   `],
@@ -52,10 +53,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
       <!-- Status strip -->
       <div class="flex items-center justify-between px-4 py-2
                   text-[11px] uppercase tracking-[0.15em] font-semibold border-b border-slate-100">
-        <span class="text-sabios-muted">
-          {{ match?.stage || 'Fase de grupos' }}
-          @if (match?.matchday) { · J{{ match?.matchday }} }
-        </span>
+        <span class="text-sabios-muted">{{ contextLabel() }}</span>
         @if (match?.status === 'live') {
           <span class="inline-flex items-center gap-1.5 text-sabios-danger">
             <app-live-dot [size]="8"></app-live-dot>
@@ -137,6 +135,19 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
 export class MatchCardComponent {
   @Input() public match: MatchLike | null = null;
   @Input() public myPrediction: PredictionLike | null = null;
+
+  /** "Jornada 7" (liga) o "Fase de grupos · J2" (torneo) — ver helper. */
+  protected contextLabel(): string {
+    return matchContextLabel(
+      this.match
+        ? {
+            stage: this.match.stage,
+            matchday: this.match.matchday?.toString(),
+            competitionCode: this.match.competitionCode,
+          }
+        : null,
+    );
+  }
 
   protected isFinishedOrLive(): boolean {
     const s = this.match?.status;

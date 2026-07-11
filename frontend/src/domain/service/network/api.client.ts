@@ -122,9 +122,11 @@ export class ApiClient {
     const url = (error.url || '').toLowerCase();
     if (url.includes('/api/v1/auth/')) return;
 
+    // Never surface Angular's English HttpErrorResponse.message ("Http
+    // failure response for…") to the user — fall back to a Spanish generic.
     const messages = isHttpBusErrorResponse(error)
       ? error.error.errors.map((e: { message: string }) => e.message)
-      : [(error as HttpErrorResponse).message || 'Unexpected error'];
+      : ['Algo no ha ido bien. Inténtalo de nuevo en unos minutos.'];
 
     await this.alert.show({
       header: 'Error',

@@ -1,4 +1,6 @@
-import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, isDevMode } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER, LOCALE_ID, isDevMode } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
 import { provideRouter, withComponentInputBinding, withPreloading, RouteReuseStrategy } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -18,8 +20,13 @@ export function bootstrapFactory(bootstrap: Bootstrap): () => Promise<void> {
   return () => bootstrap.bootstrap();
 }
 
+// La app es Spanish-first: los pipes `date`/`number` deben renderizar meses,
+// horas y separadores en es-ES (sin esto caen al en-US de fábrica).
+registerLocaleData(localeEs);
+
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: LOCALE_ID, useValue: 'es' },
     provideRouter(
       appRoutes,
       withComponentInputBinding(),

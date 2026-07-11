@@ -94,8 +94,8 @@ const GLOBAL_SLOT_TEMPLATES: ReadonlyArray<Readonly<PredictionSlot>> = [
   { type: 'best_young_player',      label: 'Mejor jugador joven',    description: 'Mejor joven del torneo',          icon: 'rocket',      emoji: '🚀', proOnly: true },
   { type: 'top_assister',           label: 'Máximo asistente',       description: 'Líder en asistencias',            icon: 'flash',       emoji: '⚡', proOnly: true },
   { type: 'semifinalists',          label: 'Semifinalistas',         description: 'Las 4 selecciones de semis',      icon: 'people',      emoji: '🏟️', proOnly: true },
-  { type: 'third_place',            label: 'Tercer lugar',           description: 'Equipo que queda 3ro',            icon: 'medal',       emoji: '🥉', proOnly: true, platinumOnly: true },
-  { type: 'silver_ball',            label: 'Balón de Plata',         description: '2do mejor jugador',               icon: 'star-half',   emoji: '🥈', proOnly: true, platinumOnly: true },
+  { type: 'third_place',            label: 'Tercer lugar',           description: 'Equipo que queda 3.º',            icon: 'medal',       emoji: '🥉', proOnly: true, platinumOnly: true },
+  { type: 'silver_ball',            label: 'Balón de Plata',         description: '2.º mejor jugador',               icon: 'star-half',   emoji: '🥈', proOnly: true, platinumOnly: true },
   { type: 'final_score',            label: 'Resultado de la final',  description: 'Marcador exacto de la final',     icon: 'ribbon',      emoji: '🏅', proOnly: true, platinumOnly: true },
 ];
 
