@@ -91,7 +91,19 @@ public class CoinRewardConfig {
                  PredictionType.SEMIFINALISTS,
                  PredictionType.THIRD_PLACE,
                  PredictionType.SILVER_BALL,
-                 PredictionType.FINAL_SCORE -> globalCorrect;
+                 PredictionType.FINAL_SCORE,
+                 // Globales de temporada de las ligas de club (pivote LaLiga/CL):
+                 // sin estos cases caian al bucket default (5 coins) en vez de
+                 // pagar como global acertado.
+                 PredictionType.LEAGUE_WINNER,
+                 PredictionType.LEAGUE_RUNNER_UP,
+                 PredictionType.LEAGUE_THIRD,
+                 PredictionType.LEAGUE_EUROPA,
+                 PredictionType.LEAGUE_CONFERENCE,
+                 PredictionType.LEAGUE_RELEGATION,
+                 PredictionType.LEAGUE_TABLE,
+                 PredictionType.COACH_SACKED,
+                 PredictionType.MONTH_MVP -> globalCorrect;
             default -> defaultReward;
         };
     }

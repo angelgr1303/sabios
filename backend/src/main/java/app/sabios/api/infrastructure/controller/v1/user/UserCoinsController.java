@@ -94,6 +94,7 @@ public class UserCoinsController {
             "matchOutcome", rewards.matchOutcome(),
             "matchMvp", rewards.matchMvp(),
             "matchScorer", rewards.matchScorer(),
+            "matchAssister", rewards.matchAssister(),
             "matchCards", rewards.matchCards(),
             "globalCorrect", rewards.globalCorrect()
         );

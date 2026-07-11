@@ -43,6 +43,8 @@ export interface CoinRewards {
   matchOutcome: number;
   matchMvp: number;
   matchScorer: number;
+  /** Present since the match_assister pick shipped; optional for older backends. */
+  matchAssister?: number;
   matchCards: number;
   globalCorrect: number;
 }
