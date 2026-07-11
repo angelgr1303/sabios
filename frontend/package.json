@@ -19,6 +19,8 @@
     "sync:android": "npm run build:dev && npx cap sync android",
     "sync:ios:local": "npm run build:local && npx cap sync ios",
     "sync:android:local": "npm run build:local && npx cap sync android",
+    "sync:ios:prod": "npm run build && npx cap sync ios",
+    "sync:android:prod": "npm run build && npx cap sync android",
     "open:ios": "npx cap open ios",
     "open:android": "npx cap open android"
   },
@@ -52,6 +54,8 @@
     "@capacitor/splash-screen": "^6.0.0",
     "@capacitor/status-bar": "^6.0.0",
     "@capgo/capacitor-updater": "^6.50.1",
+    "@fontsource/archivo": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
     "@ionic/angular": "^8.2.0",
     "@ionic/storage": "^4.0.0",
     "@ionic/storage-angular": "^4.0.0",
