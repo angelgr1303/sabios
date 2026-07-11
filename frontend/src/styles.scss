@@ -1,5 +1,15 @@
-/* Inter (Google Fonts) */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* Tipografía de marca AUTOALOJADA (subset latin): Inter (texto) + Archivo
+ * (display/marcadores). Sin fetch a Google Fonts: la app nativa renderiza la
+ * tipografía correcta offline y sin FOUT en el arranque. */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/archivo/latin-600.css';
+@import '@fontsource/archivo/latin-700.css';
+@import '@fontsource/archivo/latin-800.css';
+@import '@fontsource/archivo/latin-900.css';
 
 /* Ionic core */
 @import '@ionic/angular/css/core.css';
@@ -97,6 +107,15 @@
   --ion-color-danger-contrast-rgb: 255, 255, 255;
   --ion-color-danger-shade: #c22121;
   --ion-color-danger-tint: #e03c3c;
+
+  /* Warning -> oro de marca (los ion-toggle usan color="warning"; el amarillo
+   * por defecto de Ionic #ffc409 desentona con el gold #f4c95d). */
+  --ion-color-warning: #f4c95d;
+  --ion-color-warning-rgb: 244, 201, 93;
+  --ion-color-warning-contrast: #0b1d3a;
+  --ion-color-warning-contrast-rgb: 11, 29, 58;
+  --ion-color-warning-shade: #d6b152;
+  --ion-color-warning-tint: #f5ce6d;
 
   --ion-color-medium: #94a3b8;
   --ion-color-medium-rgb: 148, 163, 184;
@@ -497,6 +516,109 @@ h1, h2, h3, h4 {
   transition: transform var(--sb-dur-fast) var(--sb-ease-out);
 }
 .sb-press:active { transform: scale(0.96); }
+
+/* === Sabios UI kit v2 =======================================================
+ * Recetas canónicas compartidas por toda la app. Sustituyen las copias inline
+ * de CTAs/overlines/skeletons para que tipografía, radios, sombras y estados
+ * salgan SIEMPRE de los mismos tokens. Solo tokens — cero hexes nuevos.
+ * --------------------------------------------------------------------------*/
+
+/* Voz display (marcadores, cifras grandes, títulos hero): Archivo. Los números
+ * tabulares evitan el "baile" al hacer count-up de saldos/puntos. */
+:root { --sb-font-display: 'Archivo', 'Inter', system-ui, sans-serif; }
+.sb-display {
+  font-family: var(--sb-font-display);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Overline/eyebrow única (antes ~30 copias con trackings y pesos dispares). */
+.sb-overline {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sabios-muted);
+}
+.sb-overline-gold { color: var(--sabios-accent); }
+
+/* Botones canónicos. Altura táctil >=48px, press compositor-only, estados
+ * disabled/hover coherentes. Primario = oro "lit from above"; ghost = panel
+ * neutro que se adapta a claro/oscuro vía tokens. */
+.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--sb-radius-card);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--sb-dur-fast) var(--sb-ease-out),
+    filter var(--sb-dur-fast) var(--sb-ease-out),
+    opacity var(--sb-dur-fast) var(--sb-ease-out);
+}
+.sb-btn:active { transform: scale(0.97); }
+.sb-btn:disabled,
+.sb-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  box-shadow: none !important;
+  transform: none;
+  pointer-events: none;
+}
+.sb-btn-gold {
+  background: var(--sb-grad-gold);
+  color: #0b1d3a;
+  box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
+}
+.sb-btn-gold:hover { filter: brightness(1.05); }
+.sb-btn-ghost {
+  background: var(--sabios-card);
+  color: var(--sabios-primary);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28), var(--sb-elev-1);
+}
+.dark .sb-btn-ghost {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+/* Variante compacta para acciones secundarias en filas densas. */
+.sb-btn-sm {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  border-radius: 14px;
+}
+
+/* Skeleton loader canónico. El barrido usa transform (compositor-only) en vez
+ * de background-position; es la única animación en bucle permitida junto al
+ * live-pulse (política de temperatura) y solo vive mientras carga. */
+.sb-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(11, 29, 58, 0.08);
+}
+.dark .sb-skeleton { background: rgba(255, 255, 255, 0.07); }
+.sb-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.35) 50%, transparent 80%);
+  animation: sb-skeleton-sweep 1.5s var(--sb-ease-in-out) infinite;
+}
+.dark .sb-skeleton::after {
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.09) 50%, transparent 80%);
+}
+@keyframes sb-skeleton-sweep {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-skeleton::after { animation: none; }
+}
 
 /* Canonical premium "selected" gold pill: soft color-matched glow + top inset
  * highlight + brighter gradient. The reference look approved for chips/toggles;

@@ -22,7 +22,9 @@ module.exports = {
       },
       fontFamily: {
         sans:    ['Inter', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        // Voz display de marca (marcadores, cifras, títulos hero) — Archivo
+        // autoalojada; ver styles.scss (--sb-font-display / .sb-display).
+        display: ['Archivo', 'Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         'xs':   ['0.75rem',  { lineHeight: '1rem' }],

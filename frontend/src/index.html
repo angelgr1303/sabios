@@ -18,10 +18,10 @@
        and apple-touch-icon, which require PNG. -->
   <link rel="preload" as="image" type="image/webp" href="assets/icons/logo.webp" fetchpriority="high">
 
-  <!-- Warm the TLS connection to the API + font CDN before Angular asks for
-       them (PageSpeed: ~300 ms LCP saving on the API origin). -->
+  <!-- Warm the TLS connection to the API before Angular asks for it
+       (PageSpeed: ~300 ms LCP saving on the API origin). Fonts are
+       self-hosted now (see styles.scss), so no font CDN preconnect. -->
   <link rel="preconnect" href="https://api.sabiosporra.com" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest">
