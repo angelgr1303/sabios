@@ -23,8 +23,7 @@ export type UpgradeTier = 'pro' | 'platinum';
  * `/user/premium/*` API service.
  *
  * Routes:
- *  - `POST /user/premium/checkout/{leagueId}`    → createCheckoutSession
- *  - `GET  /user/premium/entitlement/{leagueId}` → fetchEntitlement
+ *  - `POST /user/premium/checkout/{leagueId}` → createCheckoutSession
  */
 @Injectable({ providedIn: 'root' })
 export class PremiumApi {
@@ -44,11 +43,5 @@ export class PremiumApi {
     tier: UpgradeTier = 'pro',
   ): Promise<CheckoutSession> {
     return await this.api.post<CheckoutSession>(`/premium/checkout/${leagueId}`, { tier });
-  }
-
-  public async fetchEntitlement(leagueId: string): Promise<void> {
-    const entitlement = await this.api.get<Entitlement>(`/premium/entitlement/${leagueId}`);
-    this.store.save(entitlement);
-    this.store.snapshot();
   }
 }

@@ -9,12 +9,15 @@ import { MatchStore } from '@domain/store/match.store';
 import { Tournament } from '@domain/model/tournament.model';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
-import { Match, MatchStage } from '@domain/model/match.model';
+import { Match } from '@domain/model/match.model';
 
-/** Optional filter passed to `GET /public/matches`. */
+/**
+ * Optional filter passed to `GET /public/matches`. Only params the backend
+ * actually reads (`matchday`, `status`, `teamId`) belong here — a `stage`
+ * param used to exist but was silently ignored server-side.
+ */
 export interface MatchesFilter {
   matchday?: string;
-  stage?: MatchStage;
 }
 
 /**
@@ -24,9 +27,9 @@ export interface MatchesFilter {
  * Routes (all `/public/*`):
  *  - `GET /public/tournament`              → fetchTournament
  *  - `GET /public/teams`                   → fetchTeams
- *  - `GET /public/teams?group=A`           → fetchTeamsByGroup
+ *  - `GET /public/teams/group/{key}`       → fetchTeamsByGroup
  *  - `GET /public/players?teamId=...`      → fetchPlayers
- *  - `GET /public/matches?matchday=&stage=`→ fetchMatches
+ *  - `GET /public/matches?matchday=`       → fetchMatches
  *  - `GET /public/matches/{id}`            → fetchMatchById
  */
 @Injectable({ providedIn: 'root' })
@@ -70,7 +73,8 @@ export class TournamentApi {
   }
 
   public async fetchTeamsByGroup(groupKey: string): Promise<void> {
-    const teams = await this.api.get<Team[]>('/public/teams', { group: groupKey });
+    // Path variant — the backend ignores a `?group=` query param on /teams.
+    const teams = await this.api.get<Team[]>(`/public/teams/group/${groupKey}`);
     this.teamStore.saveAll(teams);
     this.teamStore.snapshot();
   }
@@ -85,7 +89,6 @@ export class TournamentApi {
   public async fetchMatches(filter?: MatchesFilter): Promise<void> {
     const params: Record<string, unknown> = {};
     if (filter?.matchday) params['matchday'] = filter.matchday;
-    if (filter?.stage) params['stage'] = filter.stage;
     const matches = await this.api.get<Match[]>(
       '/public/matches',
       Object.keys(params).length ? params : undefined,

@@ -101,15 +101,4 @@ public class UserPremiumController {
 
     public record CompleteRequest(String sessionId) {}
 
-    @GetMapping("/entitlement/{leagueId}")
-    public ResponseEntity<Map<String, Object>> entitlement(@PathVariable String leagueId, HttpServletRequest request) {
-        session.me(request);
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
-            "success", false,
-            "errors", java.util.List.of(Map.of(
-                "code", "NOT_IMPLEMENTED",
-                "message", "Entitlement read model is not available in this context yet."
-            ))
-        ));
-    }
 }
