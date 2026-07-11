@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Purchases, PurchasesPackage } from '@revenuecat/purchases-capacitor';
 
 import { PlatformService } from '@domain/service/platform/platform.service';
+import { AuthStore } from '@domain/store/auth/auth.store';
 import { CoinPackId } from '@domain/model/wallet.model';
 import { environment } from '@env/environment';
 
@@ -25,7 +26,10 @@ export type IapOutcome = 'purchased' | 'cancelled' | 'unavailable' | 'error';
 @Injectable({ providedIn: 'root' })
 export class IapService {
   private readonly platform = inject(PlatformService);
+  private readonly authStore = inject(AuthStore);
   private configured = false;
+  /** RevenueCat app_user_id the SDK is currently logged in as. */
+  private configuredFor: string | null = null;
 
   /** Whether native IAP can be used right now. */
   public isAvailable(): boolean {
@@ -67,13 +71,27 @@ export class IapService {
     return `app.sabios.coins.${pack}`;
   }
 
+  /**
+   * Configures the SDK identified as OUR user id. Crediting is done by the
+   * RevenueCat → backend webhook, which needs `app_user_id` to equal the
+   * Sabios user id — an anonymous configure would produce purchases the
+   * backend cannot attribute (coins paid but never credited).
+   */
   private async ensureConfigured(): Promise<boolean> {
-    if (this.configured) return true;
+    const userId = this.authStore.syncUser()?.id ?? null;
+    if (!userId) return false;
+    if (this.configured && this.configuredFor === userId) return true;
     const apiKey = this.apiKey();
     if (!apiKey) return false;
     try {
-      await Purchases.configure({ apiKey });
-      this.configured = true;
+      if (!this.configured) {
+        await Purchases.configure({ apiKey, appUserID: userId });
+        this.configured = true;
+      } else {
+        // Same install, different session user → switch identities.
+        await Purchases.logIn({ appUserID: userId });
+      }
+      this.configuredFor = userId;
       return true;
     } catch {
       return false;
