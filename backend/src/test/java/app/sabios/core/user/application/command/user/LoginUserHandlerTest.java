@@ -50,6 +50,7 @@ class LoginUserHandlerTest {
             "Person"
         );
         existing = new User(register, passwordEncoder.encode(register.password()));
+        existing.markEmailVerified();
         handler = new LoginUserHandler(repository, passwordEncoder, attemptRepository, 5, 15);
     }
 
