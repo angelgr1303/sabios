@@ -18,6 +18,9 @@ import { LeagueApi } from '@domain/service/api/league.api';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { League, isPro as leagueIsPro } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
+import { shareLeagueInvite } from '@domain/function/invite-share.helper';
+import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
+import { leagueBannerGradient } from '@domain/function/league-banner.helper';
 
 const INTERSTITIAL_KEY = 'sabios_interstitial_count';
 
@@ -68,7 +71,8 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       </ion-refresher>
 
       <!-- Hero banner -->
-      <div class="relative overflow-hidden text-white px-6 pt-20 pb-16" [style.background]="bannerStyle()">
+      <div class="relative overflow-hidden text-white px-6 pb-16" [style.background]="bannerStyle()"
+           style="padding-top: calc(env(safe-area-inset-top) + 4.25rem);">
         <!-- soft layered glows -->
         <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
         <div class="absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-black/30 blur-2xl pointer-events-none"></div>
@@ -83,7 +87,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         <div class="relative flex flex-col items-center text-center gap-3">
           <div class="relative">
             <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md ring-1 ring-white/25
-                        flex items-center justify-center text-7xl leading-none shadow-sabios-card animate-float-slow">
+                        flex items-center justify-center text-7xl leading-none shadow-sabios-card">
               @if (league?.crestImageUrl) {
                 <img [src]="league!.crestImageUrl" class="w-28 h-28 rounded-3xl object-cover" [alt]="t('leagues.detail.crestAlt')" />
               } @else {
@@ -123,8 +127,9 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
             }
             @if (isOwner()) {
               <button type="button" (click)="promptRename()"
-                class="w-7 h-7 rounded-full bg-white/15 ring-1 ring-white/25 text-white/80
-                       flex items-center justify-center active:scale-90 transition-transform"
+                class="relative w-7 h-7 rounded-full bg-white/15 ring-1 ring-white/25 text-white/80
+                       flex items-center justify-center active:scale-90 transition-transform
+                       after:content-[''] after:absolute after:-inset-2.5"
                 aria-label="Renombrar liga">
                 <ion-icon name="pencil" class="text-sm"></ion-icon>
               </button>
@@ -201,10 +206,7 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           <button
             type="button"
             (click)="goUpgrade()"
-            class="pointer-events-auto w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   inline-flex items-center justify-center gap-2">
+            class="sb-btn sb-btn-gold pointer-events-auto w-full tracking-wide">
             <span class="text-xl">👑</span>
             {{ upgradeCtaLabel() }}
             <ion-icon name="sparkles" class="text-lg"></ion-icon>
@@ -257,12 +259,12 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
       transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .sabios-chip:active { transform: scale(0.95); }
-    /* Active chip grows to fit its label inline */
+    /* Active chip grows to fit its label inline (receta canónica gold pill). */
     .sabios-chip-active {
       flex: 1 1 auto;
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
-      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
       font-weight: 700;
       padding: 10px 16px;
     }
@@ -273,11 +275,14 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly transloco = inject(TranslocoService);
   private readonly haptics = inject(HapticsService);
+  private readonly adSuppression = inject(AdSuppressionService);
 
   public leagueId: string | null = null;
   public league: League | null = null;
   public segment: SegmentKey = 'leaderboard';
   public showInterstitial = false;
+  /** True while THIS page holds an ad-suppression ref (ver syncAdSuppression). */
+  private adSuppressed = false;
 
   public readonly tabs: SegmentTab[] = [
     { key: 'leaderboard', label: 'Tabla',        icon: 'trophy' },
@@ -292,6 +297,7 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     if (this.leagueId) {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
         this.league = l;
+        this.syncAdSuppression();
       });
       defer(async () => {
         try {
@@ -339,6 +345,42 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected showUpgradeCta(): boolean {
     return (this.league?.tier === 'free' || this.league?.tier === 'pro') && this.isOwner();
+  }
+
+  /**
+   * El CTA fijo de upgrade ocupa el mismo hueco que el ad-banner (ambos
+   * anclados sobre el tab bar) y además el house-ad anuncia lo mismo.
+   * Mientras el CTA esté visible, suprimimos el banner (ref-counted, igual
+   * que hace match.page en ligas PLATINUM) y lo liberamos al salir.
+   */
+  private syncAdSuppression(): void {
+    const shouldSuppress = this.showUpgradeCta();
+    if (shouldSuppress && !this.adSuppressed) {
+      this.adSuppression.suppress();
+      this.adSuppressed = true;
+    } else if (!shouldSuppress && this.adSuppressed) {
+      this.adSuppression.release();
+      this.adSuppressed = false;
+    }
+  }
+
+  public ionViewWillLeave(): void {
+    if (this.adSuppressed) {
+      this.adSuppression.release();
+      this.adSuppressed = false;
+    }
+  }
+
+  public ionViewWillEnter(): void {
+    this.syncAdSuppression();
+  }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    if (this.adSuppressed) {
+      this.adSuppression.release();
+      this.adSuppressed = false;
+    }
   }
 
   protected upgradeCtaLabel(): string {
@@ -505,44 +547,16 @@ export class LeagueDetailPage extends BasePage implements OnInit {
 
   protected async shareInvite(): Promise<void> {
     const code = this.league?.inviteCode;
-    const name = this.league?.name;
     if (!code) {
       await this.toast.show('Código de invitación no disponible', 'info');
       return;
     }
-    const url = `${window.location.origin}/leagues/join?code=${code}`;
-    const text = `Únete a "${name}" en Sabios 🧠⚽ con el código ${code}: ${url}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `Sabios — ${name}`, text, url });
-        return;
-      } catch {
-        /* user cancelled / not supported — fall through to WhatsApp */
-      }
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    await shareLeagueInvite(code, this.league?.name);
   }
 
+  /** Gradiente navy-tintado (identidad sin estridencia) — ver helper. */
   protected bannerStyle(): string {
-    const color = this.league?.bannerColor;
-    if (color && color.startsWith('#')) {
-      return `linear-gradient(160deg, ${color} 0%, ${this.darken(color, 0.4)} 100%)`;
-    }
-    const preset: Record<string, string> = {
-      primary: '#0b1d3a', accent: '#f4c95d', success: '#1f9d55', danger: '#dc2626',
-    };
-    const c = preset[color ?? 'primary'] ?? '#0b1d3a';
-    return `linear-gradient(160deg, ${c} 0%, ${this.darken(c, 0.4)} 100%)`;
+    return leagueBannerGradient(this.league?.bannerColor);
   }
 
-  private darken(hex: string, factor: number): string {
-    const clean = hex.replace('#', '');
-    const num = parseInt(clean.length === 3
-      ? clean.split('').map((c) => c + c).join('')
-      : clean, 16);
-    const r = Math.max(0, Math.round(((num >> 16) & 0xff) * (1 - factor)));
-    const g = Math.max(0, Math.round(((num >> 8) & 0xff) * (1 - factor)));
-    const b = Math.max(0, Math.round((num & 0xff) * (1 - factor)));
-    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-  }
 }

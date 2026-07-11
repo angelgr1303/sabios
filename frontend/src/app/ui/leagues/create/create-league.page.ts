@@ -115,11 +115,7 @@ const TOTAL_STEPS = 4;
             type="button"
             (click)="next()"
             [disabled]="!competitionCode"
-            class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
-                   inline-flex items-center justify-center gap-2">
+            class="w-full sb-btn sb-btn-gold tracking-wide">
             {{ t('common.next') }}
             <ion-icon name="arrow-forward"></ion-icon>
           </button>
@@ -229,11 +225,7 @@ const TOTAL_STEPS = 4;
               type="button"
               (click)="next()"
               [disabled]="form.invalid"
-              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all
-                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
-                     inline-flex items-center justify-center gap-2">
+              class="flex-1 sb-btn sb-btn-gold tracking-wide">
               {{ t('common.next') }}
               <ion-icon name="arrow-forward"></ion-icon>
             </button>
@@ -305,10 +297,7 @@ const TOTAL_STEPS = 4;
             <button
               type="button"
               (click)="next()"
-              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all
-                     inline-flex items-center justify-center gap-2">
+              class="flex-1 sb-btn sb-btn-gold tracking-wide">
               {{ t('common.next') }}
               <ion-icon name="arrow-forward"></ion-icon>
             </button>
@@ -379,9 +368,7 @@ const TOTAL_STEPS = 4;
             <button
               type="button"
               (click)="submit()"
-              class="flex-1 py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all">
+              class="flex-1 sb-btn sb-btn-gold tracking-wide">
               {{ t('leagues.create.submit') }}
             </button>
           </div>

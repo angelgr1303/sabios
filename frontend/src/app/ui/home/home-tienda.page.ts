@@ -51,12 +51,12 @@ import { formatKickoff } from '@domain/function/date.helper';
       <!-- Hero band -->
       <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-12"
            style="padding-top: calc(1.5rem + env(safe-area-inset-top));">
-        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/25 blur-[50px] pointer-events-none"></div>
+        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/25 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-sabios-accent/20 blur-[50px] pointer-events-none"></div>
 
         <div class="relative flex flex-col items-center text-center gap-3 pt-4">
           <div class="relative">
-            <div class="absolute inset-0 rounded-full bg-amber-400/30 blur-2xl"></div>
+            <div class="absolute inset-0 rounded-full bg-sabios-accent/30 blur-2xl"></div>
             <div class="relative w-16 h-16 rounded-full bg-sabios-gold ring-4 ring-white/20
                         flex items-center justify-center shadow-sabios-glow">
               <img src="assets/icons/sabicoin.svg" alt="" width="36" height="36"
@@ -81,8 +81,8 @@ import { formatKickoff } from '@domain/function/date.helper';
         <div appAnimateIn [animateInIndex]="0"
              class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
           <div class="flex items-center gap-3 mb-3">
-            <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-              <ion-icon name="help-circle" class="text-xl text-amber-600"></ion-icon>
+            <div class="w-10 h-10 rounded-xl bg-sabios-accent/15 flex items-center justify-center">
+              <ion-icon name="help-circle" class="text-xl text-sabios-gold-dk dark:text-sabios-accent"></ion-icon>
             </div>
             <h2 class="font-display text-lg font-extrabold text-sabios-primary">{{ t('tienda.whatAre.title') }}</h2>
           </div>
@@ -196,11 +196,7 @@ import { formatKickoff } from '@domain/function/date.helper';
               type="button"
               (click)="watchRewarded($event)"
               [disabled]="!canWatchVideo"
-              class="mt-4 w-full py-3 rounded-xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all
-                     inline-flex items-center justify-center gap-2
-                     disabled:opacity-50 disabled:pointer-events-none">
+              class="sb-btn sb-btn-gold mt-4 w-full tracking-wide">
               <ion-icon name="play" class="text-base"></ion-icon>
               {{ (videoReward && videoReward.remaining <= 0)
                   ? t('tienda.rewardedVideo.capReached')
@@ -209,7 +205,8 @@ import { formatKickoff } from '@domain/function/date.helper';
           </div>
         }
 
-        <!-- Pack cards -->
+        <!-- Pack cards (hidden on native until IAP is configured) -->
+        @if (canBuyPacks) {
         <div class="grid grid-cols-1 gap-3">
           @for (pack of packs; track pack.id; let i = $index) {
             <div appAnimateIn variant="pop" [animateInIndex]="i + 3"
@@ -226,7 +223,7 @@ import { formatKickoff } from '@domain/function/date.helper';
                   {{ pack.bonusLabel }}
                 </span>
               }
-              <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+              <div class="w-12 h-12 rounded-xl bg-sabios-accent/15 flex items-center justify-center shrink-0">
                 <img src="assets/icons/sabicoin.svg" alt="" width="28" height="28"
                      style="width:28px;height:28px;" />
               </div>
@@ -255,6 +252,7 @@ import { formatKickoff } from '@domain/function/date.helper';
             </div>
           }
         </div>
+        }
 
         <!-- Coin movements / ledger history -->
         <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 p-5">
@@ -271,13 +269,15 @@ import { formatKickoff } from '@domain/function/date.helper';
                 <li class="flex items-center justify-between gap-3 py-2.5">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                         [class.bg-emerald-100]="h.delta >= 0"
-                         [class.bg-rose-100]="h.delta < 0">
+                         [class]="h.delta >= 0
+                           ? 'bg-emerald-100 dark:bg-emerald-500/15'
+                           : 'bg-rose-100 dark:bg-rose-500/15'">
                       <ion-icon
                         [name]="h.delta >= 0 ? 'arrow-up' : 'arrow-down'"
                         class="text-sm"
-                        [class.text-emerald-600]="h.delta >= 0"
-                        [class.text-rose-600]="h.delta < 0">
+                        [class]="h.delta >= 0
+                          ? 'text-emerald-600 dark:text-emerald-300'
+                          : 'text-rose-600 dark:text-rose-300'">
                       </ion-icon>
                     </div>
                     <div class="min-w-0">
@@ -332,6 +332,15 @@ export class HomeTiendaPage extends BasePage implements OnInit {
 
   /** Native-only: show the "watch a video for SabiCoins" button when AdMob is live. */
   protected readonly showRewardedAd = this.platform.isNative && this.adMob.isAvailable();
+
+  /**
+   * Whether purchasable packs are shown at all. On the web, Stripe is always
+   * an option; on native, digital goods MUST go through IAP — while RevenueCat
+   * / store products aren't configured, showing "buy" buttons that can only
+   * fail is both bad UX and an App Review rejection risk, so we hide the packs
+   * and the Tienda leads with the free ways to earn coins.
+   */
+  protected readonly canBuyPacks = this.platform.isWeb || this.iap.isAvailable();
 
   /** Pack catalog with live prices. Seeded with the static catalog so the UI
    *  renders instantly, then replaced with the server's (sale-aware) prices. */
@@ -390,7 +399,13 @@ export class HomeTiendaPage extends BasePage implements OnInit {
       // Hydrate the balance chip with the authoritative server balance.
       this.coinApi.fetchWallet().catch(() => undefined),
       // Show users exactly how many SabiCoins each correct prediction awards.
-      this.coinApi.fetchRewards().then((r) => (this.rewards = r)).catch(() => undefined),
+      this.coinApi
+        .fetchRewards()
+        .then((r) => {
+          this.rewards = r;
+          this.cdr.markForCheck();
+        })
+        .catch(() => undefined),
       // Pull current prices so any live admin sale is reflected (with strike-through).
       this.coinApi
         .fetchPacks()
@@ -474,14 +489,21 @@ export class HomeTiendaPage extends BasePage implements OnInit {
   protected rewardRows(): Array<{ key: string; amount: number }> {
     const r = this.rewards;
     if (!r) return [];
-    return [
+    const rows = [
       { key: 'tienda.rewards.matchExact', amount: r.matchExact },
       { key: 'tienda.rewards.matchOutcome', amount: r.matchOutcome },
       { key: 'tienda.rewards.matchMvp', amount: r.matchMvp },
       { key: 'tienda.rewards.matchScorer', amount: r.matchScorer },
+    ];
+    // Older backends omit the assister reward — only render it when present.
+    if (typeof r.matchAssister === 'number') {
+      rows.push({ key: 'tienda.rewards.matchAssister', amount: r.matchAssister });
+    }
+    rows.push(
       { key: 'tienda.rewards.matchCards', amount: r.matchCards },
       { key: 'tienda.rewards.globalCorrect', amount: r.globalCorrect },
-    ];
+    );
+    return rows;
   }
 
   /** Whether the "watch a video" button can be tapped right now: native ad

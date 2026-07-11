@@ -10,6 +10,7 @@ import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
 import { LeaderboardEntry } from '@domain/model/leaderboard.model';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { AuthStore } from '@domain/store/auth/auth.store';
 import { League, hasTramos, splitsOf } from '@domain/model/league.model';
 import { Router } from '@domain/ionic/router';
 import { Toast } from '@domain/ionic/toast.ionic';
@@ -113,7 +114,29 @@ import {
       </div>
     </ng-container>
 
-    @if (entries.length === 0) {
+    @if (loading && entries.length === 0) {
+      <!-- Skeleton del podio mientras llega el primer fetch (antes el empty
+           state parpadeaba durante la carga). -->
+      <div class="px-3 pt-6" aria-hidden="true">
+        <div class="flex items-end justify-center gap-3">
+          <div class="flex flex-col items-center w-1/3 gap-2">
+            <div class="sb-skeleton w-16 h-16 rounded-full"></div>
+            <div class="sb-skeleton h-3 w-16"></div>
+            <div class="sb-skeleton w-full h-16 rounded-t-2xl"></div>
+          </div>
+          <div class="flex flex-col items-center w-1/3 gap-2 -mb-2">
+            <div class="sb-skeleton w-20 h-20 rounded-full"></div>
+            <div class="sb-skeleton h-3 w-20"></div>
+            <div class="sb-skeleton w-full h-24 rounded-t-2xl"></div>
+          </div>
+          <div class="flex flex-col items-center w-1/3 gap-2">
+            <div class="sb-skeleton w-14 h-14 rounded-full"></div>
+            <div class="sb-skeleton h-3 w-14"></div>
+            <div class="sb-skeleton w-full h-12 rounded-t-2xl"></div>
+          </div>
+        </div>
+      </div>
+    } @else if (entries.length === 0) {
       <app-empty-state
         icon="trophy-outline"
         title="Sin clasificación todavía"
@@ -144,10 +167,8 @@ import {
                   </div>
                   <div class="text-xs font-bold text-sabios-muted">{{ second.points }} pts</div>
                 </div>
-                <div class="mt-2 w-full h-16 rounded-t-2xl
-                            bg-gradient-to-b from-slate-300 to-slate-200
-                            ring-1 ring-slate-300 shadow-sabios-card flex items-center justify-center">
-                  <ion-icon name="medal" class="text-3xl text-slate-500"></ion-icon>
+                <div class="mt-2 w-full h-16 rounded-t-2xl sb-pedestal flex items-center justify-center">
+                  <span class="font-display text-2xl font-black text-white/40">2</span>
                 </div>
               </div>
             }
@@ -155,9 +176,9 @@ import {
             <!-- 1st: gold -->
             @if (podium()[0]; as first) {
               <div class="flex flex-col items-center w-1/3 -mb-2">
-                <div class="text-2xl animate-float mb-1">👑</div>
+                <div class="text-2xl mb-1">👑</div>
                 <div class="relative">
-                  <div class="absolute inset-0 rounded-full bg-sabios-accent/40 blur-xl animate-glow"></div>
+                  <div class="absolute inset-0 rounded-full bg-sabios-accent/40 blur-xl"></div>
                   <app-avatar
                     [displayName]="first.displayName"
                     [userId]="first.userId"
@@ -176,10 +197,9 @@ import {
                     {{ first.points }} <span class="text-sabios-muted font-medium">pts</span>
                   </div>
                 </div>
-                <div class="mt-2 w-full h-24 rounded-t-2xl
-                            bg-sabios-gold ring-1 ring-sabios-gold-dk
-                            shadow-sabios-glow flex items-center justify-center">
-                  <ion-icon name="trophy" class="text-4xl text-sabios-primary"></ion-icon>
+                <div class="mt-2 w-full h-24 rounded-t-2xl sb-pedestal sb-pedestal--gold flex flex-col items-center justify-center gap-1">
+                  <ion-icon name="trophy" class="text-3xl text-sabios-accent"></ion-icon>
+                  <span class="font-display text-xl font-black text-white/40 leading-none">1</span>
                 </div>
               </div>
             }
@@ -204,10 +224,8 @@ import {
                   </div>
                   <div class="text-xs font-bold text-sabios-muted">{{ third.points }} pts</div>
                 </div>
-                <div class="mt-2 w-full h-12 rounded-t-2xl
-                            bg-gradient-to-b from-[#cd7f32] to-[#9a5a25]
-                            ring-1 ring-[#cd7f32] shadow-sabios-card flex items-center justify-center">
-                  <ion-icon name="medal" class="text-2xl text-white"></ion-icon>
+                <div class="mt-2 w-full h-12 rounded-t-2xl sb-pedestal flex items-center justify-center">
+                  <span class="font-display text-xl font-black text-white/40">3</span>
                 </div>
               </div>
             }
@@ -239,8 +257,11 @@ import {
             <cdk-virtual-scroll-viewport [itemSize]="ROW_HEIGHT_PX" class="h-[480px]">
               <div *cdkVirtualFor="let e of rest(); trackBy: trackByUserId"
                    class="flex items-center gap-3 px-4 py-3 border-t border-slate-100"
+                   [class.sb-row-me]="isMe(e.userId)"
                    [style.height.px]="ROW_HEIGHT_PX">
-                <span class="w-7 text-center text-sm font-extrabold text-sabios-muted">
+                <span class="w-7 text-center text-sm font-extrabold"
+                      [class.text-sabios-muted]="!isMe(e.userId)"
+                      [class.text-sabios-gold-dk]="isMe(e.userId)">
                   #{{ e.position }}
                 </span>
                 <app-avatar
@@ -266,8 +287,11 @@ import {
             </cdk-virtual-scroll-viewport>
           } @else {
             @for (e of rest(); track e.userId) {
-              <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100">
-                <span class="w-7 text-center text-sm font-extrabold text-sabios-muted">
+              <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100"
+                   [class.sb-row-me]="isMe(e.userId)">
+                <span class="w-7 text-center text-sm font-extrabold"
+                      [class.text-sabios-muted]="!isMe(e.userId)"
+                      [class.text-sabios-gold-dk]="isMe(e.userId)">
                   #{{ e.position }}
                 </span>
                 <app-avatar
@@ -311,6 +335,33 @@ import {
     }
   `,
   styles: [`
+    /* Peana de podio premium: losa navy glass limpia (sin cantos de color —
+       preferencia de diseño). Sustituye los bloques macizos de color. */
+    .sb-pedestal {
+      position: relative;
+      background: linear-gradient(180deg, rgba(11, 29, 58, 0.10), rgba(11, 29, 58, 0.04));
+      box-shadow: inset 0 0 0 1px rgba(11, 29, 58, 0.08);
+      overflow: hidden;
+    }
+    .sb-pedestal--gold {
+      background: linear-gradient(180deg, rgba(244, 201, 93, 0.18), rgba(11, 29, 58, 0.06));
+      box-shadow: inset 0 0 0 1px rgba(214, 165, 46, 0.35), var(--sb-glow-gold);
+    }
+    /* Fila del propio usuario: siempre localizable de un vistazo. */
+    .sb-row-me {
+      background: rgba(244, 201, 93, 0.10);
+    }
+    :host-context(.dark) .sb-row-me {
+      background: rgba(244, 201, 93, 0.08);
+    }
+    :host-context(.dark) .sb-pedestal {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    :host-context(.dark) .sb-pedestal--gold {
+      background: linear-gradient(180deg, rgba(244, 201, 93, 0.16), rgba(255, 255, 255, 0.02));
+      box-shadow: inset 0 0 0 1px rgba(244, 201, 93, 0.30), var(--sb-glow-gold);
+    }
     /* Dark-mode skin for the jornada trigger pill. Tailwind dark: variants do
        not work inside Angular components, so the dark theme is applied here. */
     :host-context(.dark) .jornada-select > div {
@@ -337,8 +388,11 @@ import {
 export class LeaderboardSegmentComponent extends BaseComponent implements OnInit, OnChanges {
   @Input() public leagueId: string | null = null;
   public entries: LeaderboardEntry[] = [];
+  /** True hasta que el primer fetch resuelve — gobierna el skeleton del podio. */
+  public loading = true;
 
   private readonly leaderboardApi = inject(LeaderboardApi);
+  private readonly authStore = inject(AuthStore);
   private readonly leagueApi = inject(LeagueApi);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
@@ -404,6 +458,9 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
         await this.leaderboardApi.fetchForLeague(leagueId);
       } catch {
         // store-sub hydrates when data lands
+      } finally {
+        this.loading = false;
+        this.cdr.markForCheck();
       }
     });
     defer(async () => {
@@ -414,6 +471,11 @@ export class LeaderboardSegmentComponent extends BaseComponent implements OnInit
         this.matchdays = [];
       }
     });
+  }
+
+  /** Fila del usuario actual (resaltada en la tabla). */
+  protected isMe(userId: string): boolean {
+    return !!userId && this.authStore.syncMe()?.id === userId;
   }
 
   /** True for club leagues split into more than one tramo. */

@@ -127,13 +127,18 @@ import { IonicModule, NavController } from '@ionic/angular';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, #f4c95d 0%, #d6a52e 100%);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
       box-shadow: 0 6px 14px rgba(244, 201, 93, 0.45),
                   inset 0 0 0 1px rgba(255, 255, 255, 0.55);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       transition: transform 120ms ease-out, box-shadow 200ms ease-out, filter 200ms ease-out;
+    }
+    /* Extensión invisible del área táctil: 38px visual, 44px táctil (HIG). */
+    .sabios-back-btn::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
     }
     .sabios-back-btn:hover { filter: brightness(1.05); }
     .sabios-back-btn:active {

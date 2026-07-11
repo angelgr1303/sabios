@@ -147,7 +147,32 @@ function matchdayTitle(md: string): string {
       <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
-      @if (groupedKeys().length === 0) {
+      @if (!loaded && fetchFailed) {
+        <div class="px-4 py-10">
+          <div class="rounded-3xl bg-white shadow-sabios-card p-6 text-center">
+            <ion-icon name="cloud-offline-outline" class="text-4xl text-sabios-muted"></ion-icon>
+            <p class="mt-2 font-bold text-sabios-primary">{{ t('common.loadError.title') }}</p>
+            <p class="mt-1 text-sm text-sabios-muted">{{ t('common.loadError.subtitle') }}</p>
+            <button type="button" class="sb-btn sb-btn-gold sb-btn-sm mt-4 px-6" (click)="retry()">
+              {{ t('common.loadError.retry') }}
+            </button>
+          </div>
+        </div>
+      } @else if (!loaded && groupedKeys().length === 0) {
+        <!-- Skeleton de cards mientras llega el primer fetch. -->
+        <div class="px-4 pt-4 flex flex-col gap-3" aria-hidden="true">
+          @for (s of [0, 1, 2]; track s) {
+            <div class="rounded-2xl overflow-hidden shadow-sabios-card bg-white p-4">
+              <div class="sb-skeleton h-3 w-36 mb-4"></div>
+              <div class="flex items-center justify-around gap-3">
+                <div class="sb-skeleton w-12 h-12 rounded-full"></div>
+                <div class="sb-skeleton h-8 w-20"></div>
+                <div class="sb-skeleton w-12 h-12 rounded-full"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (groupedKeys().length === 0) {
         <div class="px-4 py-10">
           <app-empty-state
             icon="football-outline"
@@ -234,10 +259,9 @@ function matchdayTitle(md: string): string {
     }
     .sabios-filter-chip:active { transform: scale(0.95); }
     .sabios-filter-chip-active {
-      background: linear-gradient(135deg, #f7d57a, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
-      box-shadow: 0 2px 8px rgba(214, 165, 46, 0.40),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
     :host-context(.dark) .sabios-filter-chip {
       background: rgba(255, 255, 255, 0.08);
@@ -248,10 +272,9 @@ function matchdayTitle(md: string): string {
        both have specificity (0,1,1) but order matters, so re-assert
        the gold gradient here. */
     :host-context(.dark) .sabios-filter-chip-active {
-      background: linear-gradient(135deg, #f7d57a, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
-      box-shadow: 0 2px 10px rgba(244, 201, 93, 0.45),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.40);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
     /* Competition chips: a distinct strip above the matchday filters. Slightly
        larger/bolder than the matchday pills, with the same gold active state so
@@ -270,11 +293,10 @@ function matchdayTitle(md: string): string {
     }
     .sabios-comp-chip:active { transform: scale(0.95); }
     .sabios-comp-chip-active {
-      background: linear-gradient(135deg, #f7d57a, #d6a52e);
+      background: var(--sb-grad-gold);
       color: #0b1d3a;
       border-color: transparent;
-      box-shadow: 0 2px 9px rgba(214, 165, 46, 0.42),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { scrollbar-width: none; }
@@ -306,21 +328,40 @@ export class HomeMatchesPage extends BasePage implements OnInit {
    */
   public selectedCompetition: CompetitionCode | null = null;
 
+  /** Primer fetch: gobierna skeleton (en vuelo) y estado de error visible. */
+  public loaded = false;
+  public fetchFailed = false;
+
   public ngOnInit(): void {
     this.subscribe(this.tournamentApi.matches$(), (m) => (this.matches = m));
     this.subscribe(this.tournamentApi.teams$(), (t) => (this.teams = t));
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
     defer(async () => {
-      try {
-        await Promise.all([
-          this.tournamentApi.fetchMatches(),
-          this.tournamentApi.fetchTeams(),
-          this.leagueApi.fetchAll(),
-        ]);
-      } catch {
-        // observable subs will hydrate when data lands
-      }
+      await this.initialFetch();
     });
+  }
+
+  private async initialFetch(): Promise<void> {
+    try {
+      this.fetchFailed = false;
+      await Promise.all([
+        this.tournamentApi.fetchMatches(),
+        this.tournamentApi.fetchTeams(),
+        this.leagueApi.fetchAll(),
+      ]);
+      this.loaded = true;
+    } catch {
+      // Sin datos previos → estado de error con reintento (los skeletons no
+      // pueden quedarse para siempre). Con datos en store, se muestran.
+      this.fetchFailed = this.matches.length === 0;
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
+  protected async retry(): Promise<void> {
+    this.haptics.tap();
+    await this.initialFetch();
   }
 
   public ionViewWillEnter(): void {

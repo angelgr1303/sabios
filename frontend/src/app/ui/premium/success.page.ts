@@ -5,9 +5,11 @@ import { IonicModule } from '@ionic/angular';
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
+import { AnimateInDirective } from '@app/ui/shared/directives/animate-in.directive';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { ApiClient } from '@domain/service/network/api.client';
 import { AnalyticsService } from '@domain/service/analytics/analytics.service';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { defer } from '@domain/function/promise.helper';
 import { TranslocoModule } from '@ngneat/transloco';
 
@@ -21,7 +23,7 @@ import { TranslocoModule } from '@ngneat/transloco';
 @Component({
   selector: 'app-premium-success-page',
   standalone: true,
-  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent, TranslocoModule],
+  imports: [CommonModule, IonicModule, AppFooterComponent, SabiosHeaderComponent, TranslocoModule, AnimateInDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -32,10 +34,11 @@ import { TranslocoModule } from '@ngneat/transloco';
         <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-sabios-accent/25 blur-[60px] pointer-events-none"></div>
 
         <div class="relative flex flex-col items-center text-center gap-6 mt-6">
-          <div class="relative">
-            <div class="absolute inset-0 rounded-full bg-sabios-accent/50 blur-2xl animate-glow"></div>
+          <div class="relative" appAnimateIn variant="pop">
+            <div class="absolute inset-0 rounded-full bg-sabios-accent/50 blur-2xl"></div>
             <div class="relative w-24 h-24 rounded-full bg-sabios-gold ring-4 ring-white/20
-                        flex items-center justify-center text-5xl shadow-sabios-glow animate-float">
+                        flex items-center justify-center text-5xl"
+                 style="box-shadow: var(--sb-glow-gold-strong), var(--sb-inset-hi);">
               🎉
             </div>
           </div>
@@ -65,7 +68,7 @@ import { TranslocoModule } from '@ngneat/transloco';
               </li>
               <li class="flex items-start gap-2">
                 <ion-icon name="people" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>{{ t('premium.success.inviteMore', { limit: tier === 'platinum' ? 'ilimitados' : '10' }) }}</span>
+                <span>{{ t('premium.success.inviteMore', { limit: tier === 'platinum' ? 'los que quieras' : '10' }) }}</span>
               </li>
             </ul>
           </div>
@@ -73,10 +76,7 @@ import { TranslocoModule } from '@ngneat/transloco';
           <button
             type="button"
             (click)="goBackToLeague()"
-            class="mt-2 w-full max-w-sm py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   inline-flex items-center justify-center gap-2">
+            class="sb-btn sb-btn-gold mt-2 w-full max-w-sm tracking-wide">
             <ion-icon name="arrow-forward"></ion-icon>
             {{ t('premium.success.cta') }}
           </button>
@@ -96,6 +96,7 @@ export class PremiumSuccessPage extends BasePage implements OnInit {
   private readonly leagueApi = inject(LeagueApi);
   private readonly api = inject(ApiClient);
   private readonly analytics = inject(AnalyticsService);
+  private readonly haptics = inject(HapticsService);
 
   public leagueId: string | null = null;
   public tier: string = 'pro';
@@ -106,6 +107,9 @@ export class PremiumSuccessPage extends BasePage implements OnInit {
     this.leagueId = qp.get('leagueId');
     this.tier = (qp.get('tier') || 'pro').toLowerCase();
     this.sessionId = qp.get('session_id');
+
+    // Rare celebration moment — one-shot success haptic alongside the pop-in.
+    this.haptics.success();
 
     // GA4 conversion. Keyed by the Stripe session_id so a page refresh doesn't
     // double-count (GA dedups by transaction_id). Attributed to the original

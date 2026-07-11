@@ -17,6 +17,7 @@ import { LeagueApi } from '@domain/service/api/league.api';
 import { League } from '@domain/model/league.model';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
+import { PlatformService } from '@domain/service/platform/platform.service';
 import { AlertController } from '@ionic/angular';
 
 interface SummaryLike { points?: number; position?: number; totalMembers?: number }
@@ -78,7 +79,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
               {{ t('home.welcome') }}
             </p>
             <h1 class="text-2xl font-display font-extrabold tracking-tight truncate">
-              {{ t('home.greeting', { name: greetingName() }) }} <span class="inline-block animate-float">👋</span>
+              {{ t('home.greeting', { name: greetingName() }) }} <span class="inline-block">👋</span>
             </h1>
           </div>
         </div>
@@ -92,7 +93,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
                        bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
                        text-white text-xs font-semibold tracking-wide shadow-sabios-card
                        leading-[1.25rem]">
-            <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-pulse"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent animate-live-pulse"></span>
             @if (loaded) {
               {{ leagues.length }} {{ leagues.length === 1 ? t('home.leagueCount_one') : t('home.leagueCount_other') }}
             } @else {
@@ -103,10 +104,32 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
       </div>
 
       <!-- Leagues list (lifted up onto the hero) -->
-      <div class="-mt-4 px-4 pb-28 relative z-10">
-        @if (!loaded) {
-          <!-- Pre-fetch: render nothing so the empty-state never flashes before
-               the user's leagues land. See LeagueStore.loaded. -->
+      <div class="-mt-4 px-4 pb-40 relative z-10">
+        @if (!loaded && fetchFailed) {
+          <!-- First fetch failed (API down / no network): visible retry instead
+               of skeletons forever. -->
+          <div class="rounded-3xl bg-white shadow-sabios-card p-6 text-center">
+            <ion-icon name="cloud-offline-outline" class="text-4xl text-sabios-muted"></ion-icon>
+            <p class="mt-2 font-bold text-sabios-primary">{{ t('common.loadError.title') }}</p>
+            <p class="mt-1 text-sm text-sabios-muted">{{ t('common.loadError.subtitle') }}</p>
+            <button type="button" class="sb-btn sb-btn-gold sb-btn-sm mt-4 px-6" (click)="retry()">
+              {{ t('common.loadError.retry') }}
+            </button>
+          </div>
+        } @else if (!loaded) {
+          <!-- Skeleton league cards while the first fetch is in flight (the
+               empty-state must never flash before the user's leagues land). -->
+          <div class="flex flex-col gap-4" aria-hidden="true">
+            @for (s of [0, 1]; track s) {
+              <div class="rounded-3xl overflow-hidden shadow-sabios-card">
+                <div class="sb-skeleton h-28 rounded-none"></div>
+                <div class="bg-white p-4 flex items-center justify-between">
+                  <div class="sb-skeleton h-4 w-28"></div>
+                  <div class="sb-skeleton h-4 w-20"></div>
+                </div>
+              </div>
+            }
+          </div>
         } @else if (leagues.length === 0) {
           <div class="rounded-3xl bg-white shadow-sabios-card">
             <app-empty-state
@@ -137,9 +160,10 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
       <ion-fab slot="fixed" vertical="bottom" horizontal="end" class="mb-20 mr-2">
         <ion-fab-button
           (click)="openActions()"
-          class="sabios-fab"
+          class="sabios-fab sb-press"
           style="--background: transparent; --box-shadow: none;">
-          <span class="absolute inset-0 rounded-full bg-sabios-gold animate-glow"></span>
+          <span class="absolute inset-0 rounded-full bg-sabios-gold"
+                style="box-shadow: var(--sb-glow-gold-strong), var(--sb-inset-hi);"></span>
           <ion-icon name="add" class="relative text-3xl text-sabios-primary"></ion-icon>
         </ion-fab-button>
       </ion-fab>
@@ -159,12 +183,14 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
 
   public leagues: League[] = [];
   public loaded = false;
+  public fetchFailed = false;
   public summaries: Record<string, SummaryLike | undefined> = {};
   public me: SessionUser | null = null;
 
   private readonly push = inject(PushNotificationsService);
   private readonly alertCtrl = inject(AlertController);
   private readonly haptics = inject(HapticsService);
+  private readonly platform = inject(PlatformService);
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
@@ -174,8 +200,24 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
       if (m) this.maybeShowPushPrompt(m.id);
     });
     defer(async () => {
-      await this.leagueApi.fetchAll();
+      await this.fetchLeagues();
     });
+  }
+
+  /** First fetch with a visible failure state (skeletons must never be forever). */
+  private async fetchLeagues(): Promise<void> {
+    try {
+      this.fetchFailed = false;
+      await this.leagueApi.fetchAll();
+    } catch {
+      this.fetchFailed = true;
+      this.cdr.markForCheck();
+    }
+  }
+
+  protected async retry(): Promise<void> {
+    this.haptics.tap();
+    await this.fetchLeagues();
   }
 
   private async maybeShowPushPrompt(userId: string): Promise<void> {
@@ -184,13 +226,19 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
     if (!this.push.isSupported()) return;
     localStorage.setItem(key, '1');
 
-    if (Notification.permission === 'granted') {
-      defer(async () => {
-        try { await this.push.activate(); } catch { /* swallow */ }
-      });
-      return;
+    // Native WebViews (iOS/Android) don't expose the web Notification API —
+    // touching Notification.permission there throws a ReferenceError. On
+    // native we go straight to the friendly pre-prompt; push.activate()
+    // triggers the OS-level permission dialog itself.
+    if (!this.platform.isNative) {
+      if (Notification.permission === 'granted') {
+        defer(async () => {
+          try { await this.push.activate(); } catch { /* swallow */ }
+        });
+        return;
+      }
+      if (Notification.permission === 'denied') return;
     }
-    if (Notification.permission === 'denied') return;
 
     const alert = await this.alertCtrl.create({
       header: this.transloco.translate('home.pushPrompt.title'),

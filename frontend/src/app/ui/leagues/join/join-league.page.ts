@@ -29,9 +29,9 @@ import { LeagueApi } from '@domain/service/api/league.api';
       <div class="max-w-md mx-auto flex flex-col gap-7">
         <div class="text-center flex flex-col items-center gap-3">
           <div class="relative">
-            <div class="absolute inset-0 rounded-full bg-sabios-accent/30 blur-2xl animate-glow"></div>
+            <div class="absolute inset-0 rounded-full bg-sabios-accent/30 blur-2xl"></div>
             <div class="relative w-24 h-24 rounded-3xl bg-sabios-gold flex items-center justify-center
-                        text-5xl shadow-sabios-glow ring-4 ring-white animate-float">
+                        text-5xl shadow-sabios-glow ring-4 ring-white">
               🔑
             </div>
           </div>
@@ -74,11 +74,7 @@ import { LeagueApi } from '@domain/service/api/league.api';
           type="button"
           (click)="submit()"
           [disabled]="codeControl.invalid"
-          class="w-full py-4 rounded-2xl bg-sabios-gold text-sabios-primary
-                 font-extrabold tracking-wide shadow-sabios-glow
-                 hover:brightness-105 active:scale-[0.98] transition-all
-                 disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed
-                 inline-flex items-center justify-center gap-2">
+          class="w-full sb-btn sb-btn-gold tracking-wide">
           <ion-icon name="enter-outline" class="text-xl"></ion-icon>
           {{ t('leagues.join.submit') }}
         </button>

@@ -8,6 +8,7 @@ import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { EmptyStateComponent } from '@app/ui/shared/components/empty-state.component';
 import { LeaderboardApi } from '@domain/service/api/leaderboard.api';
+import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeaderboardHistory } from '@domain/model/leaderboard-history.model';
 import { defer } from '@domain/function/promise.helper';
 
@@ -79,8 +80,11 @@ const LINE_COLORS: string[] = [
               @for (member of history.members; track member.userId; let i = $index) {
                 <div class="flex items-center gap-2 py-1">
                   <span class="w-3 h-3 rounded-full flex-shrink-0"
-                        [style.background-color]="getColor(i)"></span>
+                        [style.background-color]="isMe(member.userId) ? '#d6a52e' : getColor(i)"></span>
                   <span class="text-xs font-medium text-sabios-primary truncate">{{ member.displayName }}</span>
+                  @if (isMe(member.userId)) {
+                    <span class="sabios-pro-pill !text-[9px] !px-1.5">Tú</span>
+                  }
                 </div>
               }
             </div>
@@ -92,6 +96,7 @@ const LINE_COLORS: string[] = [
 })
 export class LeaderboardHistoryPage extends BasePage implements OnInit {
   private readonly leaderboardApi = inject(LeaderboardApi);
+  private readonly authStore = inject(AuthStore);
 
   public isLoading = true;
   public history: LeaderboardHistory | null = null;
@@ -99,6 +104,13 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
 
   public chartLabels: string[] = [];
   public chartDatasets: ChartConfiguration<'line'>['data']['datasets'] = [];
+  /** Chart.js no hereda el tema de la página: fijamos ejes/grid según .dark
+   *  (sin esto los ticks grises desaparecían sobre la card navy). */
+  private readonly isDark = typeof document !== 'undefined'
+    && document.documentElement.classList.contains('dark');
+  private readonly axisColor = this.isDark ? 'rgba(245, 247, 251, 0.75)' : 'rgba(11, 29, 58, 0.75)';
+  private readonly gridColor = this.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(11, 29, 58, 0.08)';
+
   public chartOptions: ChartConfiguration<'line'>['options'] = {
     responsive: true,
     maintainAspectRatio: false,
@@ -109,12 +121,15 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
           display: true,
           text: 'Posición',
           font: { size: 12, weight: 'bold' },
+          color: this.axisColor,
         },
         ticks: {
           stepSize: 1,
           precision: 0,
           callback: (value: string | number) => Number.isInteger(Number(value)) ? value : null,
+          color: this.axisColor,
         },
+        grid: { color: this.gridColor },
         min: 0.5,
       },
       x: {
@@ -122,7 +137,10 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
           display: true,
           text: 'Jornada',
           font: { size: 12, weight: 'bold' },
+          color: this.axisColor,
         },
+        ticks: { color: this.axisColor },
+        grid: { color: this.gridColor },
       },
     },
     plugins: {
@@ -169,17 +187,29 @@ export class LeaderboardHistoryPage extends BasePage implements OnInit {
 
   private buildChart(data: LeaderboardHistory): void {
     this.chartLabels = data.matchdays;
-    this.chartDatasets = data.members.map((member, i) => ({
-      label: member.displayName,
-      data: member.positions,
-      borderColor: this.getColor(i),
-      backgroundColor: this.getColor(i) + '33',
-      tension: 0.3,
-      pointRadius: 4,
-      pointHoverRadius: 6,
-      borderWidth: 2,
-      fill: false,
-    }));
+    const myId = this.authStore.syncMe()?.id ?? null;
+    this.chartDatasets = data.members.map((member, i) => {
+      const mine = member.userId === myId;
+      return {
+        label: mine ? `${member.displayName} (tú)` : member.displayName,
+        data: member.positions,
+        // Tu serie en oro de marca, más gruesa y dibujada por encima; el resto
+        // conserva su color pero atenuado para que la tuya se lea al instante.
+        borderColor: mine ? '#d6a52e' : this.getColor(i) + 'B3',
+        backgroundColor: (mine ? '#f4c95d' : this.getColor(i)) + '33',
+        tension: 0.3,
+        pointRadius: mine ? 5 : 3,
+        pointHoverRadius: mine ? 7 : 6,
+        borderWidth: mine ? 3.5 : 2,
+        fill: false,
+        order: mine ? 0 : 1,
+      };
+    });
+  }
+
+  /** Serie del propio usuario (para la leyenda). */
+  protected isMe(userId: string): boolean {
+    return !!userId && this.authStore.syncMe()?.id === userId;
   }
 
   public getColor(index: number): string {

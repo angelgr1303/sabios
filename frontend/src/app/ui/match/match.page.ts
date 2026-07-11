@@ -30,6 +30,7 @@ import { Match } from '@domain/model/match.model';
 import { League, isPro, coinsEnabled, competitionOf } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
+import { matchContextLabel } from '@domain/function/match-label.helper';
 import { groupByPosition, positionBucketLabelKey, PositionGroup, PositionBucket } from '@domain/function/player-position';
 import { ApiClient } from '@domain/service/network/api.client';
 import {
@@ -44,6 +45,7 @@ import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST, PowerUpType } from '@domain/model/powerup.model';
 import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
 import { InterstitialAdService } from '@domain/service/ads/interstitial-ad.service';
 
@@ -63,6 +65,7 @@ interface MatchLike {
   id: string;
   matchday?: string | number;
   stage?: string;
+  competitionCode?: string;
   homeTeam?: TeamLike;
   awayTeam?: TeamLike;
   homeGoals?: number | null;
@@ -117,44 +120,60 @@ interface MatchLike {
     </app-sabios-header>
     <ion-content [fullscreen]="true">
       @if (match) {
-        <div class="px-4 pt-20 pb-8 text-white text-center sabios-banner">
-          <p class="text-xs uppercase tracking-wider opacity-80">{{ match.stage || t('match.groupStage') }}</p>
+        <div class="relative overflow-hidden px-4 pb-8 text-white text-center sabios-banner"
+             style="padding-top: calc(env(safe-area-inset-top) + 4.25rem);">
+          <!-- Atmósfera: glow dorado suave + rejilla sutil (estático, sin coste GPU en scroll) -->
+          <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-56 rounded-full bg-sabios-accent/15 blur-[40px] pointer-events-none"></div>
+          <div class="absolute inset-0 pointer-events-none opacity-[0.05]"
+               style="background-image:
+                 linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px),
+                 linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px);
+                 background-size: 26px 26px;"></div>
 
-          <div class="flex items-center justify-around mt-4 gap-3">
+          <p class="relative sb-overline !text-white/70">{{ bannerContextLabel() }}</p>
+
+          <div class="relative flex items-center justify-around mt-4 gap-3">
             <div class="flex-1 flex flex-col items-center gap-2">
               @if (match.homeTeam?.crestUrl) {
-                <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-16 h-16 object-contain mx-auto" />
+                <div class="w-20 h-20 rounded-2xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center">
+                  <img [src]="match.homeTeam!.crestUrl!" alt="" class="w-14 h-14 object-contain" />
+                </div>
               } @else {
                 <span class="text-6xl leading-none">{{ (match.homeTeam?.code || '') | flag }}</span>
               }
-              <div class="font-semibold">{{ match.homeTeam?.code }}</div>
+              <div class="font-display font-bold tracking-wide">{{ match.homeTeam?.code }}</div>
             </div>
 
-            <div class="text-5xl font-extrabold leading-none">
+            <div class="sb-display leading-none">
               @if (isFinishedOrLive()) {
-                {{ match.homeGoals ?? 0 }} : {{ match.awayGoals ?? 0 }}
+                <span class="text-6xl font-black tracking-tight">{{ match.homeGoals ?? 0 }}<span class="text-white/40 mx-1.5">:</span>{{ match.awayGoals ?? 0 }}</span>
               } @else {
-                {{ t('match.vs') }}
+                <span class="text-3xl font-black text-white/60 tracking-widest uppercase">{{ t('match.vs') }}</span>
               }
             </div>
 
             <div class="flex-1 flex flex-col items-center gap-2">
               @if (match.awayTeam?.crestUrl) {
-                <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-16 h-16 object-contain mx-auto" />
+                <div class="w-20 h-20 rounded-2xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center">
+                  <img [src]="match.awayTeam!.crestUrl!" alt="" class="w-14 h-14 object-contain" />
+                </div>
               } @else {
                 <span class="text-6xl leading-none">{{ (match.awayTeam?.code || '') | flag }}</span>
               }
-              <div class="font-semibold">{{ match.awayTeam?.code }}</div>
+              <div class="font-display font-bold tracking-wide">{{ match.awayTeam?.code }}</div>
             </div>
           </div>
 
-          <div class="mt-4 text-sm opacity-90">
+          <div class="relative mt-4 text-sm opacity-90">
             @if (match.status === 'live') {
-              <span class="px-2 py-1 rounded-full bg-sabios-danger font-semibold uppercase tracking-wider text-xs">{{ t('match.live') }}</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sabios-danger font-semibold uppercase tracking-wider text-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-live-pulse"></span>
+                {{ t('match.live') }}
+              </span>
             } @else if (match.status === 'finished') {
-              <span>{{ t('match.finished') }}</span>
+              <span class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider">{{ t('match.finished') }}</span>
             } @else {
-              <span>{{ kickoffLabel() }}</span>
+              <span class="font-semibold">{{ kickoffLabel() }}</span>
             }
           </div>
 
@@ -1483,7 +1502,7 @@ interface MatchLike {
     :host-context(.dark) .text-sabios-primary { color: #f5f7fb !important; }
     :host-context(.dark) .text-sabios-muted { color: #7a8aa3 !important; }
     :host-context(.dark) .bg-sabios-bg { background-color: #06121e !important; }
-    :host-context(.dark) .ring-black\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
+    :host-context(.dark) .ring-black\\/5 { --tw-ring-color: rgba(255, 255, 255, 0.1) !important; }
     .reveal-sep { border-top: 1px solid rgba(0, 0, 0, 0.06); }
     :host-context(.dark) .reveal-sep { border-top-color: rgba(255, 255, 255, 0.1); }
     :host-context(.dark) .sabios-league-chip {
@@ -1510,6 +1529,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly adSuppression = inject(AdSuppressionService);
   private readonly interstitial = inject(InterstitialAdService);
   private readonly apiClient = inject(ApiClient);
+  private readonly haptics = inject(HapticsService);
 
   /** Active team tab in the player pickers (MVP/scorer/assister) — cuts scroll. */
   public playerTab: 'home' | 'away' = 'home';
@@ -1601,7 +1621,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
   public readonly cardsOptions: ReadonlyArray<{ value: MatchCardsRange; label: string }> = [
     { value: 'low', label: 'Menos de 3' },
     { value: 'medium', label: 'Entre 3 y 5' },
-    { value: 'high', label: 'Mas de 5' },
+    { value: 'high', label: 'Más de 5' },
   ];
   public selectedCardsRange: MatchCardsRange | null = null;
   public myCardsPrediction: MatchCardsPayload | null = null;
@@ -2111,6 +2131,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: this.myPrediction?.isJoker ?? false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       this.editing = false;
       this.editHome = null;
@@ -2342,7 +2363,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     switch (range) {
       case 'low': return 'Menos de 3';
       case 'medium': return 'Entre 3 y 5';
-      case 'high': return 'Mas de 5';
+      case 'high': return 'Más de 5';
     }
   }
 
@@ -2367,7 +2388,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Prediccion guardada', 'success');
+      this.haptics.success();
+      await this.toast.show('Predicción guardada', 'success');
       // Collapse the range picker now the pick is committed (parity with the
       // MVP/scorer/assister sections).
       this.cardsOpen = false;
@@ -2392,7 +2414,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Prediccion guardada', 'success');
+      this.haptics.success();
+      await this.toast.show('Predicción guardada', 'success');
       // Collapse the (long) player list now the pick is committed.
       this.mvpOpen = false;
       this.cdr.markForCheck();
@@ -2421,7 +2444,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Prediccion guardada', 'success');
+      this.haptics.success();
+      await this.toast.show('Predicción guardada', 'success');
       // Collapse the (long) player list now the pick is committed.
       this.scorerOpen = false;
       this.cdr.markForCheck();
@@ -2456,7 +2480,8 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Prediccion guardada', 'success');
+      this.haptics.success();
+      await this.toast.show('Predicción guardada', 'success');
       // Collapse the (long) player list now the pick is committed.
       this.assisterOpen = false;
       this.cdr.markForCheck();
@@ -2485,6 +2510,16 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const leagueId = this.selectedLeagueId ?? this.leagues[0]?.id;
     if (!leagueId) return;
     await this.router.navigate(['/leagues', leagueId, 'upgrade']);
+  }
+
+  /** "Jornada 7" (liga) o "Fase de grupos · J2" (torneo) para el banner. */
+  protected bannerContextLabel(): string {
+    if (!this.match) return '';
+    return matchContextLabel({
+      stage: this.match.stage,
+      matchday: this.match.matchday?.toString(),
+      competitionCode: this.match.competitionCode,
+    });
   }
 
   /** Tap on the SabiCoins balance chip → open the Tienda (coin shop) tab. */
@@ -2880,6 +2915,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
         this.powerUpApi.repick(leagueId, own.id, payload),
         'Aplicando...',
       );
+      // Salir del modo repick y plegar la sección — igual que el guardado
+      // gratis. Sin esto el picker quedaba abierto y un segundo tap volvía
+      // a ofrecer el pago.
+      this.haptics.success();
+      if (type === 'match_mvp') { this.repickingMvp = false; this.mvpOpen = false; }
+      if (type === 'match_scorer') { this.repickingScorer = false; this.scorerOpen = false; }
+      if (type === 'match_assister') { this.repickingAssister = false; this.assisterOpen = false; }
+      this.cdr.markForCheck();
       await this.toast.show(this.transloco.translate('powerups.spentToast', { cost }), 'success', 3000, 'sabicoin');
     } catch (err) {
       await this.handlePowerUpError(err, 'Cambiar mi predicción');

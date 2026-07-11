@@ -75,7 +75,8 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band -->
-      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pt-20 pb-8">
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-8"
+           style="padding-top: calc(env(safe-area-inset-top) + 4.25rem);">
         <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/25 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
@@ -96,8 +97,17 @@ const TITLES: Record<string, { emoji: string; label: string }> = {
 
       <div class="px-3 pb-8 -mt-3 relative z-10">
         @if (loadingRows) {
-          <div class="rounded-2xl bg-white shadow-sabios-card mt-4 px-4 py-10 text-center text-sabios-muted">
-            Cargando predicciones...
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-4"
+               aria-hidden="true">
+            @for (s of [0, 1, 2, 3]; track s) {
+              <div class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 first:border-t-0">
+                <div class="sb-skeleton w-10 h-10 rounded-full"></div>
+                <div class="flex-1 min-w-0 flex flex-col gap-2">
+                  <div class="sb-skeleton h-3.5 w-28"></div>
+                  <div class="sb-skeleton h-3 w-44"></div>
+                </div>
+              </div>
+            }
           </div>
         } @else if (rows.length === 0) {
           <div class="rounded-3xl bg-white shadow-sabios-card mt-4 ring-1 ring-black/5 overflow-hidden">

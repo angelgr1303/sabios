@@ -55,9 +55,12 @@ import { defer } from '@domain/function/promise.helper';
       --color-selected: #0b1d3a;
       --border: 0;
       box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      height: 72px;
+      /* 12px: mismo cap que la política GPU aplica a las utilidades Tailwind
+         (blur cuesta cuadrático con el radio y esta barra recompone en cada
+         frame de scroll). */
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      min-height: 72px;
       padding-top: 8px;
       padding-bottom: max(8px, env(safe-area-inset-bottom));
     }
@@ -104,7 +107,7 @@ import { defer } from '@domain/function/promise.helper';
       left: 50%;
       width: 24px;
       height: 3px;
-      background: linear-gradient(135deg, #f4c95d, #d6a52e);
+      background: var(--sb-grad-gold);
       border-radius: 9999px;
       transform: translateX(-50%);
       box-shadow: 0 0 14px rgba(244, 201, 93, 0.85);

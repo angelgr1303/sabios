@@ -13,6 +13,7 @@ import { FlagPipe } from '@app/ui/shared/components/flag.pipe';
 import { TeamNamePipe } from '@app/ui/shared/components/team-name.pipe';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
 import { uuid } from '@domain/function/uuid.helper';
+import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff, parseServerDate } from '@domain/function/date.helper';
 import { monthLockedByKickoff } from '@domain/function/lock.helper';
@@ -113,7 +114,8 @@ function matchdayLabel(md: string): string {
 
     <ion-content [fullscreen]="true" class="ion-no-padding">
       <!-- Hero band varies per prediction type -->
-      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pt-20 pb-8">
+      <div class="relative overflow-hidden bg-sabios-hero text-white px-6 pb-8"
+           style="padding-top: calc(env(safe-area-inset-top) + 4.25rem);">
         <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-sabios-accent/25 blur-[50px] pointer-events-none"></div>
         <div class="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none"></div>
 
@@ -134,10 +136,16 @@ function matchdayLabel(md: string): string {
 
       <div class="px-3 pb-8 -mt-3 relative z-10">
 
-        <!-- match_exact loading shimmer -->
+        <!-- match_exact loading skeleton -->
         @if (type === 'match_exact' && singleMatchId && !singleMatch) {
-          <div class="rounded-2xl bg-white shadow-sabios-card mt-4 px-4 py-10 text-center text-sabios-muted">
-            Cargando partido...
+          <div class="rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden mt-4 p-4"
+               aria-hidden="true">
+            <div class="sb-skeleton h-3 w-32 mb-4"></div>
+            <div class="flex items-center justify-around gap-3">
+              <div class="sb-skeleton w-14 h-14 rounded-full"></div>
+              <div class="sb-skeleton h-10 w-24"></div>
+              <div class="sb-skeleton w-14 h-14 rounded-full"></div>
+            </div>
           </div>
         }
 
@@ -207,10 +215,7 @@ function matchdayLabel(md: string): string {
               type="button"
               (click)="submitSingleMatch(singleMatch)"
               [disabled]="!isSingleMatchReady()"
-              class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all
-                     disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+              class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
               Guardar predicción
             </button>
           }
@@ -289,9 +294,7 @@ function matchdayLabel(md: string): string {
             <button
               type="button"
               (click)="submitMatchExact()"
-              class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-extrabold tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all">
+              class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
               Guardar predicciones
             </button>
           }
@@ -434,11 +437,8 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitGroupWinner()"
             [disabled]="!groupFirstTeamId || !groupSecondTeamId || groupFirstTeamId === groupSecondTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar Grupo {{ selectedGroup }}
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
+            Guardar grupo {{ selectedGroup }}
           </button>
         }
 
@@ -505,11 +505,8 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitGroupThird()"
             [disabled]="!groupThirdTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar 3º del Grupo {{ selectedGroup }}
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
+            Guardar 3º del grupo {{ selectedGroup }}
           </button>
         }
 
@@ -553,10 +550,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitTournamentWinner()"
             [disabled]="!winnerTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Coronar campeón
           </button>
         }
@@ -615,10 +609,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitTopScorer()"
             [disabled]="!topScorerPlayerId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar pichichi
           </button>
         }
@@ -677,10 +668,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitProPlayer()"
             [disabled]="!proPlayerId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             {{ proSubmitLabel() }}
           </button>
         }
@@ -759,10 +747,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitFinalMatchup()"
             [disabled]="!finalMatchupReady()"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar finalistas
           </button>
         }
@@ -807,10 +792,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitTopScorerTeam()"
             [disabled]="!topScorerTeamPickId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar selección del Pichichi
           </button>
         }
@@ -861,10 +843,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitSemifinalists()"
             [disabled]="semiTeamIds.length !== 4"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar semifinalistas
           </button>
         }
@@ -909,10 +888,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitThirdPlace()"
             [disabled]="!thirdPlaceTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar tercer lugar
           </button>
         }
@@ -957,11 +933,8 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitSilverBall()"
             [disabled]="!silverBallPlayerId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
-            Guardar Balon de Plata
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
+            Guardar Balón de Plata
           </button>
         }
 
@@ -996,10 +969,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitFinalScore()"
             [disabled]="!isFinalScoreReady()"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar marcador de la final
           </button>
         }
@@ -1044,10 +1014,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitLeagueSingleTeam()"
             [disabled]="!leagueTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar predicción
           </button>
         }
@@ -1098,10 +1065,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitLeagueTeamSet()"
             [disabled]="!leagueTeamSetReady()"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar predicción
           </button>
         }
@@ -1146,10 +1110,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitCoachSacked()"
             [disabled]="!coachTeamId"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar destituido
           </button>
         }
@@ -1251,10 +1212,7 @@ function matchdayLabel(md: string): string {
             type="button"
             (click)="submitLeagueTable()"
             [disabled]="!leagueTableReady()"
-            class="mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                   font-extrabold tracking-wide shadow-sabios-glow
-                   hover:brightness-105 active:scale-[0.98] transition-all
-                   disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+            class="mt-5 w-full sb-btn sb-btn-gold tracking-wide">
             Guardar clasificación
           </button>
         }
@@ -1392,10 +1350,7 @@ function matchdayLabel(md: string): string {
                 type="button"
                 (click)="submitMonthMvp()"
                 [disabled]="!monthMvpPlayerId"
-                class="sticky bottom-3 z-10 mt-5 w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                       font-extrabold tracking-wide shadow-sabios-glow
-                       hover:brightness-105 active:scale-[0.98] transition-all
-                       disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed">
+                class="sticky bottom-3 z-10 mt-5 w-full sb-btn sb-btn-gold tracking-wide">
                 Guardar MVP del mes
               </button>
             }
@@ -1508,6 +1463,7 @@ function matchdayLabel(md: string): string {
 export class PredictPage extends BasePage implements OnInit {
   private readonly tournamentApi = inject(TournamentApi);
   private readonly predictionApi = inject(PredictionApi);
+  private readonly haptics = inject(HapticsService);
   private readonly leagueApi = inject(LeagueApi);
   private readonly powerUpApi = inject(PowerUpApi);
   private readonly walletStore = inject(WalletStore);
@@ -2154,6 +2110,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2170,20 +2127,27 @@ export class PredictPage extends BasePage implements OnInit {
       return;
     }
     try {
-      for (const [matchId, score] of entries) {
-        const command: PlacePrediction = {
-          id: uuid(),
-          leagueId: this.leagueId,
-          type: 'match_exact',
-          targetId: matchId,
-          payloadJson: serializePayload(
-            { matchId, homeGoals: score.home as number, awayGoals: score.away as number },
-            'match_exact',
-          ),
-          isJoker: false,
-        };
-        await this.predictionApi.place(command);
-      }
+      // Overlay + un solo vuelo: sin esto un doble tap re-enviaba todos los
+      // POST y el usuario no tenía feedback de progreso.
+      await this.loading.wrap(
+        (async () => {
+          for (const [matchId, score] of entries) {
+            const command: PlacePrediction = {
+              id: uuid(),
+              leagueId: this.leagueId!,
+              type: 'match_exact',
+              targetId: matchId,
+              payloadJson: serializePayload(
+                { matchId, homeGoals: score.home as number, awayGoals: score.away as number },
+                'match_exact',
+              ),
+              isJoker: false,
+            };
+            await this.predictionApi.place(command);
+          }
+        })(),
+      );
+      this.haptics.success();
       await this.toast.show('Predicciones guardadas', 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
@@ -2245,6 +2209,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Ganador guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2264,6 +2229,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Pichichi guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2329,6 +2295,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2385,6 +2352,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Finalistas guardados', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2406,6 +2374,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Selección del Pichichi guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2441,6 +2410,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Semifinalistas guardados', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2462,6 +2432,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Tercer lugar guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2483,7 +2454,8 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
-      await this.toast.show('Balon de Plata guardado', 'success');
+      this.haptics.success();
+      await this.toast.show('Balón de Plata guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
@@ -2512,6 +2484,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Marcador de la final guardado', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2601,6 +2574,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2620,6 +2594,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2687,6 +2662,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Clasificación guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2708,6 +2684,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {
@@ -2789,6 +2766,7 @@ export class PredictPage extends BasePage implements OnInit {
         isJoker: false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
       if (this.leagueId) await this.router.navigate(['/leagues', this.leagueId]);
     } catch (err) {

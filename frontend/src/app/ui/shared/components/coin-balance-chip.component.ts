@@ -37,9 +37,8 @@ import { HapticsService } from '@domain/service/haptics/haptics.service';
   template: `
     <span
       #pill
-      class="inline-flex items-center gap-1.5 rounded-full px-3 py-1
-             bg-amber-100 text-amber-800 ring-1 ring-amber-300/60
-             text-xs font-bold tracking-wide leading-[1.25rem]">
+      class="sb-display inline-flex items-center gap-1.5 rounded-full px-3 py-1
+             text-xs font-bold tracking-wide leading-[1.25rem] sb-coin-pill">
       <img src="assets/icons/sabicoin.svg" alt="" width="14" height="14"
            class="-ml-0.5" style="width:14px;height:14px;" />
       <span #count>{{ display }}</span>
@@ -47,10 +46,16 @@ import { HapticsService } from '@domain/service/haptics/haptics.service';
   `,
   styles: [
     `
-      :host-context(.dark) span.inline-flex {
-        background-color: rgba(120, 53, 15, 0.35);
-        color: #fcd34d;
-        box-shadow: inset 0 0 0 1px rgba(252, 211, 77, 0.35);
+      /* Oro de marca (antes amber de Tailwind, fuera de paleta). */
+      .sb-coin-pill {
+        background: rgba(244, 201, 93, 0.16);
+        color: #a97c17;
+        box-shadow: inset 0 0 0 1px rgba(214, 165, 46, 0.45);
+      }
+      :host-context(.dark) .sb-coin-pill {
+        background: rgba(244, 201, 93, 0.12);
+        color: var(--sabios-accent);
+        box-shadow: inset 0 0 0 1px rgba(244, 201, 93, 0.35);
       }
     `,
   ],

@@ -48,8 +48,9 @@ interface NavItem { key: NavKey; label: string; icon: string; route: string }
       padding-top: 6px;
       padding-bottom: max(6px, env(safe-area-inset-bottom));
       background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      /* 12px: cap GPU (igual que el tab bar) — blur cuesta cuadrático. */
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
       box-shadow: 0 -8px 24px rgba(11, 29, 58, 0.10);
     }
     :host-context(.dark) .app-footer {

@@ -52,7 +52,7 @@ interface Slide {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <ion-content class="ion-no-padding" [scrollY]="false">
-      <div class="sb-onb">
+      <div class="sb-onb" [class.sb-onb--rest]="resting" (pointerdown)="wakeMotion()">
         <!-- Animated ambient backdrop -->
         <div class="sb-bg" aria-hidden="true">
           <div class="sb-orb sb-orb-gold"></div>
@@ -198,7 +198,7 @@ interface Slide {
 
     /* ---- Ambient backdrop ---- */
     .sb-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-    .sb-orb { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .55; will-change: transform; }
+    .sb-orb { position: absolute; border-radius: 9999px; filter: blur(28px); opacity: .55; will-change: transform; }
     .sb-orb-gold   { width: 320px; height: 320px; top: -90px; right: -70px; background: #f4c95d; opacity: .35;
                      animation: sb-float-a 14s ease-in-out infinite; }
     .sb-orb-blue   { width: 340px; height: 340px; bottom: -120px; left: -90px; background: #2563eb; opacity: .4;
@@ -359,6 +359,13 @@ interface Slide {
       .sb-onb * { animation: none !important; }
       .sb-onb .sb-stg { opacity: 1 !important; transform: none !important; }
     }
+    /* Reposo térmico: tras unos segundos sin interacción el runtime añade
+       .sb-onb--rest y TODO el movimiento decorativo se congela (la pantalla
+       puede quedarse abierta minutos; sin esto los loops calientan el
+       dispositivo — la política de tailwind.config.js aplica también aquí). */
+    .sb-onb--rest * {
+      animation-play-state: paused !important;
+    }
   `],
 })
 export class OnboardingPage extends BasePage implements AfterViewInit {
@@ -391,8 +398,37 @@ export class OnboardingPage extends BasePage implements AfterViewInit {
 
   protected readonly index = signal(0);
 
+  /** Reposo térmico: true → todas las animaciones decorativas en pausa. */
+  protected resting = false;
+  private restTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Sin interacción durante este tiempo, el movimiento decorativo se pausa. */
+  private static readonly REST_AFTER_MS = 20_000;
+
   public ngAfterViewInit(): void {
     // The Swiper web component self-initializes; nothing to do eagerly.
+    this.armRestTimer();
+  }
+
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    if (this.restTimer) clearTimeout(this.restTimer);
+  }
+
+  /** Reactiva el movimiento y re-arma el temporizador de reposo. */
+  protected wakeMotion(): void {
+    this.armRestTimer();
+  }
+
+  private armRestTimer(): void {
+    if (this.restTimer) clearTimeout(this.restTimer);
+    if (this.resting) {
+      this.resting = false;
+      this.cdr.markForCheck();
+    }
+    this.restTimer = setTimeout(() => {
+      this.resting = true;
+      this.cdr.markForCheck();
+    }, OnboardingPage.REST_AFTER_MS);
   }
 
   protected isLast(): boolean {
@@ -406,6 +442,7 @@ export class OnboardingPage extends BasePage implements AfterViewInit {
       this.cdr.markForCheck();
     }
     this.haptics.select();
+    this.armRestTimer();
   }
 
   protected next(): void {

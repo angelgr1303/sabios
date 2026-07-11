@@ -4,8 +4,8 @@ import { IonicModule } from '@ionic/angular';
 
 import { ProBadgeComponent } from './pro-badge.component';
 import { PointsPillComponent } from './points-pill.component';
+import { leagueBannerGradient } from '@domain/function/league-banner.helper';
 
-// TODO(merge): `League` model from `@domain/model/league/league.model`.
 interface LeagueLike {
   id?: string;
   name?: string;
@@ -36,10 +36,10 @@ interface LeagueSummary {
   template: `
     <div
       class="group relative overflow-hidden rounded-3xl shadow-sabios-card
-             hover:shadow-sabios-lift hover:-translate-y-1
              active:scale-[0.99] transition-all duration-300 cursor-pointer
              ring-1 ring-black/5"
       [style.background]="bannerStyle()">
+
 
       <!-- Decorative shine -->
       <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
@@ -122,31 +122,9 @@ export class LeagueCardComponent {
   @Input() public league: LeagueLike | null = null;
   @Input() public mySummary: LeagueSummary | null = null;
 
+  /** Gradiente navy-tintado (identidad sin estridencia) — ver helper. */
   protected bannerStyle(): string {
-    const color = this.league?.bannerColor;
-    // Accept either a CSS color string or one of our preset tokens.
-    if (color && color.startsWith('#')) {
-      return `linear-gradient(135deg, ${color} 0%, ${this.darken(color, 0.35)} 100%)`;
-    }
-    const preset: Record<string, string> = {
-      primary: '#0b1d3a',
-      accent:  '#f4c95d',
-      success: '#1f9d55',
-      danger:  '#dc2626',
-    };
-    const c = preset[color ?? 'primary'] ?? '#0b1d3a';
-    return `linear-gradient(135deg, ${c} 0%, ${this.darken(c, 0.35)} 100%)`;
+    return leagueBannerGradient(this.league?.bannerColor);
   }
 
-  /** Darkens a hex colour by mixing it with black at `factor` (0..1). */
-  private darken(hex: string, factor: number): string {
-    const clean = hex.replace('#', '');
-    const num = parseInt(clean.length === 3
-      ? clean.split('').map((c) => c + c).join('')
-      : clean, 16);
-    const r = Math.max(0, Math.round(((num >> 16) & 0xff) * (1 - factor)));
-    const g = Math.max(0, Math.round(((num >> 8) & 0xff) * (1 - factor)));
-    const b = Math.max(0, Math.round((num & 0xff) * (1 - factor)));
-    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-  }
 }

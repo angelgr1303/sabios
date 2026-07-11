@@ -45,7 +45,7 @@ interface EmojiGroup {
     @if (isLocked) {
       <div class="flex items-center gap-1.5 mt-2 opacity-50">
         <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full
-                     bg-slate-100 text-xs font-semibold text-sabios-muted">
+                     bg-slate-100 dark:bg-white/10 text-xs font-semibold text-sabios-muted">
           <span>🔒</span>
           <span>Reacciones</span>
           <span class="text-[9px] font-bold text-sabios-accent ml-0.5">PLATINUM</span>
@@ -58,10 +58,10 @@ interface EmojiGroup {
             type="button"
             (click)="onEmojiTap(g)"
             [disabled]="!canReact"
-            [ngClass]="g.isMine ? 'ring-2 ring-sabios-accent bg-sabios-accent/10' : ''"
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-full
-                   bg-slate-100 text-xs font-semibold
-                   hover:bg-slate-200 active:scale-95 transition-all
+            [ngClass]="g.isMine ? 'ring-2 ring-sabios-accent bg-sabios-accent/10 dark:bg-sabios-accent/15' : ''"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-8 rounded-full
+                   bg-slate-100 dark:bg-white/10 text-xs font-semibold
+                   hover:bg-slate-200 dark:hover:bg-white/15 active:scale-95 transition-all
                    disabled:opacity-60 disabled:cursor-default"
             [attr.title]="g.users.join(', ')">
             <span>{{ g.emoji }}</span>
@@ -72,9 +72,10 @@ interface EmojiGroup {
           <button
             type="button"
             (click)="openEmojiPicker($event)"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-full
-                   bg-slate-100 text-slate-500 text-sm
-                   hover:bg-slate-200 active:scale-95 transition-all"
+            class="relative inline-flex items-center justify-center w-8 h-8 rounded-full
+                   bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 text-sm
+                   hover:bg-slate-200 dark:hover:bg-white/15 active:scale-95 transition-all
+                   after:content-[''] after:absolute after:-inset-1.5"
             aria-label="Reaccionar">
             +
           </button>
@@ -209,8 +210,8 @@ export class ReactionBarComponent implements OnChanges, OnDestroy {
           <button
             type="button"
             (click)="select(emoji)"
-            class="w-9 h-9 flex items-center justify-center rounded-lg
-                   text-xl hover:bg-slate-100 active:scale-90 transition-all">
+            class="w-11 h-11 flex items-center justify-center rounded-lg
+                   text-xl hover:bg-slate-100 dark:hover:bg-white/10 active:scale-90 transition-all">
             {{ emoji }}
           </button>
         }

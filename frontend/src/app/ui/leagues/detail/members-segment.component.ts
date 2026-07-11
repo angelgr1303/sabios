@@ -12,6 +12,7 @@ import { LeagueApi, LeagueMember } from '@domain/service/api/league.api';
 import { League, isPlatinum } from '@domain/model/league.model';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { shareLeagueInvite } from '@domain/function/invite-share.helper';
 import { BaseComponent } from '@app/ui/shared/base/base.component';
 import { Alert } from '@domain/ionic/alert.ionic';
 import { Toast } from '@domain/ionic/toast.ionic';
@@ -88,8 +89,8 @@ import { Toast } from '@domain/ionic/toast.ionic';
               <button
                 type="button"
                 (click)="kick(m)"
-                class="w-9 h-9 rounded-full flex items-center justify-center
-                       text-sabios-danger hover:bg-red-50 transition-colors">
+                class="w-11 h-11 -m-1 rounded-full flex items-center justify-center
+                       text-sabios-danger hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors sb-press">
                 <ion-icon name="remove-circle-outline" class="text-xl"></ion-icon>
               </button>
             }
@@ -193,14 +194,14 @@ import { Toast } from '@domain/ionic/toast.ionic';
     <!-- Owner-only destructive action lives ONLY inside the Members tab. -->
     @if (isOwner) {
       <div class="mx-2 mt-8 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5
-                  border border-red-100 p-4 flex items-center justify-between">
+                  border border-red-100 dark:border-red-500/25 p-4 flex items-center justify-between">
         <div>
           <p class="font-bold text-sabios-danger">Zona peligrosa</p>
           <p class="text-xs text-sabios-muted">Borrar la liga es irreversible.</p>
         </div>
         <button type="button" (click)="deleteRequested.emit()"
-          class="px-3 py-2 rounded-xl bg-red-50 text-sabios-danger font-bold text-sm
-                 hover:bg-red-100 active:scale-95 transition-all">
+          class="min-h-11 px-4 py-2 rounded-xl bg-red-50 dark:bg-red-500/10 text-sabios-danger font-bold text-sm
+                 hover:bg-red-100 dark:hover:bg-red-500/20 active:scale-95 transition-all">
           Borrar liga
         </button>
       </div>
@@ -292,22 +293,7 @@ export class MembersSegmentComponent extends BaseComponent implements OnChanges 
 
   protected async shareInvite(): Promise<void> {
     if (!this.league) return;
-    const code = this.league.inviteCode;
-    const name = this.league.name;
-    const url = `${window.location.origin}/leagues/join?code=${code}`;
-    const text = `Únete a "${name}" en Sabios 🧠⚽ con el código ${code}: ${url}`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `Sabios — ${name}`, text, url });
-        return;
-      } catch {
-        /* user cancelled or share unavailable */
-      }
-    }
-    // Fallback: open WhatsApp web/app with the prefilled message.
-    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(wa, '_blank');
+    await shareLeagueInvite(this.league.inviteCode, this.league.name);
   }
 
   protected isPlatinumLeague(): boolean {

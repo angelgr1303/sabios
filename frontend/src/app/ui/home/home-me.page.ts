@@ -67,7 +67,7 @@ import { VERSION } from '../../../version';
                         text-xs font-bold"
                  [title]="t('streak.hint')">
               <span aria-hidden="true">🔥</span>
-              <span>{{ t('streak.label', { count: streak }) }}</span>
+              <span>{{ t(streak === 1 ? 'streak.label_one' : 'streak.label_other', { count: streak }) }}</span>
             </div>
           }
 
@@ -373,18 +373,21 @@ import { VERSION } from '../../../version';
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-height: 48px;
       padding: 10px 6px;
       border-radius: 12px;
-      background: #f5f7fb;
-      color: #94a3b8;
-      transition: all 200ms;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--sabios-muted);
+      transition: transform var(--sb-dur-fast) var(--sb-ease-out),
+                  box-shadow var(--sb-dur-fast) var(--sb-ease-out);
     }
+    .sabios-theme-btn:active { transform: scale(0.96); }
     :host-context(.dark) .sabios-theme-btn { background: rgba(255, 255, 255, 0.05); }
     .sabios-theme-btn-active,
     :host-context(.dark) .sabios-theme-btn-active {
-      background: linear-gradient(135deg, #f4c95d, #d6a52e) !important;
+      background: var(--sb-grad-gold) !important;
       color: #0b1d3a !important;
-      box-shadow: 0 6px 14px rgba(244, 201, 93, 0.35);
+      box-shadow: var(--sb-glow-gold), var(--sb-inset-hi);
     }
   `],
 })
@@ -405,6 +408,7 @@ export class HomeMePage extends BasePage implements OnInit {
   public streak = 0;
   public editingName = false;
   public hasProLeague = false;
+  private firstLeagueId: string | null = null;
   public isAdmin = false;
   public emailNotifications = true;
   public pushNotifications = true;
@@ -439,6 +443,7 @@ export class HomeMePage extends BasePage implements OnInit {
     // cached by the home tab, so this typically resolves synchronously.
     this.subscribe(this.leagueApi.all$(), (leagues) => {
       this.hasProLeague = leagues.some((l) => isPro(l));
+      this.firstLeagueId = leagues[0]?.id ?? null;
       this.cdr.markForCheck();
     });
 
@@ -543,6 +548,19 @@ export class HomeMePage extends BasePage implements OnInit {
    * routes to the upgrade page (the first PRO-eligible league they own — or
    * the leagues list if they have none).
    */
+  /**
+   * "Ver planes": la ruta global /premium/upgrade no existe — el upgrade es
+   * por liga. Llevamos al usuario a la página de planes de su primera liga
+   * (o al listado si aún no tiene ninguna).
+   */
+  private async navigateToUpgrade(): Promise<void> {
+    if (this.firstLeagueId) {
+      await this.router.navigate(['/leagues', this.firstLeagueId, 'upgrade']);
+    } else {
+      await this.router.navigate(['/home/leagues']);
+    }
+  }
+
   protected async onChangePhotoClick(): Promise<void> {
     if (!this.hasProLeague) {
       await this.alert.show({
@@ -552,7 +570,7 @@ export class HomeMePage extends BasePage implements OnInit {
           { text: this.transloco.translate('home.pushPrompt.later'), role: 'cancel' },
           {
             text: this.transloco.translate('me.avatar.viewPlans'),
-            handler: () => { void this.router.navigate(['/premium/upgrade']); },
+            handler: () => { void this.navigateToUpgrade(); },
           },
         ],
       });
@@ -600,7 +618,7 @@ export class HomeMePage extends BasePage implements OnInit {
             { text: this.transloco.translate('common.close'), role: 'cancel' },
             {
               text: this.transloco.translate('me.avatar.viewPlans'),
-              handler: () => { void this.router.navigate(['/premium/upgrade']); },
+              handler: () => { void this.navigateToUpgrade(); },
             },
           ],
         });
