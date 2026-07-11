@@ -41,18 +41,23 @@ public class PowerUpUsageHibernateRepository
 
     @Override
     public boolean hasActiveShield(String userId, String targetPredictionId) {
+        // PENDING también cuenta (como en el cap de sabotajes): el débito llega
+        // AFTER_COMMIT, y en esa ventana (a) un sabotaje no debe atravesar un
+        // escudo recién comprado y (b) una segunda compra concurrente no debe
+        // pasar la guarda "ya activo" y cobrar dos veces.
         Long n = em.createQuery(
                 "SELECT COUNT(u) FROM PowerUpUsage u " +
                 "WHERE u.targetPredictionId = :pid " +
                 "  AND u.actorUserId = :uid " +
                 "  AND u.type.value = :type " +
-                "  AND u.status.value = :status",
+                "  AND u.status.value IN (:pending, :applied)",
                 Long.class
             )
             .setParameter("pid", targetPredictionId)
             .setParameter("uid", userId)
             .setParameter("type", PowerUpType.SHIELD)
-            .setParameter("status", PowerUpStatus.APPLIED)
+            .setParameter("pending", PowerUpStatus.PENDING)
+            .setParameter("applied", PowerUpStatus.APPLIED)
             .getSingleResult();
         return n != null && n > 0;
     }
@@ -121,16 +126,19 @@ public class PowerUpUsageHibernateRepository
 
     @Override
     public boolean hasAppliedDoubleOrNothing(String targetPredictionId) {
+        // PENDING también cuenta: dos peticiones concurrentes no deben pasar
+        // ambas la guarda "ya activo" y provocar un doble cobro.
         Long n = em.createQuery(
                 "SELECT COUNT(u) FROM PowerUpUsage u " +
                 "WHERE u.targetPredictionId = :pid " +
                 "  AND u.type.value = :type " +
-                "  AND u.status.value = :status",
+                "  AND u.status.value IN (:pending, :applied)",
                 Long.class
             )
             .setParameter("pid", targetPredictionId)
             .setParameter("type", PowerUpType.DOUBLE_OR_NOTHING)
-            .setParameter("status", PowerUpStatus.APPLIED)
+            .setParameter("pending", PowerUpStatus.PENDING)
+            .setParameter("applied", PowerUpStatus.APPLIED)
             .getSingleResult();
         return n != null && n > 0;
     }
