@@ -22,6 +22,10 @@ COPY --from=build /workspace/build/libs/sabios.jar /app/sabios.jar
 RUN mkdir -p /app/uploads && chown -R sabios:sabios /app
 USER sabios
 EXPOSE 8085
+# Zona horaria explícita: los gates de lock/reveal comparan LocalDateTime.now()
+# (zona de la JVM) contra kickoffs guardados en UTC — no dependas del default
+# de la imagen base.
+ENV TZ=UTC
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
   CMD wget -qO- http://localhost:8085/actuator/health | grep -q '"status":"UP"' || exit 1
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/sabios.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-Duser.timezone=UTC", "-jar", "/app/sabios.jar"]

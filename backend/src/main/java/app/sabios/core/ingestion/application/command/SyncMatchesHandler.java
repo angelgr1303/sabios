@@ -162,6 +162,18 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
             return;
         }
 
+        // Aplazado que upstream vuelve a programar (o pasa directo a LIVE):
+        // revertimos a scheduled para que los branches normales lo retomen en
+        // el siguiente tick. El kickoff nuevo ya se sincronizó arriba.
+        if (current.isPostponed()
+            && (MatchStatus.SCHEDULED.equals(targetStatus) || MatchStatus.LIVE.equals(targetStatus))) {
+            log.info("Match {} re-scheduled after postponement (upstream status={}).",
+                match.externalId(), targetStatus);
+            match.backToScheduled();
+            matches.save(match);
+            return;
+        }
+
         if (MatchStatus.LIVE.equals(targetStatus) && current.isScheduled()) {
             match.kickOff(new UpdateMatchScore(match.id(), upstream.homeGoals(), upstream.awayGoals(), MatchStatus.LIVE));
             matches.save(match);

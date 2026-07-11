@@ -325,6 +325,19 @@ public class Match extends AggregateRoot {
         touch();
     }
 
+    /**
+     * Reverts a postponed match to scheduled once upstream re-programs it.
+     * Without this transition an aplazado quedaba POSTPONED para siempre y la
+     * ingesta nunca volvía a llevarlo a LIVE/FINISHED (ni a puntuarlo).
+     */
+    public void backToScheduled() {
+        if (!this.status.isPostponed()) {
+            return;
+        }
+        this.status = MatchStatus.scheduled();
+        touch();
+    }
+
     // --- Accessors -------------------------------------------------------------
 
     public Integer externalId()      { return externalId; }
