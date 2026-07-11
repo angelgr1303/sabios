@@ -1,6 +1,7 @@
 package app.sabios.core.prediction.application.command;
 
 import app.sabios.core.prediction.application.LeagueCompetition;
+import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.application.MonthStartGate;
 import app.sabios.core.prediction.application.PredictionStartGate;
@@ -8,6 +9,7 @@ import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.command.UpdatePrediction;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.core.prediction.domain.service.PredictionTypeCatalog;
 import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchRepository;
@@ -40,6 +42,7 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
     private final LeagueReopenState reopenState;
     private final LeagueCompetition competition;
     private final MonthStartGate monthStartGate;
+    private final PredictionPayloads payloads;
 
     public PlacePredictionHandler(
         PredictionRepository repository,
@@ -47,7 +50,8 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         PredictionStartGate startGate,
         LeagueReopenState reopenState,
         LeagueCompetition competition,
-        MonthStartGate monthStartGate
+        MonthStartGate monthStartGate,
+        PredictionPayloads payloads
     ) {
         this.repository = repository;
         this.matchRepository = matchRepository;
@@ -55,6 +59,7 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         this.reopenState = reopenState;
         this.competition = competition;
         this.monthStartGate = monthStartGate;
+        this.payloads = payloads;
     }
 
     @Override
@@ -70,6 +75,15 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         if (!PredictionTypeCatalog.isAllowed(format, command.type())) {
             throw new IllegalStateException(
                 "Prediction type '" + command.type() + "' is not available for this competition.");
+        }
+
+        // Defensa en profundidad (espejo de PaidPlaceAfterLockHandler): el
+        // payload debe deserializar en su tipo — un JSON arbitrario o un
+        // marcador fuera de rango se rechaza en el borde, no en el scoring.
+        try {
+            payloads.deserialize(command.payloadJson(), PredictionType.of(command.type()));
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Invalid prediction payload for type '" + command.type() + "'.");
         }
 
         if (MATCH_BOUND_TYPES.contains(command.type()) && command.targetId() != null) {

@@ -108,7 +108,8 @@ public class PlacePredictionHandlerTest {
             Mockito.mock(PredictionStartGate.class),
             Mockito.mock(LeagueReopenState.class),
             competition,
-            Mockito.mock(MonthStartGate.class)
+            Mockito.mock(MonthStartGate.class),
+            payloads
         );
     }
 
