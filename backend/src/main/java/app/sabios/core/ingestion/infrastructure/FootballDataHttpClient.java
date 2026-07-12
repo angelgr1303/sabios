@@ -198,6 +198,12 @@ public class FootballDataHttpClient implements FootballDataProvider {
 
     private static final Map<String, String> STAGE_MAP = Map.of(
         "GROUP_STAGE",    MatchStage.GROUP,
+        // Champions 24/25+: la fase liga es el equivalente funcional del grupo
+        // (no eliminatoria), y el play-off de acceso a octavos es de facto la
+        // ronda de dieciseisavos (16 equipos, ida y vuelta) — con stage KO el
+        // tie-break de prórroga/penaltis queda disponible en esas eliminatorias.
+        "LEAGUE_STAGE",   MatchStage.GROUP,
+        "PLAYOFFS",       MatchStage.ROUND_OF_32,
         "LAST_32",        MatchStage.ROUND_OF_32,
         "LAST_16",        MatchStage.ROUND_OF_16,
         "QUARTER_FINALS", MatchStage.QUARTER,
@@ -212,6 +218,10 @@ public class FootballDataHttpClient implements FootballDataProvider {
      * round ({@code "R32"}, {@code "R16"}, {@code "QF"}, …), matching the frontend.
      */
     private static final Map<String, String> KNOCKOUT_MATCHDAY = Map.of(
+        // Play-off de la Champions: misma chip/orden que los dieciseisavos, y
+        // sin esto sus jornadas numéricas (1/2) colisionarían con MD1/MD2 de
+        // la fase liga.
+        "PLAYOFFS",       "R32",
         "LAST_32",        "R32",
         "LAST_16",        "R16",
         "QUARTER_FINALS", "QF",
