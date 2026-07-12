@@ -145,7 +145,10 @@ interface InternalLink {
                   alt="La app de Sabios mostrando tus ligas de LaLiga y Champions con la cuenta atrás de la jornada"
                   fetchpriority="high" />
               </div>
-              <div class="ld-phone__chip ld-phone__chip--top">🪙 SabiCoins y power-ups</div>
+              <div class="ld-phone__chip ld-phone__chip--top">
+                <img src="assets/icons/sabicoin.svg" alt="" width="15" height="15" class="ld-coin" />
+                SabiCoins y power-ups
+              </div>
               <div class="ld-phone__chip ld-phone__chip--bottom">📈 Ranking en vivo</div>
             </div>
           </div>
@@ -201,7 +204,13 @@ interface InternalLink {
           <div class="ld-bento">
             @for (f of features; track f.title) {
               <article class="ld-card" [class.ld-card--featured]="f.featured">
-                <span class="ld-card__icon" aria-hidden="true">{{ f.icon }}</span>
+                <span class="ld-card__icon" aria-hidden="true">
+                  @if (f.icon === 'sabicoin') {
+                    <img src="assets/icons/sabicoin.svg" alt="" width="24" height="24" />
+                  } @else {
+                    {{ f.icon }}
+                  }
+                </span>
                 <h3 class="ld-card__title font-display">{{ f.title }}</h3>
                 <p class="ld-card__body">{{ f.body }}</p>
               </article>
@@ -353,9 +362,13 @@ interface InternalLink {
     /* ============ base ============ */
     .ld-content {
       --background: #060d1c;
+      /* ion-content pinta el texto con su --color (navy en tema claro) — la
+         landing es navy-sobre-navy si se hereda, así que se fija en ambos. */
+      --color: #f5f7fb;
       color: #f5f7fb;
     }
     .ld-root {
+      color: #f5f7fb;
       min-height: 100%;
       background:
         radial-gradient(1100px 520px at 85% -140px, rgba(244, 201, 93, 0.07), transparent 62%),
@@ -583,6 +596,8 @@ interface InternalLink {
       white-space: nowrap;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
     }
+    .ld-phone__chip { display: inline-flex; align-items: center; gap: 7px; }
+    .ld-coin { display: inline-block; width: 15px; height: 15px; }
     .ld-phone__chip--top { top: 9%; right: max(0px, calc(50% - 215px)); }
     .ld-phone__chip--bottom { bottom: 13%; left: max(0px, calc(50% - 215px)); }
 
@@ -959,7 +974,7 @@ export class LandingPage extends BasePage implements OnInit {
       featured: true,
     },
     {
-      icon: '🪙',
+      icon: 'sabicoin',
       title: 'SabiCoins y potenciadores',
       body: 'Gana monedas y gástalas en sabotaje, escudo o espía para picarte con tu peña.',
       featured: true,
@@ -977,7 +992,7 @@ export class LandingPage extends BasePage implements OnInit {
     {
       icon: '🃏',
       title: 'Joker x2',
-      body: 'Duplica los puntos de tu predicción estrella de la jornada. Elige bien cuándo jugarlo.',
+      body: 'Duplica los puntos de tu predicción estrella. Uno por jornada en PRO y dos en PLATINUM.',
     },
     {
       icon: '⭐',
@@ -1021,7 +1036,7 @@ export class LandingPage extends BasePage implements OnInit {
       highlight: false,
       features: [
         'Hasta 5 miembros por liga',
-        'Predicciones de cada jornada (1-X-2)',
+        'Marcador exacto de cada partido',
         'Puntos automáticos y ranking en vivo',
       ],
     },
@@ -1033,7 +1048,7 @@ export class LandingPage extends BasePage implements OnInit {
       features: [
         'Hasta 10 miembros por liga',
         'Sin anuncios',
-        'Joker x2 por jornada',
+        '1 joker x2 por jornada',
         'Predicciones avanzadas (campeón, pichichi y más)',
       ],
     },
@@ -1045,9 +1060,9 @@ export class LandingPage extends BasePage implements OnInit {
       features: [
         'Miembros ilimitados',
         'Todo lo de PRO',
-        'Marcador exacto',
+        '2 jokers x2 por jornada',
+        'MVP, goleador, asistente y tarjetas de cada partido',
         'Prórroga y penaltis en eliminatorias',
-        'Y más extras para tu liga',
       ],
     },
   ];
