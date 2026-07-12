@@ -40,6 +40,11 @@ export class TeamStore extends ComponentStore<TeamState> {
     );
   }
 
+  /** Nº de elementos cacheados — para saltarse re-fetches con el store caliente. */
+  public syncCount(): number {
+    return this.get().teams.length;
+  }
+
   public syncById(id: string): Team | null {
     return byId(this.get().teams, id);
   }

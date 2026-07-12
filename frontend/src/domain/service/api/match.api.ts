@@ -42,12 +42,10 @@ export class MatchApi {
   public async fetchAll(): Promise<void> {
     const matches = await this.api.get<Match[]>('/public/matches');
     this.store.saveAll(matches);
-    this.store.snapshot();
   }
 
   public async fetchById(id: string): Promise<void> {
     const match = await this.api.get<Match>(`/public/matches/${id}`);
     this.store.save(match);
-    this.store.snapshot();
   }
 }

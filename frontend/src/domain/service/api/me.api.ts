@@ -39,7 +39,6 @@ export class MeApi {
       avatarUrl: this.absolutize(me.avatarUrl),
     };
     this.store.saveUser(normalized);
-    this.store.snapshot();
   }
 
   private absolutize(url?: string | null): string | undefined {
@@ -101,7 +100,6 @@ export class MeApi {
     const me = this.store.syncUser();
     if (me) {
       this.store.saveUser({ ...me, avatarUrl: absolute });
-      this.store.snapshot();
     }
     return absolute;
   }
@@ -118,7 +116,6 @@ export class MeApi {
         emailNotificationsEnabled: email,
         pushNotificationsEnabled: push,
       });
-      this.store.snapshot();
     }
     await this.api.put('/me/notification-preferences', { email, push });
   }

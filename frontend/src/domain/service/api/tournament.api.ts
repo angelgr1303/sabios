@@ -63,27 +63,23 @@ export class TournamentApi {
   public async fetchTournament(): Promise<void> {
     const t = await this.api.get<Tournament>('/public/tournament');
     this.tournamentStore.save(t);
-    this.tournamentStore.snapshot();
   }
 
   public async fetchTeams(): Promise<void> {
     const teams = await this.api.get<Team[]>('/public/teams');
     this.teamStore.saveAll(teams);
-    this.teamStore.snapshot();
   }
 
   public async fetchTeamsByGroup(groupKey: string): Promise<void> {
     // Path variant — the backend ignores a `?group=` query param on /teams.
     const teams = await this.api.get<Team[]>(`/public/teams/group/${groupKey}`);
     this.teamStore.saveAll(teams);
-    this.teamStore.snapshot();
   }
 
   public async fetchPlayers(teamId?: string): Promise<void> {
     const params = teamId ? { teamId } : undefined;
     const players = await this.api.get<Player[]>('/public/players', params);
     this.playerStore.saveAll(players);
-    this.playerStore.snapshot();
   }
 
   public async fetchMatches(filter?: MatchesFilter): Promise<void> {
@@ -94,12 +90,10 @@ export class TournamentApi {
       Object.keys(params).length ? params : undefined,
     );
     this.matchStore.saveAll(matches);
-    this.matchStore.snapshot();
   }
 
   public async fetchMatchById(id: string): Promise<void> {
     const match = await this.api.get<Match>(`/public/matches/${id}`);
     this.matchStore.save(match);
-    this.matchStore.snapshot();
   }
 }

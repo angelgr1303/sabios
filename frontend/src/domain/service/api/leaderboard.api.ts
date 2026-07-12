@@ -44,7 +44,6 @@ export class LeaderboardApi {
       return entry;
     });
     this.store.replaceForLeague({ leagueId, entries });
-    this.store.snapshot();
   }
 
   public async fetchHistory(leagueId: string): Promise<LeaderboardHistory> {

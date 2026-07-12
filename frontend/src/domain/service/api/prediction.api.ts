@@ -63,7 +63,6 @@ export class PredictionApi {
   public async fetchForLeague(leagueId: string): Promise<void> {
     const items = await this.api.get<Prediction[]>(`/predictions/${leagueId}`);
     this.store.saveAll(items);
-    this.store.snapshot();
   }
 
   /**

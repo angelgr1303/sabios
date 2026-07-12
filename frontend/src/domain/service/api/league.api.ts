@@ -84,7 +84,6 @@ export class LeagueApi {
     // previously-logged-in user (still in IndexedDB snapshot) get evicted.
     this.store.reset();
     this.store.saveAll(items);
-    this.store.snapshot();
   }
 
   public async fetchById(id: string): Promise<void> {
@@ -95,7 +94,6 @@ export class LeagueApi {
       crestImageUrl: this.absolutize(detail.summary.crestImageUrl),
     };
     this.store.save(item);
-    this.store.snapshot();
   }
 
   /** Like `fetchById` but returns the raw detail (summary + members + inviteCode). */
@@ -107,7 +105,6 @@ export class LeagueApi {
       crestImageUrl: this.absolutize(detail.summary.crestImageUrl),
     };
     this.store.save(item);
-    this.store.snapshot();
     // Absolutize member avatar URLs (backend returns relative /uploads/... paths).
     if (detail.members) {
       const base = (environment as Record<string, unknown>)['apiBase'] as string || '';
@@ -157,7 +154,6 @@ export class LeagueApi {
         ...(command.splits != null ? { splits: command.splits } : {}),
         ...(command.allowedPurchases != null ? { allowedPurchases: command.allowedPurchases } : {}),
       });
-      this.store.snapshot();
     }
     await this.fetchById(command.id);
   }
@@ -174,7 +170,6 @@ export class LeagueApi {
   public async leave(command: LeaveLeague): Promise<void> {
     await this.api.post(`/leagues/${command.id}/leave`, {});
     this.store.remove(command.id);
-    this.store.snapshot();
   }
 
   public async kick(command: KickMember): Promise<void> {
@@ -205,7 +200,6 @@ export class LeagueApi {
         ? { globalsReopened: reopened }
         : { groupsReopened: reopened };
       this.store.save({ ...cached, ...patch });
-      this.store.snapshot();
     }
     await this.fetchById(leagueId);
   }
@@ -216,7 +210,6 @@ export class LeagueApi {
   public async deleteLeague(id: string): Promise<void> {
     await this.api.post(`/leagues/${id}/delete`, {});
     this.store.remove(id);
-    this.store.snapshot();
   }
 
   /**
@@ -263,7 +256,6 @@ export class LeagueApi {
     const cached = this.store.syncById(leagueId);
     if (cached) {
       this.store.save({ ...cached, crestImageUrl: absolute });
-      this.store.snapshot();
     }
     return absolute;
   }

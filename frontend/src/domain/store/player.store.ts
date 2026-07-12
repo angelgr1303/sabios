@@ -40,6 +40,11 @@ export class PlayerStore extends ComponentStore<PlayerState> {
     );
   }
 
+  /** Nº de elementos cacheados — para saltarse re-fetches con el store caliente. */
+  public syncCount(): number {
+    return this.get().players.length;
+  }
+
   public syncById(id: string): Player | null {
     return byId(this.get().players, id);
   }

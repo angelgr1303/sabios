@@ -46,6 +46,11 @@ export class MatchStore extends ComponentStore<MatchState> {
     );
   }
 
+  /** Nº de elementos cacheados — para saltarse re-fetches con el store caliente. */
+  public syncCount(): number {
+    return this.get().matches.length;
+  }
+
   public syncById(id: string): Match | null {
     return byId(this.get().matches, id);
   }
