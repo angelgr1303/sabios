@@ -12,6 +12,7 @@ import { POWER_UP_COST } from '@domain/model/powerup.model';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { PlatformService } from '@domain/service/platform/platform.service';
 import { IapService } from '@domain/service/iap/iap.service';
+import { environment } from '@env/environment';
 import { AdMobService } from '@domain/service/ads/admob.service';
 import { coinFly } from '@domain/function/animation.helper';
 import { defaultError } from '@domain/function/bus.helper';
@@ -339,8 +340,13 @@ export class HomeTiendaPage extends BasePage implements OnInit {
    * / store products aren't configured, showing "buy" buttons that can only
    * fail is both bad UX and an App Review rejection risk, so we hide the packs
    * and the Tienda leads with the free ways to earn coins.
+   *
+   * En builds de desarrollo los packs se muestran igualmente para poder
+   * revisar la sección (el tap enseña el aviso "no disponible", nunca cobra);
+   * en producción siguen ocultos hasta configurar RevenueCat.
    */
-  protected readonly canBuyPacks = this.platform.isWeb || this.iap.isAvailable();
+  protected readonly canBuyPacks =
+    this.platform.isWeb || this.iap.isAvailable() || !environment.production;
 
   /** Pack catalog with live prices. Seeded with the static catalog so the UI
    *  renders instantly, then replaced with the server's (sale-aware) prices. */
