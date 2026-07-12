@@ -108,6 +108,7 @@ public class PlacePredictionHandlerTest {
             Mockito.mock(PredictionStartGate.class),
             Mockito.mock(LeagueReopenState.class),
             competition,
+            Mockito.mock(app.sabios.core.prediction.application.LeagueSeasonFinished.class),
             Mockito.mock(MonthStartGate.class),
             payloads
         );

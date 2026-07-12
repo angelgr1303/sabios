@@ -258,6 +258,10 @@ export class UpgradePage extends BasePage implements OnInit {
 
   protected async activate(tier: UpgradeTier): Promise<void> {
     if (!this.leagueId) return;
+    if (this.league?.seasonFinished) {
+      await this.toast.show('La temporada de esta liga ha terminado: no se puede mejorar.', 'info');
+      return;
+    }
     try {
       const session = await this.loading.wrap(
         this.premiumApi.createCheckoutSession(this.leagueId, tier),

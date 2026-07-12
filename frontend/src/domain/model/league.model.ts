@@ -48,6 +48,9 @@ export interface League {
    * Default `false` (closed) — driven by the league-detail read model, never assumed.
    */
   globalsReopened?: boolean;
+  /** Temporada terminada → la liga es un archivo de solo consulta
+   *  (gráfica e histórico visibles; el backend rechaza toda mutación). */
+  seasonFinished?: boolean;
   groupsReopened?: boolean;
   /**
    * Competition this league is bound to. Absent on legacy read models → treat

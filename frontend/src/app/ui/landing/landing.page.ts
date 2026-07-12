@@ -236,7 +236,7 @@ interface InternalLink {
         <!-- ====================== PLANES ====================== -->
         <section class="ld-section" id="planes">
           <p class="ld-overline">04 · Planes</p>
-          <h2 class="ld-h2 font-display">Pago único por liga. Nunca suscripción.</h2>
+          <h2 class="ld-h2 font-display">Pago único por liga y temporada. Nunca suscripción.</h2>
           <div class="ld-plans">
             @for (p of plans; track p.name) {
               <article class="ld-plan" [class.ld-plan--hot]="p.highlight">
@@ -255,7 +255,9 @@ interface InternalLink {
             }
           </div>
           <p class="ld-plans__note">
-            El pago lo hace quien crea la liga, una sola vez, y juega toda la peña.
+            El pago lo hace quien crea la liga, una sola vez por temporada, y juega
+            toda la peña. Al acabar la temporada la liga queda como archivo: la
+            gráfica y todas las predicciones siguen ahí para las risas.
           </p>
         </section>
 
@@ -1103,7 +1105,7 @@ export class LandingPage extends BasePage implements OnInit {
       a:
         'Empezar es gratis: una liga FREE admite hasta 5 miembros. Si tu peña es mayor, la liga PRO (10 €) sube ' +
         'el aforo a 10 miembros y quita los anuncios, y la PLATINUM (15 €) lo deja ilimitado con todos los ' +
-        'extras. Es un <strong>pago único por liga</strong>, no por persona, y <strong>no es una suscripción</strong>.',
+        'extras. Es un <strong>pago único por liga y temporada</strong>, no por persona, y <strong>no es una suscripción</strong>: al terminar la temporada la liga se queda en modo consulta con todo tu histórico.',
     },
     {
       q: '¿En qué se diferencia de una quiniela entre amigos de toda la vida?',

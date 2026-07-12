@@ -139,6 +139,13 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
           @if (league?.motto) {
             <p class="text-sm italic text-white/80 max-w-xs">"{{ league!.motto }}"</p>
           }
+          @if (league?.seasonFinished) {
+            <div class="mt-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full
+                        bg-black/30 backdrop-blur-md ring-1 ring-white/25
+                        text-xs font-extrabold uppercase tracking-wider">
+              🏁 {{ t('leagues.detail.seasonFinished') }}
+            </div>
+          }
           @if (league?.inviteCode) {
             <button
               type="button"
@@ -370,6 +377,9 @@ export class LeagueDetailPage extends BasePage implements OnInit {
   }
 
   protected showUpgradeCta(): boolean {
+    // Una liga archivada (temporada terminada) ya no se puede mejorar: el
+    // backend rechaza el checkout, así que ni se ofrece.
+    if (this.league?.seasonFinished) return false;
     return (this.league?.tier === 'free' || this.league?.tier === 'pro') && this.isOwner();
   }
 

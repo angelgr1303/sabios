@@ -387,6 +387,7 @@
       "deleteToast": "League deleted",
       "deleteError": "Couldn't delete",
       "copied": "Copied",
+      "seasonFinished": "Season over \u00b7 view only",
       "settingsAria": "League settings"
     },
     "interstitial": {
@@ -643,7 +644,7 @@
     "pro": {
       "name": "Liga PRO",
       "badge": "PRO",
-      "perPayment": "/ one-time payment",
+      "perPayment": "/ one-time payment \u00b7 per season",
       "members": "Up to 10 members per league",
       "predictions": "All PRO predictions",
       "predictionsHint": "Golden Ball, Golden Boot, Yashin...",
@@ -655,7 +656,7 @@
     "platinum": {
       "name": "Liga PLATINUM",
       "badge": "PLATINUM",
-      "perPayment": "/ one-time payment",
+      "perPayment": "/ one-time payment \u00b7 per season",
       "members": "Unlimited members",
       "predictions": "All PRO + PLATINUM predictions",
       "joker": "Joker wildcard x2 per matchday",

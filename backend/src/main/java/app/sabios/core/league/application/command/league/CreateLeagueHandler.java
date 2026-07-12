@@ -2,6 +2,7 @@ package app.sabios.core.league.application.command.league;
 
 import app.sabios.core.league.domain.command.CreateLeague;
 import app.sabios.core.league.domain.exception.MaxLeaguesReachedException;
+import app.sabios.core.league.application.LeagueSeasonState;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.domain.model.LeagueRepository;
 import app.sabios.core.league.domain.model.LeagueTier;
@@ -30,17 +31,19 @@ public class CreateLeagueHandler implements CommandHandler<CreateLeague> {
     private final MembershipRepository membershipRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
     private final TierConfig tierConfig;
+    private final LeagueSeasonState seasonState;
 
     public CreateLeagueHandler(
         LeagueRepository leagueRepository,
         MembershipRepository membershipRepository,
         InviteCodeGenerator inviteCodeGenerator,
-        TierConfig tierConfig
-    ) {
+        TierConfig tierConfig,
+        LeagueSeasonState seasonState) {
         this.leagueRepository = leagueRepository;
         this.membershipRepository = membershipRepository;
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.tierConfig = tierConfig;
+        this.seasonState = seasonState;
     }
 
     @Override
@@ -49,6 +52,9 @@ public class CreateLeagueHandler implements CommandHandler<CreateLeague> {
 
         String inviteCode = inviteCodeGenerator.next();
         League league = new League(command, inviteCode, tierConfig.freeMaxMembers());
+        // Liga nueva → temporada vigente de su competición. Cuando esa temporada
+        // termine, la liga pasa a modo consulta (archivo) y no revive nunca.
+        league.bindSeason(seasonState.currentSeason(league.competitionCode()));
         leagueRepository.save(league);
 
         Membership owner = Membership.createOwnerSeat(

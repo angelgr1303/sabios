@@ -1,5 +1,6 @@
 package app.sabios.core.league.application.command.league;
 
+import app.sabios.core.league.application.LeagueSeasonState;
 import app.sabios.core.league.domain.command.SetLeagueReopen;
 import app.sabios.core.league.domain.model.League;
 import app.sabios.core.league.domain.model.LeagueReopenScope;
@@ -16,14 +17,21 @@ import org.springframework.stereotype.Component;
 public class SetLeagueReopenHandler implements CommandHandler<SetLeagueReopen> {
 
     private final LeagueRepository repository;
+    private final LeagueSeasonState seasonState;
 
-    public SetLeagueReopenHandler(LeagueRepository repository) {
+    public SetLeagueReopenHandler(LeagueRepository repository, LeagueSeasonState seasonState) {
         this.repository = repository;
+        this.seasonState = seasonState;
     }
 
     @Override
     public Object handle(SetLeagueReopen command) {
         League league = repository.find(command.leagueId());
+        // Liga archivada: reabrir predicciones de una temporada terminada dejaría
+        // "jugar" sobre resultados ya conocidos.
+        if (seasonState.seasonFinished(league)) {
+            throw new IllegalStateException("La temporada de esta liga ha terminado: no se pueden reabrir predicciones.");
+        }
         switch (command.scope()) {
             case LeagueReopenScope.GLOBALS ->
                 league.setGlobalsReopened(command.reopened(), command.requesterUserId());

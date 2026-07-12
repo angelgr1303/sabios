@@ -36,7 +36,8 @@ class CreateCheckoutSessionHandlerTest {
     @Test
     void creates_pending_session_and_returns_checkout_url() {
         StripeClient stripeClient = stubClient("cs_test_123", "https://stripe.test/checkout/cs_test_123");
-        var handler = new CreateCheckoutSessionHandler(stripeClient, repository);
+        var handler = new CreateCheckoutSessionHandler(stripeClient, repository,
+            org.mockito.Mockito.mock(app.sabios.core.league.application.LeagueSeasonState.class));
 
         var command = new CreateCheckoutSession(
             "550e8400-e29b-41d4-a716-446655440000",

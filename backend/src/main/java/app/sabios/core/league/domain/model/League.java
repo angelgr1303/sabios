@@ -110,6 +110,16 @@ public class League extends AggregateRoot {
     @Column(name = "coins_enabled", nullable = false, columnDefinition = "boolean default false")
     private boolean coinsEnabled;
 
+    /**
+     * football-data season id this league plays (bound at creation to the
+     * competition's current season). When that season's last match finishes the
+     * league turns VIEW-ONLY (archive: chart + prediction history stay visible,
+     * every mutation is rejected). {@code null} = legacy row, backfilled by
+     * {@code OnAppReadyBindLeagueSeasonSpringListener}.
+     */
+    @Column(name = "season_id")
+    private Integer seasonId;
+
     // --- Season splits (tramos) ------------------------------------------------
     // SAFETY: defaults to 1 (no tramos) so every existing league survives
     // hbm2ddl=update as a single full-season league — byte-for-byte legacy
@@ -157,6 +167,20 @@ public class League extends AggregateRoot {
         this.allowedPurchases = ALL_PURCHASES;
 
         DomainEventPublisher.publish(new LeagueCreated(command));
+    }
+
+    /**
+     * Binds the league to a football-data season. Set-once semantics: called by
+     * the create handler (current season at creation) and by the legacy backfill
+     * runner; re-binding an already-bound league is a no-op so the archive state
+     * of past seasons can never be un-frozen by a later sync.
+     */
+    public void bindSeason(Integer seasonId) {
+        if (this.seasonId != null || seasonId == null) {
+            return;
+        }
+        this.seasonId = seasonId;
+        touch();
     }
 
     /** Allowed competitions: WC (legacy default), PD (LaLiga), CL (Champions). */
@@ -385,6 +409,7 @@ public class League extends AggregateRoot {
     public boolean globalsReopened() { return globalsReopened; }
     public boolean groupsReopened()  { return groupsReopened; }
     public String competitionCode()  { return competitionCode != null ? competitionCode : "WC"; }
+    public Integer seasonId()        { return seasonId; }
     public boolean coinsEnabled()    { return coinsEnabled; }
     /** Number of season tramos (1 = none). Only club leagues ever differ from 1. */
     public int splits()              { return splits < 1 ? 1 : splits; }

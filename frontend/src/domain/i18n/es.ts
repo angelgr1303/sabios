@@ -432,6 +432,7 @@ export const ES: Translation = {
       deleteToast: 'Liga borrada',
       deleteError: 'No se pudo borrar',
       copied: 'Copiado',
+      seasonFinished: 'Temporada finalizada · modo consulta',
       settingsAria: 'Ajustes de la liga',
     },
     interstitial: {
@@ -681,7 +682,7 @@ export const ES: Translation = {
     pro: {
       name: 'Liga PRO',
       badge: 'PRO',
-      perPayment: '/ pago único',
+      perPayment: '/ pago único · por temporada',
       members: 'Hasta 10 miembros por liga',
       predictions: 'Todas las predicciones PRO',
       predictionsHint: 'Balón de Oro, Bota de Oro, Yashin…',
@@ -693,7 +694,7 @@ export const ES: Translation = {
     platinum: {
       name: 'Liga PLATINUM',
       badge: 'PLATINUM',
-      perPayment: '/ pago único',
+      perPayment: '/ pago único · por temporada',
       members: 'Miembros ilimitados',
       predictions: 'Todas las predicciones PRO + PLATINUM',
       joker: 'Comodín joker x2 por jornada',

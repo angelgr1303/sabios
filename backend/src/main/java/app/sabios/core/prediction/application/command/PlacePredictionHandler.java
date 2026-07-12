@@ -1,6 +1,7 @@
 package app.sabios.core.prediction.application.command;
 
 import app.sabios.core.prediction.application.LeagueCompetition;
+import app.sabios.core.prediction.application.LeagueSeasonFinished;
 import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.application.LeagueReopenState;
 import app.sabios.core.prediction.application.MonthStartGate;
@@ -61,6 +62,7 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
     private final PredictionStartGate startGate;
     private final LeagueReopenState reopenState;
     private final LeagueCompetition competition;
+    private final LeagueSeasonFinished seasonState;
     private final MonthStartGate monthStartGate;
     private final PredictionPayloads payloads;
 
@@ -70,6 +72,7 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         PredictionStartGate startGate,
         LeagueReopenState reopenState,
         LeagueCompetition competition,
+        LeagueSeasonFinished seasonState,
         MonthStartGate monthStartGate,
         PredictionPayloads payloads
     ) {
@@ -78,12 +81,19 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
         this.startGate = startGate;
         this.reopenState = reopenState;
         this.competition = competition;
+        this.seasonState = seasonState;
         this.monthStartGate = monthStartGate;
         this.payloads = payloads;
     }
 
     @Override
     public Object handle(PlacePrediction command) {
+        // Temporada terminada → la liga es un archivo de solo consulta: la
+        // gráfica y el histórico siguen visibles, pero nada se puede jugar.
+        if (seasonState.finished(command.leagueId())) {
+            throw new IllegalStateException("La temporada de esta liga ha terminado: la liga queda en modo consulta.");
+        }
+
         // Competition context for this league (defaults to WC when unknown).
         String code = competition.competitionCode(command.leagueId());
         String format = competition.format(command.leagueId());

@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.controller.v1.user;
 
 import app.sabios.core.audit.application.AuditAction;
 import app.sabios.core.audit.application.AuditLog;
+import app.sabios.core.league.application.LeagueSeasonState;
 import app.sabios.core.league.application.query.LeagueSummaryView;
 import app.sabios.core.league.application.query.MemberView;
 import app.sabios.core.league.domain.command.CreateLeague;
@@ -80,6 +81,7 @@ public class UserLeaguesController {
     private final MembershipHibernateRepository membershipRepository;
     private final EmailVerificationGuard emailVerification;
     private final AuditLog auditLog;
+    private final LeagueSeasonState seasonState;
     private final String uploadPath;
 
     public UserLeaguesController(
@@ -89,6 +91,7 @@ public class UserLeaguesController {
         MembershipHibernateRepository membershipRepository,
         EmailVerificationGuard emailVerification,
         AuditLog auditLog,
+        LeagueSeasonState seasonState,
         @Value("${app.upload.path:./uploads}") String uploadPath
     ) {
         this.bus = bus;
@@ -97,13 +100,16 @@ public class UserLeaguesController {
         this.membershipRepository = membershipRepository;
         this.emailVerification = emailVerification;
         this.auditLog = auditLog;
+        this.seasonState = seasonState;
         this.uploadPath = uploadPath;
     }
 
     @GetMapping
     public List<LeagueSummaryView> list(HttpServletRequest request) {
         SessionUser me = session.me(request);
-        return leagueRepository.findSummariesForUser(me.id());
+        List<LeagueSummaryView> views = leagueRepository.findSummariesForUser(me.id());
+        views.forEach(v -> v.seasonFinished = seasonState.seasonFinished(v.id));
+        return views;
     }
 
     @PostMapping("/create")
@@ -224,6 +230,7 @@ public class UserLeaguesController {
             );
         }
         LeagueSummaryView summary = leagueRepository.findSummary(id);
+        summary.seasonFinished = seasonState.seasonFinished(id);
         List<MemberView> members = membershipRepository.findMembersForLeague(id);
         return new LeagueDetailResponse(summary, members, summary.inviteCode);
     }

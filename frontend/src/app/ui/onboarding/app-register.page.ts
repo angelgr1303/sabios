@@ -110,11 +110,13 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
               </button>
             }
 
-            <div class="w-full flex items-center gap-3 my-3">
-              <div class="flex-1 h-px bg-white/15"></div>
-              <span class="text-[11px] text-white/50 uppercase tracking-widest">o con tu correo</span>
-              <div class="flex-1 h-px bg-white/15"></div>
-            </div>
+            @if (googleVisible || appleVisible) {
+              <div class="w-full flex items-center gap-3 my-3">
+                <div class="flex-1 h-px bg-white/15"></div>
+                <span class="text-[11px] text-white/50 uppercase tracking-widest">o con tu correo</span>
+                <div class="flex-1 h-px bg-white/15"></div>
+              </div>
+            }
 
             <div class="rounded-2xl bg-white/8 backdrop-blur-xl ring-1 ring-white/15 shadow-sabios-card p-4">
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-2.5">

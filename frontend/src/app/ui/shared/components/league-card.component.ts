@@ -15,6 +15,7 @@ interface LeagueLike {
   tier?: 'free' | 'pro' | 'platinum';
   memberCount?: number;
   inviteCode?: string;
+  seasonFinished?: boolean;
 }
 
 interface LeagueSummary {
@@ -67,6 +68,13 @@ interface LeagueSummary {
             </h3>
             @if (league?.tier === 'pro' || league?.tier === 'platinum') {
               <app-pro-badge [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
+            }
+            @if (league?.seasonFinished) {
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                           bg-white/15 backdrop-blur-md ring-1 ring-white/25
+                           text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                🏁 Finalizada
+              </span>
             }
           </div>
           <div class="flex flex-wrap items-center gap-1.5">

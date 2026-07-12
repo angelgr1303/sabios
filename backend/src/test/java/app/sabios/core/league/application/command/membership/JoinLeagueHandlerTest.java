@@ -38,7 +38,8 @@ class JoinLeagueHandlerTest {
 
     @Test
     void success_creates_membership() {
-        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository);
+        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository,
+            org.mockito.Mockito.mock(app.sabios.core.league.application.LeagueSeasonState.class));
         var league = newLeague();
         when(leagueRepository.findByInviteCode("ABC123")).thenReturn(Optional.of(league));
         when(membershipRepository.countActiveByLeague("league-1")).thenReturn(1L);
@@ -60,7 +61,8 @@ class JoinLeagueHandlerTest {
 
     @Test
     void code_not_found_throws_inviteCodeNotFound() {
-        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository);
+        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository,
+            org.mockito.Mockito.mock(app.sabios.core.league.application.LeagueSeasonState.class));
         when(leagueRepository.findByInviteCode("ZZZZZZ")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> handler.handle(new JoinLeague("m1", "ZZZZZZ", "user-2")))
@@ -69,7 +71,8 @@ class JoinLeagueHandlerTest {
 
     @Test
     void full_league_throws_leagueFull() {
-        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository);
+        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository,
+            org.mockito.Mockito.mock(app.sabios.core.league.application.LeagueSeasonState.class));
         var league = newLeague();
         when(leagueRepository.findByInviteCode("ABC123")).thenReturn(Optional.of(league));
         when(membershipRepository.countActiveByLeague("league-1")).thenReturn(8L);
@@ -80,7 +83,8 @@ class JoinLeagueHandlerTest {
 
     @Test
     void already_member_throws_alreadyMember() {
-        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository);
+        var handler = new JoinLeagueHandler(leagueRepository, membershipRepository,
+            org.mockito.Mockito.mock(app.sabios.core.league.application.LeagueSeasonState.class));
         var league = newLeague();
         when(leagueRepository.findByInviteCode("ABC123")).thenReturn(Optional.of(league));
         when(membershipRepository.countActiveByLeague("league-1")).thenReturn(1L);

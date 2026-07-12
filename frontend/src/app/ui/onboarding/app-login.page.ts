@@ -81,11 +81,13 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
               </button>
             }
 
-            <div class="w-full flex items-center gap-3">
-              <div class="flex-1 h-px bg-white/15"></div>
-              <span class="text-xs text-white/50 uppercase tracking-widest">o</span>
-              <div class="flex-1 h-px bg-white/15"></div>
-            </div>
+            @if (googleVisible || appleVisible) {
+              <div class="w-full flex items-center gap-3">
+                <div class="flex-1 h-px bg-white/15"></div>
+                <span class="text-xs text-white/50 uppercase tracking-widest">o</span>
+                <div class="flex-1 h-px bg-white/15"></div>
+              </div>
+            }
           </div>
 
           <!-- Glass card -->

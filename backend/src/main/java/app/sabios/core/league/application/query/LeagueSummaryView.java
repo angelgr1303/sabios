@@ -27,6 +27,14 @@ public class LeagueSummaryView {
     /** CSV of allowed coin-spend power-ups; legacy null/blank means "all allowed". */
     public String allowedPurchases;
 
+    /**
+     * True when the league's bound season has fully finished → the league is a
+     * view-only ARCHIVE (chart + prediction history readable, every mutation
+     * rejected server-side). NOT part of the HQL projection — enriched by the
+     * controller via {@code LeagueSeasonState} after fetching.
+     */
+    public boolean seasonFinished;
+
     public LeagueSummaryView(
         String id,
         String name,
