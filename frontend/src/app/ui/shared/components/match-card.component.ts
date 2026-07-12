@@ -83,7 +83,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
             {{ match?.homeTeam?.code || '---' }}
           </span>
           <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
-            {{ match?.homeTeam?.code | teamName : match?.homeTeam?.name }}
+            {{ match?.homeTeam?.code | teamName : match?.homeTeam?.name : match?.competitionCode }}
           </span>
         </div>
 
@@ -112,7 +112,7 @@ interface PredictionLike { homeGoals?: number; awayGoals?: number; points?: numb
             {{ match?.awayTeam?.code || '---' }}
           </span>
           <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">
-            {{ match?.awayTeam?.code | teamName : match?.awayTeam?.name }}
+            {{ match?.awayTeam?.code | teamName : match?.awayTeam?.name : match?.competitionCode }}
           </span>
         </div>
       </div>

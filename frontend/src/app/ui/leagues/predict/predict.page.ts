@@ -50,6 +50,7 @@ import { PlacePrediction } from '@domain/command/prediction.command';
 interface MatchView {
   id: string;
   matchday: string;
+  competitionCode?: string;
   homeTeam: { id: string; code: string; name: string; crestUrl?: string };
   awayTeam: { id: string; code: string; name: string; crestUrl?: string };
   kickoffAt: string;
@@ -169,7 +170,7 @@ function matchdayLabel(md: string): string {
                   {{ singleMatch.homeTeam.code }}
                 </span>
                 <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
-                  {{ singleMatch.homeTeam.code | teamName : singleMatch.homeTeam.name }}
+                  {{ singleMatch.homeTeam.code | teamName : singleMatch.homeTeam.name : singleMatch.competitionCode }}
                 </span>
               </div>
 
@@ -204,7 +205,7 @@ function matchdayLabel(md: string): string {
                   {{ singleMatch.awayTeam.code }}
                 </span>
                 <span class="text-[10px] text-sabios-muted truncate max-w-[7rem]">
-                  {{ singleMatch.awayTeam.code | teamName : singleMatch.awayTeam.name }}
+                  {{ singleMatch.awayTeam.code | teamName : singleMatch.awayTeam.name : singleMatch.competitionCode }}
                 </span>
               </div>
             </div>
@@ -335,7 +336,7 @@ function matchdayLabel(md: string): string {
                     <span class="text-xl">{{ t.code | flag }}</span>
                   }
                   <span class="text-xs font-bold tracking-wider">{{ t.code }}</span>
-                  <span class="text-xs text-white/70 truncate">{{ t.code | teamName : t.name }}</span>
+                  <span class="text-xs text-white/70 truncate">{{ t.code | teamName : t.name : t.competitionCode }}</span>
                 </div>
               }
               @if (groupTeams(selectedGroup).length === 0) {
@@ -379,7 +380,7 @@ function matchdayLabel(md: string): string {
                   }
                   <div class="flex-1 text-left">
                     <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                   </div>
                   @if (groupFirstTeamId === t.id) {
                     <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -420,7 +421,7 @@ function matchdayLabel(md: string): string {
                     }
                     <div class="flex-1 text-left">
                       <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                      <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                      <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                     </div>
                     @if (groupSecondTeamId === t.id) {
                       <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -490,7 +491,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                 </div>
                 @if (groupThirdTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -536,7 +537,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (winnerTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -690,7 +691,7 @@ function matchdayLabel(md: string): string {
                     <span class="text-4xl">{{ t.code | flag }}</span>
                   }
                   <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
-                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
+                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name : t.competitionCode }}</span>
                 </div>
               } @else {
                 <div class="mt-1 text-sabios-muted text-xs py-3">Sin elegir</div>
@@ -706,7 +707,7 @@ function matchdayLabel(md: string): string {
                     <span class="text-4xl">{{ t.code | flag }}</span>
                   }
                   <span class="font-extrabold text-sabios-primary text-sm tracking-wider mt-0.5">{{ t.code }}</span>
-                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name }}</span>
+                  <span class="text-[10px] text-sabios-muted truncate max-w-[8rem]">{{ t.code | teamName : t.name : t.competitionCode }}</span>
                 </div>
               } @else {
                 <div class="mt-1 text-sabios-muted text-xs py-3">Sin elegir</div>
@@ -733,7 +734,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (isFinalMatchupPicked(t.id)) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -778,7 +779,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (topScorerTeamPickId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -829,7 +830,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (isSemifinalistPicked(t.id)) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -874,7 +875,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}@if (t.groupKey) { · Grupo {{ t.groupKey }} }</div>
                 </div>
                 @if (thirdPlaceTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -1000,7 +1001,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                 </div>
                 @if (leagueTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -1051,7 +1052,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                 </div>
                 @if (isLeagueTeamSetPicked(t.id)) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -1096,7 +1097,7 @@ function matchdayLabel(md: string): string {
                 }
                 <div class="flex-1 text-left">
                   <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                  <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                 </div>
                 @if (coachTeamId === t.id) {
                   <ion-icon name="checkmark-circle" class="text-2xl text-sabios-success"></ion-icon>
@@ -1159,7 +1160,7 @@ function matchdayLabel(md: string): string {
                   }
                   <div class="flex-1 text-left min-w-0">
                     <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                    <div class="text-xs text-sabios-muted truncate">{{ t.code | teamName : t.name }}</div>
+                    <div class="text-xs text-sabios-muted truncate">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                   </div>
                   <button
                     type="button"
@@ -1200,7 +1201,7 @@ function matchdayLabel(md: string): string {
                   }
                   <div class="flex-1 text-left">
                     <div class="font-extrabold text-sabios-primary text-sm tracking-wider">{{ t.code }}</div>
-                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name }}</div>
+                    <div class="text-xs text-sabios-muted">{{ t.code | teamName : t.name : t.competitionCode }}</div>
                   </div>
                   <ion-icon name="add-circle" class="text-2xl text-sabios-accent"></ion-icon>
                 </button>
@@ -1663,6 +1664,7 @@ export class PredictPage extends BasePage implements OnInit {
     const views: MatchView[] = this.allMatches.map((m) => ({
       id: m.id,
       matchday: m.matchday,
+      competitionCode: m.competitionCode,
       kickoffAt: m.kickoffAt,
       status: m.status,
       homeGoals: m.homeGoals,

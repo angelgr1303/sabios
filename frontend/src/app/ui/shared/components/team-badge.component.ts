@@ -12,6 +12,7 @@ interface TeamLike {
   name?: string;
   code?: string;
   crestUrl?: string;
+  competitionCode?: string;
 }
 
 /**
@@ -47,7 +48,7 @@ interface TeamLike {
       </span>
       @if (showName && (team?.code || team?.name)) {
         <span class="text-sm font-semibold text-sabios-primary truncate">
-          {{ team?.code | teamName : team?.name ?? null }}
+          {{ team?.code | teamName : team?.name ?? null : team?.competitionCode }}
         </span>
       }
     </span>

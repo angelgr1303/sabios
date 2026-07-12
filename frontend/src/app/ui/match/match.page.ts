@@ -741,7 +741,7 @@ interface MatchLike {
                   <!-- Team tabs (crest + code) so the picker shows one team at a
                        time — cuts the scroll roughly in half. -->
                   <div class="flex gap-2 mb-3">
-                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                    <button type="button" (click)="pickerTab.mvp = 'home'" [ngClass]="teamTabClass('mvp', 'home')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.homeTeam?.crestUrl) {
@@ -751,7 +751,7 @@ interface MatchLike {
                       }
                       {{ match.homeTeam?.code }}
                     </button>
-                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                    <button type="button" (click)="pickerTab.mvp = 'away'" [ngClass]="teamTabClass('mvp', 'away')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.awayTeam?.crestUrl) {
@@ -762,7 +762,7 @@ interface MatchLike {
                       {{ match.awayTeam?.code }}
                     </button>
                   </div>
-                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                  @for (g of groupedPlayers(activeTabPlayers('mvp')); track g.bucket) {
                     <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
                       {{ t(positionLabelKey(g.bucket)) }}
                     </p>
@@ -926,7 +926,7 @@ interface MatchLike {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada gol que marque (doblete = doble, triplete = triple).</p>
                   <!-- Team tabs — one team at a time to cut scrolling. -->
                   <div class="flex gap-2 mb-3">
-                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                    <button type="button" (click)="pickerTab.scorer = 'home'" [ngClass]="teamTabClass('scorer', 'home')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.homeTeam?.crestUrl) {
@@ -936,7 +936,7 @@ interface MatchLike {
                       }
                       {{ match.homeTeam?.code }}
                     </button>
-                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                    <button type="button" (click)="pickerTab.scorer = 'away'" [ngClass]="teamTabClass('scorer', 'away')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.awayTeam?.crestUrl) {
@@ -947,7 +947,7 @@ interface MatchLike {
                       {{ match.awayTeam?.code }}
                     </button>
                   </div>
-                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                  @for (g of groupedPlayers(activeTabPlayers('scorer')); track g.bucket) {
                     <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
                       {{ t(positionLabelKey(g.bucket)) }}@if (scorerBucketPoints(g.bucket) !== null) {<span class="ml-1.5 text-sabios-accent normal-case tracking-normal">· {{ scorerBucketPoints(g.bucket) }} pts</span>}
                     </p>
@@ -1111,7 +1111,7 @@ interface MatchLike {
                   <p class="text-xs text-sabios-muted mb-3">Elige un jugador: ganas puntos por cada asistencia que reparta (doble = doble, triple = triple).</p>
                   <!-- Team tabs — one team at a time to cut scrolling. -->
                   <div class="flex gap-2 mb-3">
-                    <button type="button" (click)="playerTab = 'home'" [ngClass]="teamTabClass('home')"
+                    <button type="button" (click)="pickerTab.assister = 'home'" [ngClass]="teamTabClass('assister', 'home')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.homeTeam?.crestUrl) {
@@ -1121,7 +1121,7 @@ interface MatchLike {
                       }
                       {{ match.homeTeam?.code }}
                     </button>
-                    <button type="button" (click)="playerTab = 'away'" [ngClass]="teamTabClass('away')"
+                    <button type="button" (click)="pickerTab.assister = 'away'" [ngClass]="teamTabClass('assister', 'away')"
                       class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl
                              text-xs font-bold uppercase tracking-wider transition-all">
                       @if (match.awayTeam?.crestUrl) {
@@ -1132,7 +1132,7 @@ interface MatchLike {
                       {{ match.awayTeam?.code }}
                     </button>
                   </div>
-                  @for (g of groupedPlayers(activeTabPlayers()); track g.bucket) {
+                  @for (g of groupedPlayers(activeTabPlayers('assister')); track g.bucket) {
                     <p class="px-1 mt-2 mb-1 text-[10px] uppercase tracking-[0.16em] font-extrabold text-sabios-muted">
                       {{ t(positionLabelKey(g.bucket)) }}
                     </p>
@@ -1532,7 +1532,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private readonly haptics = inject(HapticsService);
 
   /** Active team tab in the player pickers (MVP/scorer/assister) — cuts scroll. */
-  public playerTab: 'home' | 'away' = 'home';
+  /** Pestaña de equipo por picker — independientes (elegir equipo en el
+   *  goleador no debe mover la pestaña del asistente ni la del MVP). */
+  public pickerTab: Record<'mvp' | 'scorer' | 'assister', 'home' | 'away'> = {
+    mvp: 'home',
+    scorer: 'home',
+    assister: 'home',
+  };
 
   /** Per-position goalscorer points from THIS league's scoring rules (reactive). */
   private scorerPointsByBucket: Partial<Record<PositionBucket, number>> = {};
@@ -1751,7 +1757,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
     // whole matchday locks once its first fixture kicks off. Mirror of the
     // backend `PredictionStartGate.matchdayStarted`. WC ignores this list.
     this.subscribe(this.matchApi.all$(), (ms) => { this.allMatches = ms; });
-    this.matchApi.fetchAll().catch(() => {});
+    // Las 858 fixtures suelen venir calientes de la pantalla anterior:
+    // re-descargar + re-parsear 350KB en cada visita congelaba el primer
+    // render. Solo se pide a la red con el store frío (el marcador de ESTE
+    // partido se refresca siempre vía fetchById).
+    if (this.allMatches.length === 0) {
+      this.matchApi.fetchAll().catch(() => {});
+    }
     this.subscribe(this.leagueApi.all$(), (ls) => {
       this.allLeagues = ls;
       this.hasPlatinumLeague = ls.some((l) => l.tier === 'platinum');
@@ -1777,12 +1789,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
     defer(async () => {
       try {
-        await Promise.all([
-          this.tournamentApi.fetchTeams(),
-          this.tournamentApi.fetchPlayers(),
-          this.matchApi.fetchById(id),
-          this.leagueApi.fetchAll(),
-        ]);
+        // Igual que las fixtures: equipos (19KB) y sobre todo jugadores
+        // (420KB) no cambian durante la sesión — con el store caliente no
+        // se re-piden y el partido pinta al instante.
+        const wants: Promise<void>[] = [this.matchApi.fetchById(id)];
+        if (this.teamStore.syncCount() === 0) wants.push(this.tournamentApi.fetchTeams());
+        if (this.playerStore.syncCount() === 0) wants.push(this.tournamentApi.fetchPlayers());
+        if (this.allLeagues.length === 0) wants.push(this.leagueApi.fetchAll());
+        await Promise.all(wants);
       } catch {
         // Silent: the stores will retry on next mount.
       }
@@ -2194,6 +2208,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       id: m.id,
       matchday: m.matchday,
       stage: m.stage,
+      competitionCode: m.competitionCode,
       homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: club ? home.crestUrl : undefined } : { code: '???' },
       awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: club ? away.crestUrl : undefined } : { code: '???' },
       homeGoals: m.homeGoals,
@@ -2262,13 +2277,13 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   /** Players of the currently-selected team tab (home/away) in the pickers. */
-  protected activeTabPlayers(): Player[] {
-    return this.playerTab === 'home' ? this.homePlayers : this.awayPlayers;
+  protected activeTabPlayers(picker: 'mvp' | 'scorer' | 'assister'): Player[] {
+    return this.pickerTab[picker] === 'home' ? this.homePlayers : this.awayPlayers;
   }
 
   /** CSS classes for a team tab chip (active vs inactive). */
-  protected teamTabClass(which: 'home' | 'away'): string {
-    return this.playerTab === which
+  protected teamTabClass(picker: 'mvp' | 'scorer' | 'assister', which: 'home' | 'away'): string {
+    return this.pickerTab[picker] === which
       ? 'bg-sabios-gold/20 ring-2 ring-sabios-gold text-sabios-primary'
       : 'bg-sabios-bg ring-1 ring-black/5 text-sabios-muted active:scale-95';
   }

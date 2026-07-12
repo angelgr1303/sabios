@@ -85,8 +85,17 @@ export class TeamNamePipe implements PipeTransform {
     VIN: 'San Vicente y las Granadinas',
   };
 
-  public transform(code: string | null | undefined, fallback: string | null = null): string {
+  public transform(
+    code: string | null | undefined,
+    fallback: string | null = null,
+    competitionCode: string | null = null,
+  ): string {
     if (!code) return fallback ?? '';
+    // Equipos de CLUB (PD/CL): el código TLA colisiona con los códigos FIFA
+    // (Espanyol=ESP salía como "España") — para clubes manda el nombre real.
+    if (competitionCode && competitionCode !== 'WC') {
+      return fallback ?? code;
+    }
     const upper = code.toUpperCase().trim();
     return TeamNamePipe.NAMES[upper] ?? fallback ?? code;
   }

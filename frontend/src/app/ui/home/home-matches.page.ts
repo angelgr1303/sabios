@@ -21,6 +21,7 @@ type Filter = 'upcoming' | 'live' | 'finished';
 interface MatchVm {
   id: string;
   matchday: string;
+  competitionCode?: string;
   homeTeam: { id: string; code: string; name: string; crestUrl?: string };
   awayTeam: { id: string; code: string; name: string; crestUrl?: string };
   homeGoals?: number;
@@ -457,6 +458,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
       const vm: MatchVm = {
         id: match.id,
         matchday: match.matchday,
+        competitionCode: match.competitionCode,
         kickoffAt: match.kickoffAt,
         status: match.status,
         homeGoals: match.homeGoals,

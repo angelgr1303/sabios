@@ -20,6 +20,7 @@ import { defer } from '@domain/function/promise.helper';
 interface MatchVm {
   id: string;
   matchday: string;
+  competitionCode?: string;
   homeTeam: { code: string; name: string; crestUrl?: string };
   awayTeam: { code: string; name: string; crestUrl?: string };
   homeGoals?: number;
@@ -123,6 +124,7 @@ export class MatchesSegmentComponent extends BaseComponent implements OnInit {
     const list: MatchVm[] = scoped.map((m) => ({
       id: m.id,
       matchday: m.matchday,
+      competitionCode: m.competitionCode,
       kickoffAt: m.kickoffAt,
       status: m.status,
       homeGoals: m.homeGoals,
