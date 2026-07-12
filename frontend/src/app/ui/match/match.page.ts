@@ -1682,7 +1682,30 @@ export class MatchDetailPage extends BasePage implements OnInit {
   private livePollingId: ReturnType<typeof setInterval> | null = null;
   private visibilityHandler = () => this.onVisibilityChange();
 
+  /**
+   * La transición de página de Ionic (~500 ms) compite con la ráfaga de
+   * fetches + change detection si se lanzan en ngOnInit: la página entrante
+   * se veía congelada (lista anterior + header flotante) hasta ~1,5 s. El
+   * pintado inicial sale de los stores cacheados (síncrono); TODA la red se
+   * pospone a ionViewDidEnter (transición terminada).
+   */
+  private viewEntered = false;
+  private pendingCoreFetch = true;
+  private pendingLeagueFetch = false;
+
   public ionViewDidEnter(): void {
+    this.viewEntered = true;
+    if (this.pendingCoreFetch) {
+      this.pendingCoreFetch = false;
+      this.runCoreFetches();
+    } else if (this.matchId) {
+      // Re-entrada (volver desde otra pantalla): refresca solo el marcador.
+      this.matchApi.fetchById(this.matchId).catch(() => {});
+    }
+    if (this.pendingLeagueFetch) {
+      this.pendingLeagueFetch = false;
+      this.reloadLeagueData();
+    }
     this.startLivePolling();
     document.addEventListener('visibilitychange', this.visibilityHandler);
   }
@@ -1787,6 +1810,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
       this.recomputePlatinumPredictions(preds);
     });
 
+    // Los fetches de red arrancan en ionViewDidEnter (transición terminada);
+    // el primer render sale de los stores cacheados de la pantalla anterior.
+    this.pendingCoreFetch = true;
+  }
+
+  /** Red inicial: marcador fresco de ESTE partido + colecciones que falten. */
+  private runCoreFetches(): void {
+    const id = this.matchId;
+    if (!id) return;
     defer(async () => {
       try {
         // Igual que las fixtures: equipos (19KB) y sobre todo jugadores
@@ -1894,6 +1926,12 @@ export class MatchDetailPage extends BasePage implements OnInit {
     const leagueId = this.selectedLeagueId;
     const matchId = this.matchId;
     if (!leagueId || !matchId) return;
+    if (!this.viewEntered) {
+      // Aún en transición: los datos cacheados ya pintan; la red espera a
+      // ionViewDidEnter para no congelar la animación con change detection.
+      this.pendingLeagueFetch = true;
+      return;
+    }
     defer(async () => {
       try {
         await Promise.all([
