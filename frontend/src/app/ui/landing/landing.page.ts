@@ -1,41 +1,69 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { Meta, Title } from '@angular/platform-browser';
 
 import { BasePage } from '@app/ui/shared/base/base.page';
 import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.component';
-import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
-import { Subscription } from 'rxjs';
 import { VERSION } from '../../../version';
 
-/** Chromium's beforeinstallprompt event isn't typed in lib.dom yet. */
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+interface FeatureCard {
+  icon: string;
+  title: string;
+  body: string;
+}
+
+interface Step {
+  title: string;
+  body: string;
+}
+
+interface Plan {
+  name: string;
+  price: string;
+  tagline: string;
+  features: string[];
+  highlight: boolean;
+}
+
+interface Faq {
+  q: string;
+  /** Rendered with [innerHTML]; only <strong> markup, no links. */
+  a: string;
+}
+
+interface InternalLink {
+  href: string;
+  icon: string;
+  title: string;
+  subtitle: string;
 }
 
 /**
- * Anonymous splash. Two CTAs route to login / register; everything else lives
- * behind authentication.
+ * SEO landing for the NATIVE app. The web (sabiosporra.com) is no longer the
+ * product — it is the funnel: this page's only job is to rank on Google for
+ * "porra de fútbol entre amigos" queries and send visitors to the iOS/Android
+ * stores. Login/register stay available (the web product still works for
+ * existing users) but visually secondary to the download badges.
+ *
+ * Like the sibling pages in ui/seo/, all copy is static Spanish (no i18n keys,
+ * no guards around text) so the full content is in the DOM for crawlers.
  *
  * The hero stacks layered backgrounds: a radial gradient, a faint stadium
- * silhouette, low-opacity grid, and floating decorative emojis. All visual
- * elements are inline (SVG + Tailwind) — no external assets.
+ * silhouette, low-opacity grid, and static decorative emojis. All visual
+ * elements are inline (SVG + Tailwind) — no external assets, and no looping
+ * animations (device-heating policy).
  */
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, IonicModule, SabiosLogoComponent, TranslocoModule],
+  imports: [RouterLink, IonicModule, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ng-container *transloco="let t">
     <ion-content class="ion-no-padding" [scrollY]="true">
       <!-- No height constraints on the wrapper — let it grow with content
-           so ion-content can measure the full scroll height. Both axes
-           overflow handling: only x clamped (decorative emojis), y
-           free so ion-content owns the scroll. -->
+           so ion-content can measure the full scroll height. Only x is
+           clamped (decorative emojis); y free so ion-content owns scroll. -->
       <div class="relative w-full overflow-x-hidden text-white bg-sabios-hero">
 
         <!-- Layered background: subtle grid + spotlight -->
@@ -64,610 +92,311 @@ interface BeforeInstallPromptEvent extends Event {
           <rect x="620" y="120" width="6" height="30" fill="white"/>
         </svg>
 
-        <!-- Static decorative emojis. We dropped the float animations
-             because they kept the GPU compositor busy across the entire
-             landing (phone heating reported by user). Same vibe, zero
-             cost per frame after first paint. -->
+        <!-- Static decorative emojis. Float animations stay disabled: they
+             kept the GPU compositor busy across the whole landing (phone
+             heating). Same vibe, zero cost per frame after first paint. -->
         <div class="absolute top-20 left-8 text-3xl opacity-20" aria-hidden="true">⚽</div>
         <div class="absolute top-40 right-10 text-2xl opacity-25" aria-hidden="true">🏆</div>
         <div class="absolute bottom-56 left-12 text-2xl opacity-20" aria-hidden="true">🥅</div>
         <div class="absolute top-72 right-6 text-xl opacity-20" aria-hidden="true">⭐</div>
 
-        <!-- Language selector hidden: the app is Spanish-only for now. The
-             setLang() method is kept for when we re-enable EN. -->
-        @if (false) {
-          <div class="absolute left-6 z-20" style="top: calc(env(safe-area-inset-top, 0px) + 0.75rem);">
-            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-sabios-glass backdrop-blur-md ring-1 ring-white/15">
-              <button type="button" (click)="setLang('es')" aria-label="Español"
-                      [class.bg-sabios-gold]="currentLang === 'es'"
-                      [class.text-sabios-primary]="currentLang === 'es'"
-                      [class.text-white]="currentLang !== 'es'"
-                      class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">ES</button>
-              <button type="button" (click)="setLang('en')" aria-label="English"
-                      [class.bg-sabios-gold]="currentLang === 'en'"
-                      [class.text-sabios-primary]="currentLang === 'en'"
-                      [class.text-white]="currentLang !== 'en'"
-                      class="px-2.5 py-1 rounded-full text-xs font-bold transition-all active:scale-95">EN</button>
-            </div>
-          </div>
-        }
-
         <!-- Hero content. No min-h or fixed h here — content height drives
              the scrollable area inside ion-content. -->
-        <div class="relative z-10 flex flex-col px-7 pt-20"
+        <div class="relative z-10 flex flex-col px-7 pt-16 max-w-2xl mx-auto"
              style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
-          <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
+
+          <!-- ============================= HERO ============================= -->
+          <header class="flex flex-col items-center justify-center text-center gap-6">
             <app-sabios-logo [size]="140" [priority]="true"></app-sabios-logo>
 
             <div class="space-y-2">
-              <!-- SEO: the H1 now carries the "Porra del Mundial 2026" keyword,
-                   but the "SABIOS" wordmark stays the largest text (text-7xl,
-                   4.5rem) so it remains below the 5rem #_boot splash wordmark and
-                   the LCP trick still holds. The keyword line is small (text-base). -->
+              <!-- SEO: the H1 carries the brand + "porra de fútbol entre amigos"
+                   keyword. The "SABIOS" wordmark stays the largest text
+                   (text-7xl, 4.5rem) so it remains below the 5rem #_boot splash
+                   wordmark and the LCP trick still holds. -->
               <h1 class="font-display tracking-tight leading-none">
                 <span class="block text-7xl font-extrabold
                              bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">SABIOS</span>
-                <span class="block text-base font-semibold tracking-wide text-white/70 mt-1">
-                  {{ t('landing.hero.h1Keyword') }}
+                <span class="block text-base font-semibold tracking-wide text-white/80 mt-2">
+                  La porra de fútbol entre amigos
                 </span>
               </h1>
-              <p class="sr-only">{{ t('landing.hero.srDescription') }}</p>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full
                           bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
                           text-[11px] font-semibold tracking-[0.2em] uppercase text-sabios-accent">
                 <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent"></span>
-                {{ t('landing.hero.badge') }}
+                LaLiga · Champions · Mundial
                 <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent"></span>
               </div>
             </div>
 
-            <p class="text-xl font-medium max-w-xs text-white/90 leading-snug" [innerHTML]="t('landing.hero.tagline')">
+            <p class="text-xl font-medium max-w-xs text-white/90 leading-snug">
+              Predice LaLiga, la Champions y el Mundial con tu peña y demuestra quién sabe más de fútbol.
             </p>
-            <p class="text-sm text-white/60 max-w-xs">
-              {{ t('landing.hero.subtitle') }}
-            </p>
-            <!-- SEO: real, crawlable body copy with the target keyword so /landing
-                 is the strongest answer for "porra mundial 2026" (was thin/JS-only). -->
-            <p class="text-sm text-white/55 max-w-sm leading-relaxed">
-              {{ t('landing.hero.seoIntro') }}
+            <p class="text-sm text-white/60 max-w-sm leading-relaxed">
+              La app de la porra de toda la vida, sin papeles ni hojas de cálculo: puntos automáticos
+              con cada gol, ranking en vivo y cero discusiones. Sin apuestas de dinero real.
             </p>
 
-            <!-- Mini feature row -->
-            <div class="flex items-center gap-5 mt-4">
-              <div class="flex flex-col items-center gap-1">
-                <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 flex items-center justify-center text-xl">🎯</div>
-                <span class="text-[10px] uppercase tracking-wider text-white/70">{{ t('landing.miniFeatures.predict') }}</span>
-              </div>
-              <div class="flex flex-col items-center gap-1">
-                <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 flex items-center justify-center text-xl">⚽</div>
-                <span class="text-[10px] uppercase tracking-wider text-white/70">{{ t('landing.miniFeatures.compete') }}</span>
-              </div>
-              <div class="flex flex-col items-center gap-1">
-                <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 flex items-center justify-center text-xl">🏆</div>
-                <span class="text-[10px] uppercase tracking-wider text-white/70">{{ t('landing.miniFeatures.win') }}</span>
-              </div>
-            </div>
-          </div>
+            <!-- Download badges — the primary CTA of the whole page -->
+            <div class="w-full flex flex-col sm:flex-row items-stretch sm:justify-center gap-3 mt-2">
+              <a href="https://play.google.com/store/apps/details?id=app.sabios"
+                 target="_blank" rel="noopener"
+                 aria-label="Descargar Sabios en Google Play"
+                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
+                        bg-black/80 ring-1 ring-white/25 shadow-sabios-glow no-underline
+                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
+                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>
+                </svg>
+                <span class="text-left leading-tight">
+                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Disponible en</span>
+                  <span class="block text-base font-bold text-white">Google Play</span>
+                </span>
+              </a>
 
-          <!-- CTAs -->
-          <div class="flex flex-col gap-3 mt-8">
-            <button
-              type="button"
-              (click)="goRegister()"
-              class="w-full py-4 rounded-2xl bg-sabios-gold text-sabios-primary
-                     font-bold text-base tracking-wide shadow-sabios-glow
-                     hover:brightness-105 active:scale-[0.98] transition-all">
-              {{ t('landing.cta.register') }}
-            </button>
-            <button
-              type="button"
-              (click)="goLogin()"
-              class="w-full py-4 rounded-2xl bg-sabios-glass backdrop-blur-md
-                     ring-1 ring-white/20 text-white font-semibold text-base
-                     hover:bg-white/15 active:scale-[0.98] transition-all">
-              {{ t('landing.cta.login') }}
-            </button>
-            <p class="text-center text-[11px] text-white/40 tracking-wide mt-2">
-              {{ t('landing.cta.disclaimer') }}
+              <!-- App Store: pending publication. Real URL replaces "#" when
+                   the iOS app is live — do NOT invent an App Store id. -->
+              <a href="#" data-pending="true"
+                 (click)="$event.preventDefault()"
+                 aria-label="Descargar Sabios en el App Store"
+                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
+                        bg-black/80 ring-1 ring-white/25 shadow-sabios-glow no-underline
+                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
+                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                </svg>
+                <span class="text-left leading-tight">
+                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Descárgala en el</span>
+                  <span class="block text-base font-bold text-white">App Store</span>
+                </span>
+              </a>
+            </div>
+
+            <!-- Secondary: web product still works for existing users -->
+            <p class="text-xs text-white/50">
+              ¿Ya tienes cuenta en la web?
+              <a routerLink="/auth/login" class="text-white/80 font-semibold underline">Entrar</a>
+              <span class="text-white/30 mx-1">·</span>
+              <a routerLink="/auth/register" class="text-white/80 font-semibold underline">Crear cuenta</a>
             </p>
-          </div>
 
-          <!-- "Instálala como app" — solo cuando NO estamos ya en modo
-               standalone (tras "Añadir a inicio"). Distinto layout por
-               plataforma + navegador detectado. -->
-          @if (!isStandalone) {
-            <!-- iOS Chrome / Firefox / otros: hay que migrar a Safari -->
-            @if (isIos && !isIosSafari) {
-              <div class="mt-8 rounded-3xl bg-amber-500/15 ring-1 ring-amber-400/30 p-5">
-                <div class="flex items-center gap-3 mb-2">
-                  <div class="w-10 h-10 rounded-xl bg-amber-400/25 flex items-center justify-center text-xl">⚠️</div>
-                  <h3 class="font-display text-base font-extrabold tracking-tight text-amber-200">
-                    {{ t('landing.installIosOther.title') }}
-                  </h3>
-                </div>
-                <p class="text-sm text-amber-100/85" [innerHTML]="t('landing.installIosOther.body')">
-                </p>
-                <button type="button" (click)="copyUrl()"
-                  class="mt-3 w-full py-2.5 rounded-xl bg-white/15 ring-1 ring-white/25
-                         text-white text-sm font-semibold hover:bg-white/25 active:scale-95 transition-all">
-                  {{ urlCopied ? t('landing.installIosOther.copied') : t('landing.installIosOther.copyBtn') }}
-                </button>
+            <!-- Mini stats row -->
+            <div class="w-full grid grid-cols-3 gap-2 text-center mt-2">
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+                <div class="font-display text-2xl font-extrabold text-sabios-accent">30s</div>
+                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Crear tu liga</p>
               </div>
-            }
-
-            <!-- iOS Safari: pasos manuales (no hay API de install prompt en iOS) -->
-            @else if (isIosSafari) {
-              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
-                <div class="flex items-center gap-3 mb-3">
-                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
-                  <div>
-                    <h3 class="font-display text-base font-extrabold tracking-tight">{{ t('landing.installIosSafari.title') }}</h3>
-                    <p class="text-[11px] text-white/55 mt-0.5">{{ t('landing.installIosSafari.subtitle') }}</p>
-                  </div>
-                </div>
-                <ol class="space-y-2.5 text-sm text-white/85">
-                  <li class="flex gap-3">
-                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">1</span>
-                    <span [innerHTML]="t('landing.installIosSafari.step1Pre')"></span>
-                      <ion-icon name="share-outline" class="align-middle text-base mx-0.5"></ion-icon>
-                      <span [innerHTML]="t('landing.installIosSafari.step1Post')"></span>
-                  </li>
-                  <li class="flex gap-3">
-                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">2</span>
-                    <span [innerHTML]="t('landing.installIosSafari.step2')"></span>
-                  </li>
-                  <li class="flex gap-3">
-                    <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">3</span>
-                    <span>{{ t('landing.installIosSafari.step3') }}</span>
-                  </li>
-                </ol>
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+                <div class="font-display text-2xl font-extrabold text-sabios-accent">3</div>
+                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Competiciones</p>
               </div>
-            }
-
-            <!-- Android: el evento beforeinstallprompt nos da botón de un solo tap -->
-            @else if (isAndroid) {
-              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
-                <div class="flex items-center gap-3 mb-3">
-                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📲</div>
-                  <div>
-                    <h3 class="font-display text-base font-extrabold tracking-tight">{{ t('landing.installAndroid.title') }}</h3>
-                    <p class="text-[11px] text-white/55 mt-0.5">{{ t('landing.installAndroid.subtitle') }}</p>
-                  </div>
-                </div>
-
-                @if (installPromptAvailable) {
-                  <button type="button" (click)="installApp()"
-                    class="w-full py-3.5 rounded-2xl bg-sabios-gold text-sabios-primary
-                           font-extrabold tracking-wide shadow-sabios-glow
-                           hover:brightness-105 active:scale-[0.98] transition-all
-                           inline-flex items-center justify-center gap-2">
-                    <ion-icon name="download-outline" class="text-lg"></ion-icon>
-                    {{ t('landing.installAndroid.installBtn') }}
-                  </button>
-                  <p class="mt-2 text-center text-[11px] text-white/55">
-                    {{ t('landing.installAndroid.installHint') }}
-                  </p>
-                } @else {
-                  <ol class="space-y-2.5 text-sm text-white/85">
-                    <li class="flex gap-3">
-                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">1</span>
-                      <span [innerHTML]="t('landing.installAndroid.step1Pre')"></span>
-                        <ion-icon name="ellipsis-vertical" class="align-middle text-base mx-0.5"></ion-icon>
-                        <span [innerHTML]="t('landing.installAndroid.step1Post')"></span>
-                    </li>
-                    <li class="flex gap-3">
-                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">2</span>
-                      <span [innerHTML]="t('landing.installAndroid.step2')"></span>
-                    </li>
-                    <li class="flex gap-3">
-                      <span class="shrink-0 w-6 h-6 rounded-full bg-sabios-accent text-sabios-primary text-xs font-bold flex items-center justify-center">3</span>
-                      <span>{{ t('landing.installAndroid.step3') }}</span>
-                    </li>
-                  </ol>
-                }
-              </div>
-            }
-
-            <!-- Desktop / unknown: invitación a abrir en móvil -->
-            @else {
-              <div class="mt-8 rounded-3xl bg-white/8 backdrop-blur-md ring-1 ring-white/15 p-5">
-                <div class="flex items-center gap-3 mb-2">
-                  <div class="w-10 h-10 rounded-xl bg-sabios-accent/25 flex items-center justify-center text-xl">📱</div>
-                  <h3 class="font-display text-base font-extrabold tracking-tight">{{ t('landing.installDesktop.title') }}</h3>
-                </div>
-                <p class="text-sm text-white/80">
-                  {{ t('landing.installDesktop.body') }}
-                </p>
-                <button type="button" (click)="copyUrl()"
-                  class="mt-3 w-full py-2.5 rounded-xl bg-white/15 ring-1 ring-white/25
-                         text-white text-sm font-semibold hover:bg-white/25 active:scale-95 transition-all">
-                  {{ urlCopied ? t('landing.installDesktop.copied') : t('landing.installDesktop.copyBtn') }}
-                </button>
-              </div>
-            }
-          }
-
-          <!-- Cómo funciona (estilo "value props") -->
-          <div class="mt-6 grid gap-3">
-            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-              <div class="text-2xl">🥇</div>
-              <div>
-                <h4 class="font-bold text-white">{{ t('landing.valueProps.create.title') }}</h4>
-                <p class="text-xs text-white/65 leading-snug mt-0.5">
-                  {{ t('landing.valueProps.create.body') }}
-                </p>
+              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
+                <div class="font-display text-2xl font-extrabold text-sabios-accent">0€</div>
+                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Para empezar</p>
               </div>
             </div>
-            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-              <div class="text-2xl">🎯</div>
-              <div>
-                <h4 class="font-bold text-white">{{ t('landing.valueProps.predictions.title') }}</h4>
-                <p class="text-xs text-white/65 leading-snug mt-0.5">
-                  {{ t('landing.valueProps.predictions.body') }}
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-              <div class="text-2xl">🏆</div>
-              <div>
-                <h4 class="font-bold text-white">{{ t('landing.valueProps.ranking.title') }}</h4>
-                <p class="text-xs text-white/65 leading-snug mt-0.5">
-                  {{ t('landing.valueProps.ranking.body') }}
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-              <div class="text-2xl">🚫💰</div>
-              <div>
-                <h4 class="font-bold text-white">{{ t('landing.valueProps.noGambling.title') }}</h4>
-                <p class="text-xs text-white/65 leading-snug mt-0.5">
-                  {{ t('landing.valueProps.noGambling.body') }}
-                </p>
-              </div>
-            </div>
-          </div>
+          </header>
 
-          <!-- Pricing teaser — 3 cards en columna 1fr cada una. Tracking 0
-               y font-size adaptativo para que "PLATINUM" (8 chars) no
-               se parta a 2 líneas en iPhone (393px viewport ÷ 3 ≈ 120px).
-               Cada columna también gap-1.5 para respiraciones. -->
-          <div class="mt-6 mb-3 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-5">
-            <p class="text-[11px] uppercase tracking-[0.18em] text-sabios-accent font-bold mb-3">
-              {{ t('landing.tiers.label') }}
+          <!-- ========================= QUÉ ES SABIOS ======================== -->
+          <section class="mt-10">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-2">
+              Qué es Sabios
+            </h2>
+            <p class="text-sm text-white/70 leading-relaxed mb-3">
+              Sabios es la <strong class="text-white">porra de fútbol</strong> de siempre convertida en app:
+              tú y tus amigos predecís los resultados de cada jornada, los goleadores y la clasificación,
+              y quien más acierta gana. Los <strong class="text-white">puntos se calculan automáticamente</strong>
+              con los resultados oficiales y el <strong class="text-white">ranking se actualiza en vivo</strong>
+              con cada gol, sin apuntar nada a mano.
             </p>
-            <div class="grid grid-cols-3 gap-1.5 text-center">
-              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
-                <div class="font-display text-[15px] font-extrabold text-white tracking-tight">FREE</div>
-                <div class="text-[10px] text-white/60 mt-1 leading-tight" [innerHTML]="t('landing.tiers.free')"></div>
-                <div class="font-display text-base font-extrabold text-white mt-2">0€</div>
-              </div>
-              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
-                <div class="font-display text-[15px] font-extrabold text-white tracking-tight">PRO</div>
-                <div class="text-[10px] text-white/60 mt-1 leading-tight" [innerHTML]="t('landing.tiers.pro')"></div>
-                <div class="font-display text-base font-extrabold text-white mt-2">10€</div>
-              </div>
-              <div class="rounded-xl py-3 px-1 ring-1 ring-white/10 bg-white/5">
-                <div class="font-display text-[13px] font-extrabold text-white tracking-tight whitespace-nowrap">PLATINUM</div>
-                <div class="text-[10px] text-white/60 mt-1 leading-tight" [innerHTML]="t('landing.tiers.platinum')"></div>
-                <div class="font-display text-base font-extrabold text-white mt-2">15€</div>
-              </div>
-            </div>
-          </div>
+            <p class="text-sm text-white/70 leading-relaxed">
+              Funciona con <strong class="text-white">LaLiga</strong>, la
+              <strong class="text-white">Champions League</strong> y el
+              <strong class="text-white">Mundial</strong>. Y aquí no se apuesta dinero real:
+              el premio —una cena, una camiseta, presumir hasta la próxima temporada— lo decide tu peña.
+            </p>
+          </section>
 
-          <!-- Social proof — stats -->
-          <div class="mt-6 grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-              <div class="font-display text-2xl font-extrabold text-sabios-accent">30s</div>
-              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">{{ t('landing.stats.createLeague') }}</p>
-            </div>
-            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-              <div class="font-display text-2xl font-extrabold text-sabios-accent">16</div>
-              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">{{ t('landing.stats.predictions') }}</p>
-            </div>
-            <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-              <div class="font-display text-2xl font-extrabold text-sabios-accent">0€</div>
-              <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">{{ t('landing.stats.toStart') }}</p>
-            </div>
-          </div>
-
-          <!-- Cómo funciona — step-by-step SEO section -->
-          <section class="mt-8">
+          <!-- =========================== FEATURES =========================== -->
+          <section class="mt-10">
             <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              {{ t('landing.howItWorks.heading') }}
+              Todo lo que trae la app
             </h2>
             <p class="text-xs text-white/55 mb-4">
-              {{ t('landing.howItWorks.intro') }}
+              Pensada para picarte con tu peña de la primera a la última jornada.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2">
+              @for (f of features; track f.title) {
+                <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                  <div class="text-2xl mb-2" aria-hidden="true">{{ f.icon }}</div>
+                  <h3 class="font-bold text-white text-sm">{{ f.title }}</h3>
+                  <p class="text-xs text-white/65 leading-snug mt-1">{{ f.body }}</p>
+                </div>
+              }
+            </div>
+          </section>
+
+          <!-- ========================= CÓMO FUNCIONA ======================== -->
+          <section class="mt-10">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
+              Cómo funciona
+            </h2>
+            <p class="text-xs text-white/55 mb-4">
+              De cero a competir con tu peña en menos de cinco minutos.
             </p>
 
             <div class="space-y-3">
-              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">1</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.howItWorks.step1.title') }}</h3>
-                  <p class="text-xs text-white/65 leading-snug mt-0.5">
-                    {{ t('landing.howItWorks.step1.body') }}
-                  </p>
+              @for (s of steps; track s.title; let i = $index) {
+                <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
+                  <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">{{ i + 1 }}</div>
+                  <div>
+                    <h3 class="font-bold text-white text-sm">{{ s.title }}</h3>
+                    <p class="text-xs text-white/65 leading-snug mt-0.5">{{ s.body }}</p>
+                  </div>
                 </div>
-              </div>
-              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">2</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.howItWorks.step2.title') }}</h3>
-                  <p class="text-xs text-white/65 leading-snug mt-0.5">
-                    {{ t('landing.howItWorks.step2.body') }}
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">3</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.howItWorks.step3.title') }}</h3>
-                  <p class="text-xs text-white/65 leading-snug mt-0.5">
-                    {{ t('landing.howItWorks.step3.body') }}
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">4</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.howItWorks.step4.title') }}</h3>
-                  <p class="text-xs text-white/65 leading-snug mt-0.5">
-                    {{ t('landing.howItWorks.step4.body') }}
-                  </p>
-                </div>
-              </div>
+              }
             </div>
           </section>
 
-          <!-- Más de 100 predicciones — keyword-rich feature list -->
-          <section class="mt-8">
+          <!-- ========================= PLANES / PRECIOS ===================== -->
+          <section class="mt-10">
             <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              {{ t('landing.predictions.heading') }}
+              Planes y precios
             </h2>
             <p class="text-xs text-white/55 mb-4">
-              {{ t('landing.predictions.intro') }}
+              Pago único por liga (no por persona) y sin suscripciones: pagas una vez y juega toda tu peña.
             </p>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">🎯</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.exactScore.title') }}</h3>
+            <div class="grid gap-3">
+              @for (p of plans; track p.name) {
+                <!-- Tailwind JIT picks both class sets up from this literal ternary. -->
+                <div [class]="p.highlight
+                       ? 'rounded-3xl p-5 ring-1 ring-sabios-accent/60 bg-sabios-glass backdrop-blur-md'
+                       : 'rounded-3xl p-5 ring-1 ring-white/10 bg-white/6'">
+                  <div class="flex items-baseline justify-between mb-1">
+                    <h3 class="font-display text-base font-extrabold tracking-tight text-white">
+                      {{ p.name }}
+                      @if (p.highlight) {
+                        <span class="ml-2 align-middle text-[9px] uppercase tracking-[0.18em] font-bold
+                                     px-2 py-0.5 rounded-full bg-sabios-accent text-sabios-primary">Recomendada</span>
+                      }
+                    </h3>
+                    <div class="font-display text-2xl font-extrabold text-sabios-accent">{{ p.price }}</div>
+                  </div>
+                  <p class="text-xs text-white/55 mb-3">{{ p.tagline }}</p>
+                  <ul class="space-y-1.5">
+                    @for (feat of p.features; track feat) {
+                      <li class="flex items-start gap-2 text-xs text-white/75">
+                        <ion-icon name="checkmark-circle-outline" class="shrink-0 text-sabios-accent text-sm mt-0.5" aria-hidden="true"></ion-icon>
+                        <span>{{ feat }}</span>
+                      </li>
+                    }
+                  </ul>
                 </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.exactScore.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">✅</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.matchWinner.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.matchWinner.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">🏅</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.groupWinner.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.groupWinner.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">🏆</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.champion.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.champion.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">👟</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.topScorer.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.topScorer.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">⭐</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.goldenBall.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.goldenBall.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">🥈</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.runnerUp.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.runnerUp.body') }}</p>
-              </div>
-              <div class="rounded-xl bg-white/6 ring-1 ring-white/10 p-3">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-base">📊</span>
-                  <h3 class="font-bold text-white text-xs">{{ t('landing.predictions.finalScore.title') }}</h3>
-                </div>
-                <p class="text-[10px] text-white/55 leading-snug">{{ t('landing.predictions.finalScore.body') }}</p>
-              </div>
+              }
             </div>
-            <p class="text-[10px] text-white/40 mt-3 text-center">
-              {{ t('landing.predictions.more') }}
-            </p>
           </section>
 
-          <!-- ¿Por qué Sabios? — trust / differentiator section -->
-          <section class="mt-8">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              {{ t('landing.whySabios.heading') }}
+          <!-- ============================== FAQ ============================= -->
+          <section class="mt-10">
+            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-4">
+              Preguntas frecuentes
             </h2>
-            <p class="text-xs text-white/55 mb-4">
-              {{ t('landing.whySabios.intro') }}
-            </p>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="text-2xl mb-2">🚫</div>
-                <h3 class="font-bold text-white text-sm">{{ t('landing.whySabios.noGambling.title') }}</h3>
-                <p class="text-xs text-white/65 leading-snug mt-1">
-                  {{ t('landing.whySabios.noGambling.body') }}
-                </p>
-              </div>
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="text-2xl mb-2">📡</div>
-                <h3 class="font-bold text-white text-sm">{{ t('landing.whySabios.realtime.title') }}</h3>
-                <p class="text-xs text-white/65 leading-snug mt-1">
-                  {{ t('landing.whySabios.realtime.body') }}
-                </p>
-              </div>
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="text-2xl mb-2">⚙️</div>
-                <h3 class="font-bold text-white text-sm">{{ t('landing.whySabios.customRules.title') }}</h3>
-                <p class="text-xs text-white/65 leading-snug mt-1">
-                  {{ t('landing.whySabios.customRules.body') }}
-                </p>
-              </div>
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                <div class="text-2xl mb-2">💚</div>
-                <h3 class="font-bold text-white text-sm">{{ t('landing.whySabios.freeForever.title') }}</h3>
-                <p class="text-xs text-white/65 leading-snug mt-1">
-                  {{ t('landing.whySabios.freeForever.body') }}
-                </p>
-              </div>
+            <div class="space-y-3">
+              @for (f of faqs; track f.q) {
+                <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
+                  <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer select-none">
+                    <h3 class="text-sm font-semibold text-white/90">{{ f.q }}</h3>
+                    <ion-icon name="chevron-down-outline" class="shrink-0 text-white/40 transition-transform group-open:rotate-180" aria-hidden="true"></ion-icon>
+                  </summary>
+                  <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed" [innerHTML]="f.a"></div>
+                </details>
+              }
             </div>
           </section>
 
-          <!-- Internal links — SEO crawlable anchors -->
-          <section class="mt-8">
+          <!-- =========================== CTA FINAL ========================== -->
+          <section class="mt-10 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-6 text-center">
+            <h2 class="font-display text-xl font-extrabold tracking-tight text-white mb-2">
+              Descarga Sabios y monta tu porra
+            </h2>
+            <p class="text-sm text-white/70 mb-5 max-w-sm mx-auto">
+              Gratis para empezar. Crea tu liga, comparte el código con tu peña
+              y que empiece la porra de LaLiga, la Champions y el Mundial.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:justify-center gap-3">
+              <a href="https://play.google.com/store/apps/details?id=app.sabios"
+                 target="_blank" rel="noopener"
+                 aria-label="Descargar Sabios en Google Play"
+                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
+                        bg-black/80 ring-1 ring-white/25 no-underline
+                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
+                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>
+                </svg>
+                <span class="text-left leading-tight">
+                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Disponible en</span>
+                  <span class="block text-base font-bold text-white">Google Play</span>
+                </span>
+              </a>
+
+              <a href="#" data-pending="true"
+                 (click)="$event.preventDefault()"
+                 aria-label="Descargar Sabios en el App Store"
+                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
+                        bg-black/80 ring-1 ring-white/25 no-underline
+                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
+                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                </svg>
+                <span class="text-left leading-tight">
+                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Descárgala en el</span>
+                  <span class="block text-base font-bold text-white">App Store</span>
+                </span>
+              </a>
+            </div>
+
+            <p class="text-[11px] text-white/40 tracking-wide mt-4">
+              Sin apuestas de dinero real. Solo el orgullo de ganar a tus amigos.
+            </p>
+            <p class="text-xs text-white/50 mt-2">
+              ¿Prefieres la web?
+              <a routerLink="/auth/login" class="text-white/80 font-semibold underline">Entrar</a>
+              <span class="text-white/30 mx-1">·</span>
+              <a routerLink="/auth/register" class="text-white/80 font-semibold underline">Crear cuenta</a>
+            </p>
+          </section>
+
+          <!-- ===================== INTERNAL LINKS (SEO) ===================== -->
+          <section class="mt-10">
             <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-3">
-              {{ t('landing.internalLinks.heading') }}
+              Aprende más sobre la porra
             </h2>
             <div class="space-y-2">
-              <a routerLink="/laliga/clasificacion"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌍</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.internalLinks.groups.title') }}</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">{{ t('landing.internalLinks.groups.subtitle') }}</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/laliga/calendario"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">📅</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">{{ t('landing.internalLinks.calendar.title') }}</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">{{ t('landing.internalLinks.calendar.subtitle') }}</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/como-jugar"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🎯</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">Cómo jugar a la porra del Mundial</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">Guía paso a paso: crear liga, invitar y predecir</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/reglas-puntuacion"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🏆</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">Reglas y sistema de puntuación</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">Cuántos puntos vale cada acierto, joker y bonus</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/laliga"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">🌎</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">Mundial 2026: formato, sedes y fechas</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">48 selecciones, 12 grupos, 104 partidos</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/preguntas-frecuentes"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">❓</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">Preguntas frecuentes</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">Pagos, niveles, privacidad y juego limpio</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
-              <a routerLink="/blog"
-                 class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors">
-                <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg">📰</div>
-                <div>
-                  <h3 class="font-bold text-white text-sm">Blog del Mundial 2026</h3>
-                  <p class="text-[10px] text-white/50 mt-0.5">Guías, análisis de favoritos y estrategia</p>
-                </div>
-                <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg"></ion-icon>
-              </a>
+              @for (l of internalLinks; track l.href) {
+                <a [routerLink]="l.href"
+                   class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors no-underline">
+                  <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg" aria-hidden="true">{{ l.icon }}</div>
+                  <div>
+                    <h3 class="font-bold text-white text-sm">{{ l.title }}</h3>
+                    <p class="text-[10px] text-white/50 mt-0.5">{{ l.subtitle }}</p>
+                  </div>
+                  <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg" aria-hidden="true"></ion-icon>
+                </a>
+              }
             </div>
           </section>
 
-          <!-- FAQ section — keyword-rich, crawlable -->
-          <section class="mt-8">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-4">
-              {{ t('landing.faq.heading') }}
-            </h2>
-
-            <div class="space-y-3">
-              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
-                  <span>{{ t('landing.faq.q1.question') }}</span>
-                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
-                </summary>
-                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  {{ t('landing.faq.q1.answerPre') }}
-                  <a routerLink="/laliga/clasificacion" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkGroups') }}</a>
-                  {{ t('landing.faq.q1.answerMid') }}
-                  <a routerLink="/laliga/calendario" class="text-sabios-accent underline">{{ t('landing.faq.q1.linkCalendar') }}</a>{{ t('landing.faq.q1.answerPost') }}
-                </div>
-              </details>
-
-              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
-                  <span>{{ t('landing.faq.q2.question') }}</span>
-                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
-                </summary>
-                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  {{ t('landing.faq.q2.answer') }}
-                </div>
-              </details>
-
-              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
-                  <span>{{ t('landing.faq.q3.question') }}</span>
-                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
-                </summary>
-                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  {{ t('landing.faq.q3.answer') }}
-                </div>
-              </details>
-
-              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
-                  <span>{{ t('landing.faq.q4.question') }}</span>
-                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
-                </summary>
-                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  {{ t('landing.faq.q4.answer') }}
-                </div>
-              </details>
-
-              <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                <summary class="flex items-center justify-between p-4 cursor-pointer text-sm font-semibold text-white/90 select-none">
-                  <span>{{ t('landing.faq.q5.question') }}</span>
-                  <ion-icon name="chevron-down-outline" class="text-white/40 transition-transform group-open:rotate-180"></ion-icon>
-                </summary>
-                <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed">
-                  {{ t('landing.faq.q5.answer') }}
-                </div>
-              </details>
-            </div>
-          </section>
-
-          <!-- Footer -->
-          <div class="mt-6 text-center text-[10px] text-white/30 select-none space-y-2">
+          <!-- ============================ FOOTER ============================ -->
+          <footer class="mt-8 text-center text-[10px] text-white/30 select-none space-y-2">
             <div class="flex items-center justify-center gap-4 pb-1">
               <a href="https://www.tiktok.com/@sabiosporra.com" target="_blank" rel="noopener"
                  aria-label="Sabios Porra en TikTok"
@@ -682,7 +411,7 @@ interface BeforeInstallPromptEvent extends Event {
                 <ion-icon name="logo-instagram" class="text-lg"></ion-icon>
               </a>
             </div>
-            <p class="uppercase tracking-[0.22em]">{{ t('landing.footer.version', { version: version }) }}</p>
+            <p class="uppercase tracking-[0.22em]">Sabios · v{{ version }}</p>
             <div class="flex items-center justify-center gap-3 flex-wrap">
               <a routerLink="/como-jugar" class="text-white/40 hover:text-white/60 underline cursor-pointer">Cómo jugar</a>
               <span class="text-white/20">·</span>
@@ -692,157 +421,248 @@ interface BeforeInstallPromptEvent extends Event {
               <span class="text-white/20">·</span>
               <a routerLink="/blog" class="text-white/40 hover:text-white/60 underline cursor-pointer">Blog</a>
               <span class="text-white/20">·</span>
-              <a routerLink="/about" class="text-white/40 hover:text-white/60 underline cursor-pointer">{{ t('landing.footer.about') }}</a>
+              <a routerLink="/about" class="text-white/40 hover:text-white/60 underline cursor-pointer">Sobre nosotros</a>
               <span class="text-white/20">·</span>
-              <a routerLink="/contact" class="text-white/40 hover:text-white/60 underline cursor-pointer">{{ t('landing.footer.contact') }}</a>
+              <a routerLink="/contact" class="text-white/40 hover:text-white/60 underline cursor-pointer">Contacto</a>
               <span class="text-white/20">·</span>
-              <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">{{ t('landing.footer.privacy') }}</a>
+              <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">Privacidad</a>
             </div>
-          </div>
+          </footer>
         </div>
       </div>
     </ion-content>
-    </ng-container>
   `,
   styles: [`
     :host { --ion-background-color: #04102a; }
     ion-content { --background: #04102a; }
   `],
 })
-export class LandingPage extends BasePage implements OnInit, OnDestroy {
-  private readonly transloco = inject(TranslocoService);
+export class LandingPage extends BasePage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
-  private metaSub?: Subscription;
-  /** Bound to the landing language toggle; seeded from the active lang
-   *  (restored from localStorage at boot). */
-  public currentLang = this.transloco.getActiveLang();
 
   /** Semver from package.json — shown in the bottom-of-landing footer
-   *  as "Sabios · v0.0.1". Bumped manually before each release. */
+   *  as "Sabios · v0.0.1". Bumped by scripts/write-version.js. */
   public readonly version = VERSION;
 
-  /** True once Safari has launched us from the home-screen icon. The
-   *  "Cómo instalar" block self-hides in that case. */
-  public readonly isStandalone =
-    (typeof window !== 'undefined' &&
-      ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-        // iOS Safari uses a non-standard navigator.standalone flag.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (navigator as any).standalone === true)) || false;
+  /** Feature cards — the app's selling points, keyword-rich. */
+  public readonly features: FeatureCard[] = [
+    {
+      icon: '🔒',
+      title: 'Ligas privadas',
+      body: 'Crea tu liga y comparte el código de invitación de 6 caracteres por WhatsApp. Solo entra tu peña.',
+    },
+    {
+      icon: '🎯',
+      title: 'Predicciones por jornada',
+      body: 'Marcador y 1-X-2 de cada partido. Se bloquean solas al pitido inicial: nadie predice con el partido empezado.',
+    },
+    {
+      icon: '⏱️',
+      title: 'Prórroga y penaltis',
+      body: 'En las eliminatorias de Champions y Mundial también predices cómo se decide el cruce. En LaLiga, nunca.',
+    },
+    {
+      icon: '🪙',
+      title: 'SabiCoins y potenciadores',
+      body: 'Gana monedas y gástalas en sabotaje, escudo o espía para picarte con tu peña.',
+    },
+    {
+      icon: '🃏',
+      title: 'Joker x2',
+      body: 'Duplica los puntos de tu predicción estrella de la jornada. Elige bien cuándo jugarlo.',
+    },
+    {
+      icon: '⭐',
+      title: 'MVP del mes',
+      body: 'Predice el mejor jugador del mes antes del primer partido y suma puntos extra.',
+    },
+    {
+      icon: '📸',
+      title: 'Comparte tu predicción',
+      body: 'Genera una imagen con tu porra de la jornada y presume (o sufre) en el grupo.',
+    },
+    {
+      icon: '🏆',
+      title: 'Ranking doble',
+      body: 'Clasificación por jornada y general de la temporada, actualizadas en vivo con cada gol.',
+    },
+  ];
 
-  /** OS detection via UA. */
-  public readonly isIos =
-    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  public readonly isAndroid =
-    typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  /** Three-step onboarding — download-first, per the funnel strategy. */
+  public readonly steps: Step[] = [
+    {
+      title: 'Descarga la app',
+      body: 'Gratis en Google Play y App Store. Crea tu cuenta en menos de un minuto, sin tarjeta.',
+    },
+    {
+      title: 'Crea tu liga y comparte el código',
+      body: 'Ponle nombre a tu peña y pasa el código de invitación por WhatsApp. Quien lo tenga entra al instante.',
+    },
+    {
+      title: 'Predice y compite',
+      body: 'Haz tu porra cada jornada. Los puntos se calculan solos y el ranking se mueve en vivo con cada gol.',
+    },
+  ];
 
-  /** Safari on iOS specifically. The PWA install flow only works in Safari
-   *  on iPhone — Chrome/Firefox/etc. on iOS share the WebKit engine but
-   *  don't expose "Add to Home Screen". We sniff via UA: iOS Safari has
-   *  "Version/..." and "Safari" but NO "CriOS" / "FxiOS" / "EdgiOS". */
-  public readonly isIosSafari =
-    this.isIos &&
-    typeof navigator !== 'undefined' &&
-    /Safari/i.test(navigator.userAgent) &&
-    !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
+  /** Pricing — one-time payment per league (never a subscription). */
+  public readonly plans: Plan[] = [
+    {
+      name: 'FREE',
+      price: '0 €',
+      tagline: 'Para empezar con tu peña',
+      highlight: false,
+      features: [
+        'Hasta 5 miembros por liga',
+        'Predicciones de cada jornada (1-X-2)',
+        'Puntos automáticos y ranking en vivo',
+      ],
+    },
+    {
+      name: 'PRO',
+      price: '10 €',
+      tagline: 'La porra completa, sin anuncios',
+      highlight: true,
+      features: [
+        'Hasta 10 miembros por liga',
+        'Sin anuncios',
+        'Joker x2 por jornada',
+        'Predicciones avanzadas (campeón, pichichi y más)',
+      ],
+    },
+    {
+      name: 'PLATINUM',
+      price: '15 €',
+      tagline: 'Para las peñas grandes',
+      highlight: false,
+      features: [
+        'Miembros ilimitados',
+        'Todo lo de PRO',
+        'Marcador exacto',
+        'Prórroga y penaltis en eliminatorias',
+        'Y más extras para tu liga',
+      ],
+    },
+  ];
 
-  /** Set to true when Chromium (Android Chrome / Edge / Samsung Internet)
-   *  fires `beforeinstallprompt`, which means we can offer a one-tap install. */
-  public installPromptAvailable = false;
+  /** FAQ — keyword-rich, crawlable (answers are in the DOM inside <details>). */
+  public readonly faqs: Faq[] = [
+    {
+      q: '¿Qué es una porra de fútbol entre amigos?',
+      a:
+        'Una <strong>porra de fútbol</strong> es un juego en el que cada participante predice los resultados ' +
+        'de los partidos y de la competición, y quien más acierta gana. Sabios convierte la ' +
+        '<strong>porra entre amigos</strong> de toda la vida en una app: las predicciones se bloquean solas, ' +
+        'los puntos se calculan automáticamente y el ranking se actualiza en vivo.',
+    },
+    {
+      q: '¿Sabios es una casa de apuestas? ¿Se juega con dinero real?',
+      a:
+        'No. Sabios <strong>no es una casa de apuestas</strong> y <strong>no se juega con dinero real</strong>. ' +
+        'Es entretenimiento entre amigos: el premio de tu porra —una cena, una camiseta, presumir toda la ' +
+        'temporada— lo decide tu peña fuera de la app. Nosotros no gestionamos apuestas ni premios.',
+    },
+    {
+      q: '¿Cómo funciona la porra de LaLiga en la app?',
+      a:
+        'Sabios es la <strong>app de porra de LaLiga</strong> para tu peña: cada jornada predices el resultado ' +
+        'de los partidos, y a nivel de temporada el campeón, el pichichi y la clasificación. Los resultados ' +
+        'oficiales llegan solos a la app y el ranking de tu liga se mueve con cada gol.',
+    },
+    {
+      q: '¿Puedo hacer predicciones de la Champions y del Mundial?',
+      a:
+        'Sí. Además de LaLiga, Sabios incluye <strong>predicciones de Champions</strong> y del Mundial. ' +
+        'En sus eliminatorias también predices si el cruce se decide en la prórroga o en los penaltis — algo ' +
+        'que en LaLiga no existe. Cada competición tiene su propia porra con tu misma peña.',
+    },
+    {
+      q: '¿Cuánto cuesta? ¿Es una suscripción?',
+      a:
+        'Empezar es gratis: una liga FREE admite hasta 5 miembros. Si tu peña es mayor, la liga PRO (10 €) sube ' +
+        'el aforo a 10 miembros y quita los anuncios, y la PLATINUM (15 €) lo deja ilimitado con todos los ' +
+        'extras. Es un <strong>pago único por liga</strong>, no por persona, y <strong>no es una suscripción</strong>.',
+    },
+    {
+      q: '¿En qué se diferencia de una quiniela entre amigos de toda la vida?',
+      a:
+        'La <strong>quiniela entre amigos</strong> clásica necesita a alguien apuntando resultados y sumando ' +
+        'puntos a mano. En Sabios todo es automático: horas de cierre, puntuación con los resultados oficiales ' +
+        'y ranking en vivo. Cero discusiones sobre quién dijo qué.',
+    },
+    {
+      q: '¿Dónde descargo la app de Sabios?',
+      a:
+        'La tienes en Google Play para Android y en el App Store para iPhone. Descárgala gratis, crea tu liga ' +
+        'y comparte el código con tu peña: en cinco minutos estáis compitiendo.',
+    },
+  ];
 
-  /** URL-copy affordance: small "URL copiada" feedback flag. */
-  public urlCopied = false;
-
-  /** Captured install prompt — fired once, retained until consumed. */
-  private deferredPrompt: BeforeInstallPromptEvent | null = null;
-  private beforeInstallHandler = (e: Event) => {
-    // Prevent Chrome's automatic mini-infobar so we can render our own UI.
-    e.preventDefault();
-    this.deferredPrompt = e as BeforeInstallPromptEvent;
-    this.installPromptAvailable = true;
-    this.cdr.markForCheck();
-  };
-
-  public ngOnInit(): void {
-    this.applyMeta();
-    window.addEventListener('beforeinstallprompt', this.beforeInstallHandler);
-    // If the user installs from somewhere else, clear our state.
-    window.addEventListener('appinstalled', () => {
-      this.deferredPrompt = null;
-      this.installPromptAvailable = false;
-      this.cdr.markForCheck();
-    });
-  }
-
-  public override ngOnDestroy(): void {
-    super.ngOnDestroy();
-    this.metaSub?.unsubscribe();
-    window.removeEventListener('beforeinstallprompt', this.beforeInstallHandler);
-  }
+  /** Internal links — titles aligned with the ui/seo content pages. */
+  public readonly internalLinks: InternalLink[] = [
+    {
+      href: '/como-jugar',
+      icon: '🎯',
+      title: 'Cómo jugar a la porra de fútbol',
+      subtitle: 'Guía paso a paso: crear liga, invitar y predecir',
+    },
+    {
+      href: '/reglas-puntuacion',
+      icon: '🏆',
+      title: 'Reglas y sistema de puntuación',
+      subtitle: 'Cuántos puntos vale cada acierto, joker y bonus',
+    },
+    {
+      href: '/laliga',
+      icon: '🏟️',
+      title: 'LaLiga: equipos, formato y calendario',
+      subtitle: '20 equipos, 38 jornadas a ida y vuelta',
+    },
+    {
+      href: '/laliga/clasificacion',
+      icon: '📊',
+      title: 'Clasificación de LaLiga',
+      subtitle: 'Los 20 equipos de primera división',
+    },
+    {
+      href: '/laliga/calendario',
+      icon: '📅',
+      title: 'Calendario de LaLiga',
+      subtitle: '38 jornadas, de agosto a mayo',
+    },
+    {
+      href: '/preguntas-frecuentes',
+      icon: '❓',
+      title: 'Preguntas frecuentes',
+      subtitle: 'Pagos, niveles, privacidad y juego limpio',
+    },
+    {
+      href: '/blog',
+      icon: '📰',
+      title: 'Blog de Sabios',
+      subtitle: 'Guías, análisis y estrategia para tu porra',
+    },
+  ];
 
   /**
-   * Landing-specific SEO. Without it, /landing inherited the global index.html
-   * title/description it shared with "/", so Google folded the two and ranked
-   * /mundial/grupos for "porra mundial 2026" instead. Mirrors the /mundial/*
-   * SEO pages. Canonical is set per-route by the Cloudflare Worker
-   * (src/index.ts), so it is intentionally NOT set here.
+   * Landing-specific SEO, set statically (like the ui/seo pages) so the tab
+   * title never races the i18n loader. Canonical is set per-route by the
+   * Cloudflare Worker (src/index.ts), so it is intentionally NOT set here.
+   * JSON-LD lives in index.html and is managed there — do not add it here.
    */
-  private applyMeta(): void {
-    // selectTranslate (unlike the synchronous translate()) waits until the
-    // active language's translations are actually loaded before it emits, and
-    // re-emits on every language change. Plain translate() in ngOnInit raced
-    // the loader and set the tab title to the raw key (e.g. "landing.meta.title")
-    // on a cold direct entry — which is exactly how this page is reached from
-    // a search engine.
-    this.metaSub = this.transloco
-      .selectTranslate<string[]>(['landing.meta.title', 'landing.meta.description', 'landing.meta.keywords'])
-      .subscribe(([title, description, keywords]) => {
-        this.title.setTitle(title);
-        this.meta.updateTag({ name: 'description', content: description });
-        this.meta.updateTag({ name: 'keywords', content: keywords });
-      });
-  }
-
-  protected async installApp(): Promise<void> {
-    if (!this.deferredPrompt) return;
-    await this.deferredPrompt.prompt();
-    const choice = await this.deferredPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      this.installPromptAvailable = false;
-      this.deferredPrompt = null;
-      this.cdr.markForCheck();
-    }
-  }
-
-  protected async copyUrl(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(window.location.origin || window.location.href);
-      this.urlCopied = true;
-      this.cdr.markForCheck();
-      setTimeout(() => {
-        this.urlCopied = false;
-        this.cdr.markForCheck();
-      }, 2000);
-    } catch {
-      /* clipboard blocked — silently ignore */
-    }
-  }
-
-  protected async goLogin(): Promise<void> {
-    await this.router.navigate(['/auth/login']);
-  }
-
-  protected async goRegister(): Promise<void> {
-    await this.router.navigate(['/auth/register']);
-  }
-
-  /** Landing language toggle — same mechanism as the in-app selector:
-   *  switch Transloco + persist to localStorage so the choice sticks. */
-  protected setLang(lang: string): void {
-    this.currentLang = lang;
-    this.transloco.setActiveLang(lang);
-    localStorage.setItem('__sabios_lang__', lang);
-    this.cdr.markForCheck();
+  public ngOnInit(): void {
+    this.title.setTitle('Sabios — La porra de fútbol entre amigos | App para iOS y Android');
+    this.meta.updateTag({
+      name: 'description',
+      content:
+        'Descarga Sabios, la app de la porra de fútbol entre amigos: predice LaLiga, la Champions y el ' +
+        'Mundial con tu peña. Puntos automáticos, ranking en vivo y sin dinero real. Gratis en Google Play y App Store.',
+    });
+    this.meta.updateTag({
+      name: 'keywords',
+      content:
+        'porra de fútbol, porra entre amigos, app porra LaLiga, predicciones Champions, ' +
+        'quiniela entre amigos, porra Mundial, app porra fútbol',
+    });
   }
 }
