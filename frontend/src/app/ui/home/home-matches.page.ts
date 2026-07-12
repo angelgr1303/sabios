@@ -199,6 +199,7 @@ function matchdayTitle(md: string): string {
           <div class="flex flex-col gap-3 px-4 pt-3 pb-1">
             @for (match of grouped()[md]; track match.id) {
               <app-match-card
+                class="cv-auto"
                 [match]="cardData(match)"
                 (click)="open(match.id)">
               </app-match-card>

@@ -51,6 +51,7 @@ interface PredictionLike { matchId: string; homeGoals?: number; awayGoals?: numb
       <div class="flex flex-col gap-3 pt-2">
         @for (match of matches; track match.id) {
           <app-match-card
+            class="cv-auto"
             [match]="match"
             [myPrediction]="predictionFor(match.id)"
             (click)="open(match.id)">
