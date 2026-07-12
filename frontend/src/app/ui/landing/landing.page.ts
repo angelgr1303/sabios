@@ -11,6 +11,8 @@ interface FeatureCard {
   icon: string;
   title: string;
   body: string;
+  /** Bento layout: featured cards span 2 columns on desktop. */
+  featured?: boolean;
 }
 
 interface Step {
@@ -40,413 +42,928 @@ interface InternalLink {
 }
 
 /**
- * SEO landing for the NATIVE app. The web (sabiosporra.com) is no longer the
- * product — it is the funnel: this page's only job is to rank on Google for
- * "porra de fútbol entre amigos" queries and send visitors to the iOS/Android
- * stores. Login/register stay available (the web product still works for
- * existing users) but visually secondary to the download badges.
+ * Landing pública de sabiosporra.com — desde el pivote a nativo, la web es el
+ * EMBUDO de la app: una página de marketing/SEO cuyo único objetivo es
+ * posicionar ("porra de fútbol entre amigos") y llevar a las stores.
  *
- * Like the sibling pages in ui/seo/, all copy is static Spanish (no i18n keys,
- * no guards around text) so the full content is in the DOM for crawlers.
+ * Dirección de diseño: "noche de estadio" — editorial deportivo premium sobre
+ * navy profundo, tipografía display gigante, oro como único acento y un iPhone
+ * real (captura de la app) como pieza central del hero. Texto estático en
+ * español (sin Transloco) para que el crawler lo vea sin esperar al loader.
  *
- * The hero stacks layered backgrounds: a radial gradient, a faint stadium
- * silhouette, low-opacity grid, and static decorative emojis. All visual
- * elements are inline (SVG + Tailwind) — no external assets, and no looping
- * animations (device-heating policy).
+ * Política de movimiento: SOLO entradas one-shot en el hero (forwards, cortas,
+ * desactivadas con prefers-reduced-motion). Nada en bucle.
  */
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [RouterLink, IonicModule, SabiosLogoComponent],
+  imports: [IonicModule, RouterLink, SabiosLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ion-content class="ion-no-padding" [scrollY]="true">
-      <!-- No height constraints on the wrapper — let it grow with content
-           so ion-content can measure the full scroll height. Only x is
-           clamped (decorative emojis); y free so ion-content owns scroll. -->
-      <div class="relative w-full overflow-x-hidden text-white bg-sabios-hero">
+    <ion-content class="ld-content" [fullscreen]="true">
+      <div class="ld-root">
 
-        <!-- Layered background: subtle grid + spotlight -->
-        <div class="absolute inset-0 pointer-events-none opacity-[0.07]"
-             style="background-image:
-               linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
-               linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
-               background-size: 32px 32px;">
-        </div>
+        <!-- ====================== NAV ====================== -->
+        <header class="ld-nav">
+          <a class="ld-nav__brand" href="/" aria-label="Sabios, inicio">
+            <app-sabios-logo [size]="34"></app-sabios-logo>
+            <span class="ld-nav__word font-display">SABIOS</span>
+          </a>
+          <nav class="ld-nav__actions">
+            <a routerLink="/auth/login" class="ld-nav__login">Entrar</a>
+            <a href="#descargar" class="ld-nav__cta">Descargar gratis</a>
+          </nav>
+        </header>
 
-        <!-- Gold spotlight glow top-right -->
-        <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-sabios-accent/20 blur-[60px] pointer-events-none"></div>
-        <!-- Cool spotlight bottom-left -->
-        <div class="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-blue-500/20 blur-[60px] pointer-events-none"></div>
+        <!-- ====================== HERO ====================== -->
+        <section class="ld-hero" id="descargar">
+          <div class="ld-hero__bg" aria-hidden="true">
+            <div class="ld-hero__spot ld-hero__spot--l"></div>
+            <div class="ld-hero__spot ld-hero__spot--r"></div>
+            <div class="ld-hero__grid"></div>
+          </div>
 
-        <!-- Stadium silhouette (inline SVG, very subtle) -->
-        <svg class="absolute bottom-32 left-1/2 -translate-x-1/2 w-[140%] max-w-none opacity-[0.06] pointer-events-none"
-             viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <ellipse cx="400" cy="160" rx="380" ry="40" fill="white"/>
-          <path d="M40 160 Q400 60 760 160 L760 200 L40 200 Z" fill="white"/>
-          <rect x="180" y="120" width="6" height="30" fill="white"/>
-          <rect x="240" y="110" width="6" height="40" fill="white"/>
-          <rect x="300" y="105" width="6" height="45" fill="white"/>
-          <rect x="500" y="105" width="6" height="45" fill="white"/>
-          <rect x="560" y="110" width="6" height="40" fill="white"/>
-          <rect x="620" y="120" width="6" height="30" fill="white"/>
-        </svg>
-
-        <!-- Static decorative emojis. Float animations stay disabled: they
-             kept the GPU compositor busy across the whole landing (phone
-             heating). Same vibe, zero cost per frame after first paint. -->
-        <div class="absolute top-20 left-8 text-3xl opacity-20" aria-hidden="true">⚽</div>
-        <div class="absolute top-40 right-10 text-2xl opacity-25" aria-hidden="true">🏆</div>
-        <div class="absolute bottom-56 left-12 text-2xl opacity-20" aria-hidden="true">🥅</div>
-        <div class="absolute top-72 right-6 text-xl opacity-20" aria-hidden="true">⭐</div>
-
-        <!-- Hero content. No min-h or fixed h here — content height drives
-             the scrollable area inside ion-content. -->
-        <div class="relative z-10 flex flex-col px-7 pt-16 max-w-2xl mx-auto"
-             style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
-
-          <!-- ============================= HERO ============================= -->
-          <header class="flex flex-col items-center justify-center text-center gap-6">
-            <app-sabios-logo [size]="140" [priority]="true"></app-sabios-logo>
-
-            <div class="space-y-2">
-              <!-- SEO: the H1 carries the brand + "porra de fútbol entre amigos"
-                   keyword. The "SABIOS" wordmark stays the largest text
-                   (text-7xl, 4.5rem) so it remains below the 5rem #_boot splash
-                   wordmark and the LCP trick still holds. -->
-              <h1 class="font-display tracking-tight leading-none">
-                <span class="block text-7xl font-extrabold
-                             bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">SABIOS</span>
-                <span class="block text-base font-semibold tracking-wide text-white/80 mt-2">
-                  La porra de fútbol entre amigos
-                </span>
-              </h1>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full
-                          bg-sabios-glass backdrop-blur-md ring-1 ring-white/15
-                          text-[11px] font-semibold tracking-[0.2em] uppercase text-sabios-accent">
-                <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent"></span>
+          <div class="ld-hero__inner">
+            <div class="ld-hero__copy">
+              <p class="ld-overline ld-rise" style="--d: 0ms">
                 LaLiga · Champions · Mundial
-                <span class="w-1.5 h-1.5 rounded-full bg-sabios-accent"></span>
-              </div>
-            </div>
+              </p>
+              <h1 class="ld-hero__title font-display ld-rise" style="--d: 60ms">
+                La porra de<br />
+                fútbol <span class="ld-hero__title-accent">entre<br />amigos.</span>
+              </h1>
+              <p class="ld-hero__sub ld-rise" style="--d: 120ms">
+                Predice cada jornada con tu peña: resultados, pichichi, campeón y
+                hasta los penaltis de las eliminatorias. Puntos automáticos,
+                ranking en vivo y cero discusiones. Sin dinero real.
+              </p>
 
-            <p class="text-xl font-medium max-w-xs text-white/90 leading-snug">
-              Predice LaLiga, la Champions y el Mundial con tu peña y demuestra quién sabe más de fútbol.
-            </p>
-            <p class="text-sm text-white/60 max-w-sm leading-relaxed">
-              La app de la porra de toda la vida, sin papeles ni hojas de cálculo: puntos automáticos
-              con cada gol, ranking en vivo y cero discusiones. Sin apuestas de dinero real.
-            </p>
-
-            <!-- Download badges — the primary CTA of the whole page -->
-            <div class="w-full flex flex-col sm:flex-row items-stretch sm:justify-center gap-3 mt-2">
-              <a href="https://play.google.com/store/apps/details?id=app.sabios"
-                 target="_blank" rel="noopener"
-                 aria-label="Descargar Sabios en Google Play"
-                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
-                        bg-black/80 ring-1 ring-white/25 shadow-sabios-glow no-underline
-                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
-                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>
-                </svg>
-                <span class="text-left leading-tight">
-                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Disponible en</span>
-                  <span class="block text-base font-bold text-white">Google Play</span>
-                </span>
-              </a>
-
-              <!-- App Store: pending publication. Real URL replaces "#" when
-                   the iOS app is live — do NOT invent an App Store id. -->
-              <a href="#" data-pending="true"
-                 (click)="$event.preventDefault()"
-                 aria-label="Descargar Sabios en el App Store"
-                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
-                        bg-black/80 ring-1 ring-white/25 shadow-sabios-glow no-underline
-                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
-                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
-                </svg>
-                <span class="text-left leading-tight">
-                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Descárgala en el</span>
-                  <span class="block text-base font-bold text-white">App Store</span>
-                </span>
-              </a>
-            </div>
-
-            <!-- Secondary: web product still works for existing users -->
-            <p class="text-xs text-white/50">
-              ¿Ya tienes cuenta en la web?
-              <a routerLink="/auth/login" class="text-white/80 font-semibold underline">Entrar</a>
-              <span class="text-white/30 mx-1">·</span>
-              <a routerLink="/auth/register" class="text-white/80 font-semibold underline">Crear cuenta</a>
-            </p>
-
-            <!-- Mini stats row -->
-            <div class="w-full grid grid-cols-3 gap-2 text-center mt-2">
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-                <div class="font-display text-2xl font-extrabold text-sabios-accent">30s</div>
-                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Crear tu liga</p>
-              </div>
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-                <div class="font-display text-2xl font-extrabold text-sabios-accent">3</div>
-                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Competiciones</p>
-              </div>
-              <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 py-3 px-2">
-                <div class="font-display text-2xl font-extrabold text-sabios-accent">0€</div>
-                <p class="text-[10px] text-white/60 mt-1 uppercase tracking-wider">Para empezar</p>
-              </div>
-            </div>
-          </header>
-
-          <!-- ========================= QUÉ ES SABIOS ======================== -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-2">
-              Qué es Sabios
-            </h2>
-            <p class="text-sm text-white/70 leading-relaxed mb-3">
-              Sabios es la <strong class="text-white">porra de fútbol</strong> de siempre convertida en app:
-              tú y tus amigos predecís los resultados de cada jornada, los goleadores y la clasificación,
-              y quien más acierta gana. Los <strong class="text-white">puntos se calculan automáticamente</strong>
-              con los resultados oficiales y el <strong class="text-white">ranking se actualiza en vivo</strong>
-              con cada gol, sin apuntar nada a mano.
-            </p>
-            <p class="text-sm text-white/70 leading-relaxed">
-              Funciona con <strong class="text-white">LaLiga</strong>, la
-              <strong class="text-white">Champions League</strong> y el
-              <strong class="text-white">Mundial</strong>. Y aquí no se apuesta dinero real:
-              el premio —una cena, una camiseta, presumir hasta la próxima temporada— lo decide tu peña.
-            </p>
-          </section>
-
-          <!-- =========================== FEATURES =========================== -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              Todo lo que trae la app
-            </h2>
-            <p class="text-xs text-white/55 mb-4">
-              Pensada para picarte con tu peña de la primera a la última jornada.
-            </p>
-
-            <div class="grid grid-cols-2 gap-2">
-              @for (f of features; track f.title) {
-                <div class="rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                  <div class="text-2xl mb-2" aria-hidden="true">{{ f.icon }}</div>
-                  <h3 class="font-bold text-white text-sm">{{ f.title }}</h3>
-                  <p class="text-xs text-white/65 leading-snug mt-1">{{ f.body }}</p>
-                </div>
-              }
-            </div>
-          </section>
-
-          <!-- ========================= CÓMO FUNCIONA ======================== -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              Cómo funciona
-            </h2>
-            <p class="text-xs text-white/55 mb-4">
-              De cero a competir con tu peña en menos de cinco minutos.
-            </p>
-
-            <div class="space-y-3">
-              @for (s of steps; track s.title; let i = $index) {
-                <div class="flex items-start gap-4 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4">
-                  <div class="shrink-0 w-10 h-10 rounded-full bg-sabios-accent text-sabios-primary text-lg font-extrabold flex items-center justify-center">{{ i + 1 }}</div>
-                  <div>
-                    <h3 class="font-bold text-white text-sm">{{ s.title }}</h3>
-                    <p class="text-xs text-white/65 leading-snug mt-0.5">{{ s.body }}</p>
-                  </div>
-                </div>
-              }
-            </div>
-          </section>
-
-          <!-- ========================= PLANES / PRECIOS ===================== -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-1">
-              Planes y precios
-            </h2>
-            <p class="text-xs text-white/55 mb-4">
-              Pago único por liga (no por persona) y sin suscripciones: pagas una vez y juega toda tu peña.
-            </p>
-
-            <div class="grid gap-3">
-              @for (p of plans; track p.name) {
-                <!-- Tailwind JIT picks both class sets up from this literal ternary. -->
-                <div [class]="p.highlight
-                       ? 'rounded-3xl p-5 ring-1 ring-sabios-accent/60 bg-sabios-glass backdrop-blur-md'
-                       : 'rounded-3xl p-5 ring-1 ring-white/10 bg-white/6'">
-                  <div class="flex items-baseline justify-between mb-1">
-                    <h3 class="font-display text-base font-extrabold tracking-tight text-white">
-                      {{ p.name }}
-                      @if (p.highlight) {
-                        <span class="ml-2 align-middle text-[9px] uppercase tracking-[0.18em] font-bold
-                                     px-2 py-0.5 rounded-full bg-sabios-accent text-sabios-primary">Recomendada</span>
-                      }
-                    </h3>
-                    <div class="font-display text-2xl font-extrabold text-sabios-accent">{{ p.price }}</div>
-                  </div>
-                  <p class="text-xs text-white/55 mb-3">{{ p.tagline }}</p>
-                  <ul class="space-y-1.5">
-                    @for (feat of p.features; track feat) {
-                      <li class="flex items-start gap-2 text-xs text-white/75">
-                        <ion-icon name="checkmark-circle-outline" class="shrink-0 text-sabios-accent text-sm mt-0.5" aria-hidden="true"></ion-icon>
-                        <span>{{ feat }}</span>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
-          </section>
-
-          <!-- ============================== FAQ ============================= -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-4">
-              Preguntas frecuentes
-            </h2>
-
-            <div class="space-y-3">
-              @for (f of faqs; track f.q) {
-                <details class="rounded-2xl bg-white/6 ring-1 ring-white/10 overflow-hidden group">
-                  <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer select-none">
-                    <h3 class="text-sm font-semibold text-white/90">{{ f.q }}</h3>
-                    <ion-icon name="chevron-down-outline" class="shrink-0 text-white/40 transition-transform group-open:rotate-180" aria-hidden="true"></ion-icon>
-                  </summary>
-                  <div class="px-4 pb-4 text-xs text-white/65 leading-relaxed" [innerHTML]="f.a"></div>
-                </details>
-              }
-            </div>
-          </section>
-
-          <!-- =========================== CTA FINAL ========================== -->
-          <section class="mt-10 rounded-3xl bg-sabios-glass backdrop-blur-md ring-1 ring-white/15 p-6 text-center">
-            <h2 class="font-display text-xl font-extrabold tracking-tight text-white mb-2">
-              Descarga Sabios y monta tu porra
-            </h2>
-            <p class="text-sm text-white/70 mb-5 max-w-sm mx-auto">
-              Gratis para empezar. Crea tu liga, comparte el código con tu peña
-              y que empiece la porra de LaLiga, la Champions y el Mundial.
-            </p>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:justify-center gap-3">
-              <a href="https://play.google.com/store/apps/details?id=app.sabios"
-                 target="_blank" rel="noopener"
-                 aria-label="Descargar Sabios en Google Play"
-                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
-                        bg-black/80 ring-1 ring-white/25 no-underline
-                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
-                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>
-                </svg>
-                <span class="text-left leading-tight">
-                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Disponible en</span>
-                  <span class="block text-base font-bold text-white">Google Play</span>
-                </span>
-              </a>
-
-              <a href="#" data-pending="true"
-                 (click)="$event.preventDefault()"
-                 aria-label="Descargar Sabios en el App Store"
-                 class="flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl
-                        bg-black/80 ring-1 ring-white/25 no-underline
-                        hover:bg-black active:scale-[0.98] transition-all sm:min-w-[200px]">
-                <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 text-white" fill="currentColor"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
-                </svg>
-                <span class="text-left leading-tight">
-                  <span class="block text-[10px] uppercase tracking-wider text-white/70">Descárgala en el</span>
-                  <span class="block text-base font-bold text-white">App Store</span>
-                </span>
-              </a>
-            </div>
-
-            <p class="text-[11px] text-white/40 tracking-wide mt-4">
-              Sin apuestas de dinero real. Solo el orgullo de ganar a tus amigos.
-            </p>
-            <p class="text-xs text-white/50 mt-2">
-              ¿Prefieres la web?
-              <a routerLink="/auth/login" class="text-white/80 font-semibold underline">Entrar</a>
-              <span class="text-white/30 mx-1">·</span>
-              <a routerLink="/auth/register" class="text-white/80 font-semibold underline">Crear cuenta</a>
-            </p>
-          </section>
-
-          <!-- ===================== INTERNAL LINKS (SEO) ===================== -->
-          <section class="mt-10">
-            <h2 class="font-display text-lg font-extrabold tracking-tight text-white mb-3">
-              Aprende más sobre la porra
-            </h2>
-            <div class="space-y-2">
-              @for (l of internalLinks; track l.href) {
-                <a [routerLink]="l.href"
-                   class="flex items-center gap-3 rounded-2xl bg-white/6 ring-1 ring-white/10 p-4 hover:bg-white/10 transition-colors no-underline">
-                  <div class="shrink-0 w-9 h-9 rounded-xl bg-sabios-accent/20 flex items-center justify-center text-lg" aria-hidden="true">{{ l.icon }}</div>
-                  <div>
-                    <h3 class="font-bold text-white text-sm">{{ l.title }}</h3>
-                    <p class="text-[10px] text-white/50 mt-0.5">{{ l.subtitle }}</p>
-                  </div>
-                  <ion-icon name="chevron-forward-outline" class="text-white/30 ml-auto text-lg" aria-hidden="true"></ion-icon>
+              <div class="ld-badges ld-rise" style="--d: 180ms">
+                <a
+                  href="https://play.google.com/store/apps/details?id=app.sabios"
+                  class="ld-badge"
+                  rel="noopener"
+                  aria-label="Descargar Sabios en Google Play">
+                  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                    <path d="M4.1 2.3 13.9 12 4.1 21.7c-.4-.2-.6-.6-.6-1.2V3.5c0-.6.2-1 .6-1.2z" fill="#4ecde6"/>
+                    <path d="m17 8.9-2.4 2.4-9.8-9.7c.3-.2.8-.2 1.3.1L17 8.9z" fill="#3ddc84"/>
+                    <path d="M17 15.1 6.1 21.3c-.5.3-1 .3-1.3.1l9.8-9.7L17 15.1z" fill="#f4c95d"/>
+                    <path d="m20.4 13-3.4 2.1-2.7-2.6 2.7-2.6L20.4 11c1 .6 1 1.4 0 2z" fill="#e8574c"/>
+                  </svg>
+                  <span class="ld-badge__text">
+                    <small>Disponible en</small>
+                    <strong>Google Play</strong>
+                  </span>
                 </a>
-              }
-            </div>
-          </section>
+                <a
+                  href="#"
+                  (click)="$event.preventDefault()"
+                  class="ld-badge"
+                  data-pending="true"
+                  aria-label="Muy pronto en el App Store">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                    <path d="M16.365 12.79c-.024-2.44 1.994-3.61 2.085-3.668-1.136-1.662-2.903-1.89-3.53-1.915-1.503-.152-2.933.885-3.695.885-.76 0-1.938-.863-3.186-.84-1.64.024-3.152.953-3.995 2.42-1.704 2.953-.435 7.326 1.224 9.723.81 1.173 1.775 2.49 3.042 2.443 1.22-.049 1.681-.79 3.157-.79 1.475 0 1.89.79 3.185.766 1.316-.024 2.148-1.196 2.953-2.373.93-1.36 1.313-2.677 1.335-2.745-.029-.013-2.561-.983-2.575-3.906zM13.94 5.62c.672-.815 1.126-1.947 1.002-3.075-.968.04-2.14.645-2.835 1.458-.622.72-1.167 1.872-1.02 2.976 1.08.084 2.18-.548 2.853-1.36z"/>
+                  </svg>
+                  <span class="ld-badge__text">
+                    <small>Muy pronto en el</small>
+                    <strong>App Store</strong>
+                  </span>
+                </a>
+              </div>
 
-          <!-- ============================ FOOTER ============================ -->
-          <footer class="mt-8 text-center text-[10px] text-white/30 select-none space-y-2">
-            <div class="flex items-center justify-center gap-4 pb-1">
-              <a href="https://www.tiktok.com/@sabiosporra.com" target="_blank" rel="noopener"
-                 aria-label="Sabios Porra en TikTok"
-                 class="w-9 h-9 inline-flex items-center justify-center rounded-full ring-1 ring-white/20
-                        text-white/70 hover:text-white hover:ring-white/40 active:scale-95 transition-all">
-                <ion-icon name="logo-tiktok" class="text-lg"></ion-icon>
-              </a>
-              <a href="https://www.instagram.com/sabiosporra" target="_blank" rel="noopener"
-                 aria-label="Sabios Porra en Instagram"
-                 class="w-9 h-9 inline-flex items-center justify-center rounded-full ring-1 ring-white/20
-                        text-white/70 hover:text-white hover:ring-white/40 active:scale-95 transition-all">
-                <ion-icon name="logo-instagram" class="text-lg"></ion-icon>
-              </a>
+              <p class="ld-hero__trust ld-rise" style="--d: 240ms">
+                Gratis para empezar · Sin dinero real · Tu liga lista en 5 minutos
+              </p>
             </div>
-            <p class="uppercase tracking-[0.22em]">Sabios · v{{ version }}</p>
-            <div class="flex items-center justify-center gap-3 flex-wrap">
-              <a routerLink="/como-jugar" class="text-white/40 hover:text-white/60 underline cursor-pointer">Cómo jugar</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/reglas-puntuacion" class="text-white/40 hover:text-white/60 underline cursor-pointer">Reglas y puntuación</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/preguntas-frecuentes" class="text-white/40 hover:text-white/60 underline cursor-pointer">FAQ</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/blog" class="text-white/40 hover:text-white/60 underline cursor-pointer">Blog</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/about" class="text-white/40 hover:text-white/60 underline cursor-pointer">Sobre nosotros</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/contact" class="text-white/40 hover:text-white/60 underline cursor-pointer">Contacto</a>
-              <span class="text-white/20">·</span>
-              <a routerLink="/privacy" class="text-white/40 hover:text-white/60 underline cursor-pointer">Privacidad</a>
+
+            <div class="ld-hero__device ld-rise" style="--d: 200ms">
+              <div class="ld-phone">
+                <img
+                  src="assets/img/app-home.webp"
+                  width="420"
+                  height="913"
+                  alt="La app de Sabios mostrando tus ligas de LaLiga y Champions con la cuenta atrás de la jornada"
+                  fetchpriority="high" />
+              </div>
+              <div class="ld-phone__chip ld-phone__chip--top">🪙 SabiCoins y power-ups</div>
+              <div class="ld-phone__chip ld-phone__chip--bottom">📈 Ranking en vivo</div>
             </div>
-          </footer>
+          </div>
+        </section>
+
+        <!-- ====================== CLAIM BAND ====================== -->
+        <div class="ld-band font-display" aria-hidden="true">
+          PREDICE · COMPITE · PRESUME
         </div>
+
+        <!-- ====================== QUÉ ES ====================== -->
+        <section class="ld-section">
+          <p class="ld-overline">01 · Qué es Sabios</p>
+          <div class="ld-what">
+            <h2 class="ld-what__title font-display">
+              La quiniela de tu grupo de WhatsApp,
+              <span class="ld-gold">sin el Excel</span> y sin discusiones.
+            </h2>
+            <div class="ld-what__body">
+              <p>
+                Sabios es la <strong>porra de fútbol entre amigos</strong> de toda la
+                vida convertida en app. Cada uno hace sus predicciones antes de que
+                empiece la jornada; la app cierra las apuestas al pitido inicial,
+                puntúa con los resultados oficiales y mueve el ranking en vivo con
+                cada gol.
+              </p>
+              <p>
+                El premio lo pone tu peña — una cena, una camiseta, presumir toda la
+                temporada. Aquí <strong>no se juega dinero real</strong>: solo honor.
+              </p>
+              <ul class="ld-what__stats">
+                <li>
+                  <span class="ld-what__num font-display">100+</span>
+                  <span class="ld-what__lbl">predicciones distintas</span>
+                </li>
+                <li>
+                  <span class="ld-what__num font-display">3</span>
+                  <span class="ld-what__lbl">competiciones</span>
+                </li>
+                <li>
+                  <span class="ld-what__num font-display">0 €</span>
+                  <span class="ld-what__lbl">para empezar</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================== FEATURES (bento) ====================== -->
+        <section class="ld-section">
+          <p class="ld-overline">02 · Lo que puedes hacer</p>
+          <h2 class="ld-h2 font-display">Mucho más que un 1-X-2</h2>
+          <div class="ld-bento">
+            @for (f of features; track f.title) {
+              <article class="ld-card" [class.ld-card--featured]="f.featured">
+                <span class="ld-card__icon" aria-hidden="true">{{ f.icon }}</span>
+                <h3 class="ld-card__title font-display">{{ f.title }}</h3>
+                <p class="ld-card__body">{{ f.body }}</p>
+              </article>
+            }
+          </div>
+        </section>
+
+        <!-- ====================== CÓMO FUNCIONA ====================== -->
+        <section class="ld-section">
+          <p class="ld-overline">03 · Cómo funciona</p>
+          <h2 class="ld-h2 font-display">De cero a porra en tres pasos</h2>
+          <ol class="ld-steps">
+            @for (s of steps; track s.title; let i = $index) {
+              <li class="ld-step">
+                <span class="ld-step__num font-display" aria-hidden="true">0{{ i + 1 }}</span>
+                <h3 class="ld-step__title font-display">{{ s.title }}</h3>
+                <p class="ld-step__body">{{ s.body }}</p>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <!-- ====================== PLANES ====================== -->
+        <section class="ld-section" id="planes">
+          <p class="ld-overline">04 · Planes</p>
+          <h2 class="ld-h2 font-display">Pago único por liga. Nunca suscripción.</h2>
+          <div class="ld-plans">
+            @for (p of plans; track p.name) {
+              <article class="ld-plan" [class.ld-plan--hot]="p.highlight">
+                @if (p.highlight) {
+                  <span class="ld-plan__flag">Recomendada</span>
+                }
+                <h3 class="ld-plan__name font-display">{{ p.name }}</h3>
+                <p class="ld-plan__price font-display">{{ p.price }}</p>
+                <p class="ld-plan__tag">{{ p.tagline }}</p>
+                <ul class="ld-plan__list">
+                  @for (item of p.features; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              </article>
+            }
+          </div>
+          <p class="ld-plans__note">
+            El pago lo hace quien crea la liga, una sola vez, y juega toda la peña.
+          </p>
+        </section>
+
+        <!-- ====================== FAQ ====================== -->
+        <section class="ld-section" id="faq">
+          <p class="ld-overline">05 · Preguntas frecuentes</p>
+          <h2 class="ld-h2 font-display">Lo que todo el mundo pregunta</h2>
+          <div class="ld-faq">
+            @for (f of faqs; track f.q) {
+              <details class="ld-faq__item">
+                <summary>
+                  <span>{{ f.q }}</span>
+                  <span class="ld-faq__plus" aria-hidden="true">+</span>
+                </summary>
+                <p [innerHTML]="f.a"></p>
+              </details>
+            }
+          </div>
+        </section>
+
+        <!-- ====================== CTA FINAL ====================== -->
+        <section class="ld-cta">
+          <h2 class="ld-cta__title font-display">Tu peña ya tarda.</h2>
+          <p class="ld-cta__sub">
+            Descarga Sabios gratis, crea tu liga y comparte el código. La próxima
+            jornada se juega con porra.
+          </p>
+          <div class="ld-badges ld-badges--dark">
+            <a
+              href="https://play.google.com/store/apps/details?id=app.sabios"
+              class="ld-badge ld-badge--onGold"
+              rel="noopener"
+              aria-label="Descargar Sabios en Google Play">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                <path d="M4.1 2.3 13.9 12 4.1 21.7c-.4-.2-.6-.6-.6-1.2V3.5c0-.6.2-1 .6-1.2z" fill="#4ecde6"/>
+                <path d="m17 8.9-2.4 2.4-9.8-9.7c.3-.2.8-.2 1.3.1L17 8.9z" fill="#3ddc84"/>
+                <path d="M17 15.1 6.1 21.3c-.5.3-1 .3-1.3.1l9.8-9.7L17 15.1z" fill="#f4c95d"/>
+                <path d="m20.4 13-3.4 2.1-2.7-2.6 2.7-2.6L20.4 11c1 .6 1 1.4 0 2z" fill="#e8574c"/>
+              </svg>
+              <span class="ld-badge__text">
+                <small>Disponible en</small>
+                <strong>Google Play</strong>
+              </span>
+            </a>
+            <a
+              href="#"
+              (click)="$event.preventDefault()"
+              class="ld-badge ld-badge--onGold"
+              data-pending="true"
+              aria-label="Muy pronto en el App Store">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                <path d="M16.365 12.79c-.024-2.44 1.994-3.61 2.085-3.668-1.136-1.662-2.903-1.89-3.53-1.915-1.503-.152-2.933.885-3.695.885-.76 0-1.938-.863-3.186-.84-1.64.024-3.152.953-3.995 2.42-1.704 2.953-.435 7.326 1.224 9.723.81 1.173 1.775 2.49 3.042 2.443 1.22-.049 1.681-.79 3.157-.79 1.475 0 1.89.79 3.185.766 1.316-.024 2.148-1.196 2.953-2.373.93-1.36 1.313-2.677 1.335-2.745-.029-.013-2.561-.983-2.575-3.906zM13.94 5.62c.672-.815 1.126-1.947 1.002-3.075-.968.04-2.14.645-2.835 1.458-.622.72-1.167 1.872-1.02 2.976 1.08.084 2.18-.548 2.853-1.36z"/>
+              </svg>
+              <span class="ld-badge__text">
+                <small>Muy pronto en el</small>
+                <strong>App Store</strong>
+              </span>
+            </a>
+          </div>
+          <p class="ld-cta__login">
+            ¿Ya tienes cuenta? <a routerLink="/auth/login">Entra aquí</a>
+          </p>
+        </section>
+
+        <!-- ====================== SEO LINKS ====================== -->
+        <section class="ld-section ld-section--tight">
+          <p class="ld-overline">Sigue leyendo</p>
+          <div class="ld-links">
+            @for (l of internalLinks; track l.href) {
+              <a [routerLink]="l.href" class="ld-link">
+                <span class="ld-link__icon" aria-hidden="true">{{ l.icon }}</span>
+                <span class="ld-link__text">
+                  <strong>{{ l.title }}</strong>
+                  <small>{{ l.subtitle }}</small>
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+
+        <!-- ====================== FOOTER ====================== -->
+        <footer class="ld-footer">
+          <div class="ld-footer__brand">
+            <app-sabios-logo [size]="30"></app-sabios-logo>
+            <span class="font-display">SABIOS</span>
+          </div>
+          <p class="ld-footer__claim">
+            La porra de fútbol entre amigos. Sin dinero real, con mucho honor.
+          </p>
+          <nav class="ld-footer__nav">
+            <a routerLink="/como-jugar">Cómo jugar</a>
+            <a routerLink="/reglas-puntuacion">Reglas</a>
+            <a routerLink="/laliga">LaLiga</a>
+            <a routerLink="/preguntas-frecuentes">FAQ</a>
+            <a routerLink="/blog">Blog</a>
+            <a routerLink="/auth/register">Crear cuenta</a>
+          </nav>
+          <p class="ld-footer__meta">Sabios · v{{ version }} · hola&#64;sabiosporra.com</p>
+        </footer>
       </div>
     </ion-content>
   `,
   styles: [`
-    :host { --ion-background-color: #04102a; }
-    ion-content { --background: #04102a; }
+    /* ============ base ============ */
+    .ld-content {
+      --background: #060d1c;
+      color: #f5f7fb;
+    }
+    .ld-root {
+      min-height: 100%;
+      background:
+        radial-gradient(1100px 520px at 85% -140px, rgba(244, 201, 93, 0.07), transparent 62%),
+        linear-gradient(180deg, #081326 0%, #060d1c 46%, #04091a 100%);
+      overflow-x: hidden;
+    }
+    .ld-root * { box-sizing: border-box; }
+    a { -webkit-tap-highlight-color: transparent; }
+
+    .ld-overline {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #f4c95d;
+      margin: 0 0 14px;
+    }
+    .ld-h2 {
+      font-size: clamp(1.75rem, 4.4vw, 2.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin: 0 0 34px;
+    }
+    .ld-gold { color: #f4c95d; }
+    .ld-section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(64px, 9vw, 110px) 22px 0;
+    }
+    .ld-section--tight { padding-top: clamp(44px, 6vw, 70px); }
+
+    /* one-shot: entrada del hero (forwards, nunca en bucle) */
+    .ld-rise {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: ldRise 560ms cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes ldRise { to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .ld-rise { animation: none; opacity: 1; transform: none; }
+    }
+
+    /* ============ nav ============ */
+    .ld-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px clamp(16px, 4vw, 40px);
+      padding-top: calc(12px + env(safe-area-inset-top));
+      background: rgba(6, 13, 28, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .ld-nav__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .ld-nav__word {
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      font-size: 15px;
+    }
+    .ld-nav__actions { display: flex; align-items: center; gap: 18px; }
+    .ld-nav__login {
+      color: rgba(255, 255, 255, 0.75);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .ld-nav__login:hover { color: #fff; }
+    .ld-nav__cta {
+      display: inline-block;
+      padding: 9px 18px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f7d97c, #f4c95d 55%, #e0ab2f);
+      color: #0b1d3a;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(244, 201, 93, 0.28);
+      transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    .ld-nav__cta:hover { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(244, 201, 93, 0.36); }
+    .ld-nav__cta:active { transform: scale(0.97); }
+
+    /* ============ hero ============ */
+    .ld-hero { position: relative; }
+    .ld-hero__bg { position: absolute; inset: 0; pointer-events: none; }
+    .ld-hero__spot {
+      position: absolute;
+      top: -220px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.16;
+    }
+    .ld-hero__spot--l { left: -180px; background: #f4c95d; opacity: 0.08; }
+    .ld-hero__spot--r { right: -160px; background: #2f6fb8; }
+    .ld-hero__grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.5) 1px, transparent 1px);
+      background-size: 34px 34px;
+      opacity: 0.035;
+      mask-image: linear-gradient(180deg, black 0%, transparent 78%);
+      -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 78%);
+    }
+    .ld-hero__inner {
+      position: relative;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(46px, 7vw, 96px) 22px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: clamp(28px, 5vw, 64px);
+      align-items: center;
+    }
+    .ld-hero__title {
+      font-size: clamp(2.9rem, 8.4vw, 5.6rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      margin: 0 0 22px;
+    }
+    .ld-hero__title-accent {
+      color: #f4c95d;
+      text-shadow: 0 0 44px rgba(244, 201, 93, 0.28);
+    }
+    .ld-hero__sub {
+      font-size: clamp(1rem, 1.6vw, 1.14rem);
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.78);
+      max-width: 34rem;
+      margin: 0 0 30px;
+    }
+    .ld-hero__trust {
+      margin: 18px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* badges de descarga */
+    .ld-badges { display: flex; flex-wrap: wrap; gap: 12px; }
+    .ld-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 20px 11px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      text-decoration: none;
+      transition: transform 140ms ease-out, background 140ms ease-out, border-color 140ms ease-out;
+    }
+    .ld-badge:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .ld-badge:active { transform: scale(0.98); }
+    .ld-badge[data-pending='true'] { opacity: 0.62; cursor: default; }
+    .ld-badge[data-pending='true']:hover { transform: none; }
+    .ld-badge__text { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+    .ld-badge__text small { font-size: 10.5px; opacity: 0.66; letter-spacing: 0.02em; }
+    .ld-badge__text strong { font-size: 16.5px; font-weight: 800; letter-spacing: 0.01em; }
+    .ld-badge--onGold {
+      background: #0b1d3a;
+      border-color: rgba(11, 29, 58, 0.4);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(4, 9, 26, 0.35);
+    }
+    .ld-badge--onGold:hover { background: #10264a; border-color: rgba(11, 29, 58, 0.6); }
+
+    /* iPhone real */
+    .ld-hero__device {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      padding: 12px 0 4px;
+    }
+    .ld-phone {
+      width: min(300px, 74vw);
+      border-radius: 46px;
+      padding: 10px;
+      background: linear-gradient(160deg, #1b2230, #0c1018 70%);
+      box-shadow:
+        0 40px 90px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.09),
+        0 0 90px rgba(244, 201, 93, 0.13);
+      transform: rotate(-3.5deg);
+    }
+    .ld-phone img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 37px;
+    }
+    .ld-phone__chip {
+      position: absolute;
+      padding: 9px 15px;
+      border-radius: 9999px;
+      background: rgba(10, 20, 40, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .ld-phone__chip--top { top: 9%; right: max(0px, calc(50% - 215px)); }
+    .ld-phone__chip--bottom { bottom: 13%; left: max(0px, calc(50% - 215px)); }
+
+    /* ============ banda claim ============ */
+    .ld-band {
+      margin-top: clamp(56px, 8vw, 96px);
+      padding: 14px 10px;
+      text-align: center;
+      font-weight: 800;
+      font-size: clamp(0.95rem, 2.4vw, 1.35rem);
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: #0b1d3a;
+      background: linear-gradient(95deg, #f7d97c, #f4c95d 55%, #e0ab2f);
+      transform: rotate(-1.2deg) scale(1.02);
+    }
+
+    /* ============ qué es ============ */
+    .ld-what {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(26px, 4.5vw, 60px);
+      align-items: start;
+    }
+    .ld-what__title {
+      font-size: clamp(1.7rem, 3.9vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      margin: 0;
+    }
+    .ld-what__body p {
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.7;
+      margin: 0 0 16px;
+    }
+    .ld-what__body strong { color: #fff; }
+    .ld-what__stats {
+      list-style: none;
+      display: flex;
+      gap: clamp(18px, 3.5vw, 42px);
+      padding: 22px 0 0;
+      margin: 8px 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .ld-what__stats li { display: flex; flex-direction: column; gap: 2px; }
+    .ld-what__num {
+      font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+      font-weight: 800;
+      color: #f4c95d;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .ld-what__lbl { font-size: 12px; color: rgba(255, 255, 255, 0.55); font-weight: 600; }
+
+    /* ============ bento features ============ */
+    .ld-bento {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ld-card {
+      grid-column: span 1;
+      border-radius: 20px;
+      padding: 22px 20px;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 160ms ease-out, border-color 160ms ease-out, background 160ms ease-out;
+    }
+    .ld-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(244, 201, 93, 0.35);
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    }
+    .ld-card--featured { grid-column: span 2; }
+    .ld-card__icon {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      font-size: 22px;
+      background: rgba(244, 201, 93, 0.12);
+      margin-bottom: 14px;
+    }
+    .ld-card__title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin: 0 0 7px;
+    }
+    .ld-card__body {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.68);
+      margin: 0;
+    }
+
+    /* ============ pasos ============ */
+    .ld-steps {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(18px, 3vw, 34px);
+      padding: 0;
+      margin: 0;
+      counter-reset: none;
+    }
+    .ld-step { position: relative; padding-top: 8px; }
+    .ld-step__num {
+      display: block;
+      font-size: clamp(3.4rem, 7vw, 5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(244, 201, 93, 0.55);
+      margin-bottom: 10px;
+    }
+    .ld-step__title { font-size: 19px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.01em; }
+    .ld-step__body { color: rgba(255, 255, 255, 0.7); line-height: 1.65; font-size: 14.5px; margin: 0; }
+
+    /* ============ planes ============ */
+    .ld-plans {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    .ld-plan {
+      position: relative;
+      border-radius: 22px;
+      padding: 26px 24px;
+      background: linear-gradient(170deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+    }
+    .ld-plan--hot {
+      background: linear-gradient(170deg, rgba(244, 201, 93, 0.13), rgba(244, 201, 93, 0.04));
+      border: 1px solid rgba(244, 201, 93, 0.55);
+      box-shadow: 0 24px 60px rgba(244, 201, 93, 0.1);
+      transform: translateY(-8px);
+    }
+    .ld-plan__flag {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f7d97c, #e0ab2f);
+      color: #0b1d3a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .ld-plan__name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: rgba(255, 255, 255, 0.65);
+      margin: 0 0 8px;
+    }
+    .ld-plan--hot .ld-plan__name { color: #f4c95d; }
+    .ld-plan__price {
+      font-size: clamp(2.6rem, 4.6vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0 0 6px;
+    }
+    .ld-plan__tag { font-size: 13px; color: rgba(255, 255, 255, 0.6); margin: 0 0 18px; }
+    .ld-plan__list {
+      list-style: none;
+      padding: 18px 0 0;
+      margin: auto 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ld-plan__list li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .ld-plan__list li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #f4c95d;
+      font-weight: 800;
+    }
+    .ld-plans__note {
+      margin: 22px 0 0;
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* ============ FAQ ============ */
+    .ld-faq { max-width: 780px; }
+    .ld-faq__item {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .ld-faq__item summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      list-style: none;
+      cursor: pointer;
+      padding: 19px 2px;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+    }
+    .ld-faq__item summary::-webkit-details-marker { display: none; }
+    .ld-faq__plus {
+      flex-shrink: 0;
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      border: 1px solid rgba(244, 201, 93, 0.5);
+      color: #f4c95d;
+      font-weight: 700;
+      transition: transform 180ms ease-out;
+    }
+    .ld-faq__item[open] .ld-faq__plus { transform: rotate(45deg); }
+    .ld-faq__item p {
+      margin: 0;
+      padding: 0 34px 20px 2px;
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.7;
+      font-size: 14.5px;
+    }
+    .ld-faq__item p strong { color: #fff; }
+
+    /* ============ CTA final ============ */
+    .ld-cta {
+      margin-top: clamp(70px, 10vw, 120px);
+      padding: clamp(56px, 8vw, 92px) 22px;
+      text-align: center;
+      background:
+        radial-gradient(720px 300px at 50% -80px, rgba(255, 255, 255, 0.22), transparent 65%),
+        linear-gradient(140deg, #f7d97c, #f4c95d 48%, #dfa92c);
+      color: #0b1d3a;
+    }
+    .ld-cta__title {
+      font-size: clamp(2.3rem, 6.4vw, 4.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0 0 14px;
+      text-transform: uppercase;
+    }
+    .ld-cta__sub {
+      max-width: 34rem;
+      margin: 0 auto 30px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      font-weight: 600;
+      color: rgba(11, 29, 58, 0.82);
+    }
+    .ld-badges--dark { justify-content: center; }
+    .ld-cta__login { margin: 26px 0 0; font-size: 13.5px; font-weight: 600; color: rgba(11, 29, 58, 0.72); }
+    .ld-cta__login a { color: #0b1d3a; font-weight: 800; text-decoration: underline; }
+
+    /* ============ enlaces SEO ============ */
+    .ld-links {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .ld-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      text-decoration: none;
+      color: #fff;
+      transition: border-color 150ms ease-out, background 150ms ease-out, transform 150ms ease-out;
+    }
+    .ld-link:hover {
+      border-color: rgba(244, 201, 93, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      transform: translateY(-2px);
+    }
+    .ld-link__icon { font-size: 21px; }
+    .ld-link__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .ld-link__text strong { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .ld-link__text small { font-size: 11.5px; color: rgba(255, 255, 255, 0.52); }
+
+    /* ============ footer ============ */
+    .ld-footer {
+      margin-top: clamp(56px, 8vw, 90px);
+      padding: 40px 22px calc(46px + env(safe-area-inset-bottom));
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      text-align: center;
+    }
+    .ld-footer__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+    }
+    .ld-footer__claim { color: rgba(255, 255, 255, 0.55); font-size: 13.5px; margin: 0 0 22px; }
+    .ld-footer__nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 22px;
+      margin-bottom: 22px;
+    }
+    .ld-footer__nav a {
+      color: rgba(255, 255, 255, 0.66);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .ld-footer__nav a:hover { color: #f4c95d; }
+    .ld-footer__meta { color: rgba(255, 255, 255, 0.3); font-size: 11.5px; margin: 0; }
+
+    /* ============ responsive ============ */
+    @media (max-width: 900px) {
+      .ld-hero__inner { grid-template-columns: 1fr; text-align: center; }
+      .ld-hero__sub { margin-left: auto; margin-right: auto; }
+      .ld-badges { justify-content: center; }
+      .ld-hero__device { order: 2; padding-top: 30px; }
+      .ld-phone { transform: rotate(0deg); }
+      .ld-what { grid-template-columns: 1fr; }
+      .ld-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ld-card--featured { grid-column: span 2; }
+      .ld-steps { grid-template-columns: 1fr; }
+      .ld-plans { grid-template-columns: 1fr; }
+      .ld-plan--hot { transform: none; }
+      .ld-links { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .ld-bento { grid-template-columns: 1fr; }
+      .ld-card--featured { grid-column: span 1; }
+      .ld-nav__login { display: none; }
+      .ld-phone__chip--top { right: 2px; }
+      .ld-phone__chip--bottom { left: 2px; }
+    }
   `],
 })
 export class LandingPage extends BasePage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
 
-  /** Semver from package.json — shown in the bottom-of-landing footer
-   *  as "Sabios · v0.0.1". Bumped by scripts/write-version.js. */
+  /** Semver from package.json — shown in the footer as "Sabios · vX.Y.Z". */
   public readonly version = VERSION;
 
-  /** Feature cards — the app's selling points, keyword-rich. */
+  /** Feature cards — the app's selling points, keyword-rich. The first two are
+   *  "featured" (double width in the bento): the differentiators. */
   public readonly features: FeatureCard[] = [
+    {
+      icon: '⏱️',
+      title: 'Prórroga y penaltis',
+      body: 'En las eliminatorias de Champions y Mundial también predices cómo se decide el cruce. En LaLiga, nunca.',
+      featured: true,
+    },
+    {
+      icon: '🪙',
+      title: 'SabiCoins y potenciadores',
+      body: 'Gana monedas y gástalas en sabotaje, escudo o espía para picarte con tu peña.',
+      featured: true,
+    },
     {
       icon: '🔒',
       title: 'Ligas privadas',
@@ -456,16 +973,6 @@ export class LandingPage extends BasePage implements OnInit {
       icon: '🎯',
       title: 'Predicciones por jornada',
       body: 'Marcador y 1-X-2 de cada partido. Se bloquean solas al pitido inicial: nadie predice con el partido empezado.',
-    },
-    {
-      icon: '⏱️',
-      title: 'Prórroga y penaltis',
-      body: 'En las eliminatorias de Champions y Mundial también predices cómo se decide el cruce. En LaLiga, nunca.',
-    },
-    {
-      icon: '🪙',
-      title: 'SabiCoins y potenciadores',
-      body: 'Gana monedas y gástalas en sabotaje, escudo o espía para picarte con tu peña.',
     },
     {
       icon: '🃏',
@@ -593,8 +1100,8 @@ export class LandingPage extends BasePage implements OnInit {
     {
       q: '¿Dónde descargo la app de Sabios?',
       a:
-        'La tienes en Google Play para Android y en el App Store para iPhone. Descárgala gratis, crea tu liga ' +
-        'y comparte el código con tu peña: en cinco minutos estáis compitiendo.',
+        'La tienes en Google Play para Android y muy pronto en el App Store para iPhone. Descárgala gratis, ' +
+        'crea tu liga y comparte el código con tu peña: en cinco minutos estáis compitiendo.',
     },
   ];
 
