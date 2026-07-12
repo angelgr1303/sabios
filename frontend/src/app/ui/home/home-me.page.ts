@@ -241,21 +241,23 @@ import { VERSION } from '../../../version';
               color="warning">
             </ion-toggle>
           </div>
-          <div class="h-px bg-slate-100"></div>
-          <div class="flex items-center gap-4 px-4 py-3">
-            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
-              <ion-icon name="notifications-outline" class="text-xl text-sabios-primary"></ion-icon>
+          @if (pushAvailable) {
+            <div class="h-px bg-slate-100"></div>
+            <div class="flex items-center gap-4 px-4 py-3">
+              <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+                <ion-icon name="notifications-outline" class="text-xl text-sabios-primary"></ion-icon>
+              </div>
+              <div class="flex-1">
+                <div class="font-bold text-sabios-primary">{{ t('me.notifications.pushLabel') }}</div>
+                <div class="text-xs text-sabios-muted">{{ t('me.notifications.pushHint') }}</div>
+              </div>
+              <ion-toggle
+                [(ngModel)]="pushNotifications"
+                (ngModelChange)="onPushToggle($any($event))"
+                color="warning">
+              </ion-toggle>
             </div>
-            <div class="flex-1">
-              <div class="font-bold text-sabios-primary">{{ t('me.notifications.pushLabel') }}</div>
-              <div class="text-xs text-sabios-muted">{{ t('me.notifications.pushHint') }}</div>
-            </div>
-            <ion-toggle
-              [(ngModel)]="pushNotifications"
-              (ngModelChange)="onPushToggle($any($event))"
-              color="warning">
-            </ion-toggle>
-          </div>
+          }
         </div>
 
         <!-- Cuenta -->
@@ -412,6 +414,10 @@ export class HomeMePage extends BasePage implements OnInit {
   public isAdmin = false;
   public emailNotifications = true;
   public pushNotifications = true;
+  /** El toggle de push solo se muestra cuando el canal del SO existe de
+   *  verdad (en nativo depende de environment.pushEnabled) — un toggle que
+   *  solo cambia la preferencia del backend sin registro APNs/FCM engaña. */
+  protected get pushAvailable(): boolean { return this.push.isSupported(); }
   public showPushPrompt = false;
   public theme: ThemePreference = 'system';
   public readonly themeOptions: { value: ThemePreference; labelKey: string; icon: string }[] = [
