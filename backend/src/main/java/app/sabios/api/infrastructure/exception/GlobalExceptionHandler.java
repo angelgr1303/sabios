@@ -6,6 +6,8 @@ import app.sabios.core.user.domain.exception.AvatarRequiresPaidTierException;
 import app.sabios.core.user.domain.exception.EmailNotVerifiedException;
 import app.sabios.core.user.domain.exception.GoogleAccountHasNoPasswordException;
 import app.sabios.core.user.domain.exception.InvalidCredentialsException;
+import app.sabios.core.user.domain.exception.AppleEmailUnavailableException;
+import app.sabios.core.user.domain.exception.InvalidAppleTokenException;
 import app.sabios.core.user.domain.exception.InvalidGoogleTokenException;
 import app.sabios.core.user.domain.exception.InvalidRefreshTokenException;
 import app.sabios.core.user.domain.exception.WeakPasswordException;
@@ -59,6 +61,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidGoogleTokenException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidGoogleToken(InvalidGoogleTokenException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidAppleTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidAppleToken(InvalidAppleTokenException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error(ex.code(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(AppleEmailUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleAppleEmailUnavailable(AppleEmailUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error(ex.code(), ex.getMessage()));
     }
 
     @ExceptionHandler(WeakPasswordException.class)

@@ -20,6 +20,9 @@ public interface UserRepository {
 
     Optional<User> findByEmail(String email);
 
+    /** Lookup by the Apple `sub` claim (Sign in with Apple). */
+    Optional<User> findByAppleId(String appleId);
+
     boolean existsByEmail(String email);
 
     List<User> all();

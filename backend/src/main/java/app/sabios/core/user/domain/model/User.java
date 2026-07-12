@@ -75,6 +75,11 @@ public class User extends AggregateRoot {
     @Column(name = "google_id", length = 255)
     private String googleId;
 
+    /** Apple `sub` (stable per Apple ID + app). Needed because Apple only
+     *  shares the email on the FIRST authorization. */
+    @Column(name = "apple_id", length = 255)
+    private String appleId;
+
     @Column(name = "auth_provider", nullable = false, length = 20)
     @ColumnDefault("'email'")
     private String authProvider = "email";
@@ -146,6 +151,42 @@ public class User extends AggregateRoot {
         user.pushNotificationsEnabled = false;
         user.displayLocale = "es";
         return user;
+    }
+
+    /**
+     * Creates a user from Sign in with Apple. No password is set. Apple emails
+     * (including private-relay ones) arrive verified, so the verification flow
+     * is skipped. No avatar: Apple does not expose one.
+     */
+    public static User fromApple(String id, String email, String displayName, String appleId) {
+        User user = new User();
+        user.id = id;
+        user.createdAt = java.time.LocalDateTime.now();
+        user.updatedAt = user.createdAt;
+        user.email = normalizeEmail(email);
+        user.passwordHash = "";
+        user.displayName = displayName;
+        user.avatarUrl = null;
+        user.appleId = appleId;
+        user.authProvider = "apple";
+        user.roles = new ArrayList<>(List.of("ROLE_USER"));
+        user.emailVerified = true;
+        user.emailNotificationsEnabled = true;
+        user.pushNotificationsEnabled = false;
+        user.displayLocale = "es";
+        return user;
+    }
+
+    /**
+     * Links an Apple account to an existing user (registered by email or
+     * Google). Preserves the password so email + password login keeps working.
+     */
+    public void linkApple(String appleId) {
+        this.appleId = appleId;
+        if (!this.emailVerified) {
+            this.emailVerified = true;
+        }
+        touch();
     }
 
     /**
@@ -278,6 +319,7 @@ public class User extends AggregateRoot {
     public String displayName() { return displayName; }
     public String avatarUrl() { return avatarUrl; }
     public String googleId() { return googleId; }
+    public String appleId() { return appleId; }
     public String authProvider() { return authProvider; }
     public List<String> roles() { return List.copyOf(roles); }
     public boolean emailVerified() { return emailVerified; }

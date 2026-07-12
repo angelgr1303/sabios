@@ -31,4 +31,6 @@ public final class AuditAction {
     public static final String REFRESH_TOKEN_REUSE_DETECTED  = "REFRESH_TOKEN_REUSE_DETECTED";
     public static final String GOOGLE_LOGIN                 = "GOOGLE_LOGIN";
     public static final String GOOGLE_REGISTER              = "GOOGLE_REGISTER";
+    public static final String APPLE_LOGIN                  = "APPLE_LOGIN";
+    public static final String APPLE_REGISTER               = "APPLE_REGISTER";
 }

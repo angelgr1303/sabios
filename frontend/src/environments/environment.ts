@@ -18,8 +18,22 @@ export const environment = {
     'pk_test_51S4JRvIu0bCDbpHEM7rOzdLbonu1p9Q15MoU5acBigSMJoN80VqZIIix9jgUawr4yJgaVVzBE3VbUWhxOYTIccUF00zS0ItS6F',
   // PLACEHOLDER — replace with real VAPID public key from `npx web-push generate-vapid-keys`.
   vapidPublicKey: 'PLACEHOLDER_VAPID_PUBLIC_KEY_REPLACE_ME',
-  // Google OAuth Client ID — create at https://console.cloud.google.com
+  // Google OAuth Client ID (tipo "Web application") — create at
+  // https://console.cloud.google.com. Lo usan el login web (GIS) y el nativo
+  // (el plugin lo pasa como serverClientId para que el id_token llegue con
+  // esta audiencia y el backend lo valide con la misma propiedad).
   googleClientId: '',
+  // Client ID de tipo "iOS" del MISMO proyecto de Google Cloud. Solo lo
+  // necesita el SDK nativo de iOS; vacío = botón de Google oculto en iOS.
+  googleIosClientId: '',
+  // Sign in with Apple. Actívalo cuando la capability "Sign in with Apple"
+  // esté habilitada en el App ID (developer.apple.com) — sin eso el diálogo
+  // nativo falla. El botón solo se muestra en iOS con el flag a true.
+  appleLoginEnabled: false,
+  // Push nativo (APNs/FCM). OFF hasta que exista la key de APNs en Apple y
+  // google-services.json de Firebase en android/app — con el flag off la app
+  // nunca lanza el diálogo de permiso del SO ni intenta registrarse.
+  pushEnabled: false,
   // Google Analytics 4 Measurement ID (G-XXXXXXXXXX). Empty = analytics off.
   gaMeasurementId: '',
   // Native In-App Purchases (SabiCoins) via RevenueCat. `iapEnabled:false` keeps

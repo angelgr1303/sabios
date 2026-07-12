@@ -36,6 +36,18 @@ public class UserHibernateRepository extends HibernateRepository<User> implement
     }
 
     @Override
+    public Optional<User> findByAppleId(String appleId) {
+        if (appleId == null || appleId.isBlank()) {
+            return Optional.empty();
+        }
+        return em.createQuery("SELECT u FROM User u WHERE u.appleId = :appleId", User.class)
+            .setParameter("appleId", appleId)
+            .getResultList()
+            .stream()
+            .findFirst();
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         String normalized = User.normalizeEmail(email);
         if (normalized == null || normalized.isBlank()) {

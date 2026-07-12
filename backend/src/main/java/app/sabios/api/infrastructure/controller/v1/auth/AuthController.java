@@ -12,6 +12,7 @@ import app.sabios.core.user.application.query.UserView;
 import app.sabios.core.user.domain.command.ConsumeEmailVerificationToken;
 import app.sabios.core.user.domain.command.IssueEmailVerificationToken;
 import app.sabios.core.user.domain.command.LoginUser;
+import app.sabios.core.user.domain.command.LoginWithApple;
 import app.sabios.core.user.domain.command.LoginWithGoogle;
 import app.sabios.core.user.domain.command.RegisterUser;
 import app.sabios.core.user.domain.command.RequestPasswordReset;
@@ -127,6 +128,21 @@ public class AuthController {
         boolean isNew = user.createdAt() != null
             && user.createdAt().isAfter(LocalDateTime.now().minusSeconds(5));
         String action = isNew ? AuditAction.GOOGLE_REGISTER : AuditAction.GOOGLE_LOGIN;
+        auditLog.recordAs(user.id(), action, "user:" + user.id(),
+            "email=" + maskEmail(user.email()), http);
+        return issueTokens(user);
+    }
+
+    /**
+     * Sign in with Apple. El identityToken (JWT RS256) se valida contra el
+     * JWKS de Apple; displayName solo llega en la primera autorizacion.
+     */
+    @PostMapping("/apple")
+    public AuthResponse appleLogin(@Valid @RequestBody AppleLoginRequest request, HttpServletRequest http) {
+        User user = (User) bus.handle(new LoginWithApple(request.identityToken(), request.displayName()));
+        boolean isNew = user.createdAt() != null
+            && user.createdAt().isAfter(LocalDateTime.now().minusSeconds(5));
+        String action = isNew ? AuditAction.APPLE_REGISTER : AuditAction.APPLE_LOGIN;
         auditLog.recordAs(user.id(), action, "user:" + user.id(),
             "email=" + maskEmail(user.email()), http);
         return issueTokens(user);
@@ -314,6 +330,9 @@ public class AuthController {
         public LoginUser toCommand() {
             return new LoginUser(email, password);
         }
+    }
+
+    public record AppleLoginRequest(@NotBlank String identityToken, String displayName) {
     }
 
     public record GoogleLoginRequest(@NotBlank String idToken) {

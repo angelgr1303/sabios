@@ -88,6 +88,13 @@ export class AuthApi {
     this.persist(response);
   }
 
+  /** Sign in with Apple: el backend verifica el identityToken contra el JWKS
+   *  de Apple. `displayName` solo viaja en la primera autorización. */
+  public async loginWithApple(identityToken: string, displayName: string | null): Promise<void> {
+    const response = await this.api.post<AuthResponse>('/auth/apple', { identityToken, displayName });
+    this.persist(response);
+  }
+
   public async refresh(): Promise<string> {
     const refreshToken = this.store.syncRefreshToken();
     if (!refreshToken) throw new Error('No refresh token');
