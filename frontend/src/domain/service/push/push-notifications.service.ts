@@ -59,6 +59,7 @@ export class PushNotificationsService {
   public async activate(): Promise<void> {
     // Native shell uses APNs/FCM via @capacitor/push-notifications, not VAPID.
     if (this.platform.isNative) {
+      if (!environment.pushEnabled) return; // sin APNs/FCM configurados
       await this.activateNative();
       return;
     }
@@ -213,7 +214,11 @@ export class PushNotificationsService {
    * Whether the browser supports the Push API and service workers.
    */
   public isSupported(): boolean {
-    if (this.platform.isNative) return true;
+    // En nativo el soporte real depende de la configuración (key de APNs /
+    // google-services.json). El flag evita pedir el permiso del SO en vano:
+    // un usuario que dice "sí" a un push que nunca llegará es un usuario
+    // engañado, y el prompt del SO solo se puede mostrar una vez.
+    if (this.platform.isNative) return environment.pushEnabled;
     return 'serviceWorker' in navigator
       && 'PushManager' in window
       && 'Notification' in window;

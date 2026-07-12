@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push (APNs). Xcode cambia development→production al firmar para distribución. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Sign in with Apple. Requiere la capability activada en el App ID
+	     (developer.apple.com); con firma automática Xcode la registra solo. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
