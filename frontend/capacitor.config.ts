@@ -36,9 +36,11 @@ const config: CapacitorConfig = {
     // Capgo OTA: ship JS/asset hotfixes without a full App Store / Play release.
     // autoUpdate pulls the latest bundle for the configured channel on launch;
     // app.component.ts calls notifyAppReady() so a bad bundle auto-rolls back.
-    // The channel/app is configured in the Capgo dashboard (needs CAPGO_TOKEN).
+    // OFF hasta tener cuenta de Capgo + app registrada (CAPGO_TOKEN): con true
+    // y sin app dada de alta el plugin golpea api.capgo.app en cada arranque
+    // para nada. Flip a true al registrar la app en el dashboard de Capgo.
     CapacitorUpdater: {
-      autoUpdate: true,
+      autoUpdate: false,
       resetWhenUpdate: true,
       directUpdate: true,
     },
