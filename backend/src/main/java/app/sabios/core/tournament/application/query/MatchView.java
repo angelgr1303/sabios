@@ -35,6 +35,8 @@ public class MatchView {
     public String motmPlayerId;
     public List<String> scorerPlayerIds;
     public List<String> assisterPlayerIds;
+    /** football-data season id — scopes jornada keys client-side. */
+    public Integer seasonId;
 
     public MatchView() {
         // For frameworks needing a no-arg ctor.
@@ -51,7 +53,8 @@ public class MatchView {
                      Integer awayGoals,
                      LocalDateTime kickoffAt,
                      String status,
-                     String winnerTeamId) {
+                     String winnerTeamId,
+                     Integer seasonId) {
         this.id = id;
         this.externalId = externalId;
         this.competitionCode = competitionCode;
@@ -64,6 +67,7 @@ public class MatchView {
         this.kickoffAt = kickoffAt != null ? kickoffAt.toInstant(ZoneOffset.UTC) : null;
         this.status = status;
         this.winnerTeamId = winnerTeamId;
+        this.seasonId = seasonId;
     }
 
     public MatchView(Match match) {
@@ -79,7 +83,8 @@ public class MatchView {
             match.awayGoals(),
             match.kickoffAt(),
             match.status().value(),
-            match.winnerTeamId()
+            match.winnerTeamId(),
+            match.seasonId()
         );
         this.totalCards = match.totalCards();
         this.motmPlayerId = match.motmPlayerId();

@@ -50,7 +50,7 @@ public class PowerUpWindow {
             return false;
         }
         if (leagueCompetition.locksPerMatchday(leagueId)) {
-            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday());
+            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday(), match.seasonId());
         }
         return match.kickoffAt() != null && !match.kickoffAt().isAfter(LocalDateTime.now());
     }
@@ -84,7 +84,7 @@ public class PowerUpWindow {
             return false;
         }
         if (leagueCompetition.locksPerMatchday(leagueId)) {
-            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday());
+            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday(), match.seasonId());
         }
         return matchKickedOff(match);
     }

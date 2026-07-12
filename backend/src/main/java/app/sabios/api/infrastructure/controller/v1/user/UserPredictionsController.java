@@ -537,7 +537,7 @@ public class UserPredictionsController {
      */
     private boolean matchLocked(String leagueId, Match match) {
         if (leagueCompetition.locksPerMatchday(leagueId)) {
-            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday());
+            return startGate.matchdayStarted(leagueCompetition.competitionCode(leagueId), match.matchday(), match.seasonId());
         }
         return match.kickoffAt() != null && !match.kickoffAt().isAfter(java.time.LocalDateTime.now());
     }

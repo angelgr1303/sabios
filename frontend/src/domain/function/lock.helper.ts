@@ -24,9 +24,17 @@ export function matchdayLocked(
   matches: Match[],
   league: League | null | undefined,
   now: Date | string | number = new Date(),
+  targetSeasonId?: number | null,
 ): boolean {
   if (isWorldCup(league)) return false;
-  const inJornada = matches.filter((m) => m.matchday === matchday);
+  // Las claves de jornada (MD1..MD38) se repiten cada temporada: sin acotar por
+  // temporada, la MD1 terminada del año pasado "bloquearía" la MD1 de este año.
+  // Espejo del PredictionStartGate.matchdayStarted(code, matchday, seasonId).
+  const inJornada = matches.filter(
+    (m) =>
+      m.matchday === matchday &&
+      (targetSeasonId == null || m.seasonId === targetSeasonId),
+  );
   if (inJornada.length === 0) return false;
   // Per-match jornada lock: once the first fixture of the jornada kicks off the
   // WHOLE jornada freezes. Mirrors the backend `PlacePredictionHandler`

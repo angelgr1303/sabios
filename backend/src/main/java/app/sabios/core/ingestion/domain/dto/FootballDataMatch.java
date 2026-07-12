@@ -32,6 +32,10 @@ public record FootballDataMatch(
     String duration,
     // Provider winner hint ({@code HOME_TEAM} / {@code AWAY_TEAM} / {@code DRAW});
     // lets knockouts decided after a level 90' (or extra time) resolve a winner.
-    String winner
+    String winner,
+    // football-data season id of the fixture. Jornada keys (MD1..) repeat every
+    // season within a competition; without this the per-jornada lock would read
+    // last season's MD1 as "already started" for this season's MD1.
+    Integer seasonId
 ) {
 }

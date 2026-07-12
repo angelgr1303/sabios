@@ -123,7 +123,8 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
                 home.get().id(),
                 away.get().id(),
                 upstream.kickoffAt(),
-                competitionCode
+                competitionCode,
+                upstream.seasonId()
             ));
             matches.save(scheduled);
             applyStatusTransition(scheduled, upstream);
@@ -131,6 +132,8 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
         }
 
         Match match = existing.get();
+        // Backfill/refresh the season id (rows created before season scoping).
+        match.assignSeason(upstream.seasonId());
         // Keep kickoff in sync for not-yet-finished matches (no event).
         if (!match.status().isFinished() && upstream.kickoffAt() != null) {
             match.rescheduleKickoff(upstream.kickoffAt());

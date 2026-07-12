@@ -145,6 +145,12 @@ public class Match extends AggregateRoot {
     @Column(name = "result_duration", length = 20)
     private String resultDuration;
 
+    /** football-data season id. Jornada keys (MD1..MD38, R32..) repeat every
+     *  season within a competition; the per-jornada lock scopes by this so last
+     *  season's MD1 can never lock this season's MD1. {@code null} = legacy row. */
+    @Column(name = "season_id")
+    private Integer seasonId;
+
     @Column(name = "kickoff_notified_at")
     private LocalDateTime kickoffNotifiedAt;
 
@@ -160,6 +166,7 @@ public class Match extends AggregateRoot {
         this.externalId = command.externalId();
         this.matchday = command.matchday();
         this.competitionCode = command.competitionCode() != null ? command.competitionCode() : "WC";
+        this.seasonId = command.seasonId();
         this.stage = MatchStage.of(command.stage());
         this.homeTeamId = command.homeTeamId();
         this.awayTeamId = command.awayTeamId();
@@ -362,6 +369,19 @@ public class Match extends AggregateRoot {
             .orElse("");
     }
 
+    /**
+     * Backfills the football-data season id on rows created before season
+     * scoping (or when upstream corrects it). Idempotent; no domain event —
+     * it's reference data for the jornada lock, not a state transition.
+     */
+    public void assignSeason(Integer seasonId) {
+        if (seasonId == null || seasonId.equals(this.seasonId)) {
+            return;
+        }
+        this.seasonId = seasonId;
+        touch();
+    }
+
     public void rescheduleKickoff(LocalDateTime newKickoffAt) {
         if (newKickoffAt == null || newKickoffAt.equals(this.kickoffAt)) {
             return;
@@ -388,6 +408,7 @@ public class Match extends AggregateRoot {
     public Integer externalId()      { return externalId; }
     public String matchday()         { return matchday; }
     public String competitionCode()  { return competitionCode != null ? competitionCode : "WC"; }
+    public Integer seasonId() { return seasonId; }
     public MatchStage stage()        { return stage; }
     public String homeTeamId()       { return homeTeamId; }
     public String awayTeamId()       { return awayTeamId; }

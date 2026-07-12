@@ -135,7 +135,8 @@ public class FootballDataHttpClient implements FootballDataProvider {
                 regularTime.path("home").isInt() ? regularTime.path("home").asInt() : null,
                 regularTime.path("away").isInt() ? regularTime.path("away").asInt() : null,
                 mapDuration(score.path("duration").asText(null)),
-                score.path("winner").asText(null)
+                score.path("winner").asText(null),
+                m.path("season").path("id").isInt() ? m.path("season").path("id").asInt() : null
             ));
         }
         return out;

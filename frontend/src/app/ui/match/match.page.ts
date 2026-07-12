@@ -2639,7 +2639,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
       // can collide across WC/PD/CL, so a global list would mix jornadas.
       const code = this.rawMatch.competitionCode ?? 'WC';
       const siblings = this.allMatches.filter((m) => (m.competitionCode ?? 'WC') === code);
-      if (matchdayLocked(this.rawMatch.matchday, siblings, this.selectedLeague)) {
+      if (matchdayLocked(this.rawMatch.matchday, siblings, this.selectedLeague, new Date(), this.rawMatch.seasonId)) {
         return true;
       }
     }

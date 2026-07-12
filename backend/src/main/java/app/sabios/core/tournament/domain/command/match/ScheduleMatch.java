@@ -18,12 +18,21 @@ public record ScheduleMatch(
     String homeTeamId,
     String awayTeamId,
     LocalDateTime kickoffAt,
-    String competitionCode
+    String competitionCode,
+    // football-data season id — scopes jornada keys (MD1 repeats every season).
+    Integer seasonId
 ) implements Command {
 
     /** Back-compat ctor for callers that predate multi-competition: defaults to WC. */
     public ScheduleMatch(String id, Integer externalId, String matchday, String stage,
                          String homeTeamId, String awayTeamId, LocalDateTime kickoffAt) {
-        this(id, externalId, matchday, stage, homeTeamId, awayTeamId, kickoffAt, "WC");
+        this(id, externalId, matchday, stage, homeTeamId, awayTeamId, kickoffAt, "WC", null);
+    }
+
+    /** Back-compat ctor for callers that predate season scoping. */
+    public ScheduleMatch(String id, Integer externalId, String matchday, String stage,
+                         String homeTeamId, String awayTeamId, LocalDateTime kickoffAt,
+                         String competitionCode) {
+        this(id, externalId, matchday, stage, homeTeamId, awayTeamId, kickoffAt, competitionCode, null);
     }
 }

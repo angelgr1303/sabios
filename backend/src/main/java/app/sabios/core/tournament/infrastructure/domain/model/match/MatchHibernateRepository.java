@@ -162,7 +162,7 @@ public class MatchHibernateRepository extends HibernateRepository<Match> impleme
     private String matchViewSelect() {
         return "SELECT new app.sabios.core.tournament.application.query.MatchView(" +
             "m.id, m.externalId, m.competitionCode, m.matchday, m.stage.value, m.homeTeamId, m.awayTeamId," +
-            " m.homeGoals, m.awayGoals, m.kickoffAt, m.status.value, m.winnerTeamId)" +
+            " m.homeGoals, m.awayGoals, m.kickoffAt, m.status.value, m.winnerTeamId, m.seasonId)" +
             " FROM Match m";
     }
 }

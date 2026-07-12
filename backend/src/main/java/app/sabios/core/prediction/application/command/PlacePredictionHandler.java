@@ -108,7 +108,7 @@ public class PlacePredictionHandler implements CommandHandler<PlacePrediction> {
                 if (perMatchday) {
                     // PD/CL — fantasy lock: the whole jornada closes at its first
                     // kickoff, so individual matches stay editable until then.
-                    if (startGate.matchdayStarted(code, match.matchday())) {
+                    if (startGate.matchdayStarted(code, match.matchday(), match.seasonId())) {
                         throw new IllegalStateException("Predictions are locked once the jornada starts.");
                     }
                 } else if (match.kickoffAt() != null && match.kickoffAt().isBefore(LocalDateTime.now())) {

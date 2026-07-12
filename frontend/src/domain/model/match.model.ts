@@ -40,6 +40,8 @@ export interface Match {
   /** Competition this fixture belongs to (WC | PD | CL). Absent → treat as WC. */
   competitionCode?: string;
   matchday: string;
+  /** football-data season id — las claves de jornada (MD1..) se repiten cada temporada. */
+  seasonId?: number | null;
   stage: MatchStage;
   homeTeamId: string;
   awayTeamId: string;

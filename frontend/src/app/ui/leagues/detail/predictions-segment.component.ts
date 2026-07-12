@@ -902,7 +902,7 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
    */
   protected rowLocked(m: Match, md: string): boolean {
     if (!isWorldCup(this.league)) {
-      return matchdayLocked(md, this.matchesByMatchday[md] ?? [], this.league);
+      return matchdayLocked(md, this.matchesByMatchday[md] ?? [], this.league, new Date(), m.seasonId);
     }
     return isMatchLocked(m);
   }

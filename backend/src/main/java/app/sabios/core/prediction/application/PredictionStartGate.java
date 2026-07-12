@@ -65,6 +65,17 @@ public class PredictionStartGate {
      * Never used by the World Cup path.
      */
     public boolean matchdayStarted(String competitionCode, String matchday) {
+        return matchdayStarted(competitionCode, matchday, null);
+    }
+
+    /**
+     * Season-scoped variant: jornada keys (MD1..) repeat every season within a
+     * competition, so when the target match carries a season id only fixtures
+     * of that SAME season count — otherwise last season's finished MD1 would
+     * read this season's MD1 as already started. {@code seasonId == null}
+     * (legacy rows) keeps the unscoped behaviour.
+     */
+    public boolean matchdayStarted(String competitionCode, String matchday, Integer seasonId) {
         if (matchday == null || matchday.isBlank()) {
             return false;
         }
@@ -72,6 +83,7 @@ public class PredictionStartGate {
         return matches.all().stream()
             .filter(m -> competitionCode == null || competitionCode.equals(m.competitionCode()))
             .filter(m -> matchday.equals(m.matchday()))
+            .filter(m -> seasonId == null || seasonId.equals(m.seasonId()))
             .anyMatch(m -> kickedOff(m, now));
     }
 
