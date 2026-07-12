@@ -104,6 +104,16 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
 
         Optional<Match> existing = matches.findByExternalId(upstream.externalId());
         if (existing.isEmpty()) {
+            // La columna matchday es NOT NULL: football-data a veces publica
+            // fixtures nuevos sin jornada asignada (p. ej. calendario 26-27 aún
+            // provisional). Insertarlos reventaba el batch entero cada tick
+            // (ruido + pérdida del resto del lote). Se saltan con aviso y
+            // entrarán en el tick en que upstream les asigne jornada.
+            if (upstream.matchday() == null || upstream.matchday().isBlank()) {
+                log.warn("Skipping match {}: upstream sent no matchday yet (will retry next sync).",
+                    upstream.externalId());
+                return;
+            }
             String stage = upstream.stage() != null ? upstream.stage() : MatchStage.GROUP;
             Match scheduled = new Match(new ScheduleMatch(
                 UUID.randomUUID().toString(),
