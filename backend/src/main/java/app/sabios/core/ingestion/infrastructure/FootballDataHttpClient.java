@@ -6,6 +6,7 @@ import app.sabios.core.ingestion.domain.dto.FootballDataScorer;
 import app.sabios.core.ingestion.domain.dto.FootballDataPlayer;
 import app.sabios.core.ingestion.domain.dto.FootballDataTeam;
 import app.sabios.core.ingestion.domain.dto.FootballDataTournament;
+import app.sabios.core.tournament.domain.model.match.Match;
 import app.sabios.core.tournament.domain.model.match.MatchStage;
 import app.sabios.core.tournament.domain.model.match.MatchStatus;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -112,19 +113,29 @@ public class FootballDataHttpClient implements FootballDataProvider {
         for (JsonNode m : matches) {
             JsonNode home = m.path("homeTeam");
             JsonNode away = m.path("awayTeam");
-            JsonNode fullTime = m.path("score").path("fullTime");
+            JsonNode score = m.path("score");
+            JsonNode fullTime = score.path("fullTime");
+            JsonNode regularTime = score.path("regularTime");
+            String upstreamStage = m.path("stage").asText(null);
 
             out.add(new FootballDataMatch(
                 m.path("id").isInt() ? m.path("id").asInt() : null,
                 parseInstant(m.path("utcDate").asText(null)),
                 mapStatus(m.path("status").asText(null)),
-                mapStage(m.path("stage").asText(null)),
-                m.path("matchday").isInt() ? "MD" + m.path("matchday").asInt() : m.path("matchday").asText(null),
+                mapStage(upstreamStage),
+                deriveMatchday(upstreamStage, m.path("matchday")),
                 home.path("id").isInt() ? home.path("id").asInt() : null,
                 away.path("id").isInt() ? away.path("id").asInt() : null,
                 fullTime.path("home").isInt() ? fullTime.path("home").asInt() : null,
                 fullTime.path("away").isInt() ? fullTime.path("away").asInt() : null,
-                extractGroupLetter(m.path("group").asText(null))
+                extractGroupLetter(m.path("group").asText(null)),
+                // score.regularTime only appears once a match went past 90' (extra
+                // time / penalties); for everything else fall back to null and the
+                // sync handler treats fullTime as the 90' result.
+                regularTime.path("home").isInt() ? regularTime.path("home").asInt() : null,
+                regularTime.path("away").isInt() ? regularTime.path("away").asInt() : null,
+                mapDuration(score.path("duration").asText(null)),
+                score.path("winner").asText(null)
             ));
         }
         return out;
@@ -187,10 +198,26 @@ public class FootballDataHttpClient implements FootballDataProvider {
 
     private static final Map<String, String> STAGE_MAP = Map.of(
         "GROUP_STAGE",    MatchStage.GROUP,
+        "LAST_32",        MatchStage.ROUND_OF_32,
         "LAST_16",        MatchStage.ROUND_OF_16,
         "QUARTER_FINALS", MatchStage.QUARTER,
         "SEMI_FINALS",    MatchStage.SEMI,
         "FINAL",          MatchStage.FINAL_STAGE
+    );
+
+    /**
+     * Knockout matchday labels. football-data numbers knockout matchdays as plain
+     * integers (continuing the group count), which would surface as "Jornada 4".
+     * We instead key the matchday off the stage so the app groups & chips them by
+     * round ({@code "R32"}, {@code "R16"}, {@code "QF"}, …), matching the frontend.
+     */
+    private static final Map<String, String> KNOCKOUT_MATCHDAY = Map.of(
+        "LAST_32",        "R32",
+        "LAST_16",        "R16",
+        "QUARTER_FINALS", "QF",
+        "SEMI_FINALS",    "SF",
+        "THIRD_PLACE",    "3RD",
+        "FINAL",          "FINAL"
     );
 
     static String mapStatus(String upstream) {
@@ -201,6 +228,29 @@ public class FootballDataHttpClient implements FootballDataProvider {
     static String mapStage(String upstream) {
         if (upstream == null) return MatchStage.GROUP;
         return STAGE_MAP.getOrDefault(upstream, MatchStage.GROUP);
+    }
+
+    /**
+     * Group-stage matchdays stay as {@code "MD<n>"}; knockout fixtures take a
+     * round label derived from the stage so they don't collide with the numeric
+     * group jornadas.
+     */
+    static String deriveMatchday(String upstreamStage, JsonNode matchdayNode) {
+        String knockout = KNOCKOUT_MATCHDAY.get(upstreamStage);
+        if (knockout != null) return knockout;
+        return matchdayNode.isInt() ? "MD" + matchdayNode.asInt() : matchdayNode.asText(null);
+    }
+
+    private static final Map<String, String> DURATION_MAP = Map.of(
+        "REGULAR",          Match.DURATION_REGULAR,
+        "EXTRA_TIME",       Match.DURATION_EXTRA_TIME,
+        "PENALTY_SHOOTOUT", Match.DURATION_PENALTY_SHOOTOUT
+    );
+
+    /** Normalises football-data's score.duration to the domain vocabulary; null when absent. */
+    static String mapDuration(String upstream) {
+        if (upstream == null || upstream.isBlank()) return null;
+        return DURATION_MAP.get(upstream);
     }
 
     private static LocalDate parseDate(String value) {

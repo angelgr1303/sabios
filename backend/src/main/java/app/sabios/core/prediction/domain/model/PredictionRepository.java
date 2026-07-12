@@ -15,6 +15,9 @@ public interface PredictionRepository {
 
     Prediction save(Prediction prediction);
 
+    /** Remove a prediction (used to reconcile stale knockout-draw add-ons). */
+    void remove(Prediction prediction);
+
     Prediction find(String id);
 
     Optional<Prediction> findBy(String id);

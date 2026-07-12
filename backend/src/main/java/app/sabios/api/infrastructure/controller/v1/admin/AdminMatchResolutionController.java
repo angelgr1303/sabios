@@ -93,20 +93,21 @@ public class AdminMatchResolutionController {
     public Map<String, Object> resolve(@PathVariable String matchId,
                                        @RequestBody ResolveMatchRequest body) {
         bus.handle(new ResolveMatch(matchId, body.totalCards(), body.motmPlayerId(),
-            body.scorerPlayerIds(), body.assisterPlayerIds()));
+            body.scorerPlayerIds(), body.assisterPlayerIds(), body.duration()));
         return Map.of("success", true);
     }
 
     /**
-     * Sets or corrects the final score of an already-finished match. Re-runs
+     * Sets or corrects the 90-minute score of an already-finished match. Re-runs
      * the finish pipeline so predictions are re-scored and the leaderboard
-     * re-snapshotted. {@code winnerTeamId} is only needed for knockout matches
-     * tied on the score.
+     * re-snapshotted. {@code winnerTeamId} and {@code duration}
+     * ({@code extra_time} / {@code penalty_shootout}) are only needed for
+     * knockout matches level on the 90-minute score.
      */
     @PostMapping("/matches/{matchId}/score")
     public Map<String, Object> correctScore(@PathVariable String matchId,
                                             @RequestBody CorrectScoreRequest body) {
-        bus.handle(new CorrectMatchScore(matchId, body.homeGoals(), body.awayGoals(), body.winnerTeamId()));
+        bus.handle(new CorrectMatchScore(matchId, body.homeGoals(), body.awayGoals(), body.winnerTeamId(), body.duration()));
         return Map.of("success", true);
     }
 
@@ -148,7 +149,10 @@ public class AdminMatchResolutionController {
             body.silverBallPlayerId(),
             body.bestYoungPlayerId(),
             body.goldenGlovePlayerId(),
-            body.thirdPlaceTeamId()
+            body.thirdPlaceTeamId(),
+            body.topScorerPlayerId(),
+            body.topAssisterPlayerId(),
+            body.topScorerTeamId()
         ));
         return Map.of("success", true);
     }
@@ -156,16 +160,20 @@ public class AdminMatchResolutionController {
     // --- Request DTOs ----------------------------------------------------------
 
     public record ResolveMatchRequest(Integer totalCards, String motmPlayerId,
-                                      List<String> scorerPlayerIds, List<String> assisterPlayerIds) {}
+                                      List<String> scorerPlayerIds, List<String> assisterPlayerIds,
+                                      String duration) {}
 
-    public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId) {}
+    public record CorrectScoreRequest(Integer homeGoals, Integer awayGoals, String winnerTeamId, String duration) {}
 
     public record SaveTournamentAwardsRequest(
         String mvpPlayerId,
         String silverBallPlayerId,
         String bestYoungPlayerId,
         String goldenGlovePlayerId,
-        String thirdPlaceTeamId
+        String thirdPlaceTeamId,
+        String topScorerPlayerId,
+        String topAssisterPlayerId,
+        String topScorerTeamId
     ) {}
 
     public record MatchPlayerOption(String id, String name, String teamName) {}

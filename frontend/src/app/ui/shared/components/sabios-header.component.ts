@@ -50,7 +50,8 @@ import { IonicModule, NavController } from '@ionic/angular';
           </div>
         }
 
-        <div class="sabios-header__trailing">
+        <div class="sabios-header__trailing"
+             [class.sabios-header__trailing--on-dark]="transparent">
           <ng-content select="[trailing]"></ng-content>
         </div>
       </div>
@@ -170,6 +171,14 @@ import { IonicModule, NavController } from '@ionic/angular';
       --color: #ffffff;
       --background: rgba(255, 255, 255, 0.12);
       --background-hover: rgba(255, 255, 255, 0.22);
+    }
+    /* Transparent headers sit over the dark navy hero in BOTH light and dark
+       mode, so the trailing icon must stay white — otherwise the default
+       --sabios-primary (navy) makes it invisible on the banner in light mode. */
+    .sabios-header__trailing--on-dark ::ng-deep ion-button {
+      --color: #ffffff;
+      --background: rgba(255, 255, 255, 0.16);
+      --background-hover: rgba(255, 255, 255, 0.26);
     }
   `],
 })

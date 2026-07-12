@@ -17,7 +17,7 @@ export interface AdminStats {
   totalPredictions: number;
   totalCheckouts: number;
   completedCheckouts: number;
-  totalRevenueEur: number;
+  totalRevenueCents: number;
   last7DaysSignups: number;
   last7DaysPaidConversions: number;
 }
@@ -34,6 +34,7 @@ export interface AdminUserRow {
   membershipCount: number;
   predictionCount: number;
   coinBalance: number;
+  leagues: string[];
 }
 
 export interface AdminLeagueRow {
@@ -104,12 +105,25 @@ export interface PendingResolutionMatch {
   motmPlayerId?: string | null;
   scorerPlayerIds?: string[] | null;
   assisterPlayerIds?: string[] | null;
+  /** Who advanced in a knockout (lets the admin form pre-fill the tie-break). */
+  winnerTeamId?: string | null;
+  /** How a knockout tie was settled: 'extra_time' | 'penalty_shootout'. */
+  resultDuration?: string | null;
 }
 
 export interface MatchPlayerOption {
   id: string;
   name: string;
   teamName: string;
+}
+
+/** One group's actual standings, entered by an admin to score the group bets. */
+export interface GroupStandingInput {
+  groupKey: string;
+  firstTeamId: string;
+  secondTeamId: string;
+  /** Optional — only PRO/PLATINUM leagues run the 3rd-place bet. */
+  thirdTeamId?: string;
 }
 
 export interface TournamentAwardRow {
@@ -119,6 +133,10 @@ export interface TournamentAwardRow {
   bestYoungPlayerId?: string | null;
   goldenGlovePlayerId?: string | null;
   thirdPlaceTeamId?: string | null;
+  // Optional manual overrides for the otherwise auto-derived outcomes.
+  topScorerPlayerId?: string | null;
+  topAssisterPlayerId?: string | null;
+  topScorerTeamId?: string | null;
 }
 
 /**
@@ -254,6 +272,36 @@ export class AdminApi {
     );
   }
 
+  /**
+   * Resolves the per-group bets (group_winner 1st/2nd + group_third 3rd) from
+   * admin-entered standings. The free football-data feed has no standings
+   * endpoint, so these points are only awarded once an admin submits this.
+   * Idempotent on the backend.
+   */
+  public scoreGroupStandings(
+    groups: GroupStandingInput[],
+  ): Promise<{ success: boolean; scored: number; failed: number; groups: number }> {
+    return this.api.post<{ success: boolean; scored: number; failed: number; groups: number }>(
+      '/admin/scoring/score-group-standings',
+      { groups },
+    );
+  }
+
+  /**
+   * Scores every tournament-wide (global) prediction — winner, finalists,
+   * semifinalists, top scorer / assister, final score, MVP, Golden Glove,
+   * Silver Ball, best young, third place — from the current tournament's
+   * resolved outcomes. Objective outcomes are derived from matches/players;
+   * jury awards come from the saved awards. Idempotent on the backend, so it is
+   * safe to press again after entering more results.
+   */
+  public scoreTournamentGlobals(): Promise<{ success: boolean; scored: number }> {
+    return this.api.post<{ success: boolean; scored: number }>(
+      '/admin/scoring/score-globals',
+      {},
+    );
+  }
+
   // --- Match Resolution -----------------------------------------------------
 
   public pendingResolutionMatches(): Promise<PendingResolutionMatch[]> {
@@ -279,20 +327,23 @@ export class AdminApi {
   /**
    * Sets or corrects a finished match's final score. A match can land in
    * {@code finished} with a null/wrong score that ingestion will never fix;
-   * this lets an admin override it. {@code winnerTeamId} is only meaningful
-   * for a knockout draw decided on penalties.
+   * this lets an admin override it. The score is the 90-minute result.
+   * {@code winnerTeamId} + {@code duration} ('extra_time' | 'penalty_shootout')
+   * are only meaningful for a knockout level on the 90-minute score.
    */
   public correctMatchScore(
     matchId: string,
     homeGoals: number,
     awayGoals: number,
     winnerTeamId?: string,
+    duration?: string,
   ): Promise<{ success: boolean }> {
-    const body: { homeGoals: number; awayGoals: number; winnerTeamId?: string } = {
+    const body: { homeGoals: number; awayGoals: number; winnerTeamId?: string; duration?: string } = {
       homeGoals,
       awayGoals,
     };
     if (winnerTeamId) body.winnerTeamId = winnerTeamId;
+    if (duration) body.duration = duration;
     return this.api.post<{ success: boolean }>(`/admin/matches/${matchId}/score`, body);
   }
 

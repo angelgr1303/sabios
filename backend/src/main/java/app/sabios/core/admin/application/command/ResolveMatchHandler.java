@@ -23,7 +23,7 @@ public class ResolveMatchHandler implements CommandHandler<ResolveMatch> {
     public Object handle(ResolveMatch command) {
         Match match = matchRepository.find(command.matchId());
         match.resolve(command.totalCards(), command.motmPlayerId(),
-            command.scorerPlayerIds(), command.assisterPlayerIds());
+            command.scorerPlayerIds(), command.assisterPlayerIds(), command.duration());
         matchRepository.save(match);
         return match.id();
     }

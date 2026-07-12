@@ -23,5 +23,10 @@ public interface PlayerRepository {
      */
     List<Player> topScorers(int limit);
 
+    /**
+     * Top assisters ordered by assists descending, then goals descending.
+     */
+    List<Player> topAssisters(int limit);
+
     List<Player> all();
 }

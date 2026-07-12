@@ -132,6 +132,10 @@ public class PlacePredictionHandlerTest {
             return p;
         }
 
+        @Override public void remove(Prediction p) {
+            predictions.remove(p);
+        }
+
         @Override public Prediction find(String id) {
             return findBy(id).orElseThrow(() -> new RuntimeException("Not found: " + id));
         }

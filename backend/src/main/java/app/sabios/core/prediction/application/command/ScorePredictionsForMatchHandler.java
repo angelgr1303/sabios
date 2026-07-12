@@ -56,6 +56,7 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
         MatchSnapshot snapshot = matchSnapshotProvider.find(command.matchId());
         List<Prediction> predictions = repository.findByMatchIdAcrossLeagues(command.matchId());
         int totalScored = 0;
+        int failed = 0;
         for (Prediction prediction : predictions) {
             // Per-prediction isolation: one malformed/poison payload must never abort
             // the whole match's scoring batch across all leagues (incident v0.1.44 —
@@ -87,16 +88,31 @@ public class ScorePredictionsForMatchHandler implements CommandHandler<ScorePred
                     prediction.markScored(points, clock);
                     repository.save(prediction);
                     totalScored++;
+                } else if (prediction.type().isMatchExtraTimeWinner() && snapshot.resultDuration() != null) {
+                    int points = scoringService.scoreMatchExtraTimeWinner(prediction, snapshot.resultDuration(), snapshot.winnerTeamId());
+                    prediction.markScored(points, clock);
+                    repository.save(prediction);
+                    totalScored++;
+                } else if (prediction.type().isMatchPenaltyWinner() && snapshot.resultDuration() != null) {
+                    int points = scoringService.scoreMatchPenaltyWinner(prediction, snapshot.resultDuration(), snapshot.winnerTeamId());
+                    prediction.markScored(points, clock);
+                    repository.save(prediction);
+                    totalScored++;
                 }
             } catch (RuntimeException e) {
+                failed++;
                 log.error("[scoring] skipped poison prediction -- predictionId={}, type={}, matchId={}",
                     prediction.id(), prediction.type().value(), command.matchId(), e);
             }
         }
+        if (failed > 0) {
+            log.warn("[scoring] match {} scored {} predictions, {} skipped due to errors",
+                command.matchId(), totalScored, failed);
+        }
 
         // C1: once this match's whole matchday has finished + scored, signal the
         // wallet BC (matchday coin placement + streak). Re-fires harmlessly after
-        // an admin score correction — idempotency is downstream (ledger ref).
+        // an admin score correction -- idempotency is downstream (ledger ref).
         Optional<MatchdayCompletion.MatchdayRef> ref = matchdayCompletion.matchdayOf(command.matchId());
         ref.ifPresent(r -> {
             if (matchdayCompletion.isMatchdayFinished(r.competitionCode(), r.matchday())) {

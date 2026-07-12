@@ -27,5 +27,7 @@ public sealed interface PredictionPayload
             MatchAssisterPayload,
             LeagueWinnerPayload,
             LeagueTeamSetPayload,
-            LeagueTablePayload {
+            LeagueTablePayload,
+            MatchExtraTimeWinnerPayload,
+            MatchPenaltyWinnerPayload {
 }

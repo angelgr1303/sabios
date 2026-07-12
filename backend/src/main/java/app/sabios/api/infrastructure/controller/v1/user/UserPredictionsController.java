@@ -10,6 +10,7 @@ import app.sabios.core.prediction.application.PredictionStartGate;
 import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.application.query.PredictionView;
+import app.sabios.core.prediction.domain.command.DeletePrediction;
 import app.sabios.core.prediction.domain.command.MarkJokerOnPrediction;
 import app.sabios.core.prediction.domain.command.PlacePrediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
@@ -28,6 +29,7 @@ import app.sabios.shared.ddd.CommandBus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -145,6 +147,24 @@ public class UserPredictionsController {
         membershipGuard.requireActiveMember(request.leagueId(), me.id());
         Object result = bus.handle(request.toCommand(me.id()));
         return java.util.Map.of("success", true, "id", result == null ? request.id() : result.toString());
+    }
+
+    /**
+     * Delete the caller's prediction in the {@code (type, targetId)} slot for a
+     * league. Used to reconcile the conditional knockout-draw add-ons (prórroga /
+     * penaltis) when the predicted score is no longer a draw or the choice changes.
+     */
+    @DeleteMapping("/{leagueId}/{type}/{targetId}")
+    public java.util.Map<String, Object> delete(
+        @PathVariable String leagueId,
+        @PathVariable String type,
+        @PathVariable String targetId,
+        HttpServletRequest http
+    ) {
+        SessionUser me = session.me(http);
+        membershipGuard.requireActiveMember(leagueId, me.id());
+        bus.handle(new DeletePrediction(me.id(), leagueId, type, targetId));
+        return java.util.Map.of("success", true);
     }
 
     @PostMapping("/joker/{leagueId}/{predictionId}")
@@ -355,6 +375,7 @@ public class UserPredictionsController {
             row.put("sabotagedByDisplayName", sabotagedBy.get(p.id()));
             row.put("shielded", shielded.contains(p.id()));
             row.put("spiedByMe", !locked && !me.id().equals(p.userId()) && spiedByMe.contains(p.id()));
+            row.put("scoredAt", p.scoredAt());
             predictions.add(row);
         }
 
@@ -431,6 +452,7 @@ public class UserPredictionsController {
             row.put("payloadJson", p.payloadJson());
             row.put("isJoker", p.isJoker());
             row.put("pointsAwarded", p.pointsAwarded());
+            row.put("scoredAt", p.scoredAt());
             predictions.add(row);
         }
 

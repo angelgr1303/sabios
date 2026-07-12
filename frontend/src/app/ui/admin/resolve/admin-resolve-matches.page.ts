@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 
 import {
   AdminApi,
+  GroupStandingInput,
   MatchPlayerOption,
   PendingResolutionMatch,
   TournamentAwardRow,
@@ -15,19 +16,32 @@ import { competitionLabel } from '@app/ui/admin/shared/competition-label';
 import { firstValueFrom } from 'rxjs';
 import { defer } from '@domain/function/promise.helper';
 import { defaultError } from '@domain/function/bus.helper';
+import { TournamentApi } from '@domain/service/api/tournament.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Team } from '@domain/model/team.model';
 import { Player } from '@domain/model/player.model';
 
-type Tab = 'matches' | 'awards';
+type Tab = 'matches' | 'awards' | 'groups';
 type MatchSource = 'pending' | 'finished';
+
+/** One group's 1st/2nd/3rd selection in the standings tab. */
+interface GroupStandingForm {
+  groupKey: string;
+  teams: Team[];
+  firstTeamId: string;
+  secondTeamId: string;
+  thirdTeamId: string;
+}
 
 interface MatchForm {
   match: PendingResolutionMatch;
   scoreHome: number | null;
   scoreAway: number | null;
-  scoreWinnerTeamId: string;
+  /** Prórroga (extra-time) winner picker: '' | homeId | awayId | PENALTIES sentinel. */
+  scoreEtWinnerId: string;
+  /** Penalty-shootout winner picker (only when scoreEtWinnerId === PENALTIES). */
+  scorePenWinnerId: string;
   scoreSaving: boolean;
   scoreSaved: boolean;
   totalCards: number | null;
@@ -90,6 +104,14 @@ interface MatchForm {
         <ion-icon name="medal-outline"></ion-icon>
         Premios del torneo
       </button>
+      <button
+        type="button"
+        class="tab-strip__btn"
+        [class.tab-strip__btn--active]="activeTab === 'groups'"
+        (click)="switchToGroups()">
+        <ion-icon name="podium-outline"></ion-icon>
+        Grupos
+      </button>
     </div>
 
     <!-- =============== TAB: MATCHES =============== -->
@@ -137,9 +159,22 @@ interface MatchForm {
             </div>
           </div>
 
-          <!-- Score correction -->
+          <!-- Score correction (90-minute result) -->
           <div class="score-edit">
-            <div class="score-edit__title">Resultado final</div>
+            <div class="score-edit__title">Resultado (90 min)</div>
+
+            <!-- Persisted resolution state: lets the admin confirm the stored
+                 result_duration (prórroga / penaltis) is correct before trusting
+                 that the prórroga/penaltis points were awarded. -->
+            @if (resolutionBadge(f); as rb) {
+              <div class="res-badge"
+                   [class.res-badge--ok]="rb.tone === 'ok'"
+                   [class.res-badge--warn]="rb.tone === 'warn'">
+                <span class="res-badge__label">Guardado:</span>
+                <span>{{ rb.text }}</span>
+              </div>
+            }
+
             <div class="score-edit__row">
               <input
                 type="number"
@@ -156,14 +191,28 @@ interface MatchForm {
                 [(ngModel)]="f.scoreAway" />
             </div>
 
-            <div class="resolve-field" *ngIf="needsWinnerPicker(f)">
-              <label>Ganador (penaltis)</label>
-              <select [(ngModel)]="f.scoreWinnerTeamId">
-                <option value="">-- Seleccionar --</option>
-                <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
-                <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
-              </select>
-            </div>
+            <!-- Knockout level on 90' → who advanced, and how (prórroga / penaltis). -->
+            <ng-container *ngIf="needsWinnerPicker(f)">
+              <p class="score-edit__hint">Empate a 90 min: indica cómo se resolvió la eliminatoria.</p>
+              <div class="resolve-field">
+                <label>⏱️ Ganador en la prórroga</label>
+                <select [(ngModel)]="f.scoreEtWinnerId">
+                  <option value="">-- Seleccionar --</option>
+                  <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
+                  <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
+                  <option [value]="PENALTIES">Se decidió en penaltis →</option>
+                </select>
+              </div>
+
+              <div class="resolve-field" *ngIf="f.scoreEtWinnerId === PENALTIES">
+                <label>🥅 Ganador en los penaltis</label>
+                <select [(ngModel)]="f.scorePenWinnerId">
+                  <option value="">-- Seleccionar --</option>
+                  <option [value]="f.match.homeTeamId">{{ f.match.homeTeamName }}</option>
+                  <option [value]="f.match.awayTeamId">{{ f.match.awayTeamName }}</option>
+                </select>
+              </div>
+            </ng-container>
 
             <div class="score-edit__footer">
               <span *ngIf="f.scoreSaved" class="resolve-ok">
@@ -381,19 +430,151 @@ interface MatchForm {
           </div>
         </div>
 
+        <h3 class="awards-card__subtitle">Respaldo manual (opcional)</h3>
+        <p class="awards-card__hint awards-card__hint--tight">
+          Normalmente se calculan solos desde las estadísticas de goleadores del feed.
+          Rellena estos campos solo si el feed falla o quieres forzar el valor: lo que
+          pongas aquí manda sobre lo derivado; si lo dejas vacío, se usa el feed.
+        </p>
+        <div class="awards-grid">
+          <div class="resolve-field">
+            <label>Bota de Oro (máximo goleador)</label>
+            <select [(ngModel)]="awards.topScorerPlayerId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Máximo asistente</label>
+            <select [(ngModel)]="awards.topAssisterPlayerId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let p of allPlayers" [value]="p.id">
+                {{ p.name }} ({{ getTeamName(p.teamId) }})
+              </option>
+            </select>
+          </div>
+
+          <div class="resolve-field">
+            <label>Selección del pichichi</label>
+            <select [(ngModel)]="awards.topScorerTeamId">
+              <option value="">-- Automático (feed) --</option>
+              <option *ngFor="let t of allTeams" [value]="t.id">
+                {{ t.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
         <div class="awards-card__footer">
-          <span *ngIf="awardsSaved" class="resolve-ok">
+          <span *ngIf="awardsSaved && globalsScoredCount === null" class="resolve-ok">
             <ion-icon name="checkmark-circle"></ion-icon> Guardado
+          </span>
+          <span *ngIf="globalsScoredCount !== null" class="resolve-ok">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            Guardado y puntuado ({{ globalsScoredCount }} predicciones)
+          </span>
+          <button
+            type="button"
+            class="admin-btn"
+            [disabled]="awardsSaving || globalsScoring"
+            (click)="onSaveAwards()">
+            {{ awardsSaving ? 'Guardando...' : 'Guardar premios' }}
+          </button>
+          <button
+            type="button"
+            class="admin-btn admin-btn--primary"
+            [disabled]="awardsSaving || globalsScoring"
+            (click)="onScoreGlobals()">
+            {{ globalsScoring ? 'Puntuando...' : 'Guardar y puntuar predicciones' }}
+          </button>
+        </div>
+        <p class="awards-card__hint">
+          «Guardar y puntuar» reparte los puntos de todas las predicciones globales
+          (campeón, finalistas, semifinalistas, bota de oro, máx. asistente, MVP,
+          guante de oro, etc.) a partir de los resultados y premios ya introducidos.
+          Se puede pulsar de nuevo sin duplicar puntos según vayas resolviendo más partidos.
+        </p>
+      </div>
+    </ng-container>
+
+    <!-- =============== TAB: GROUPS =============== -->
+    <ng-container *ngIf="activeTab === 'groups'">
+      <div *ngIf="groupsBusy" class="admin-card admin-empty">Cargando grupos...</div>
+
+      <div *ngIf="!groupsBusy && groupForms.length === 0" class="admin-card admin-empty">
+        No hay equipos con grupo asignado todavía. Sincroniza el torneo primero.
+      </div>
+
+      <ng-container *ngIf="!groupsBusy && groupForms.length > 0">
+        <p class="groups-hint">
+          Introduce la clasificación real de cada grupo. El 1º y 2º puntúan la apuesta
+          <strong>"1º y 2º del grupo"</strong>; el 3º puntúa la apuesta
+          <strong>"3º del grupo"</strong> (solo ligas PRO/PLATINUM). Puedes guardar un
+          grupo en cuanto termine — no hace falta esperar al resto.
+        </p>
+
+        <div class="groups-grid">
+          <div class="group-resolve-card" *ngFor="let g of groupForms; trackBy: trackByGroupKey">
+            <div class="group-resolve-card__header">
+              <span class="group-badge">Grupo {{ g.groupKey }}</span>
+              <span *ngIf="groupSavedKey === g.groupKey" class="resolve-ok">
+                <ion-icon name="checkmark-circle"></ion-icon> Guardado
+              </span>
+            </div>
+
+            <div class="resolve-field">
+              <label>1º del grupo</label>
+              <select [(ngModel)]="g.firstTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="resolve-field">
+              <label>2º del grupo</label>
+              <select [(ngModel)]="g.secondTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="resolve-field">
+              <label>3º del grupo <span style="font-weight:400;opacity:.6">(opcional)</span></label>
+              <select [(ngModel)]="g.thirdTeamId">
+                <option value="">-- Seleccionar --</option>
+                <option *ngFor="let t of g.teams" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
+            <div class="group-resolve-card__footer">
+              <button
+                type="button"
+                class="admin-btn admin-btn--ghost"
+                [disabled]="groupsSaving || !canSaveGroup(g)"
+                (click)="onSaveGroup(g)">
+                Guardar grupo {{ g.groupKey }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="groups-actions">
+          <span *ngIf="groupsResult" class="resolve-ok">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            {{ groupsResult.scored }} predicciones puntuadas
           </span>
           <button
             type="button"
             class="admin-btn admin-btn--primary"
-            [disabled]="awardsSaving"
-            (click)="onSaveAwards()">
-            {{ awardsSaving ? 'Guardando...' : 'Guardar premios' }}
+            [disabled]="groupsSaving || !anyGroupReady()"
+            (click)="onSaveAllGroups()">
+            {{ groupsSaving ? 'Guardando...' : 'Guardar y puntuar todos' }}
           </button>
         </div>
-      </div>
+      </ng-container>
     </ng-container>
   `,
   styleUrls: ['../shared/admin-table.styles.css'],
@@ -670,6 +851,30 @@ interface MatchForm {
       color: #475569;
     }
     :host-context(.dark) .score-edit__title { color: #94a3b8; }
+    .score-edit__hint {
+      margin: 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    /* Persisted result_duration badge (knockout resolution state) */
+    .res-badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(100, 116, 139, 0.12);
+      color: #475569;
+    }
+    :host-context(.dark) .res-badge { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .res-badge__label { font-weight: 600; opacity: 0.65; }
+    .res-badge--ok { background: rgba(34, 197, 94, 0.15); color: #15803d; }
+    :host-context(.dark) .res-badge--ok { background: rgba(34, 197, 94, 0.22); color: #4ade80; }
+    .res-badge--warn { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+    :host-context(.dark) .res-badge--warn { background: rgba(245, 158, 11, 0.24); color: #fbbf24; }
     .score-edit__row {
       display: flex;
       align-items: center;
@@ -734,17 +939,89 @@ interface MatchForm {
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
+      flex-wrap: wrap;
     }
+
+    .awards-card__hint {
+      margin: 12px 0 0;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    :host-context(.dark) .awards-card__hint { color: #94a3b8; }
+
+    .awards-card__subtitle {
+      margin: 24px 0 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .awards-card__subtitle { color: #e2e8f0; }
+    .awards-card__hint--tight { margin: 0 0 12px; }
 
     .admin-card { background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
     :host-context(.dark) .admin-card { background: #1e293b; }
     .admin-empty { padding: 26px 14px; text-align: center; color: #64748b; }
+
+    /* Groups standings */
+    .groups-hint {
+      font-size: 13px;
+      color: #64748b;
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    :host-context(.dark) .groups-hint { color: #94a3b8; }
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .group-resolve-card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    :host-context(.dark) .group-resolve-card {
+      background: #1e293b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .group-resolve-card__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group-badge {
+      font-family: var(--sabios-font-display, inherit);
+      font-weight: 900;
+      font-size: 16px;
+      color: #0b1d3a;
+    }
+    :host-context(.dark) .group-badge { color: #f4c95d; }
+    .group-resolve-card__footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .groups-actions {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+    }
   `],
 })
 export class AdminResolveMatchesPage extends BasePage implements OnInit {
   private readonly admin = inject(AdminApi);
+  private readonly tournamentApi = inject(TournamentApi);
   private readonly teamStore = inject(TeamStore);
   private readonly playerStore = inject(PlayerStore);
+
+  /** Sentinel value for the prórroga picker meaning "decided on penalties". */
+  protected readonly PENALTIES = '__penalties__';
 
   public activeTab: Tab = 'matches';
   public busy = true;
@@ -759,12 +1036,17 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public awardsBusy = false;
   public awardsSaving = false;
   public awardsSaved = false;
+  public globalsScoring = false;
+  public globalsScoredCount: number | null = null;
   public awards: TournamentAwardRow = {
     mvpPlayerId: '',
     silverBallPlayerId: '',
     bestYoungPlayerId: '',
     goldenGlovePlayerId: '',
     thirdPlaceTeamId: '',
+    topScorerPlayerId: '',
+    topAssisterPlayerId: '',
+    topScorerTeamId: '',
   };
 
   // Cached lookups for the awards tab
@@ -773,6 +1055,14 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   public allTeams: Team[] = [];
   private teamMap = new Map<string, string>();
 
+  // Groups tab
+  public groupsBusy = false;
+  public groupsSaving = false;
+  public groupForms: GroupStandingForm[] = [];
+  /** Group key whose single-group save just succeeded (for the inline check). */
+  public groupSavedKey: string | null = null;
+  public groupsResult: { scored: number } | null = null;
+
   public ngOnInit(): void {
     defer(async () => this.loadMatches());
   }
@@ -780,8 +1070,10 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
   protected async onRefresh(): Promise<void> {
     if (this.activeTab === 'matches') {
       await this.loadMatches();
-    } else {
+    } else if (this.activeTab === 'awards') {
       await this.loadAwards();
+    } else {
+      await this.loadGroups();
     }
   }
 
@@ -789,6 +1081,13 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     this.activeTab = 'awards';
     if (!this.awards.tournamentId) {
       defer(async () => this.loadAwards());
+    }
+  }
+
+  protected switchToGroups(): void {
+    this.activeTab = 'groups';
+    if (this.groupForms.length === 0) {
+      defer(async () => this.loadGroups());
     }
   }
 
@@ -931,11 +1230,59 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
 
   // --- Score correction -------------------------------------------------------
 
-  /** Knockout match with a level score needs an explicit winner (penalties). */
+  /**
+   * Persisted resolution state of a knockout match (what's actually stored, not
+   * the form inputs). Drives the "Guardado:" badge so the admin can confirm the
+   * result_duration is correct — a 90' draw that still reads "regular"/"sin fijar"
+   * means the prórroga/penaltis points were NOT awarded yet.
+   */
+  protected resolutionBadge(f: MatchForm): { text: string; tone: 'ok' | 'warn' | 'muted' } | null {
+    if (f.match.stage === 'group') return null;
+    const winnerName =
+      f.match.winnerTeamId === f.match.homeTeamId ? f.match.homeTeamName :
+      f.match.winnerTeamId === f.match.awayTeamId ? f.match.awayTeamName : null;
+    const suffix = winnerName ? ` · gana ${winnerName}` : '';
+    const draw = f.match.homeGoals != null && f.match.awayGoals != null
+      && f.match.homeGoals === f.match.awayGoals;
+    switch (f.match.resultDuration) {
+      case 'penalty_shootout': return { text: `🥅 Penaltis${suffix}`, tone: 'ok' };
+      case 'extra_time':       return { text: `⏱️ Prórroga${suffix}`, tone: 'ok' };
+      case 'regular':
+        return draw
+          ? { text: '⚠️ Marcado 90 min pero hay empate — revisar', tone: 'warn' }
+          : { text: `90 min${suffix}`, tone: 'muted' };
+      default:
+        return draw
+          ? { text: '⚠️ Desempate sin fijar (prórroga/penaltis sin puntuar)', tone: 'warn' }
+          : { text: 'Sin fijar', tone: 'muted' };
+    }
+  }
+
+  /**
+   * Knockout match level on the 90-minute score: the tie was settled in extra
+   * time or on penalties, so the admin must pick who advanced and how.
+   */
   protected needsWinnerPicker(f: MatchForm): boolean {
     const knockout = f.match.stage !== 'group';
     const draw = f.scoreHome != null && f.scoreAway != null && f.scoreHome === f.scoreAway;
     return knockout && draw;
+  }
+
+  /**
+   * Maps the two tie-break pickers to the backend (duration, winnerTeamId) pair.
+   * Only relevant for a knockout level on the 90-minute score:
+   *  - a prórroga winner chosen → duration 'extra_time'
+   *  - "se decidió en penaltis" + a penalty winner → duration 'penalty_shootout'
+   */
+  private resolveTie(f: MatchForm): { duration?: string; winnerTeamId?: string } {
+    if (!this.needsWinnerPicker(f)) return {};
+    if (f.scoreEtWinnerId === this.PENALTIES) {
+      return { duration: 'penalty_shootout', winnerTeamId: f.scorePenWinnerId || undefined };
+    }
+    if (f.scoreEtWinnerId) {
+      return { duration: 'extra_time', winnerTeamId: f.scoreEtWinnerId };
+    }
+    return {};
   }
 
   protected async onSaveScore(f: MatchForm): Promise<void> {
@@ -947,10 +1294,11 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       });
       return;
     }
-    if (this.needsWinnerPicker(f) && !f.scoreWinnerTeamId) {
+    const tie = this.resolveTie(f);
+    if (this.needsWinnerPicker(f) && !tie.winnerTeamId) {
       await this.alert.show({
         header: 'Error',
-        message: 'Empate en eliminatoria: selecciona el ganador por penaltis.',
+        message: 'Empate a 90 min: elige el ganador en la prórroga o, si se decidió en penaltis, el ganador de los penaltis.',
         buttons: ['OK'],
       });
       return;
@@ -963,11 +1311,23 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         f.match.id,
         f.scoreHome,
         f.scoreAway,
-        this.needsWinnerPicker(f) ? f.scoreWinnerTeamId : undefined,
+        tie.winnerTeamId,
+        tie.duration,
       );
-      // Reflect the saved score in the card header immediately.
+      // Reflect the saved score + resolution in the card immediately so the
+      // "Guardado:" badge flips to the persisted state without a reload. Mirror
+      // the backend's correctScore logic exactly.
       f.match.homeGoals = f.scoreHome;
       f.match.awayGoals = f.scoreAway;
+      if (f.match.stage !== 'group') {
+        if (f.scoreHome === f.scoreAway) {
+          f.match.resultDuration = tie.duration ?? null;
+          f.match.winnerTeamId = tie.winnerTeamId ?? null;
+        } else {
+          f.match.resultDuration = 'regular';
+          f.match.winnerTeamId = f.scoreHome > f.scoreAway ? f.match.homeTeamId : f.match.awayTeamId;
+        }
+      }
       f.scoreSaved = true;
       await this.toast.show('Resultado guardado', 'success');
     } catch (err) {
@@ -1014,13 +1374,21 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
     await this.loadMatches();
   }
 
+  /** Pre-fills the prórroga picker from a match's saved tie-break, if any. */
+  private etPickerFromMatch(m: PendingResolutionMatch): string {
+    if (m.resultDuration === 'penalty_shootout') return this.PENALTIES;
+    if (m.resultDuration === 'extra_time') return m.winnerTeamId ?? '';
+    return '';
+  }
+
   /** Builds a fresh {@link MatchForm} for a match (shared by both lists). */
   private toMatchForm(m: PendingResolutionMatch): MatchForm {
     return {
       match: m,
       scoreHome: m.homeGoals ?? null,
       scoreAway: m.awayGoals ?? null,
-      scoreWinnerTeamId: '',
+      scoreEtWinnerId: this.etPickerFromMatch(m),
+      scorePenWinnerId: m.resultDuration === 'penalty_shootout' ? (m.winnerTeamId ?? '') : '',
       scoreSaving: false,
       scoreSaved: false,
       totalCards: m.totalCards ?? null,
@@ -1080,13 +1448,51 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         bestYoungPlayerId: this.awards.bestYoungPlayerId || undefined,
         goldenGlovePlayerId: this.awards.goldenGlovePlayerId || undefined,
         thirdPlaceTeamId: this.awards.thirdPlaceTeamId || undefined,
+        topScorerPlayerId: this.awards.topScorerPlayerId || undefined,
+        topAssisterPlayerId: this.awards.topAssisterPlayerId || undefined,
+        topScorerTeamId: this.awards.topScorerTeamId || undefined,
       });
       this.awardsSaved = true;
+      this.globalsScoredCount = null;
       await this.toast.show('Premios guardados', 'success');
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     } finally {
       this.awardsSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * Persists the jury awards, then triggers the idempotent global-scoring pass
+   * so every tournament-wide prediction (winner, finalists, semifinalists, top
+   * scorer / assister, final score, MVP, Golden Glove, Silver Ball, best young,
+   * third place) is (re)scored from the current results. Safe to press again as
+   * more matches get resolved.
+   */
+  protected async onScoreGlobals(): Promise<void> {
+    this.globalsScoring = true;
+    this.awardsSaved = false;
+    this.globalsScoredCount = null;
+    this.cdr.markForCheck();
+    try {
+      await this.admin.saveTournamentAwards({
+        mvpPlayerId: this.awards.mvpPlayerId || undefined,
+        silverBallPlayerId: this.awards.silverBallPlayerId || undefined,
+        bestYoungPlayerId: this.awards.bestYoungPlayerId || undefined,
+        goldenGlovePlayerId: this.awards.goldenGlovePlayerId || undefined,
+        thirdPlaceTeamId: this.awards.thirdPlaceTeamId || undefined,
+        topScorerPlayerId: this.awards.topScorerPlayerId || undefined,
+        topAssisterPlayerId: this.awards.topAssisterPlayerId || undefined,
+        topScorerTeamId: this.awards.topScorerTeamId || undefined,
+      });
+      const res = await this.admin.scoreTournamentGlobals();
+      this.globalsScoredCount = res.scored;
+      await this.toast.show(`Predicciones globales puntuadas (${res.scored})`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.globalsScoring = false;
       this.cdr.markForCheck();
     }
   }
@@ -1107,6 +1513,9 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
         bestYoungPlayerId: awardsData.bestYoungPlayerId ?? '',
         goldenGlovePlayerId: awardsData.goldenGlovePlayerId ?? '',
         thirdPlaceTeamId: awardsData.thirdPlaceTeamId ?? '',
+        topScorerPlayerId: awardsData.topScorerPlayerId ?? '',
+        topAssisterPlayerId: awardsData.topAssisterPlayerId ?? '',
+        topScorerTeamId: awardsData.topScorerTeamId ?? '',
       };
 
       // Use store snapshots for player/team dropdowns
@@ -1128,6 +1537,104 @@ export class AdminResolveMatchesPage extends BasePage implements OnInit {
       this.teamMap = new Map(this.allTeams.map((t) => [t.id, t.name]));
     } finally {
       this.awardsBusy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  // --- Groups -----------------------------------------------------------------
+
+  protected trackByGroupKey(_idx: number, g: GroupStandingForm): string {
+    return g.groupKey;
+  }
+
+  /** A group is submittable once a distinct 1st and 2nd are picked (3rd optional). */
+  protected canSaveGroup(g: GroupStandingForm): boolean {
+    if (!g.firstTeamId || !g.secondTeamId) return false;
+    const ids = [g.firstTeamId, g.secondTeamId, g.thirdTeamId].filter(Boolean);
+    return new Set(ids).size === ids.length;
+  }
+
+  protected anyGroupReady(): boolean {
+    return this.groupForms.some((g) => this.canSaveGroup(g));
+  }
+
+  private toInput(g: GroupStandingForm): GroupStandingInput {
+    return {
+      groupKey: g.groupKey,
+      firstTeamId: g.firstTeamId,
+      secondTeamId: g.secondTeamId,
+      thirdTeamId: g.thirdTeamId || undefined,
+    };
+  }
+
+  protected async onSaveGroup(g: GroupStandingForm): Promise<void> {
+    if (!this.canSaveGroup(g)) {
+      await this.alert.show({
+        header: 'Datos incompletos',
+        message: 'Selecciona un 1º y un 2º distintos (el 3º es opcional).',
+        buttons: ['OK'],
+      });
+      return;
+    }
+    await this.submitGroups([this.toInput(g)], g.groupKey);
+  }
+
+  protected async onSaveAllGroups(): Promise<void> {
+    const ready = this.groupForms.filter((g) => this.canSaveGroup(g));
+    if (ready.length === 0) return;
+    await this.submitGroups(ready.map((g) => this.toInput(g)), null);
+  }
+
+  private async submitGroups(inputs: GroupStandingInput[], savedKey: string | null): Promise<void> {
+    this.groupsSaving = true;
+    this.groupsResult = null;
+    this.cdr.markForCheck();
+    try {
+      const res = await this.admin.scoreGroupStandings(inputs);
+      this.groupSavedKey = savedKey;
+      this.groupsResult = { scored: res.scored };
+      const suffix = res.failed > 0 ? ` · ${res.failed} omitidas` : '';
+      await this.toast.show(`${res.scored} predicciones puntuadas${suffix}`, 'success');
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.groupsSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadGroups(): Promise<void> {
+    this.groupsBusy = true;
+    this.groupSavedKey = null;
+    this.groupsResult = null;
+    this.cdr.markForCheck();
+    try {
+      // Make sure the team store is hydrated before grouping.
+      try {
+        await this.tournamentApi.fetchTeams();
+      } catch {
+        // Fall back to whatever the store already holds.
+      }
+      const teams = (await firstValueFrom(this.teamStore.teams$))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      const byGroup = new Map<string, Team[]>();
+      for (const t of teams) {
+        const key = (t.groupKey || '').trim().toUpperCase();
+        if (!key) continue;
+        (byGroup.get(key) ?? byGroup.set(key, []).get(key)!).push(t);
+      }
+
+      this.groupForms = [...byGroup.keys()].sort().map((key) => ({
+        groupKey: key,
+        teams: byGroup.get(key)!,
+        firstTeamId: '',
+        secondTeamId: '',
+        thirdTeamId: '',
+      }));
+    } finally {
+      this.groupsBusy = false;
       this.cdr.markForCheck();
     }
   }

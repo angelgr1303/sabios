@@ -14,6 +14,9 @@ public class TournamentAwardView {
     public String bestYoungPlayerId;
     public String goldenGlovePlayerId;
     public String thirdPlaceTeamId;
+    public String topScorerPlayerId;
+    public String topAssisterPlayerId;
+    public String topScorerTeamId;
 
     public TournamentAwardView() {
         // For frameworks needing a no-arg ctor.
@@ -26,5 +29,8 @@ public class TournamentAwardView {
         this.bestYoungPlayerId = award.bestYoungPlayerId();
         this.goldenGlovePlayerId = award.goldenGlovePlayerId();
         this.thirdPlaceTeamId = award.thirdPlaceTeamId();
+        this.topScorerPlayerId = award.topScorerPlayerId();
+        this.topAssisterPlayerId = award.topAssisterPlayerId();
+        this.topScorerTeamId = award.topScorerTeamId();
     }
 }

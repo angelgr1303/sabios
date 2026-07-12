@@ -119,9 +119,9 @@ interface ScoreRow {
         <ul class="list-disc pl-5 space-y-2 mb-4">
           <li><strong>FREE</strong> — gratis, hasta 5 miembros. Marcador exacto, ganadores de grupo,
               campeón y Pichichi. Con anuncios.</li>
-          <li><strong>PRO (€10)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones avanzadas
+          <li><strong>PRO (10 €)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones avanzadas
               (semifinalistas, MVP, equipo revelación…) y personalización de la liga.</li>
-          <li><strong>PLATINUM (€15)</strong> — miembros ilimitados, todo lo de PRO más el marcador exacto
+          <li><strong>PLATINUM (15 €)</strong> — miembros ilimitados, todo lo de PRO más el marcador exacto
               de la final y el total de goles del torneo.</li>
         </ul>
 

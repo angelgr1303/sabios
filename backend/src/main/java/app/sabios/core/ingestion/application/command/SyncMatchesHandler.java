@@ -161,7 +161,13 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
                     match.externalId());
                 return;
             }
-            match.finish(new FinishMatch(match.id(), upstream.homeGoals(), upstream.awayGoals(), winner));
+            // Knockouts post the 90-minute scoreline (regularTime once the game ran
+            // past 90'); group games and 90'-settled knockouts use fullTime. The
+            // overall winner (who may have advanced in extra time / on penalties)
+            // and the duration travel separately.
+            Integer postedHome = postedGoals(match, upstream.regularHomeGoals(), upstream.homeGoals());
+            Integer postedAway = postedGoals(match, upstream.regularAwayGoals(), upstream.awayGoals());
+            match.finish(new FinishMatch(match.id(), postedHome, postedAway, winner, upstream.duration()));
             matches.save(match);
             return;
         }
@@ -217,18 +223,30 @@ public class SyncMatchesHandler implements CommandHandler<SyncMatches> {
     }
 
     /**
-     * For knockout matches we need a winner team id. Football-data.org does not
-     * always populate it explicitly, so derive it from the final score; if the
-     * scores are tied the caller (provider) must surface the winner via a
-     * future enhancement (penalties / extra-time payload).
+     * For knockout matches we need a winner team id. The provider's
+     * {@code score.winner} hint settles ties decided in extra time or on
+     * penalties (where the full-time score is level); otherwise we derive the
+     * winner from the final score. Returns {@code null} for group games and for
+     * knockouts still missing both a winner hint and a decisive score (deferred
+     * to a later sync / admin correction).
      */
     private String resolveWinner(Match match, FootballDataMatch upstream) {
         if (!match.stage().isKnockout()) return null;
+        if ("HOME_TEAM".equals(upstream.winner())) return match.homeTeamId();
+        if ("AWAY_TEAM".equals(upstream.winner())) return match.awayTeamId();
         Integer home = upstream.homeGoals();
         Integer away = upstream.awayGoals();
         if (home == null || away == null) return null;
         if (home > away) return match.homeTeamId();
         if (away > home) return match.awayTeamId();
-        return null; // tied — caller must finalize on penalties separately
+        return null; // tied with no winner hint — finalize on a later sync / admin.
+    }
+
+    /**
+     * The scoreline to post for a finished match: the 90-minute (regular-time)
+     * goals for a knockout that ran past 90', else the full-time goals.
+     */
+    private Integer postedGoals(Match match, Integer regularTime, Integer fullTime) {
+        return (match.stage().isKnockout() && regularTime != null) ? regularTime : fullTime;
     }
 }

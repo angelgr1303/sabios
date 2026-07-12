@@ -19,12 +19,13 @@ import java.util.Objects;
 public class MatchStage {
 
     public static final String GROUP        = "group";
+    public static final String ROUND_OF_32  = "round_of_32";
     public static final String ROUND_OF_16  = "round_of_16";
     public static final String QUARTER      = "quarter";
     public static final String SEMI         = "semi";
     public static final String FINAL_STAGE  = "final";
 
-    private static final List<String> VALUES = List.of(GROUP, ROUND_OF_16, QUARTER, SEMI, FINAL_STAGE);
+    private static final List<String> VALUES = List.of(GROUP, ROUND_OF_32, ROUND_OF_16, QUARTER, SEMI, FINAL_STAGE);
 
     @Column(name = "stage", length = 20, nullable = false)
     private String value;
@@ -41,6 +42,7 @@ public class MatchStage {
     }
 
     public static MatchStage group()       { return new MatchStage(GROUP); }
+    public static MatchStage roundOf32()   { return new MatchStage(ROUND_OF_32); }
     public static MatchStage roundOf16()   { return new MatchStage(ROUND_OF_16); }
     public static MatchStage quarter()     { return new MatchStage(QUARTER); }
     public static MatchStage semi()        { return new MatchStage(SEMI); }
@@ -49,13 +51,15 @@ public class MatchStage {
     public static MatchStage of(String value) { return new MatchStage(value); }
 
     public boolean isGroup()       { return GROUP.equals(value); }
+    public boolean isRoundOf32()   { return ROUND_OF_32.equals(value); }
     public boolean isRoundOf16()   { return ROUND_OF_16.equals(value); }
     public boolean isQuarter()     { return QUARTER.equals(value); }
     public boolean isSemi()        { return SEMI.equals(value); }
     public boolean isFinal()       { return FINAL_STAGE.equals(value); }
 
     public boolean isKnockout() {
-        return ROUND_OF_16.equals(value)
+        return ROUND_OF_32.equals(value)
+            || ROUND_OF_16.equals(value)
             || QUARTER.equals(value)
             || SEMI.equals(value)
             || FINAL_STAGE.equals(value);

@@ -120,7 +120,7 @@
     },
     "welcome": "Welcome!",
     "greeting": "Hi, {{name}}",
-    "countdown": "Mundial Jun 11 – Jul 19 ·",
+    "countdown": "LaLiga ·",
     "daysLeft": "days",
     "leagueCount_one": "league",
     "leagueCount_other": "leagues",
@@ -225,12 +225,17 @@
       "title": "No matches",
       "subtitle": "There are no matches loaded for this filter yet."
     },
+    "comingSoon": {
+      "subtitle": "Coming soon · the bracket is set once the group stage ends. These matches will be available right here!"
+    },
     "noMatchday": "No matchday",
+    "roundOf32": "Round of 32",
     "roundOf16": "Round of 16",
     "quarterFinals": "Quarter-finals",
     "semiFinals": "Semi-finals",
     "final": "Final",
     "thirdPlace": "3rd place",
+    "roundOf32Short": "R32",
     "roundOf16Short": "R16",
     "quarterFinalsShort": "QF",
     "semiFinalsShort": "SF",
@@ -427,6 +432,12 @@
       "deleteLeague": "Delete league",
       "deleteHint": "This action can't be undone.",
       "ownerOnly": "Only the owner can view settings."
+    },
+    "reopenUpsell": {
+      "title": "🔓 Ran out of time?",
+      "message": "Didn't get to finish your global picks or the groups that have already started? With a PLATINUM league you can reopen them.",
+      "cta": "Discover PLATINUM",
+      "dismiss": "Not now"
     }
   },
   "predictions": {
@@ -603,6 +614,26 @@
       "subtitle": "Picks aren't revealed yet — change them before the match starts.",
       "empty": "Nobody else has predicted yet."
     }
+  },
+  "share": {
+    "button": "Share my prediction",
+    "dialogTitle": "Share prediction",
+    "cardLabel": "My prediction",
+    "mvpLine": "MVP: {{name}}",
+    "scorerLine": "Top scorer: {{name}}",
+    "tieExtraTimeLine": "Extra time: {{name}} win",
+    "tiePenaltyLine": "Penalties: {{name}} win",
+    "challenge": "Can you beat my score?",
+    "realResult": "Result {{h}}-{{a}}",
+    "points": "+{{pts}} pts",
+    "captionPre": "My prediction: {{home}} {{h}}-{{a}} {{away}} ⚽ Think you can beat me? #SabiosPorra 👉 sabiosporra.com",
+    "captionPost": "{{home}} {{h}}-{{a}} {{away}} · +{{pts}} pts on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "captionPostNoPoints": "{{home}} {{h}}-{{a}} {{away}} on Sabios #SabiosPorra 👉 sabiosporra.com",
+    "globalsTitle": "My global predictions",
+    "globalsCount": "{{count}} predictions · World Cup 2026",
+    "globalChallenge": "Do you agree with my calls?",
+    "captionGlobals": "🔮 My {{count}} global World Cup 2026 predictions — {{highlight}}… do we agree? #SabiosPorra 👉 sabiosporra.com",
+    "fallbackToast": "Image downloaded. Share it with the copied text."
   },
   "premium": {
     "title": "Sabios Premium",

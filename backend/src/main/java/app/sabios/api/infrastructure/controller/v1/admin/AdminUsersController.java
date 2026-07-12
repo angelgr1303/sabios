@@ -114,6 +114,9 @@ public class AdminUsersController {
     }
 
     private AdminUserView toView(User u) {
+        List<String> leagues = leagueRepository.findAllForUser(u.id()).stream()
+            .map(app.sabios.core.league.domain.model.League::name)
+            .toList();
         return new AdminUserView(
             u.id(),
             u.email(),
@@ -125,7 +128,8 @@ public class AdminUsersController {
             leagueRepository.countByOwner(u.id()),
             leagueRepository.countMembershipsForUser(u.id()),
             predictionRepository.countByUser(u.id()),
-            coinLedger.balanceFor(u.id())
+            coinLedger.balanceFor(u.id()),
+            leagues
         );
     }
 

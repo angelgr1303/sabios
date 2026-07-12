@@ -19,7 +19,7 @@ public record AdminStatsView(
     long totalPredictions,
     long totalCheckouts,
     long completedCheckouts,
-    long totalRevenueEur,
+    long totalRevenueCents,
     long last7DaysSignups,
     long last7DaysPaidConversions
 ) {}

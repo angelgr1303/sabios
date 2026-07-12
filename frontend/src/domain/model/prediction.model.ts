@@ -71,7 +71,9 @@ export type PredictionType =
   | 'league_relegation'
   | 'league_table'
   | 'coach_sacked'
-  | 'month_mvp';
+  | 'month_mvp'
+  | 'match_extra_time_winner'
+  | 'match_penalty_winner';
 
 export const PREDICTION_TYPE = {
   MATCH_EXACT: 'match_exact' as PredictionType,
@@ -102,6 +104,8 @@ export const PREDICTION_TYPE = {
   LEAGUE_TABLE: 'league_table' as PredictionType,
   COACH_SACKED: 'coach_sacked' as PredictionType,
   MONTH_MVP: 'month_mvp' as PredictionType,
+  MATCH_EXTRA_TIME_WINNER: 'match_extra_time_winner' as PredictionType,
+  MATCH_PENALTY_WINNER: 'match_penalty_winner' as PredictionType,
 };
 
 /** Prediction types reserved for PRO (or PLATINUM) leagues. */
@@ -123,6 +127,8 @@ export const PRO_ONLY_PREDICTION_TYPES: PredictionType[] = [
   // Club competition season props (quick wins) — PLATINUM, pro+ gated.
   'coach_sacked',
   'month_mvp',
+  // Knockout extra-time winner — PRO+ unlock (only when 90' draw predicted).
+  'match_extra_time_winner',
 ];
 
 /** Prediction types reserved for PLATINUM leagues only.
@@ -140,6 +146,8 @@ export const PLATINUM_ONLY_PREDICTION_TYPES: PredictionType[] = [
   'league_table',
   'coach_sacked',
   'month_mvp',
+  // Knockout penalty-shootout winner — PLATINUM-only (only when 90' draw predicted).
+  'match_penalty_winner',
 ];
 
 export function isProOnly(type: PredictionType): boolean {
@@ -289,6 +297,20 @@ export interface MonthMvpPayload {
   playerId: string;
 }
 
+/** PRO+ — knockout-only: which team wins in extra time. Offered only when the
+ *  predicted 90' score is a draw. */
+export interface MatchExtraTimeWinnerPayload {
+  matchId: string;
+  teamId: string;
+}
+
+/** PLATINUM-only — knockout-only: which team wins the penalty shootout. Offered
+ *  only when the predicted 90' score is a draw and the user picks "penaltis". */
+export interface MatchPenaltyWinnerPayload {
+  matchId: string;
+  teamId: string;
+}
+
 /** Union of all concrete payload shapes (one per type). */
 export type PredictionPayload =
   | MatchExactPayload
@@ -314,7 +336,9 @@ export type PredictionPayload =
   | LeagueTeamSetPayload
   | LeagueTablePayload
   | CoachSackedPayload
-  | MonthMvpPayload;
+  | MonthMvpPayload
+  | MatchExtraTimeWinnerPayload
+  | MatchPenaltyWinnerPayload;
 
 // --- Aggregate --------------------------------------------------------------
 
@@ -441,6 +465,10 @@ export interface MatchPredictionPick {
    * carry the revealed score even though `isLocked`/reveal is still false.
    */
   spiedByMe?: boolean;
+  /** Knockout tie-break add-on (only when the 90' pick is a draw). */
+  tieKind?: 'extra_time' | 'penalty' | null;
+  /** Team backed to win in extra time / on penalties. */
+  tieWinnerTeamId?: string | null;
 }
 
 /**
@@ -455,6 +483,8 @@ export interface TournamentPredictionPick {
   payloadJson: string;
   isJoker: boolean;
   pointsAwarded: number;
+  /** ISO timestamp set once the slot has been resolved/scored; absent if pending. */
+  scoredAt?: string;
 }
 
 /** Wire response for the tournament-wide reveal endpoint. */

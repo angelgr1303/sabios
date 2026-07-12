@@ -27,6 +27,10 @@ public class PendingResolutionMatchView {
     public String motmPlayerId;
     public List<String> scorerPlayerIds;
     public List<String> assisterPlayerIds;
+    /** Who advanced (knockout); lets the admin form pre-fill the tie-break pickers. */
+    public String winnerTeamId;
+    /** How a knockout tie was settled: {@code extra_time} / {@code penalty_shootout}. */
+    public String resultDuration;
 
     public PendingResolutionMatchView() {
         // For frameworks needing a no-arg ctor.
@@ -50,5 +54,7 @@ public class PendingResolutionMatchView {
         this.motmPlayerId = match.motmPlayerId();
         this.scorerPlayerIds = match.scorerPlayerIdList();
         this.assisterPlayerIds = match.assisterPlayerIdList();
+        this.winnerTeamId = match.winnerTeamId();
+        this.resultDuration = match.resultDuration();
     }
 }

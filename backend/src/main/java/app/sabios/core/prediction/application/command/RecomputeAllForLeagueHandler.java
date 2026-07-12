@@ -18,8 +18,8 @@ import java.util.List;
  * <p>Tournament-wide types ({@code tournament_winner}, {@code top_scorer},
  * {@code group_winner}) require external truth values not present in
  * {@link RecomputeAllForLeague}; they are skipped here. Call
- * {@link ScoreTournamentPredictionsHandler} separately when those need
- * re-scoring.
+ * {@link ScoreTournamentGlobalsHandler} (globals) or {@code ScoreGroupStandings}
+ * (groups) separately when those need re-scoring.
  *
  * <p>Skips predictions whose match snapshot is unavailable (e.g. not yet
  * finished).

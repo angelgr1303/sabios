@@ -11,7 +11,9 @@ import app.sabios.core.prediction.domain.payload.LeagueWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchCardsPayload;
 import app.sabios.core.prediction.domain.payload.MatchAssisterPayload;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchExtraTimeWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchMvpPayload;
+import app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload;
 import app.sabios.core.prediction.domain.payload.MatchScorerPayload;
 import app.sabios.core.prediction.domain.payload.PredictionPayload;
 import app.sabios.core.prediction.domain.payload.SemifinalistsPayload;
@@ -87,6 +89,8 @@ public class PredictionPayloads {
             if (type.isCoachSacked())             return objectMapper.readValue(json, LeagueWinnerPayload.class);
             // month_mvp — player of the month: { playerId } (one prediction per month, by targetId).
             if (type.isMonthMvp())                return objectMapper.readValue(json, TopScorerPayload.class);
+            if (type.isMatchExtraTimeWinner())    return objectMapper.readValue(json, MatchExtraTimeWinnerPayload.class);
+            if (type.isMatchPenaltyWinner())      return objectMapper.readValue(json, MatchPenaltyWinnerPayload.class);
             throw new IllegalArgumentException(
                 "No payload deserializer registered for prediction type: " + type.value()
             );

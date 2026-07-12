@@ -17,6 +17,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import {
   PredictionShareService,
   ShareFallbackError,
+  GlobalSummaryRow,
 } from '@domain/service/share/prediction-share.service';
 import { Match, isLocked as isMatchLocked } from '@domain/model/match.model';
 import { Team } from '@domain/model/team.model';
@@ -36,6 +37,7 @@ import {
 } from '@domain/model/prediction.model';
 import { defer } from '@domain/function/promise.helper';
 import { serverTime, formatKickoff } from '@domain/function/date.helper';
+import { Alert } from '@domain/ionic/alert.ionic';
 
 type PredictionType =
   | 'match_exact'
@@ -171,6 +173,7 @@ function matchdayOrder(md: string): number {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R32')) return 95;
   if (up.startsWith('R16')) return 100;
   if (up.startsWith('QF'))  return 200 + parseInt(up.replace(/\D/g, '') || '0', 10);
   if (up.startsWith('SF'))  return 300 + parseInt(up.replace(/\D/g, '') || '0', 10);
@@ -184,6 +187,8 @@ function matchdayLabel(md: string): string {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return `Jornada ${m[1]}`;
+  if (up === 'R32') return 'Dieciseisavos';
+  if (up.startsWith('R32')) return `Dieciseisavos ${up.replace('R32', '').trim() || ''}`.trim();
   if (up === 'R16') return 'Octavos';
   if (up.startsWith('R16')) return `Octavos ${up.replace('R16', '').trim() || ''}`.trim();
   if (up.startsWith('QF')) return `Cuartos ${up.replace('QF', '').trim() || ''}`.trim();
@@ -210,6 +215,18 @@ function matchdayLabel(md: string): string {
         {{ isWorldCup(league) ? 'Apuestas globales' : 'Predicciones de temporada' }}
       </h2>
       <div class="flex-1 h-[2px] bg-sabios-gold/60 rounded-full"></div>
+      @if (hasGlobalPicks()) {
+        <button
+          type="button"
+          (click)="shareGlobals()"
+          aria-label="Compartir mis predicciones globales"
+          class="shrink-0 inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full
+                 bg-sabios-gold text-sabios-primary text-xs font-extrabold tracking-wide
+                 shadow-sabios-glow hover:brightness-105 active:scale-95 transition-all">
+          <ion-icon name="share-social-outline" class="text-sm"></ion-icon>
+          Compartir
+        </button>
+      }
     </div>
     <div appAnimateIn class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
       @for (slot of globalSlots; track slot.type) {
@@ -366,7 +383,7 @@ function matchdayLabel(md: string): string {
         <p class="text-xs text-sabios-muted mt-1">Las predicciones por partido aparecerán cuando estén disponibles.</p>
       </div>
     } @else {
-      <!-- Matchday accordion list, styled to match "Apuestas globales" — one
+      <!-- Matchday accordion list, styled to match "Predicciones globales" — one
            rounded white card with rows separated by border, each row is a
            click-to-toggle accordion header showing the matchday + counts. -->
       <div class="mx-2 rounded-2xl bg-white shadow-sabios-card ring-1 ring-black/5 overflow-hidden">
@@ -460,8 +477,10 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
   private readonly predictionApi = inject(PredictionApi);
   private readonly transloco = inject(TranslocoService);
   private readonly toast = inject(Toast);
+  private readonly alert = inject(Alert);
   private readonly shareService = inject(PredictionShareService);
   private readonly teamNamePipe = new TeamNamePipe();
+  private readonly flagPipe = new FlagPipe();
 
   /** Ordered teams of the user's `league_table` prediction (1st → last), kept so
    *  the share card can render the whole predicted table. Empty until placed. */
@@ -993,6 +1012,40 @@ export class PredictionsSegmentComponent extends BaseComponent implements OnInit
       return;
     }
     await this.router.navigate(['/leagues', this.leagueId, 'predict', slot.type]);
+  }
+
+  /** True once the user has placed at least one global prediction. */
+  protected hasGlobalPicks(): boolean {
+    return this.globalSlots.some((s) => !!s.pick);
+  }
+
+  /**
+   * Bundles ALL the user's global predictions into a single branded image and
+   * opens the native/web share sheet — organic growth, same play as the
+   * per-match share but for the whole globals board at once. Rows are built
+   * from the already-computed slot picks so the image mirrors the on-screen list.
+   */
+  protected async shareGlobals(): Promise<void> {
+    const rows: GlobalSummaryRow[] = this.globalSlots
+      .filter((s) => !!s.pick)
+      .map((s) => ({
+        emoji: s.emoji,
+        label: s.label,
+        parts: [{
+          flag: s.pick!.teamCode ? this.flagPipe.transform(s.pick!.teamCode) : undefined,
+          label: s.pick!.text ?? '',
+        }],
+      }));
+    if (rows.length === 0) return;
+    try {
+      await this.shareService.shareGlobalsSummary({ rows });
+    } catch (err) {
+      if (err instanceof ShareFallbackError) {
+        await this.toast.show('Imagen descargada. Compártela con el texto copiado.', 'info');
+        return;
+      }
+      await this.alert.show({ header: 'Compartir', message: 'No se pudo compartir la imagen.', buttons: ['OK'] });
+    }
   }
 
   protected async openGroupSlot(group: string): Promise<void> {

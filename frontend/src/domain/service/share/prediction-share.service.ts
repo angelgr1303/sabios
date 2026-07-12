@@ -24,6 +24,12 @@ export interface ShareCardData {
   /** PLATINUM per-match picks — rendered only when present. */
   mvpName?: string;
   scorerName?: string;
+  /** Knockout-draw tie-break pick — rendered only when present. */
+  tieKind?: 'extra_time' | 'penalty';
+  /** Flag emoji (already resolved via FlagPipe) of the backed tie-break winner. */
+  tieWinnerFlag?: string;
+  /** Display name (or code) of the backed tie-break winner. */
+  tieWinnerName?: string;
 }
 
 /** One segment of a global pick: an optional flag emoji before its label. */
@@ -380,36 +386,52 @@ export class PredictionShareService {
     ctx.font = '900 150px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     ctx.fillText(`${data.myHome} - ${data.myAway}`, cx, flagY + 40);
 
-    // PLATINUM extras (MVP / goalscorer) — only when the user picked them.
-    let extraY = 690;
-    ctx.font = '600 38px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    // Per-match extras — only when the user picked them. Tie-break first (it's
+    // the headline add-on for a knockout draw), then PLATINUM MVP / goalscorer.
+    // These lines start with an emoji, so they MUST be centered by ink bounds
+    // (fillInkCentered) — plain textAlign:'center' mis-measures emoji on WebKit
+    // and shifts the whole line to the right.
+    let extraY = 648;
+    const EXTRA_GAP = 52;
+    ctx.font = '600 36px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    if (data.tieKind) {
+      ctx.fillStyle = '#f4c95d';
+      const icon = data.tieKind === 'penalty' ? '🥅' : '⏱️';
+      const key = data.tieKind === 'penalty' ? 'share.tiePenaltyLine' : 'share.tieExtraTimeLine';
+      const name = `${data.tieWinnerFlag ?? ''} ${data.tieWinnerName ?? ''}`.trim();
+      this.fillInkCentered(ctx, `${icon} ${this.transloco.translate(key, { name })}`, cx, extraY);
+      extraY += EXTRA_GAP;
+    }
     if (data.mvpName) {
       ctx.fillStyle = '#f4c95d';
-      ctx.fillText(`⭐ ${this.transloco.translate('share.mvpLine', { name: data.mvpName })}`, cx, extraY);
-      extraY += 56;
+      this.fillInkCentered(ctx, `⭐ ${this.transloco.translate('share.mvpLine', { name: data.mvpName })}`, cx, extraY);
+      extraY += EXTRA_GAP;
     }
     if (data.scorerName) {
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`⚽ ${this.transloco.translate('share.scorerLine', { name: data.scorerName })}`, cx, extraY);
+      this.fillInkCentered(ctx, `⚽ ${this.transloco.translate('share.scorerLine', { name: data.scorerName })}`, cx, extraY);
+      extraY += EXTRA_GAP;
     }
 
-    // Adaptive footer block.
+    // Adaptive footer block — positioned below whatever extras rendered so it
+    // never collides with them. (No emoji here, so plain centered fillText is OK.)
     ctx.fillStyle = '#ffffff';
     if (this.isFinished(data)) {
+      const resultY = Math.max(806, extraY + 18);
       ctx.font = '700 40px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       ctx.fillText(
         this.transloco.translate('share.realResult', { h: data.realHome, a: data.realAway }),
-        cx, 800,
+        cx, resultY,
       );
       const pts = data.pointsAwarded ?? 0;
       if (pts > 0) {
         ctx.fillStyle = '#3ddc84';
         ctx.font = '900 64px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(this.transloco.translate('share.points', { pts }), cx, 880);
+        ctx.fillText(this.transloco.translate('share.points', { pts }), cx, resultY + 76);
       }
     } else {
       ctx.font = '700 46px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(this.transloco.translate('share.challenge'), cx, 840);
+      ctx.fillText(this.transloco.translate('share.challenge'), cx, Math.max(840, extraY + 28));
     }
 
     this.drawAttribution(ctx, S, S, cx);

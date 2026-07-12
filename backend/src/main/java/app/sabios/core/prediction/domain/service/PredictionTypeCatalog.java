@@ -35,7 +35,9 @@ public final class PredictionTypeCatalog {
         PredictionType.TOP_ASSISTER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
         PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.MATCH_CARDS,
         PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.MATCH_ASSISTER,
-        PredictionType.FINAL_SCORE
+        PredictionType.FINAL_SCORE,
+        // Desempate de eliminatorias (prórroga/penaltis) — solo formatos con KO.
+        PredictionType.MATCH_EXTRA_TIME_WINNER, PredictionType.MATCH_PENALTY_WINNER
     );
 
     /**
@@ -77,6 +79,10 @@ public final class PredictionTypeCatalog {
         ko.add(PredictionType.SEMIFINALISTS);
         ko.add(PredictionType.MVP);
         ko.add(PredictionType.FINAL_SCORE);
+        // Champions SÍ tiene prórroga/penaltis en sus eliminatorias; LaLiga
+        // (LEAGUE_TYPES a secas) nunca los ofrece.
+        ko.add(PredictionType.MATCH_EXTRA_TIME_WINNER);
+        ko.add(PredictionType.MATCH_PENALTY_WINNER);
         LEAGUE_KO_TYPES = Set.copyOf(ko);
     }
 

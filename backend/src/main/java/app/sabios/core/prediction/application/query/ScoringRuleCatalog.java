@@ -167,10 +167,28 @@ public final class ScoringRuleCatalog {
         CHAMPIONS.put("final_score_exact",
             new String[] { "Resultado exacto de la final 👑", "PLATINUM — acertar el marcador exacto de la final." });
 
+        // Desempate de eliminatorias — presente en los formatos CON knockouts
+        // (WC y Champions); LaLiga no los lista en su editor de reglas.
+        String[] etw = { "Ganador en la prórroga (PRO)", "PRO/PLATINUM — en empates de eliminatoria, acertar quién gana en la prórroga." };
+        String[] pw  = { "Ganador en los penaltis 👑", "PLATINUM — en empates de eliminatoria, acertar quién gana la tanda de penaltis." };
+        String[] pr  = { "Consolación de penaltis 👑", "PLATINUM — acertaste que habría penaltis aunque fallaste el ganador." };
+        WC.put("match_extra_time_winner", etw);
+        WC.put("match_penalty_winner", pw);
+        WC.put("match_penalty_reached", pr);
+        CHAMPIONS.put("match_extra_time_winner", etw);
+        CHAMPIONS.put("match_penalty_winner", pw);
+        CHAMPIONS.put("match_penalty_reached", pr);
+
         // Union: WC labels win for shared keys; club-exclusive keys are added.
         CATALOG.putAll(WC);
         CLUB.forEach(CATALOG::putIfAbsent);
         CHAMPIONS.forEach(CATALOG::putIfAbsent);
+        CATALOG.put("match_extra_time_winner",
+            new String[] { "Ganador en la prórroga", "PRO/PLATINUM — en empates de eliminatoria, acertar qué selección gana en la prórroga." });
+        CATALOG.put("match_penalty_winner",
+            new String[] { "Ganador en los penaltis 👑", "PLATINUM — en empates de eliminatoria, acertar qué selección gana la tanda de penaltis." });
+        CATALOG.put("match_penalty_reached",
+            new String[] { "Se llega a los penaltis 👑", "PLATINUM — consolación por acertar que la eliminatoria se decide en los penaltis, aunque falles quién gana la tanda." });
     }
 
     private ScoringRuleCatalog() {}

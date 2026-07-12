@@ -19,6 +19,19 @@ public record FootballDataMatch(
     Integer awayTeamExternalId,
     Integer homeGoals,
     Integer awayGoals,
-    String groupKey
+    String groupKey,
+    // 90-minute (regular-time) goals — only populated by the provider for
+    // knockout fixtures that ran into extra time / penalties; {@code null}
+    // otherwise (group games, or knockouts settled inside 90'). Used to post the
+    // knockout scoreline at 90' regardless of what happened afterwards.
+    Integer regularHomeGoals,
+    Integer regularAwayGoals,
+    // How the match was settled, normalised to the domain vocabulary
+    // ({@code regular} / {@code extra_time} / {@code penalty_shootout}); {@code null}
+    // when not reported. Backs the prórroga / penaltis predictions.
+    String duration,
+    // Provider winner hint ({@code HOME_TEAM} / {@code AWAY_TEAM} / {@code DRAW});
+    // lets knockouts decided after a level 90' (or extra time) resolve a winner.
+    String winner
 ) {
 }

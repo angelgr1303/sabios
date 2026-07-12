@@ -35,6 +35,7 @@ import { groupByPosition, positionBucketLabelKey, PositionGroup, PositionBucket 
 import { ApiClient } from '@domain/service/network/api.client';
 import {
   Prediction, MatchExactPayload, MatchMvpPayload, MatchCardsPayload, MatchScorerPayload, MatchAssisterPayload,
+  MatchExtraTimeWinnerPayload, MatchPenaltyWinnerPayload,
   MatchPredictionPick, MatchPlatinumPredictionPick, MatchCardsRange,
   parsePayload, serializePayload,
 } from '@domain/model/prediction.model';
@@ -44,7 +45,7 @@ import { PowerUpApi } from '@domain/service/api/powerup.api';
 import { PowerUpStore } from '@domain/store/powerup.store';
 import { WalletStore } from '@domain/store/wallet.store';
 import { POWER_UP_COST, PowerUpType } from '@domain/model/powerup.model';
-import { PredictionShareService, ShareFallbackError } from '@domain/service/share/prediction-share.service';
+import { PredictionShareService, ShareFallbackError, ShareCardData } from '@domain/service/share/prediction-share.service';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
 import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
 import { InterstitialAdService } from '@domain/service/ads/interstitial-ad.service';
@@ -242,6 +243,14 @@ interface MatchLike {
               </div>
             }
 
+            @if (isKnockoutMatch()) {
+              <div class="mb-2 px-3 py-2 rounded-xl bg-sabios-primary/5 ring-1 ring-sabios-primary/15
+                          text-xs text-sabios-primary flex items-center gap-2">
+                <ion-icon name="information-circle-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
+                <span>En eliminatorias el marcador cuenta solo los 90 minutos (sin prórroga ni penaltis).</span>
+              </div>
+            }
+
             @if (myPrediction && !editing) {
               <div class="bg-white rounded-2xl ring-2 ring-sabios-accent/70 shadow-sabios-glow
                           px-4 py-4 flex items-center justify-between gap-3">
@@ -294,6 +303,35 @@ interface MatchLike {
                   }
                 </div>
               </div>
+
+              <!-- Saved knockout-draw add-on (prórroga / penaltis) — a highlighted,
+                   screenshot-worthy card, shown only when the saved score is a draw. -->
+              @if (isKnockoutMatch() && myHomeGoals === myAwayGoals && (etGoesToPenalties || etWinnerTeamId)) {
+                <div class="mt-2 rounded-2xl overflow-hidden ring-1 ring-sabios-accent/40 shadow-sabios-glow
+                            bg-white flex items-stretch">
+                  <div class="w-1.5 shrink-0 bg-sabios-gold"></div>
+                  <div class="flex-1 min-w-0 px-4 py-3 flex items-center gap-3">
+                    <span class="text-3xl leading-none">{{ etGoesToPenalties ? '🥅' : '⏱️' }}</span>
+                    <div class="flex-1 min-w-0 text-left">
+                      <p class="text-[10px] font-extrabold uppercase tracking-[0.15em] text-sabios-gold-dk">
+                        {{ etGoesToPenalties ? 'Se decide en los penaltis' : 'Se decide en la prórroga' }}
+                      </p>
+                      @if (myTieWinnerId(); as wid) {
+                        <p class="mt-0.5 font-display font-extrabold text-sabios-primary text-lg leading-tight flex items-center gap-2 truncate">
+                          <span class="text-2xl leading-none">{{ teamCodeForId(wid) | flag }}</span>
+                          <span class="truncate">Gana {{ teamNameForId(wid) || teamCodeForId(wid) }}</span>
+                        </p>
+                      } @else {
+                        <p class="mt-0.5 text-sm font-semibold text-sabios-muted">Sin ganador elegido</p>
+                      }
+                    </div>
+                    @if (tieWinnerPoints > 0) {
+                      <app-points-pill class="shrink-0" [value]="tieWinnerPoints" prefix="+"></app-points-pill>
+                    }
+                  </div>
+                </div>
+              }
+
               @if (!isLockedYet()) {
                 <div class="flex justify-center mt-2">
                   @if (isPro(selectedLeague)) {
@@ -334,6 +372,82 @@ interface MatchLike {
                     [(ngModel)]="editAway"
                     class="sabios-score-input">
                 </div>
+
+                <!-- Knockout draw → predict the extra-time / penalty outcome. -->
+                @if (isKnockoutMatch() && isDrawEdit() && homeTeamId() && awayTeamId()) {
+                  <div class="mt-5 pt-4 border-t border-slate-100">
+                    @if (selectedLeague?.tier === 'free') {
+                      <div class="text-center">
+                        <div class="text-2xl mb-1">🔒</div>
+                        <p class="text-sm font-extrabold text-sabios-primary">¿Empate? Predice la prórroga</p>
+                        <p class="text-xs text-sabios-muted mt-1">
+                          Quién gana en la prórroga (PRO) y, en PLATINUM, si se decide en penaltis y quién los gana.
+                        </p>
+                        <button type="button" (click)="navigateToUpgrade()"
+                          class="mt-3 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl
+                                 bg-sabios-gold text-sabios-primary font-extrabold text-sm shadow-sabios-glow active:scale-[0.98]">
+                          <ion-icon name="sparkles"></ion-icon> Activar PRO
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent mb-2 text-center">
+                        ⏱️ Ganador en la prórroga
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" (click)="pickExtraTimeWinner(homeTeamId())"
+                          [class]="propBtnClass(etWinnerTeamId === homeTeamId())">
+                          <span class="text-3xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+                          <span class="text-xs font-extrabold tracking-wider text-sabios-primary">{{ match?.homeTeam?.code }}</span>
+                        </button>
+                        <button type="button" (click)="pickExtraTimeWinner(awayTeamId())"
+                          [class]="propBtnClass(etWinnerTeamId === awayTeamId())">
+                          <span class="text-3xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+                          <span class="text-xs font-extrabold tracking-wider text-sabios-primary">{{ match?.awayTeam?.code }}</span>
+                        </button>
+                      </div>
+                      @if (selectedLeague?.tier === 'platinum') {
+                        <button type="button" (click)="pickPenalties()"
+                          [class]="etGoesToPenalties
+                            ? 'mt-2 w-full py-2.5 rounded-xl ring-2 ring-sabios-gold bg-sabios-gold/20 font-extrabold text-sabios-primary active:scale-[0.98] transition-all'
+                            : 'mt-2 w-full py-2.5 rounded-xl ring-1 ring-black/5 bg-white font-extrabold text-sabios-primary active:scale-[0.98] transition-all'">
+                          🥅 Se decide en penaltis
+                        </button>
+                      } @else {
+                        <!-- PRO: penalties is a PLATINUM perk — shown locked to drive the upsell. -->
+                        <button type="button" (click)="navigateToUpgrade()"
+                          class="mt-2 w-full py-2.5 rounded-xl ring-1 ring-black/5 bg-sabios-bg/60
+                                 font-extrabold text-sabios-muted active:scale-[0.98] transition-all
+                                 flex items-center justify-center gap-2">
+                          <ion-icon name="lock-closed"></ion-icon>
+                          🥅 Se decide en penaltis
+                          <span class="px-2 py-0.5 rounded-full bg-sabios-primary/10 text-sabios-primary text-[9px] font-extrabold uppercase tracking-wider">Platinum</span>
+                        </button>
+                      }
+                      <p class="text-[11px] text-sabios-muted mt-2 text-center">
+                        Obligatorio para guardar — solo puntúa si el partido acaba en empate.
+                      </p>
+
+                      @if (selectedLeague?.tier === 'platinum' && etGoesToPenalties) {
+                        <div class="text-[11px] uppercase tracking-[0.18em] font-extrabold text-sabios-accent mt-4 mb-2 text-center">
+                          🎯 Ganador en los penaltis
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                          <button type="button" (click)="pickPenaltyWinner(homeTeamId())"
+                            [class]="propBtnClass(penWinnerTeamId === homeTeamId())">
+                            <span class="text-3xl leading-none">{{ (match?.homeTeam?.code || '') | flag }}</span>
+                            <span class="text-xs font-extrabold tracking-wider text-sabios-primary">{{ match?.homeTeam?.code }}</span>
+                          </button>
+                          <button type="button" (click)="pickPenaltyWinner(awayTeamId())"
+                            [class]="propBtnClass(penWinnerTeamId === awayTeamId())">
+                            <span class="text-3xl leading-none">{{ (match?.awayTeam?.code || '') | flag }}</span>
+                            <span class="text-xs font-extrabold tracking-wider text-sabios-primary">{{ match?.awayTeam?.code }}</span>
+                          </button>
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+
                 <div class="mt-4 flex items-center gap-2">
                   @if (editing && myPrediction) {
                     <button
@@ -512,6 +626,12 @@ interface MatchLike {
                       }
                       @if (p.sabotagedByDisplayName) {
                         <p appAnimateIn variant="slide" class="text-xs text-sabios-danger font-bold">{{ t('powerups.attribution', { name: p.sabotagedByDisplayName }) }}</p>
+                      }
+                      @if (tieIcon(p); as icon) {
+                        <p class="text-[11px] font-semibold text-sabios-muted flex items-center gap-1 mt-0.5">
+                          <span>{{ icon }}</span>
+                          <span>{{ teamCodeForId(p.tieWinnerTeamId ?? null) | flag }} {{ teamCodeForId(p.tieWinnerTeamId ?? null) }}</span>
+                        </p>
                       }
                       <app-reaction-bar
                         [predictionId]="p.predictionId"
@@ -1297,6 +1417,15 @@ interface MatchLike {
                         <p class="text-xs text-white/50">Predice quién marca gol</p>
                       </div>
                     </div>
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl
+                                bg-white/[0.07] backdrop-blur-sm">
+                      <span class="w-9 h-9 rounded-lg bg-amber-400/20 flex items-center justify-center
+                                   text-lg" aria-hidden="true">&#x23F1;&#xFE0F;</span>
+                      <div>
+                        <p class="text-sm font-bold text-white/90">Prórroga y penaltis</p>
+                        <p class="text-xs text-white/50">Prórroga y penaltis — en empates de eliminatoria, predice quién gana en la prórroga (PRO) y, en PLATINUM, si se decide en penaltis y quién los gana.</p>
+                      </div>
+                    </div>
                   </div>
 
                   <button
@@ -1601,8 +1730,23 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   /** Inline-edit state. */
   public editing = false;
+  /**
+   * True only while a save is in flight. A NEW prediction saves with
+   * editing=false (the form shows because there's no prediction yet); place()
+   * refreshes the store mid-save and fires recomputeMyPrediction, which would
+   * otherwise null the just-picked prórroga/penaltis winner before reconcile
+   * persists it. This flag guards that window.
+   */
+  private saving = false;
   public editHome: number | null = null;
   public editAway: number | null = null;
+
+  /** Knockout-draw extra-time / penalty flow (only when the predicted 90' is a draw). */
+  public etWinnerTeamId: string | null = null;
+  public etGoesToPenalties = false;
+  public penWinnerTeamId: string | null = null;
+  /** Points awarded for the saved prórroga/penaltis pick (0 until scored / if wrong). */
+  public tieWinnerPoints = 0;
 
   /** True when the user belongs to at least one PLATINUM league. */
   public hasPlatinumLeague = false;
@@ -1787,6 +1931,15 @@ export class MatchDetailPage extends BasePage implements OnInit {
     if (this.allMatches.length === 0) {
       this.matchApi.fetchAll().catch(() => {});
     }
+    // Teams fetch in parallel with the match; if they land after it, re-enrich
+    // so team ids/codes populate. Without this the match keeps the id-less
+    // '???' fallback and the knockout tie-break block stays hidden.
+    this.subscribe(this.teamStore.teams$, () => {
+      if (this.rawMatch) {
+        this.match = this.enrich(this.rawMatch);
+        this.cdr.markForCheck();
+      }
+    });
     this.subscribe(this.leagueApi.all$(), (ls) => {
       this.allLeagues = ls;
       this.hasPlatinumLeague = ls.some((l) => l.tier === 'platinum');
@@ -2109,6 +2262,35 @@ export class MatchDetailPage extends BasePage implements OnInit {
       pointsAwarded: own.pointsAwarded,
       isJoker: own.isJoker,
     };
+
+    // Hydrate the knockout-draw add-on so editing pre-selects the saved choice.
+    // Skip while editing OR mid-save so we don't clobber the user's in-progress
+    // pick (a new prediction saves with editing=false, and place() refreshes the
+    // store → this recompute would otherwise null the pick before reconcile runs).
+    if (!this.editing && !this.saving) {
+      const pen = predictions.find((p) =>
+        p.leagueId === leagueId && p.type === 'match_penalty_winner' && p.targetId === matchId);
+      const etw = predictions.find((p) =>
+        p.leagueId === leagueId && p.type === 'match_extra_time_winner' && p.targetId === matchId);
+      if (pen) {
+        const pp = parsePayload(pen) as MatchPenaltyWinnerPayload | null;
+        this.etGoesToPenalties = true;
+        this.penWinnerTeamId = pp?.teamId ?? null;
+        this.etWinnerTeamId = null;
+        this.tieWinnerPoints = pen.pointsAwarded ?? 0;
+      } else if (etw) {
+        const ep = parsePayload(etw) as MatchExtraTimeWinnerPayload | null;
+        this.etWinnerTeamId = ep?.teamId ?? null;
+        this.etGoesToPenalties = false;
+        this.penWinnerTeamId = null;
+        this.tieWinnerPoints = etw.pointsAwarded ?? 0;
+      } else {
+        this.etWinnerTeamId = null;
+        this.etGoesToPenalties = false;
+        this.penWinnerTeamId = null;
+        this.tieWinnerPoints = 0;
+      }
+    }
   }
 
   protected get myHomeGoals(): number {
@@ -2158,8 +2340,170 @@ export class MatchDetailPage extends BasePage implements OnInit {
   }
 
   protected isReadyToSubmit(): boolean {
-    return this.editHome !== null && this.editAway !== null
+    const scoreOk = this.editHome !== null && this.editAway !== null
         && Number(this.editHome) >= 0 && Number(this.editAway) >= 0;
+    return scoreOk && !this.tieBreakRequiredButMissing();
+  }
+
+  /**
+   * A knockout draw in a PRO/PLATINUM league must carry a prórroga/penaltis
+   * winner before it can be saved — a tie has to resolve. FREE leagues have no
+   * picker, so the draw alone is enough. Mirrors the picker's visibility
+   * condition (incl. team ids) so the Save button is never disabled when the
+   * picker can't render.
+   */
+  protected tieBreakRequiredButMissing(): boolean {
+    const tier = this.selectedLeague?.tier;
+    if (tier !== 'pro' && tier !== 'platinum') return false;
+    if (!this.isKnockoutMatch() || !this.isDrawEdit()) return false;
+    if (!this.homeTeamId() || !this.awayTeamId()) return false;
+    return !this.tieBreakComplete();
+  }
+
+  /** True once the knockout tie-break pick is complete for the current mode. */
+  protected tieBreakComplete(): boolean {
+    return this.etGoesToPenalties ? !!this.penWinnerTeamId : !!this.etWinnerTeamId;
+  }
+
+  /** Localised round label for the banner (e.g. "Octavos", "Dieciseisavos"). */
+  protected stageLabel(stage?: string): string {
+    const key: Record<string, string> = {
+      round_of_32: 'matches.roundOf32',
+      round_of_16: 'matches.roundOf16',
+      quarter:     'matches.quarterFinals',
+      semi:        'matches.semiFinals',
+      final:       'matches.final',
+    };
+    return this.transloco.translate(key[stage ?? ''] ?? 'match.groupStage');
+  }
+
+  /** True for a knockout-stage fixture (R32 / R16 / QF / SF / Final). */
+  protected isKnockoutMatch(): boolean {
+    const s = this.match?.stage;
+    return s === 'round_of_32' || s === 'round_of_16' || s === 'quarter' || s === 'semi' || s === 'final';
+  }
+
+  protected homeTeamId(): string { return this.match?.homeTeam?.id ?? ''; }
+  protected awayTeamId(): string { return this.match?.awayTeam?.id ?? ''; }
+
+  /** Team code for a home/away team id (for displaying the saved prórroga/penaltis pick). */
+  protected teamCodeForId(teamId: string | null): string {
+    if (!teamId) return '';
+    if (this.match?.homeTeam?.id === teamId) return this.match?.homeTeam?.code ?? '';
+    if (this.match?.awayTeam?.id === teamId) return this.match?.awayTeam?.code ?? '';
+    return '';
+  }
+
+  /**
+   * Localized team name for a home/away team id (used in the highlighted
+   * own-pick card and the share image). Resolves the country name in the
+   * user's language via `grupos.teams.<code>`, falling back to the English
+   * name the API provides when a code isn't mapped.
+   */
+  protected teamNameForId(teamId: string | null): string {
+    if (!teamId) return '';
+    const code = this.teamCodeForId(teamId);
+    if (code) {
+      const key = `grupos.teams.${code.toLowerCase()}`;
+      const localized = this.transloco.translate(key);
+      if (localized && localized !== key) return localized;
+    }
+    if (this.match?.homeTeam?.id === teamId) return this.match?.homeTeam?.name ?? '';
+    if (this.match?.awayTeam?.id === teamId) return this.match?.awayTeam?.name ?? '';
+    return '';
+  }
+
+  /** The team the current user backed for the tie-break (penalty winner takes priority). */
+  protected myTieWinnerId(): string | null {
+    return this.etGoesToPenalties ? this.penWinnerTeamId : this.etWinnerTeamId;
+  }
+
+  /** Emoji for another member's tie-break pick, or null when they made none. */
+  protected tieIcon(p: MatchPredictionPick): string | null {
+    if (p.tieKind === 'penalty') return '🥅';
+    if (p.tieKind === 'extra_time') return '⏱️';
+    return null;
+  }
+
+  /** Tie-break fields for the share card — only on a knockout draw with a pick. */
+  private shareTiePart(): Partial<ShareCardData> {
+    if (!this.isKnockoutMatch() || this.myHomeGoals !== this.myAwayGoals) return {};
+    const wid = this.myTieWinnerId();
+    if (!wid) return {};
+    return {
+      tieKind: this.etGoesToPenalties ? 'penalty' : 'extra_time',
+      tieWinnerFlag: this.flagPipe.transform(this.teamCodeForId(wid)),
+      tieWinnerName: this.teamNameForId(wid) || this.teamCodeForId(wid),
+    };
+  }
+
+  /** True when the score being edited is a (filled) draw. */
+  protected isDrawEdit(): boolean {
+    return this.editHome !== null && this.editAway !== null
+        && Number(this.editHome) === Number(this.editAway);
+  }
+
+  protected pickExtraTimeWinner(teamId: string): void {
+    this.etWinnerTeamId = teamId;
+    this.etGoesToPenalties = false;
+    this.penWinnerTeamId = null;
+    this.cdr.markForCheck();
+  }
+
+  protected pickPenalties(): void {
+    this.etGoesToPenalties = true;
+    this.etWinnerTeamId = null;
+    this.cdr.markForCheck();
+  }
+
+  protected pickPenaltyWinner(teamId: string): void {
+    this.penWinnerTeamId = teamId;
+    this.cdr.markForCheck();
+  }
+
+  /** Tailwind classes for a knockout team-pick button (selected vs not). */
+  protected propBtnClass(selected: boolean): string {
+    return selected
+      ? 'flex flex-col items-center gap-1 py-3 rounded-xl ring-2 ring-sabios-gold bg-sabios-gold/20 active:scale-[0.98] transition-all'
+      : 'flex flex-col items-center gap-1 py-3 rounded-xl ring-1 ring-black/5 bg-white active:scale-[0.98] transition-all';
+  }
+
+  /**
+   * Reconcile the knockout-draw add-on after the 90' score is saved. Persists the
+   * chosen add-on (penalty winner for PLATINUM "penaltis", else extra-time winner
+   * for PRO+) and DELETES the other one — so a stale prórroga/penaltis pick can
+   * never score once the score is no longer a draw or the choice changes. For a
+   * non-draw / non-knockout / FREE / nothing-picked case both add-ons are dropped.
+   */
+  private async reconcileKnockoutDrawPrediction(): Promise<void> {
+    const leagueId = this.selectedLeagueId;
+    const matchId = this.matchId;
+    if (!leagueId || !matchId) return;
+    const tier = this.selectedLeague?.tier;
+    const drawKnockout = this.isKnockoutMatch() && this.isDrawEdit();
+    const wantPen = drawKnockout && tier === 'platinum' && this.etGoesToPenalties && !!this.penWinnerTeamId;
+    const wantEtw = drawKnockout && (tier === 'pro' || tier === 'platinum')
+      && !this.etGoesToPenalties && !!this.etWinnerTeamId;
+
+    if (wantPen) {
+      await this.predictionApi.place({
+        id: uuid(), leagueId, type: 'match_penalty_winner', targetId: matchId,
+        payloadJson: serializePayload({ matchId, teamId: this.penWinnerTeamId! }, 'match_penalty_winner'),
+        isJoker: false,
+      });
+      await this.predictionApi.remove(leagueId, 'match_extra_time_winner', matchId);
+    } else if (wantEtw) {
+      await this.predictionApi.place({
+        id: uuid(), leagueId, type: 'match_extra_time_winner', targetId: matchId,
+        payloadJson: serializePayload({ matchId, teamId: this.etWinnerTeamId! }, 'match_extra_time_winner'),
+        isJoker: false,
+      });
+      await this.predictionApi.remove(leagueId, 'match_penalty_winner', matchId);
+    } else {
+      // Not a draw (or FREE / nothing picked) → drop both add-ons so neither scores.
+      await this.predictionApi.remove(leagueId, 'match_extra_time_winner', matchId);
+      await this.predictionApi.remove(leagueId, 'match_penalty_winner', matchId);
+    }
   }
 
   protected async submitPrediction(): Promise<void> {
@@ -2170,6 +2514,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
     }
     const home = Number(this.editHome);
     const away = Number(this.editAway);
+    this.saving = true;
     try {
       const command: PlacePrediction = {
         id: this.myPrediction?.id ?? uuid(),
@@ -2183,24 +2528,31 @@ export class MatchDetailPage extends BasePage implements OnInit {
         isJoker: this.myPrediction?.isJoker ?? false,
       };
       await this.loading.wrap(this.predictionApi.place(command), 'Guardando...');
+      // Reconcile the extra-time / penalty add-on (place the chosen one, delete
+      // any stale one) before clearing edit state.
+      await this.reconcileKnockoutDrawPrediction();
       this.haptics.success();
       await this.toast.show('Predicción guardada', 'success');
+      // Close the editor immediately (don't wait for the async store refresh to
+      // recompute myPrediction) — optimistically reflect the just-saved pick.
+      this.myPrediction = {
+        id: command.id,
+        homeGoals: home,
+        awayGoals: away,
+        pointsAwarded: this.myPrediction?.pointsAwarded ?? 0,
+        isJoker: command.isJoker ?? false,
+      };
       this.editing = false;
       this.editHome = null;
       this.editAway = null;
+      this.cdr.markForCheck();
       // fetchForLeague inside `place` already refreshed the store, so
       // recomputeMyPrediction will fire via the subscription.
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    } finally {
+      this.saving = false;
     }
-  }
-
-  protected isExactMatch(p: MatchPredictionPick): boolean {
-    if (!this.match) return false;
-    const h = this.match.homeGoals;
-    const a = this.match.awayGoals;
-    if (h === null || h === undefined || a === null || a === undefined) return false;
-    return p.homeGoals === h && p.awayGoals === a;
   }
 
   /**
@@ -2226,6 +2578,7 @@ export class MatchDetailPage extends BasePage implements OnInit {
         pointsAwarded: this.myPrediction.pointsAwarded,
         mvpName: this.myMvpPrediction ? this.mvpPlayerName(this.myMvpPrediction.playerId) : undefined,
         scorerName: this.myScorerPrediction ? this.scorerPlayerName(this.myScorerPrediction.playerId) : undefined,
+        ...this.shareTiePart(),
       });
     } catch (err) {
       if (err instanceof ShareFallbackError) {
@@ -2234,6 +2587,14 @@ export class MatchDetailPage extends BasePage implements OnInit {
       }
       await this.alert.show({ header: this.transloco.translate('share.button'), message: defaultError(err), buttons: ['OK'] });
     }
+  }
+
+  protected isExactMatch(p: MatchPredictionPick): boolean {
+    if (!this.match) return false;
+    const h = this.match.homeGoals;
+    const a = this.match.awayGoals;
+    if (h === null || h === undefined || a === null || a === undefined) return false;
+    return p.homeGoals === h && p.awayGoals === a;
   }
 
   private enrich(m: Match): MatchLike {
@@ -2247,8 +2608,11 @@ export class MatchDetailPage extends BasePage implements OnInit {
       matchday: m.matchday,
       stage: m.stage,
       competitionCode: m.competitionCode,
-      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: club ? home.crestUrl : undefined } : { code: '???' },
-      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: club ? away.crestUrl : undefined } : { code: '???' },
+      // Keep the team id from the match itself even when the team store hasn't
+      // loaded yet — the knockout tie-break block is gated on home/away team
+      // ids, so dropping them here hides it on cold loads (deep links / push).
+      homeTeam: home ? { id: home.id, code: home.code, name: home.name, crestUrl: club ? home.crestUrl : undefined } : { id: m.homeTeamId, code: '???' },
+      awayTeam: away ? { id: away.id, code: away.code, name: away.name, crestUrl: club ? away.crestUrl : undefined } : { id: m.awayTeamId, code: '???' },
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
       kickoffAt: m.kickoffAt,

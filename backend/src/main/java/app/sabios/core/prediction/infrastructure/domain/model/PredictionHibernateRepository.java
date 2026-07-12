@@ -5,13 +5,18 @@ import app.sabios.core.prediction.application.query.LeaderboardEntry;
 import app.sabios.core.prediction.application.query.MatchPredictionView;
 import app.sabios.core.prediction.domain.model.Prediction;
 import app.sabios.core.prediction.domain.model.PredictionRepository;
+import app.sabios.core.prediction.domain.model.PredictionType;
 import app.sabios.core.prediction.domain.payload.MatchExactPayload;
+import app.sabios.core.prediction.domain.payload.MatchExtraTimeWinnerPayload;
+import app.sabios.core.prediction.domain.payload.MatchPenaltyWinnerPayload;
 import app.sabios.shared.ddd.HibernateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -178,12 +183,16 @@ public class PredictionHibernateRepository
 
     @Override
     public List<Prediction> findByMatchIdAcrossLeagues(String matchId) {
-        // matchId is stored in targetId for match_exact, match_mvp, match_cards,
-        // match_scorer and match_assister.
+        // matchId is stored in targetId for every match-level prediction:
+        // match_exact, match_mvp, match_cards, match_scorer, match_assister and
+        // the knockout tie-break bets (match_extra_time_winner /
+        // match_penalty_winner). All are scored by ScorePredictionsForMatch, so
+        // all must be loaded -- omitting one leaves those bets unscored.
         return em.createQuery(
                 "SELECT p FROM Prediction p " +
                 "WHERE p.targetId = :matchId " +
-                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer, :matchAssister)",
+                "  AND p.type.value IN (:matchExact, :matchMvp, :matchCards, :matchScorer, " +
+                "                       :matchAssister, :matchEtWinner, :matchPenWinner)",
                 Prediction.class
             )
             .setParameter("matchId", matchId)
@@ -192,6 +201,8 @@ public class PredictionHibernateRepository
             .setParameter("matchCards", "match_cards")
             .setParameter("matchScorer", "match_scorer")
             .setParameter("matchAssister", "match_assister")
+            .setParameter("matchEtWinner", "match_extra_time_winner")
+            .setParameter("matchPenWinner", "match_penalty_winner")
             .getResultList();
     }
 
@@ -223,8 +234,55 @@ public class PredictionHibernateRepository
             .setParameter("matchId", matchId)
             .getResultList();
 
-        return rows.stream().map(this::toMatchView).toList();
+        Map<String, TieInfo> tieByUser = tieBreaksByUser(leagueId, matchId);
+        return rows.stream().map(r -> toMatchView(r, tieByUser)).toList();
     }
+
+    /**
+     * Builds a {@code userId -> TieInfo} map of knockout tie-break add-on picks
+     * (extra-time / penalty winner) for this match, carrying the points each
+     * scored so the reveal list can add them to the 90' total. A user has at
+     * most one (the frontend deletes the other on save).
+     */
+    private Map<String, TieInfo> tieBreaksByUser(String leagueId, String matchId) {
+        List<Object[]> rows = em.createQuery(
+                "SELECT p.userId, p.type.value, p.payloadJson, p.pointsAwarded " +
+                "FROM Prediction p " +
+                "WHERE p.leagueId = :leagueId " +
+                "  AND p.targetId = :matchId " +
+                "  AND p.type.value IN (:etw, :pen)",
+                Object[].class
+            )
+            .setParameter("leagueId", leagueId)
+            .setParameter("matchId", matchId)
+            .setParameter("etw", PredictionType.MATCH_EXTRA_TIME_WINNER)
+            .setParameter("pen", PredictionType.MATCH_PENALTY_WINNER)
+            .getResultList();
+
+        Map<String, TieInfo> map = new HashMap<>();
+        for (Object[] row : rows) {
+            String userId = (String) row[0];
+            String typeVal = (String) row[1];
+            String payloadJson = (String) row[2];
+            Integer tiePoints = (Integer) row[3];
+            boolean isPenalty = PredictionType.MATCH_PENALTY_WINNER.equals(typeVal);
+            String teamId = null;
+            try {
+                if (isPenalty) {
+                    teamId = ((MatchPenaltyWinnerPayload) payloads.deserialize(
+                        payloadJson, PredictionType.matchPenaltyWinner())).teamId();
+                } else {
+                    teamId = ((MatchExtraTimeWinnerPayload) payloads.deserialize(
+                        payloadJson, PredictionType.matchExtraTimeWinner())).teamId();
+                }
+            } catch (Exception ignored) { /* malformed payload — leave null winner */ }
+            map.put(userId, new TieInfo(isPenalty ? "penalty" : "extra_time", teamId, tiePoints != null ? tiePoints : 0));
+        }
+        return map;
+    }
+
+    /** A user's knockout tie-break pick plus the points it scored. */
+    private record TieInfo(String kind, String teamId, int points) {}
 
     @Override
     public List<Prediction> findMatchLevelPlatinumByLeagueAndMatch(String leagueId, String matchId) {
@@ -246,7 +304,7 @@ public class PredictionHibernateRepository
             .getResultList();
     }
 
-    private MatchPredictionView toMatchView(Object[] row) {
+    private MatchPredictionView toMatchView(Object[] row, Map<String, TieInfo> tieByUser) {
         String predictionId = (String) row[0];
         String userId = (String) row[1];
         String displayName = (String) row[2];
@@ -262,7 +320,14 @@ public class PredictionHibernateRepository
             away = p.awayGoals();
         } catch (Exception ignored) { /* malformed payload — leave nulls */ }
 
-        return new MatchPredictionView(predictionId, userId, displayName, home, away, points, lockedAt != null, joker);
+        TieInfo tie = tieByUser.get(userId);
+        String tieKind = tie != null ? tie.kind() : null;
+        String tieWinnerTeamId = tie != null ? tie.teamId() : null;
+        // Reveal-list badge shows the participant's full points for this match:
+        // 90' result + the knockout tie-break (prórroga/penaltis) add-on.
+        int total = (points != null ? points : 0) + (tie != null ? tie.points() : 0);
+
+        return new MatchPredictionView(predictionId, userId, displayName, home, away, total, lockedAt != null, joker, tieKind, tieWinnerTeamId);
     }
 
     @Override

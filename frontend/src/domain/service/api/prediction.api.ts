@@ -62,7 +62,11 @@ export class PredictionApi {
 
   public async fetchForLeague(leagueId: string): Promise<void> {
     const items = await this.api.get<Prediction[]>(`/predictions/${leagueId}`);
-    this.store.saveAll(items);
+    // Authoritative for this league: replace its slice (don't merge) so a
+    // deleted add-on (e.g. penalty winner → switched to extra time) is removed
+    // and can't resurface as a stale chip after reload.
+    this.store.replaceForLeague({ leagueId, items });
+    this.store.snapshot();
   }
 
   /**
@@ -131,6 +135,16 @@ export class PredictionApi {
   public async place(command: PlacePrediction): Promise<void> {
     await this.api.post('/predictions/place', command);
     await this.fetchForLeague(command.leagueId);
+  }
+
+  /**
+   * Delete the caller's prediction in the (type, targetId) slot. Used to
+   * reconcile the conditional knockout-draw add-ons (prórroga / penaltis) when
+   * the predicted score stops being a draw or the choice changes.
+   */
+  public async remove(leagueId: string, type: PredictionType, targetId: string): Promise<void> {
+    await this.api.delete(`/predictions/${leagueId}/${type}/${targetId}`);
+    await this.fetchForLeague(leagueId);
   }
 
   public async joker(leagueId: string, predictionId: string): Promise<void> {

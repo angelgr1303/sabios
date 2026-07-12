@@ -23,7 +23,7 @@ interface HouseAd {
 }
 
 const HOUSE_ADS: HouseAd[] = [
-  { text: 'Sin anuncios + joker + predicciones extra', cta: 'PRO desde 10 €' },
+  { text: 'Sin anuncios + joker + predicciones extra', cta: 'PRO desde 10 €' },
   { text: '¿Sabías que PRO te da 10 miembros por liga?', cta: 'Ver planes' },
   { text: 'Predicciones avanzadas solo en PRO 🎯', cta: 'Desbloquear' },
 ];

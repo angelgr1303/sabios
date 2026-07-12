@@ -69,8 +69,8 @@ import { AdminPageHeaderComponent } from '@app/ui/admin/shared/admin-page-header
           <div class="kpi-card__icon kpi-card__icon--purple">
             <ion-icon name="cash-outline"></ion-icon>
           </div>
-          <div class="kpi-card__value">€{{ s.totalRevenueEur | number }}</div>
-          <div class="kpi-card__label">Ingresos Stripe</div>
+          <div class="kpi-card__value">{{ (s.totalRevenueCents / 100) | number:'1.2-2' }} €</div>
+          <div class="kpi-card__label">Ingresos Stripe (estimado)</div>
           <div class="kpi-card__delta kpi-card__delta--muted">
             Bruto, antes de comisiones
           </div>

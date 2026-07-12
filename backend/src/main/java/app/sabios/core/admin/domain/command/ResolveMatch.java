@@ -14,5 +14,6 @@ public record ResolveMatch(
     Integer totalCards,
     String motmPlayerId,
     List<String> scorerPlayerIds,
-    List<String> assisterPlayerIds
+    List<String> assisterPlayerIds,
+    String duration
 ) implements Command {}

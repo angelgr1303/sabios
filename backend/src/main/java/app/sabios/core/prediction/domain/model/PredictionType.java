@@ -43,6 +43,12 @@ public class PredictionType {
     public static final String MATCH_SCORER       = "match_scorer";
     public static final String MATCH_ASSISTER     = "match_assister";
     public static final String FINAL_SCORE        = "final_score";
+    // Knockout-only team picks, shown only when the predicted 90' score is a draw,
+    // auto-resolved from football-data's score.duration + winner.
+    // MATCH_EXTRA_TIME_WINNER (who wins in extra time) is PRO+; MATCH_PENALTY_WINNER
+    // (who wins the shootout) is PLATINUM-only.
+    public static final String MATCH_EXTRA_TIME_WINNER = "match_extra_time_winner";
+    public static final String MATCH_PENALTY_WINNER    = "match_penalty_winner";
 
     // Club competition (LaLiga / Champions) season-long globals.
     // FREE: league_winner, league_runner_up. PRO: third, europa, relegation.
@@ -68,7 +74,8 @@ public class PredictionType {
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         LEAGUE_WINNER, LEAGUE_RUNNER_UP, LEAGUE_THIRD, LEAGUE_EUROPA, LEAGUE_CONFERENCE,
         LEAGUE_RELEGATION, LEAGUE_TABLE,
-        COACH_SACKED, MONTH_MVP
+        COACH_SACKED, MONTH_MVP,
+        MATCH_EXTRA_TIME_WINNER, MATCH_PENALTY_WINNER
     );
 
     /**
@@ -78,6 +85,8 @@ public class PredictionType {
      */
     private static final Set<String> PRO_ONLY_TYPES = Set.of(
         MVP, GOLDEN_GLOVE, BEST_YOUNG_PLAYER, TOP_ASSISTER, GROUP_THIRD, SEMIFINALISTS,
+        // MATCH_EXTRA_TIME_WINNER (who wins in extra time) is the PRO+ knockout unlock.
+        MATCH_EXTRA_TIME_WINNER,
         // PLATINUM-only items are also "pro+" gated.
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         // Club competition PRO globals (league_winner + league_runner_up stay FREE).
@@ -85,7 +94,8 @@ public class PredictionType {
         // PLATINUM-only globals — like the other PLATINUM items, also pro+ gated.
         LEAGUE_CONFERENCE, LEAGUE_TABLE,
         // Club competition PLATINUM season player props (TOP_ASSISTER already gated above).
-        COACH_SACKED, MONTH_MVP
+        COACH_SACKED, MONTH_MVP,
+        MATCH_PENALTY_WINNER
     );
 
     /**
@@ -95,7 +105,8 @@ public class PredictionType {
     private static final Set<String> PLATINUM_ONLY_TYPES = Set.of(
         THIRD_PLACE, SILVER_BALL, MATCH_CARDS, MATCH_MVP, MATCH_SCORER, MATCH_ASSISTER, FINAL_SCORE,
         // Club competition PLATINUM globals + season props.
-        LEAGUE_CONFERENCE, LEAGUE_TABLE, COACH_SACKED, MONTH_MVP
+        LEAGUE_CONFERENCE, LEAGUE_TABLE, COACH_SACKED, MONTH_MVP,
+        MATCH_PENALTY_WINNER
     );
 
     @Column(name = "type", length = 32, nullable = false)
@@ -143,6 +154,8 @@ public class PredictionType {
     public static PredictionType leagueTable()                { return new PredictionType(LEAGUE_TABLE); }
     public static PredictionType coachSacked()                { return new PredictionType(COACH_SACKED); }
     public static PredictionType monthMvp()                   { return new PredictionType(MONTH_MVP); }
+    public static PredictionType matchExtraTimeWinner()       { return new PredictionType(MATCH_EXTRA_TIME_WINNER); }
+    public static PredictionType matchPenaltyWinner()         { return new PredictionType(MATCH_PENALTY_WINNER); }
 
     // --- Queries ---------------------------------------------------------------
 
@@ -177,7 +190,10 @@ public class PredictionType {
     public boolean isMonthMvp()               { return MONTH_MVP.equals(value); }
 
     /** True if this type is tied to a specific match (uses matchId as targetId). */
-    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value) || MATCH_ASSISTER.equals(value); }
+    public boolean isMatchLevel()             { return MATCH_EXACT.equals(value) || MATCH_MVP.equals(value) || MATCH_CARDS.equals(value) || MATCH_SCORER.equals(value)
+                                                    || MATCH_ASSISTER.equals(value) || MATCH_EXTRA_TIME_WINNER.equals(value) || MATCH_PENALTY_WINNER.equals(value); }
+    public boolean isMatchExtraTimeWinner()   { return MATCH_EXTRA_TIME_WINNER.equals(value); }
+    public boolean isMatchPenaltyWinner()     { return MATCH_PENALTY_WINNER.equals(value); }
 
     /** True if this type requires at least Liga PRO (PRO or PLATINUM). */
     public boolean isProOnly()                { return PRO_ONLY_TYPES.contains(value); }

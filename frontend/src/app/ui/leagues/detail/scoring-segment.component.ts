@@ -287,6 +287,7 @@ export class ScoringSegmentComponent extends BaseComponent implements OnInit {
       match_mvp: '🏅',
       third_place: '🥉',
       silver_ball: '🥈',
+      match_penalty_reached: '🥅',
       joker_multiplier: '🃏',
     };
     return map[key] ?? '⭐';

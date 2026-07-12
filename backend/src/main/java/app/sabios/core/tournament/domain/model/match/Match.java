@@ -62,6 +62,11 @@ import java.util.List;
 @Access(AccessType.FIELD)
 public class Match extends AggregateRoot {
 
+    /** {@link #resultDuration} values — mirror football-data's score.duration. */
+    public static final String DURATION_REGULAR          = "regular";
+    public static final String DURATION_EXTRA_TIME       = "extra_time";
+    public static final String DURATION_PENALTY_SHOOTOUT = "penalty_shootout";
+
     @Column(name = "external_id", nullable = false, unique = true)
     private Integer externalId;
 
@@ -129,6 +134,17 @@ public class Match extends AggregateRoot {
     @Column(name = "assister_player_ids", length = 2000)
     private String assisterPlayerIds;
 
+    /**
+     * How a knockout fixture was settled: {@link #DURATION_REGULAR},
+     * {@link #DURATION_EXTRA_TIME} or {@link #DURATION_PENALTY_SHOOTOUT}.
+     * {@code null} until the match finishes (and only ever set for knockouts —
+     * group games stay {@code null}). Sourced from the football-data
+     * {@code score.duration} field, which the free tier exposes. Backs the
+     * {@code match_extra_time} / {@code match_penalty_shootout} predictions.
+     */
+    @Column(name = "result_duration", length = 20)
+    private String resultDuration;
+
     @Column(name = "kickoff_notified_at")
     private LocalDateTime kickoffNotifiedAt;
 
@@ -191,8 +207,13 @@ public class Match extends AggregateRoot {
         if (this.status.isFinished()) {
             return;
         }
+        // For knockout fixtures these are the 90-minute (regular-time) goals; the
+        // overall winner — who may have advanced in extra time or on penalties —
+        // is carried separately in winnerTeamId. duration records how the tie was
+        // settled and backs the prórroga / penaltis predictions.
         this.homeGoals = command.homeGoals();
         this.awayGoals = command.awayGoals();
+        this.resultDuration = command.duration();
         this.status = MatchStatus.finished();
         if (this.stage.isKnockout()) {
             if (command.winnerTeamId() == null || command.winnerTeamId().isBlank()) {
@@ -215,9 +236,13 @@ public class Match extends AggregateRoot {
      * goals). Normal ingestion never re-sets the score once finished, so this is
      * the only way to set it. Only allowed on already-finished matches.
      *
-     * <p>For knockout stages the winner is derived from the score; a tie
-     * requires an explicit {@code winnerTeamId} (penalties / extra time). For
-     * group stages the winner stays {@code null}.
+     * <p>The {@code homeGoals}/{@code awayGoals} are the 90-minute result. For
+     * knockout stages, if that score already has a winner the tie is settled in
+     * regular time; if it is level the admin must say who advanced
+     * ({@code winnerTeamId}) and how ({@code duration} = {@link #DURATION_EXTRA_TIME}
+     * or {@link #DURATION_PENALTY_SHOOTOUT}), which backs the prórroga / penaltis
+     * predictions. For group stages the winner stays {@code null} and duration is
+     * not tracked.
      *
      * <p>Re-emits {@link MatchFinished} on purpose so the full finish pipeline
      * runs again: predictions are re-scored (now succeeds because goals are
@@ -226,7 +251,7 @@ public class Match extends AggregateRoot {
      * receive a corrected push. Re-running these listeners is the intended
      * behaviour of this correction tool.
      */
-    public void correctScore(Integer homeGoals, Integer awayGoals, String winnerTeamId) {
+    public void correctScore(Integer homeGoals, Integer awayGoals, String winnerTeamId, String duration) {
         if (!this.status.isFinished()) {
             throw new IllegalStateException("Can only correct the score of a finished match.");
         }
@@ -235,28 +260,41 @@ public class Match extends AggregateRoot {
         }
 
         String resolvedWinner;
+        String resolvedDuration;
         if (this.stage.isKnockout()) {
             if (homeGoals > awayGoals) {
                 resolvedWinner = this.homeTeamId;
+                resolvedDuration = DURATION_REGULAR;
             } else if (awayGoals > homeGoals) {
                 resolvedWinner = this.awayTeamId;
+                resolvedDuration = DURATION_REGULAR;
             } else {
+                // 90-minute draw: the tie was decided in extra time or on
+                // penalties. Both who advanced and how are required, since the
+                // prórroga / penaltis predictions score off the duration.
                 if (winnerTeamId == null || winnerTeamId.isBlank()) {
                     throw new IllegalStateException("Knockout match tied on score must have a winner.");
                 }
+                if (!DURATION_EXTRA_TIME.equals(duration) && !DURATION_PENALTY_SHOOTOUT.equals(duration)) {
+                    throw new IllegalStateException(
+                        "Knockout tie must be settled in extra time or on penalties.");
+                }
                 resolvedWinner = winnerTeamId;
+                resolvedDuration = duration;
             }
         } else {
             resolvedWinner = null;
+            resolvedDuration = null;
         }
 
         this.homeGoals = homeGoals;
         this.awayGoals = awayGoals;
         this.winnerTeamId = resolvedWinner;
+        this.resultDuration = resolvedDuration;
         touch();
 
         DomainEventPublisher.publish(new MatchFinished(
-            new FinishMatch(this.id, homeGoals, awayGoals, resolvedWinner)
+            new FinishMatch(this.id, homeGoals, awayGoals, resolvedWinner, resolvedDuration)
         ));
     }
 
@@ -281,12 +319,19 @@ public class Match extends AggregateRoot {
      * for the match-level PLATINUM predictions that depend on this data.
      */
     public void resolve(Integer totalCards, String motmPlayerId,
-                        List<String> scorerPlayerIds, List<String> assisterPlayerIds) {
+                        List<String> scorerPlayerIds, List<String> assisterPlayerIds,
+                        String duration) {
         if (!this.status.isFinished()) {
             throw new IllegalStateException("Can only resolve a finished match.");
         }
         if (totalCards != null) {
             this.totalCards = totalCards;
+        }
+        // Admin fallback for the rare case the provider never reported a knockout's
+        // score.duration: lets the host set prórroga/penaltis by hand. Normally the
+        // free-tier ingestion fills this on finish, so this stays untouched.
+        if (duration != null && !duration.isBlank()) {
+            this.resultDuration = duration;
         }
         if (motmPlayerId != null && !motmPlayerId.isBlank()) {
             this.motmPlayerId = motmPlayerId;
@@ -305,7 +350,7 @@ public class Match extends AggregateRoot {
         touch();
 
         DomainEventPublisher.publish(new MatchResolved(
-            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds, assisterPlayerIds)
+            new ResolveMatchData(this.id, totalCards, motmPlayerId, scorerPlayerIds, assisterPlayerIds, duration)
         ));
     }
 
@@ -353,6 +398,7 @@ public class Match extends AggregateRoot {
     public String winnerTeamId()     { return winnerTeamId; }
     public Integer totalCards()      { return totalCards; }
     public String motmPlayerId()     { return motmPlayerId; }
+    public String resultDuration()   { return resultDuration; }
 
     /** Raw persisted form: comma-separated scorer player ids, or {@code null}. */
     public String scorerPlayerIds()  { return scorerPlayerIds; }

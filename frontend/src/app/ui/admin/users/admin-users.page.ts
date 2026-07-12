@@ -56,6 +56,7 @@ import { defaultError } from '@domain/function/bus.helper';
             <th>Roles</th>
             <th>Ligas (own)</th>
             <th>Membresías</th>
+            <th>Ligas (miembro)</th>
             <th>Predicciones</th>
             <th>SabiCoins</th>
             <th>Alta</th>
@@ -85,6 +86,14 @@ import { defaultError } from '@domain/function/bus.helper';
             </td>
             <td>{{ row.leagueCount }}</td>
             <td>{{ row.membershipCount }}</td>
+            <td>
+              <span *ngFor="let name of row.leagues" class="admin-badge">
+                {{ name }}
+              </span>
+              <span *ngIf="!row.leagues || row.leagues.length === 0" class="admin-badge admin-badge--muted">
+                —
+              </span>
+            </td>
             <td>{{ row.predictionCount }}</td>
             <td><span class="admin-coins"><ion-icon name="sabicoin" style="width:15px;height:15px;vertical-align:-2px;"></ion-icon> {{ row.coinBalance }}</span></td>
             <td>{{ row.createdAt | date:'short' }}</td>

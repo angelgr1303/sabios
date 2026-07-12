@@ -55,6 +55,15 @@ public class PlayerHibernateRepository extends HibernateRepository<Player> imple
             .getResultList();
     }
 
+    @Override
+    public List<Player> topAssisters(int limit) {
+        return em.createQuery(
+                "SELECT p FROM Player p WHERE p.active = true ORDER BY p.tournamentAssists DESC, p.tournamentGoals DESC, p.name ASC",
+                Player.class)
+            .setMaxResults(limit)
+            .getResultList();
+    }
+
     @Cacheable(cacheNames = CacheConfig.PUBLIC_PLAYERS, key = "'team:' + #teamId")
     public List<PlayerView> findByTeamAsView(String teamId) {
         return em.createQuery(

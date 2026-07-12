@@ -14,6 +14,8 @@ import { AuthApi } from '@domain/service/api/auth.api';
 import { SessionUser } from '@domain/model/auth/session-user.model';
 import { defer } from '@domain/function/promise.helper';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { MatchApi } from '@domain/service/api/match.api';
+import { Match } from '@domain/model/match.model';
 import { League } from '@domain/model/league.model';
 import { PushNotificationsService } from '@domain/service/push/push-notifications.service';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
@@ -86,7 +88,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
 
         <div class="relative mt-4 flex flex-nowrap items-center gap-2">
           <app-countdown-chip
-            targetDate="2026-06-11"
+            [targetDate]="laligaStart()"
             [label]="t('home.countdown')">
           </app-countdown-chip>
           <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5
@@ -178,6 +180,7 @@ interface SummaryLike { points?: number; position?: number; totalMembers?: numbe
 export class HomeLeaguesPage extends BasePage implements OnInit {
   private readonly actionSheet = inject(ActionSheetController);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly matchApi = inject(MatchApi);
   private readonly authApi = inject(AuthApi);
   private readonly transloco = inject(TranslocoService);
 
@@ -186,6 +189,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
   public fetchFailed = false;
   public summaries: Record<string, SummaryLike | undefined> = {};
   public me: SessionUser | null = null;
+  private matches: Match[] = [];
 
   private readonly push = inject(PushNotificationsService);
   private readonly alertCtrl = inject(AlertController);
@@ -194,6 +198,7 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
 
   public ngOnInit(): void {
     this.subscribe(this.leagueApi.all$(), (l) => (this.leagues = l));
+    this.subscribe(this.matchApi.all$(), (ms) => (this.matches = ms));
     this.subscribe(this.leagueApi.loaded$(), (v) => (this.loaded = v));
     this.subscribe(this.authApi.me$(), (m) => {
       this.me = m;
@@ -202,6 +207,27 @@ export class HomeLeaguesPage extends BasePage implements OnInit {
     defer(async () => {
       await this.fetchLeagues();
     });
+    // El chip de cuenta atrás apunta al primer partido PD pendiente; si el
+    // store llega frío (arranque en esta pestaña) se piden las fixtures una vez.
+    if (this.matches.length === 0) {
+      defer(async () => this.matchApi.fetchAll().catch(() => {}));
+    }
+  }
+
+  /**
+   * Inicio de LaLiga: kickoff del primer partido PD aún por jugar. Mientras
+   * football-data no publique el calendario 26/27 (o el store esté frío) se usa
+   * la fecha anunciada de arranque como fallback.
+   */
+  protected laligaStart(): string {
+    let earliest: string | null = null;
+    for (const m of this.matches) {
+      if ((m.competitionCode ?? 'WC') !== 'PD') continue;
+      if (m.status !== 'scheduled' || !m.kickoffAt) continue;
+      if (new Date(m.kickoffAt).getTime() <= Date.now()) continue;
+      if (!earliest || m.kickoffAt < earliest) earliest = m.kickoffAt;
+    }
+    return earliest ?? '2026-08-15';
   }
 
   /** First fetch with a visible failure state (skeletons must never be forever). */

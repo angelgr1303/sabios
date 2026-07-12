@@ -22,6 +22,7 @@ interface MatchVm {
   id: string;
   matchday: string;
   competitionCode?: string;
+  stage: Match['stage'];
   homeTeam: { id: string; code: string; name: string; crestUrl?: string };
   awayTeam: { id: string; code: string; name: string; crestUrl?: string };
   homeGoals?: number;
@@ -35,9 +36,11 @@ function matchdayOrder(md: string): number {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return parseInt(m[1], 10);
+  if (up.startsWith('R32')) return 90;
   if (up.startsWith('R16')) return 100;
   if (up.startsWith('QF')) return 200;
   if (up.startsWith('SF')) return 300;
+  if (up.startsWith('3RD')) return 350;
   if (up === 'FINAL') return 400;
   return 500;
 }
@@ -47,12 +50,20 @@ function matchdayTitle(md: string): string {
   const up = md.toUpperCase();
   const m = up.match(/^MD(\d+)$/);
   if (m) return `Jornada ${m[1]}`;
+  if (up.startsWith('R32')) return 'Dieciseisavos';
   if (up.startsWith('R16')) return 'Octavos';
   if (up.startsWith('QF')) return 'Cuartos';
   if (up.startsWith('SF')) return 'Semifinales';
   if (up === 'FINAL') return 'Final';
   return md;
 }
+
+/**
+ * WC knockout rounds, always surfaced as filter chips even before football-data
+ * assigns the teams — so users can see the bracket is coming. Selecting a round
+ * with no fixtures yet shows a "Próximamente" placeholder.
+ */
+const KNOCKOUT_ROUNDS = ['R32', 'R16', 'QF', 'SF', '3RD', 'FINAL'];
 
 /**
  * Global matches feed grouped by matchday with a top filter (próximos / en
@@ -175,11 +186,19 @@ function matchdayTitle(md: string): string {
         </div>
       } @else if (groupedKeys().length === 0) {
         <div class="px-4 py-10">
-          <app-empty-state
-            icon="football-outline"
-            [title]="t('matches.empty.title')"
-            [subtitle]="t('matches.empty.subtitle')">
-          </app-empty-state>
+          @if (comingSoonRound()) {
+            <app-empty-state
+              icon="trophy-outline"
+              [title]="comingSoonTitle()"
+              [subtitle]="t('matches.comingSoon.subtitle')">
+            </app-empty-state>
+          } @else {
+            <app-empty-state
+              icon="football-outline"
+              [title]="t('matches.empty.title')"
+              [subtitle]="t('matches.empty.subtitle')">
+            </app-empty-state>
+          }
         </div>
       } @else {
         @for (md of groupedKeys(); track md) {
@@ -439,9 +458,11 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const up = md.toUpperCase();
     const m = up.match(/^MD(\d+)$/);
     if (m) return `${this.transloco.translate('matches.matchday')} ${m[1]}`;
+    if (up.startsWith('R32')) return this.transloco.translate('matches.roundOf32');
     if (up.startsWith('R16')) return this.transloco.translate('matches.roundOf16');
     if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinals');
     if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinals');
+    if (up.startsWith('3RD')) return this.transloco.translate('matches.thirdPlace');
     if (up === 'FINAL') return this.transloco.translate('matches.final');
     return md;
   }
@@ -460,6 +481,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
         id: match.id,
         matchday: match.matchday,
         competitionCode: match.competitionCode,
+        stage: match.stage,
         kickoffAt: match.kickoffAt,
         status: match.status,
         homeGoals: match.homeGoals,
@@ -587,8 +609,10 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     this.groupFilter = null;
   }
 
-  /** Matchdays present in the underlying match set, scoped to the selected
-   *  competition (when a chip is active), sorted. */
+  /** Matchdays to offer as chips: every matchday present in the data (scoped
+   *  to the selected competition chip) — plus, for the Mundial, the full
+   *  knockout bracket (R32..Final) so cup rounds show even before their
+   *  fixtures exist. Sorted group-first, then bracket order. */
   protected availableMatchdays(): string[] {
     const comp = this.selectedCompetition;
     const set = new Set<string>();
@@ -596,7 +620,22 @@ export class HomeMatchesPage extends BasePage implements OnInit {
       if (comp && (m.competitionCode ?? 'WC') !== comp) continue;
       if (m.matchday) set.add(m.matchday);
     }
+    if ((comp ?? 'WC') === 'WC') {
+      for (const r of KNOCKOUT_ROUNDS) set.add(r);
+    }
     return [...set].sort((a, b) => matchdayOrder(a) - matchdayOrder(b));
+  }
+
+  /** A knockout round is selected but football-data has no fixtures for it yet. */
+  protected comingSoonRound(): boolean {
+    const md = this.matchdayFilter;
+    if (!md || !KNOCKOUT_ROUNDS.includes(md.toUpperCase())) return false;
+    return !this.matches.some((m) => m.matchday === md);
+  }
+
+  /** Localised round name for the "Próximamente" placeholder header. */
+  protected comingSoonTitle(): string {
+    return this.matchdayFilter ? this.matchdayTitle(this.matchdayFilter) : '';
   }
 
   /** All groups (A..L) actually present in teams. */
@@ -621,6 +660,7 @@ export class HomeMatchesPage extends BasePage implements OnInit {
     const up = md.toUpperCase();
     const m = up.match(/^MD(\d+)$/);
     if (m) return `J${m[1]}`;
+    if (up.startsWith('R32')) return this.transloco.translate('matches.roundOf32Short');
     if (up === 'R16' || up.startsWith('R16')) return this.transloco.translate('matches.roundOf16Short');
     if (up.startsWith('QF')) return this.transloco.translate('matches.quarterFinalsShort');
     if (up.startsWith('SF')) return this.transloco.translate('matches.semiFinalsShort');

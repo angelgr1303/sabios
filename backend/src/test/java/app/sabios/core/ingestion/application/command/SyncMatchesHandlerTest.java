@@ -69,7 +69,7 @@ class SyncMatchesHandlerTest {
         // 1) First tick: new match arrives as scheduled.
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.SCHEDULED, MatchStage.GROUP,
-            "MD1", 101, 102, null, null, "A"));
+            "MD1", 101, 102, null, null, "A", null, null, null, null));
         handler.handle(new SyncMatches("WC"));
 
         assertThat(matches.byExternalId).hasSize(1);
@@ -80,7 +80,7 @@ class SyncMatchesHandlerTest {
         // 2) Second tick: status flips to live (with a partial score).
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.LIVE, MatchStage.GROUP,
-            "MD1", 101, 102, 1, 0, "A"));
+            "MD1", 101, 102, 1, 0, "A", null, null, null, null));
         handler.handle(new SyncMatches("WC"));
 
         Match live = matches.byExternalId.get(5001);
@@ -92,7 +92,7 @@ class SyncMatchesHandlerTest {
         // 3) Third tick: status flips to finished with final score.
         provider.matches = List.of(new FootballDataMatch(
             5001, LocalDateTime.now().plusHours(2), MatchStatus.FINISHED, MatchStage.GROUP,
-            "MD1", 101, 102, 2, 1, "A"));
+            "MD1", 101, 102, 2, 1, "A", null, null, null, null));
         handler.handle(new SyncMatches("WC"));
 
         Match finished = matches.byExternalId.get(5001);

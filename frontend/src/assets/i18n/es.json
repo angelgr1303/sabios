@@ -147,15 +147,20 @@
       "title": "Sin partidos",
       "subtitle": "Aún no hay partidos cargados para este filtro."
     },
+    "comingSoon": {
+      "subtitle": "Próximamente · los cruces se definen al terminar la fase de grupos. ¡Estos partidos estarán disponibles aquí!"
+    },
     "noMatchday": "Sin jornada",
+    "roundOf32": "Dieciseisavos",
     "roundOf16": "Octavos",
     "quarterFinals": "Cuartos",
     "semiFinals": "Semifinales",
     "final": "Final",
     "thirdPlace": "3er puesto",
-    "roundOf16Short": "Octavos",
-    "quarterFinalsShort": "Cuartos",
-    "semiFinalsShort": "Semis",
+    "roundOf32Short": "R32",
+    "roundOf16Short": "R16",
+    "quarterFinalsShort": "QF",
+    "semiFinalsShort": "SF",
     "createOrJoinFirst": "Crea o únete a una liga primero"
   },
   "me": {
@@ -295,6 +300,12 @@
       "joker": "✓ Joker x2",
       "cta": "Ver planes →",
       "dismiss": "Ahora no"
+    },
+    "reopenUpsell": {
+      "title": "🔓 ¿Te quedaste sin tiempo?",
+      "message": "¿No te ha dado tiempo a completar tus predicciones globales o de los grupos que ya han empezado? Con la liga PLATINUM puedes reabrirlas.",
+      "cta": "Descubrir PLATINUM",
+      "dismiss": "Ahora no"
     }
   },
   "predictions": {
@@ -320,7 +331,7 @@
     "searchPlayer": "Busca jugador...",
     "byGroup": "Por grupos",
     "byMatch": "Por partido",
-    "global": "Apuestas globales",
+    "global": "Predicciones globales",
     "first": "1º",
     "second": "2º",
     "third": "3º",

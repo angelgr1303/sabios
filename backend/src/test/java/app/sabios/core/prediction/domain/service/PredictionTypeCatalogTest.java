@@ -18,7 +18,9 @@ class PredictionTypeCatalogTest {
         PredictionType.TOP_ASSISTER, PredictionType.GROUP_THIRD, PredictionType.SEMIFINALISTS,
         PredictionType.THIRD_PLACE, PredictionType.SILVER_BALL, PredictionType.MATCH_CARDS,
         PredictionType.MATCH_MVP, PredictionType.MATCH_SCORER, PredictionType.MATCH_ASSISTER,
-        PredictionType.FINAL_SCORE
+        PredictionType.FINAL_SCORE,
+        // Tie-break de eliminatorias (llegó con el KO del Mundial en main).
+        PredictionType.MATCH_EXTRA_TIME_WINNER, PredictionType.MATCH_PENALTY_WINNER
     );
 
     @Test
@@ -82,12 +84,15 @@ class PredictionTypeCatalogTest {
         Set<String> pd = PredictionTypeCatalog.typesFor(CompetitionFormat.LEAGUE);
         // Champions is a superset of LaLiga's set...
         assertThat(ko).containsAll(pd);
-        // ...plus the knockout-final globals (semis / MVP of the season / final score).
+        // ...plus the knockout-final globals (semis / MVP of the season / final score)
+        // and the per-match tie-break picks (prórroga / penaltis).
         assertThat(ko).contains(
-            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE);
-        // LaLiga itself must NOT gain those (PD unchanged).
+            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE,
+            PredictionType.MATCH_EXTRA_TIME_WINNER, PredictionType.MATCH_PENALTY_WINNER);
+        // LaLiga itself must NOT gain those (PD unchanged: never extra time/penalties).
         assertThat(pd).doesNotContain(
-            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE);
+            PredictionType.SEMIFINALISTS, PredictionType.MVP, PredictionType.FINAL_SCORE,
+            PredictionType.MATCH_EXTRA_TIME_WINNER, PredictionType.MATCH_PENALTY_WINNER);
     }
 
     @Test

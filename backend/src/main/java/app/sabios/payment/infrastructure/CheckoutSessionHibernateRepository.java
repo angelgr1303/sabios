@@ -101,8 +101,8 @@ public class CheckoutSessionHibernateRepository
     }
 
     @Override
-    public long sumRevenueFromCompleted(int proPriceEur, int platPriceEur) {
-        // Join checkout_session with league to determine tier, then multiply by price.
+    public long sumRevenueFromCompleted(int proPriceCents, int platPriceCents) {
+        // Join checkout_session with league to determine tier, then multiply by price (in cents).
         // Only counts COMPLETED checkouts (real Stripe payments), not admin tier flips.
         String hql =
             "SELECT COALESCE(SUM(CASE WHEN l.tier.value = 'pro' THEN :proPrice " +
@@ -111,8 +111,8 @@ public class CheckoutSessionHibernateRepository
             "JOIN app.sabios.core.league.domain.model.League l ON l.id = cs.leagueId " +
             "WHERE cs.status.value = 'completed'";
         Long n = em.createQuery(hql, Long.class)
-            .setParameter("proPrice", (long) proPriceEur)
-            .setParameter("platPrice", (long) platPriceEur)
+            .setParameter("proPrice", (long) proPriceCents)
+            .setParameter("platPrice", (long) platPriceCents)
             .getSingleResult();
         return n == null ? 0L : n;
     }

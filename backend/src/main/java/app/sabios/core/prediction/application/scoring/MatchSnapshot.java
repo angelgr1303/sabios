@@ -21,10 +21,18 @@ public record MatchSnapshot(
     // Assister ids with multiplicity preserved (a player listed twice provided
     // two assists), so match_assister can award points per assist. {@code null}
     // until the match is resolved with assisters.
-    java.util.List<String> assisterPlayerIds
+    java.util.List<String> assisterPlayerIds,
+    // How a knockout tie was settled — "regular" / "extra_time" /
+    // "penalty_shootout" — or {@code null} for group games / not yet reported.
+    // Backs the match_extra_time and match_penalty_shootout predictions.
+    String resultDuration,
+    // Overall winner team id for a knockout (who advanced, incl. via extra time /
+    // penalties); {@code null} for group games. Backs the extra-time / penalty
+    // winner predictions.
+    String winnerTeamId
 ) {
-    /** Backwards-compatible constructor for contexts that don't supply cards/motm/scorers/assisters. */
+    /** Backwards-compatible constructor for contexts without cards/motm/scorers/assisters/duration/winner. */
     public MatchSnapshot(String matchId, int homeGoals, int awayGoals) {
-        this(matchId, homeGoals, awayGoals, null, null, null, null);
+        this(matchId, homeGoals, awayGoals, null, null, null, null, null, null);
     }
 }
