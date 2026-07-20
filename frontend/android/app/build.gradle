@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+// Firma release: lee android/key.properties (storeFile/storePassword/keyAlias/keyPassword),
+// con -PstorePassword/-PkeyAlias/-PkeyPassword como override (así lo invoca Codemagic).
+// Sin keystore el build sigue funcionando y el AAB sale sin firmar (solo para debug).
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingProp = { String name ->
+    project.hasProperty(name) ? project.property(name) : keystoreProperties.getProperty(name)
+}
+
 android {
     namespace "app.sabios"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,10 +28,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def storeFilePath = signingProp('storeFile')
+            if (storeFilePath) {
+                storeFile file(storeFilePath)
+                storePassword signingProp('storePassword')
+                keyAlias signingProp('keyAlias')
+                keyPassword signingProp('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingProp('storeFile')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
