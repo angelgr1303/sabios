@@ -7,6 +7,7 @@ import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.c
 import { defaultError } from '@domain/function/bus.helper';
 import { PremiumApi, UpgradeTier } from '@domain/service/api/premium.api';
 import { LeagueApi } from '@domain/service/api/league.api';
+import { IapService } from '@domain/service/iap/iap.service';
 import { PlatformService } from '@domain/service/platform/platform.service';
 import { League } from '@domain/model/league.model';
 import { AppFooterComponent } from '@app/ui/shared/components/app-footer.component';
@@ -39,7 +40,9 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
 
 /**
  * Liga PRO / PLATINUM upsell. Shows two tier cards side by side; tapping the
- * CTA hits `PremiumApi.createCheckoutSession(..., tier)` with the chosen tier.
+ * CTA hits `PremiumApi.createCheckoutSession(..., tier)` with the chosen tier
+ * (web), or buys the `app.sabios.tier.*` product via RevenueCat IAP (native
+ * with `iapEnabled` + keys configured).
  *
  * Stripe is not configured in dev — backend may return `devUnlock: true` to
  * indicate an immediate upgrade. The page handles both cases.
@@ -238,6 +241,7 @@ export class UpgradePage extends BasePage implements OnInit {
   private readonly premiumApi = inject(PremiumApi);
   private readonly leagueApi = inject(LeagueApi);
   private readonly platform = inject(PlatformService);
+  private readonly iap = inject(IapService);
 
   public leagueId: string | null = null;
   public league: League | null = null;
@@ -262,6 +266,13 @@ export class UpgradePage extends BasePage implements OnInit {
       await this.toast.show('La temporada de esta liga ha terminado: no se puede mejorar.', 'info');
       return;
     }
+    // Nativo con IAP configurado (RevenueCat): compra dentro de la app. Cuando
+    // iapEnabled es false o faltan las claves, cae al flujo de siempre
+    // (informativo en nativo, Stripe en web) — nada cambia hasta tener claves.
+    if (this.platform.isNative && this.iap.isAvailable()) {
+      await this.activateNative(tier);
+      return;
+    }
     try {
       const session = await this.loading.wrap(
         this.premiumApi.createCheckoutSession(this.leagueId, tier),
@@ -277,9 +288,9 @@ export class UpgradePage extends BasePage implements OnInit {
         return;
       }
       if (!session.checkoutUrl || this.platform.isNative) {
-        // Nativo: abrir Stripe Checkout dentro del WebView para un bien
-        // digital viola App Store 3.1.1 / Play Payments — hasta que el
-        // upgrade de liga tenga su producto IAP, en la app solo informamos.
+        // Nativo sin IAP disponible: abrir Stripe Checkout dentro del WebView
+        // para un bien digital viola App Store 3.1.1 / Play Payments — hasta
+        // que iapEnabled + claves RevenueCat estén activos, solo informamos.
         // (Sin promesas de "próximamente": Apple lo trata como app incompleta.)
         await this.alert.show({
           header: 'Pagos no disponibles',
@@ -292,5 +303,69 @@ export class UpgradePage extends BasePage implements OnInit {
     } catch (err) {
       await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
     }
+  }
+
+  /**
+   * Compra nativa del tier vía RevenueCat (StoreKit / Play Billing). El
+   * upgrade lo aplica el webhook RevenueCat → backend en el servidor, así que
+   * tras comprar se re-lee la liga con reintentos hasta que el tier se
+   * refleje; si tarda más de la cuenta, se avisa de que se está activando.
+   */
+  private async activateNative(tier: UpgradeTier): Promise<void> {
+    if (!this.leagueId) return;
+    try {
+      const outcome = await this.loading.wrap(
+        this.iap.purchaseTier(tier, this.leagueId),
+        'Procesando...',
+      );
+      if (outcome === 'cancelled') return;
+      if (outcome === 'unavailable') {
+        await this.alert.show({
+          header: 'Pagos no disponibles',
+          message: 'Los pagos no están disponibles en este momento. Inténtalo más tarde.',
+          buttons: ['OK'],
+        });
+        return;
+      }
+      if (outcome !== 'purchased') {
+        await this.alert.show({
+          header: 'Error',
+          message: 'No se pudo completar la compra. Si el cargo llegó a realizarse, la mejora se activará en unos minutos.',
+          buttons: ['OK'],
+        });
+        return;
+      }
+      const applied = await this.loading.wrap(
+        this.waitForTier(this.leagueId, tier),
+        'Activando tu mejora...',
+      );
+      if (applied) {
+        await this.toast.show(
+          tier === 'platinum' ? '¡Liga PLATINUM activada!' : '¡Liga PRO activada!',
+          'success',
+        );
+      } else {
+        await this.toast.show(
+          'Compra realizada. Tu mejora se está activando y aparecerá en unos minutos.',
+          'info',
+        );
+      }
+      await this.router.navigate(['/leagues', this.leagueId]);
+    } catch (err) {
+      await this.alert.show({ header: 'Error', message: defaultError(err), buttons: ['OK'] });
+    }
+  }
+
+  /** Reintenta leer la liga (backoff, ~20 s máx.) hasta que el webhook haya aplicado el tier. */
+  private async waitForTier(leagueId: string, tier: UpgradeTier): Promise<boolean> {
+    const delaysMs = [1500, 2500, 4000, 6000, 8000];
+    for (const delay of delaysMs) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      const detail = await this.leagueApi.fetchDetail(leagueId).catch(() => null);
+      const current = detail?.summary?.tier;
+      // PLATINUM también satisface una compra PRO (nunca puede haber downgrade).
+      if (current === tier || current === 'platinum') return true;
+    }
+    return false;
   }
 }

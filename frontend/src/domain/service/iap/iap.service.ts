@@ -1,26 +1,29 @@
 import { Injectable, inject } from '@angular/core';
-import { Purchases, PurchasesPackage } from '@revenuecat/purchases-capacitor';
+import { PRODUCT_CATEGORY, Purchases, PurchasesPackage } from '@revenuecat/purchases-capacitor';
 
 import { PlatformService } from '@domain/service/platform/platform.service';
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { CoinPackId } from '@domain/model/wallet.model';
+import { UpgradeTier } from '@domain/service/api/premium.api';
 import { environment } from '@env/environment';
 
 /** Result of a native purchase attempt. */
 export type IapOutcome = 'purchased' | 'cancelled' | 'unavailable' | 'error';
 
 /**
- * Native In-App Purchases for SabiCoins via RevenueCat (StoreKit on iOS, Play
- * Billing on Android). Apple/Google forbid selling in-app digital goods through
- * Stripe, so on the native shell coin packs MUST go through IAP — Stripe stays
- * the web-only path (see CoinApi.createCheckoutSession).
+ * Native In-App Purchases via RevenueCat (StoreKit on iOS, Play Billing on
+ * Android): SabiCoins packs AND league tier upgrades (PRO / PLATINUM).
+ * Apple/Google forbid selling in-app digital goods through Stripe, so on the
+ * native shell these MUST go through IAP — Stripe stays the web-only path
+ * (see CoinApi/PremiumApi.createCheckoutSession).
  *
- * Crediting is server-authoritative: after a successful purchase the RevenueCat
- * → backend webhook credits the wallet; the caller just refetches the balance.
+ * Everything is server-authoritative: after a successful purchase the
+ * RevenueCat → backend webhook credits the wallet / upgrades the league; the
+ * caller just refetches until the effect reflects.
  *
  * Everything is gated by {@link isAvailable}: when `environment.iapEnabled` is
  * false or no RevenueCat key is set (i.e. store products not configured yet),
- * the service reports `unavailable` and the Tienda shows an appropriate message
+ * the service reports `unavailable` and the UI shows an appropriate message
  * instead of charging — so the app never violates store policy or crashes.
  */
 @Injectable({ providedIn: 'root' })
@@ -60,6 +63,43 @@ export class IapService {
     }
   }
 
+  /**
+   * Attempts to buy a league tier upgrade (PRO / PLATINUM) through the store.
+   *
+   * The backend webhook needs to know WHICH league this purchase upgrades, so
+   * the league id travels as the `league_id` subscriber attribute: it is set
+   * (and force-synced) BEFORE purchasing — if that fails we abort, because a
+   * charge without league attribution would end up in manual reconciliation.
+   */
+  public async purchaseTier(tier: UpgradeTier, leagueId: string): Promise<IapOutcome> {
+    if (!this.isAvailable()) return 'unavailable';
+    if (!(await this.ensureConfigured())) return 'unavailable';
+
+    try {
+      await Purchases.setAttributes({ league_id: leagueId });
+      await Purchases.syncAttributesAndOfferingsIfNeeded();
+    } catch {
+      return 'error';
+    }
+
+    try {
+      const wanted = this.tierProductId(tier);
+      // Tier products are one-shot non-subscriptions and live outside the
+      // coins offering, so they are fetched by id instead of via offerings.
+      const { products } = await Purchases.getProducts({
+        productIdentifiers: [wanted],
+        type: PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+      });
+      const product = products.find((p) => p.identifier === wanted) ?? products[0];
+      if (!product) return 'unavailable';
+
+      await Purchases.purchaseStoreProduct({ product });
+      return 'purchased';
+    } catch (err: unknown) {
+      return this.isUserCancelled(err) ? 'cancelled' : 'error';
+    }
+  }
+
   private apiKey(): string {
     return this.platform.isIOS
       ? environment.revenueCatApiKeyApple
@@ -69,6 +109,11 @@ export class IapService {
   /** Store product identifier for a pack — must match the store configuration. */
   private productId(pack: CoinPackId): string {
     return `app.sabios.coins.${pack}`;
+  }
+
+  /** Store product identifier for a league tier — must match the store configuration. */
+  private tierProductId(tier: UpgradeTier): string {
+    return `app.sabios.tier.${tier}`;
   }
 
   /**
