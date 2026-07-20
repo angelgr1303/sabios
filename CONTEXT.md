@@ -173,13 +173,10 @@ Multi-paragraph explanation if needed.
 
 Scopes vistos: `ui`, `pwa`, `ios`, `predict`, `league`, `payment`, `tier`, `matches`, `deploy`, `icon`, `test`, `ux`. Sin `Co-Authored-By` (repo personal).
 
-## Token GitHub (rotar después de prod)
+## Token GitHub
 
-```
-https://angelgr1303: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@github.com/angelgr1303/sabios.git
-```
-
-Rotar tras producción + buscar/reemplazar de cualquier lugar donde se haya quedado.
+El token que vivía aquí fue REVOCADO y retirado (2026-07-20). Las credenciales de git
+van en el gestor de credenciales del sistema, nunca en ficheros del repo.
 
 ## Estilo de comunicación con el usuario
 
