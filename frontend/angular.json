@@ -37,6 +37,7 @@
               },
               "src/manifest.webmanifest",
               "src/ads.txt",
+              "src/app-ads.txt",
               "src/robots.txt",
               "src/sitemap.xml",
               "src/favicon.ico"
