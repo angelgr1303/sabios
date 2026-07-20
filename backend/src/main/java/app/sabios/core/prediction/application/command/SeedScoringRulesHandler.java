@@ -99,7 +99,8 @@ public class SeedScoringRulesHandler implements CommandHandler<SeedScoringRules>
         values.put(ScoringService.K_MATCH_MVP,                  5); // per knockout match (legacy key)
         values.put(ScoringService.K_FINAL_SCORE_EXACT,         50); // mythical pick — hardest, worth 10 perfect matches
         // --- Club competition (LaLiga / Champions) season globals ---
-        // Registered + configurable now; season-end resolution/computation is out of scope.
+        // Resolved at season end by ScoreClubSeasonGlobals (or manually via
+        // ResolveSeasonPrediction for the jury/no-feed props).
         values.put(ScoringService.K_LEAGUE_WINNER,             30); // FREE — champion
         values.put(ScoringService.K_LEAGUE_RUNNER_UP,          20); // PRO — 2nd
         values.put(ScoringService.K_LEAGUE_THIRD,              15); // PRO — 3rd

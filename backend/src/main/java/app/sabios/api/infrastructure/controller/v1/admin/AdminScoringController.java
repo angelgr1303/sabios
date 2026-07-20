@@ -2,6 +2,7 @@ package app.sabios.api.infrastructure.controller.v1.admin;
 
 import app.sabios.core.prediction.domain.command.RecomputeAllForLeague;
 import app.sabios.core.prediction.domain.command.ResolveSeasonPrediction;
+import app.sabios.core.prediction.domain.command.ScoreClubSeasonGlobals;
 import app.sabios.core.prediction.domain.command.ScoreGroupStandings;
 import app.sabios.core.prediction.domain.command.ScoreTournamentGlobals;
 import app.sabios.core.prediction.domain.payload.GroupStandingPayload;
@@ -34,6 +35,10 @@ import java.util.Map;
  *       prediction — winner, finalists, semifinalists, top scorer / assister,
  *       final score, MVP, Golden Glove, Silver Ball, best young, third place —
  *       from the current tournament's resolved outcomes. Idempotent.</li>
+ *   <li>{@code POST /score-club-globals/{competitionCode}} scores the club
+ *       season globals (league_* table positions, Pichichi, top assister, and
+ *       the Champions cup outcomes) of every league bound to that competition,
+ *       each against its own season's truth. Idempotent.</li>
  * </ul>
  */
 @RestController
@@ -138,6 +143,23 @@ public class AdminScoringController {
         Object result = bus.handle(new ScoreTournamentGlobals());
         int scored = result instanceof Integer i ? i : 0;
         return Map.of("success", true, "scored", scored);
+    }
+
+    /**
+     * Scores the season-long globals of every league bound to a club
+     * competition (PD / CL) from that competition's own outcomes: final-table
+     * positions from the computed standings (only once the season is over),
+     * Pichichi / top assister from the competition-scoped player stats, and for
+     * Champions the cup outcomes (winner, runner-up, semifinalists, exact final
+     * score). Jury/no-feed props (Zamora, UEFA Player of the Season, coach
+     * sacked, MVP del mes) stay on {@code /resolve-season-prediction}.
+     * Idempotent — safe to re-run.
+     */
+    @PostMapping("/score-club-globals/{competitionCode}")
+    public Map<String, Object> scoreClubGlobals(@PathVariable String competitionCode) {
+        Object result = bus.handle(new ScoreClubSeasonGlobals(competitionCode));
+        int scored = result instanceof Integer i ? i : 0;
+        return Map.of("success", true, "scored", scored, "competitionCode", competitionCode);
     }
 
     private static boolean isBlank(String s) {

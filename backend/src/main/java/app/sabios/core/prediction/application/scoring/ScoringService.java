@@ -95,9 +95,9 @@ public class ScoringService {
     public static final String K_MATCH_SCORER_MID           = "match_scorer_mid";
     public static final String K_MATCH_SCORER_FWD           = "match_scorer_fwd";
 
-    // Club competition (LaLiga / Champions) season-end rule keys. These are
-    // registered + configurable now; the actual season-end resolution + scoring
-    // computation is out of scope (see TODO in the global-scoring handler).
+    // Club competition (LaLiga / Champions) season-end rule keys. Resolved at
+    // season end by ScoreClubSeasonGlobalsHandler (standings computed from the
+    // season's finished fixtures) or manually via ResolveSeasonPredictionHandler.
     public static final String K_LEAGUE_WINNER              = "league_winner";
     public static final String K_LEAGUE_RUNNER_UP           = "league_runner_up";
     public static final String K_LEAGUE_THIRD               = "league_third";
@@ -105,10 +105,6 @@ public class ScoringService {
     public static final String K_LEAGUE_CONFERENCE_PER_TEAM = "league_conference_per_team";
     public static final String K_LEAGUE_RELEGATION_PER_TEAM = "league_relegation_per_team";
     public static final String K_LEAGUE_TABLE_PER_POSITION  = "league_table_per_position";
-    // TODO: season resolution + scoring computation for the league_* globals
-    //       (winner / runner-up / third / europa / conference / relegation / table).
-    //       Mirror scoreTournamentWinner / scoreSemifinalists once the season-end
-    //       standings feed exists. Only the rule keys + defaults are wired today.
 
     // Club competition (LaLiga / Champions) season player-prop rule keys.
     public static final String K_COACH_SACKED               = "coach_sacked";
