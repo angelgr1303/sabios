@@ -15,7 +15,7 @@ import { PlatformService } from '@domain/service/platform/platform.service';
       <div class="max-w-2xl mx-auto py-6 text-sabios-primary text-sm leading-relaxed">
 
         <h1 class="font-display text-2xl font-extrabold mb-6">Política de Privacidad</h1>
-        <p class="text-sabios-muted mb-4">Última actualización: 24 de mayo de 2026</p>
+        <p class="text-sabios-muted mb-4">Última actualización: 20 de julio de 2026</p>
 
         <p class="mb-4">
           <strong>Sabios</strong> ("la App") es un servicio de entretenimiento que permite a los usuarios
@@ -30,7 +30,8 @@ import { PlatformService } from '@domain/service/platform/platform.service';
           <li><strong>Foto de perfil</strong>: si decides subirla (opcional, solo PRO/PLATINUM).</li>
           <li><strong>Predicciones y puntuaciones</strong>: tus apuestas dentro de las ligas y los puntos resultantes.</li>
           <li><strong>Datos técnicos</strong>: dirección IP en los registros de auditoría (login, registro) para seguridad. Tipo de dispositivo y navegador vía cabeceras HTTP estándar.</li>
-          <li><strong>Push subscription</strong>: si activas notificaciones, almacenamos el endpoint de tu navegador (VAPID) para poder enviarte avisos.</li>
+          <li><strong>Notificaciones push</strong>: si las activas, almacenamos el endpoint de tu navegador (VAPID) o, en la app de iOS/Android, el token de dispositivo (APNs/FCM) para poder enviarte avisos.</li>
+          <li><strong>Compras</strong>: registro de tus compras (plan de liga, packs de SabiCoins) sin datos de tarjeta — ver sección 5.</li>
         </ul>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">2. Base legal</h2>
@@ -42,11 +43,13 @@ import { PlatformService } from '@domain/service/platform/platform.service';
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">3. Cookies y publicidad</h2>
         <p class="mb-2">
-          La App utiliza <strong>Google AdSense</strong> para mostrar anuncios a usuarios del plan gratuito.
-          Google puede colocar cookies para personalizar los anuncios según tus intereses.
-          Puedes gestionar tus preferencias de cookies a través del banner de consentimiento que
-          aparece la primera vez que visitas la App (CMP de Google, conforme al art. 22 LSSI y
-          la Directiva ePrivacy).
+          En la web utilizamos <strong>Google AdSense</strong> y en las apps de iOS/Android
+          <strong>Google AdMob</strong> para mostrar anuncios a usuarios del plan gratuito.
+          Google puede usar cookies o identificadores de publicidad del dispositivo para
+          personalizar los anuncios. Puedes gestionar tu consentimiento en el aviso que aparece
+          la primera vez (CMP de Google, conforme al art. 22 LSSI y la Directiva ePrivacy);
+          en iOS, además, la app solo usa el identificador de publicidad si lo autorizas en el
+          aviso de App Tracking Transparency del sistema.
         </p>
         <p class="mb-4">
           Más información sobre cómo Google usa los datos:
@@ -64,11 +67,16 @@ import { PlatformService } from '@domain/service/platform/platform.service';
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">5. Pagos</h2>
         <p class="mb-4">
-          Los pagos para ligas PRO y PLATINUM se procesan a través de <strong>Stripe</strong>.
+          Los pagos web (ligas PRO y PLATINUM) se procesan a través de <strong>Stripe</strong>.
+          Las compras dentro de la app (packs de SabiCoins) se procesan a través del
+          <strong>App Store</strong> o <strong>Google Play</strong>, con
+          <strong>RevenueCat</strong> como plataforma de validación de recibos.
           Nosotros <strong>no almacenamos</strong> datos de tarjeta de crédito ni información bancaria.
-          Stripe actúa como procesador de pagos independiente bajo su propia política de privacidad:
+          Cada procesador opera bajo su propia política de privacidad:
           <a href="https://stripe.com/privacy" target="_blank" rel="noopener"
-             class="text-sabios-accent underline">stripe.com/privacy</a>.
+             class="text-sabios-accent underline">Stripe</a> ·
+          <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener"
+             class="text-sabios-accent underline">RevenueCat</a>.
         </p>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">6. Dónde se almacenan tus datos</h2>
@@ -120,7 +128,7 @@ import { PlatformService } from '@domain/service/platform/platform.service';
         </p>
 
         <div class="mt-10 pt-6 border-t border-slate-200 text-center text-sabios-muted text-xs">
-          <p>Sabios — Porra del Mundial 2026</p>
+          <p>Sabios — La porra de fútbol entre amigos</p>
           <p class="mt-1">Contacto: contacto&#64;sabiosporra.com</p>
         </div>
       </div>

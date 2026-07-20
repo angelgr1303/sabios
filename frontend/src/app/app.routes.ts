@@ -38,6 +38,17 @@ export const appRoutes: Routes = [
       import('@app/ui/legal/privacy.page').then((m) => m.PrivacyPage),
   },
   {
+    path: 'terminos',
+    loadComponent: () =>
+      import('@app/ui/legal/terminos.page').then((m) => m.TerminosPage),
+  },
+  {
+    // URL pública exigida por el Data Safety de Google Play.
+    path: 'eliminar-cuenta',
+    loadComponent: () =>
+      import('@app/ui/legal/eliminar-cuenta.page').then((m) => m.EliminarCuentaPage),
+  },
+  {
     path: 'about',
     loadComponent: () =>
       import('@app/ui/legal/about.page').then((m) => m.AboutPage),

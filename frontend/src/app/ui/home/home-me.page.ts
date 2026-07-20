@@ -307,6 +307,38 @@ import { VERSION } from '../../../version';
 
           <button
             type="button"
+            (click)="openPrivacy()"
+            class="w-full flex items-center gap-4 px-4 py-4 hover:bg-sabios-bg transition-colors">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="shield-checkmark-outline" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1 text-left">
+              <div class="font-bold text-sabios-primary">{{ t('me.account.privacy') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.account.privacyHint') }}</div>
+            </div>
+            <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+          </button>
+
+          <div class="h-px bg-slate-100"></div>
+
+          <button
+            type="button"
+            (click)="openTerms()"
+            class="w-full flex items-center gap-4 px-4 py-4 hover:bg-sabios-bg transition-colors">
+            <div class="w-10 h-10 rounded-xl bg-sabios-primary/10 flex items-center justify-center">
+              <ion-icon name="document-text-outline" class="text-xl text-sabios-primary"></ion-icon>
+            </div>
+            <div class="flex-1 text-left">
+              <div class="font-bold text-sabios-primary">{{ t('me.account.terms') }}</div>
+              <div class="text-xs text-sabios-muted">{{ t('me.account.termsHint') }}</div>
+            </div>
+            <ion-icon name="chevron-forward" class="text-sabios-muted"></ion-icon>
+          </button>
+
+          <div class="h-px bg-slate-100"></div>
+
+          <button
+            type="button"
             (click)="logout()"
             class="w-full flex items-center gap-4 px-4 py-4 hover:bg-red-50 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-sabios-danger/10 flex items-center justify-center">
@@ -644,6 +676,14 @@ export class HomeMePage extends BasePage implements OnInit {
 
   protected async openAdmin(): Promise<void> {
     await this.router.navigate(['/admin/dashboard']);
+  }
+
+  protected async openPrivacy(): Promise<void> {
+    await this.router.navigate(['/privacy']);
+  }
+
+  protected async openTerms(): Promise<void> {
+    await this.router.navigate(['/terminos']);
   }
 
   protected async openAbout(): Promise<void> {
