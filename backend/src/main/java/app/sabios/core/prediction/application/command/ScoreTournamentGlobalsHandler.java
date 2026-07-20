@@ -1,5 +1,6 @@
 package app.sabios.core.prediction.application.command;
 
+import app.sabios.core.prediction.application.LeaguesForCompetition;
 import app.sabios.core.prediction.application.scoring.ResolvedTournamentResult;
 import app.sabios.core.prediction.application.scoring.ScoringService;
 import app.sabios.core.prediction.application.scoring.TournamentResultProvider;
@@ -27,6 +28,11 @@ import java.util.function.ToIntFunction;
  * is not yet resolvable is skipped entirely — its predictions stay unscored
  * rather than being wrongly zeroed.
  *
+ * <p>Competition-scoped: only leagues bound to the World Cup are touched. The
+ * shared types (top_scorer, top_assister, semifinalists, final_score, …) also
+ * exist in PD/CL leagues, whose truth is a DIFFERENT competition's — those are
+ * scored by {@code ScoreClubSeasonGlobals} / {@code ResolveSeasonPrediction}.
+ *
  * <p>Group and match-level bets are intentionally out of scope (scored by
  * {@code ScoreGroupStandings} and {@code ScorePredictionsForMatch}).
  */
@@ -35,72 +41,87 @@ public class ScoreTournamentGlobalsHandler implements CommandHandler<ScoreTourna
 
     private static final Logger log = LoggerFactory.getLogger(ScoreTournamentGlobalsHandler.class);
 
+    /** The competition {@code TournamentResultProvider} resolves ({@code findCurrent()} = WC). */
+    private static final String WC_COMPETITION = "WC";
+
     private final PredictionRepository repository;
     private final ScoringService scoringService;
     private final TournamentResultProvider resultProvider;
+    private final LeaguesForCompetition leaguesForCompetition;
     private final Clock clock;
 
     public ScoreTournamentGlobalsHandler(
         PredictionRepository repository,
         ScoringService scoringService,
         TournamentResultProvider resultProvider,
+        LeaguesForCompetition leaguesForCompetition,
         Clock clock
     ) {
         this.repository = repository;
         this.scoringService = scoringService;
         this.resultProvider = resultProvider;
+        this.leaguesForCompetition = leaguesForCompetition;
         this.clock = clock;
     }
 
     @Override
     public Object handle(ScoreTournamentGlobals command) {
+        // Only WC-bound leagues (legacy leagues without a code count as WC). Club
+        // leagues sharing a type must never be scored with the WC's truth.
+        List<String> wcLeagueIds = leaguesForCompetition.leagueIdsFor(WC_COMPETITION);
+        if (wcLeagueIds.isEmpty()) {
+            return 0;
+        }
+
         ResolvedTournamentResult r = resultProvider.resolve();
         int scored = 0;
 
         // --- Derived from matches --------------------------------------------------
-        scored += scoreType(PredictionType.TOURNAMENT_WINNER, r.winnerTeamId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.TOURNAMENT_WINNER, r.winnerTeamId() != null,
             p -> scoringService.scoreTournamentWinner(p, r.winnerTeamId()));
-        scored += scoreType(PredictionType.FINAL_MATCHUP, r.finalists() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.FINAL_MATCHUP, r.finalists() != null,
             p -> scoringService.scoreFinalMatchup(p, r.finalists()));
-        scored += scoreType(PredictionType.SEMIFINALISTS, r.semifinalists() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.SEMIFINALISTS, r.semifinalists() != null,
             p -> scoringService.scoreSemifinalists(p, r.semifinalists()));
-        scored += scoreType(PredictionType.FINAL_SCORE, r.finalHomeGoals() != null && r.finalAwayGoals() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.FINAL_SCORE, r.finalHomeGoals() != null && r.finalAwayGoals() != null,
             p -> scoringService.scoreFinalScore(p, r.finalHomeGoals(), r.finalAwayGoals()));
 
         // --- Derived from players --------------------------------------------------
-        scored += scoreType(PredictionType.TOP_SCORER, r.topScorerPlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.TOP_SCORER, r.topScorerPlayerId() != null,
             p -> scoringService.scoreTopScorer(p, r.topScorerPlayerId()));
-        scored += scoreType(PredictionType.TOP_SCORER_TEAM, r.topScorerTeamId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.TOP_SCORER_TEAM, r.topScorerTeamId() != null,
             p -> scoringService.scoreTopScorerTeam(p, r.topScorerTeamId()));
-        scored += scoreType(PredictionType.TOP_ASSISTER, r.topAssisterPlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.TOP_ASSISTER, r.topAssisterPlayerId() != null,
             p -> scoringService.scoreTopAssister(p, r.topAssisterPlayerId()));
 
         // --- Admin-entered jury awards --------------------------------------------
-        scored += scoreType(PredictionType.MVP, r.mvpPlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.MVP, r.mvpPlayerId() != null,
             p -> scoringService.scoreMvp(p, r.mvpPlayerId()));
-        scored += scoreType(PredictionType.GOLDEN_GLOVE, r.goldenGlovePlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.GOLDEN_GLOVE, r.goldenGlovePlayerId() != null,
             p -> scoringService.scoreGoldenGlove(p, r.goldenGlovePlayerId()));
-        scored += scoreType(PredictionType.SILVER_BALL, r.silverBallPlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.SILVER_BALL, r.silverBallPlayerId() != null,
             p -> scoringService.scoreSilverBall(p, r.silverBallPlayerId()));
-        scored += scoreType(PredictionType.BEST_YOUNG_PLAYER, r.bestYoungPlayerId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.BEST_YOUNG_PLAYER, r.bestYoungPlayerId() != null,
             p -> scoringService.scoreBestYoungPlayer(p, r.bestYoungPlayerId()));
-        scored += scoreType(PredictionType.THIRD_PLACE, r.thirdPlaceTeamId() != null,
+        scored += scoreType(wcLeagueIds, PredictionType.THIRD_PLACE, r.thirdPlaceTeamId() != null,
             p -> scoringService.scoreThirdPlace(p, r.thirdPlaceTeamId()));
 
         return scored;
     }
 
     /**
-     * Scores every prediction of {@code type} using {@code scorer}, but only if
-     * {@code truthAvailable}. Each prediction is isolated: a single corrupt
+     * Scores every prediction of {@code type} in the WC-bound leagues using
+     * {@code scorer}, but only if {@code truthAvailable}. WC globals carry a
+     * null {@code targetId}. Each prediction is isolated: a single corrupt
      * payload is logged and skipped without aborting the rest. Returns the
      * number of predictions actually scored.
      */
-    private int scoreType(String type, boolean truthAvailable, ToIntFunction<Prediction> scorer) {
+    private int scoreType(List<String> leagueIds, String type, boolean truthAvailable,
+                          ToIntFunction<Prediction> scorer) {
         if (!truthAvailable) {
             return 0;
         }
-        List<Prediction> picks = repository.findByType(type);
+        List<Prediction> picks = repository.findByLeaguesAndTypeAndTarget(leagueIds, type, null);
         int scored = 0;
         for (Prediction pred : picks) {
             try {
