@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Backs {@link LeaguesForCompetition} by filtering the league repository on the
@@ -27,12 +28,21 @@ public class LeaguesForCompetitionAdapter implements LeaguesForCompetition {
 
     @Override
     public List<String> leagueIdsFor(String competitionCode) {
+        return matching(competitionCode).map(League::id).toList();
+    }
+
+    @Override
+    public List<LeagueBinding> leaguesFor(String competitionCode) {
+        return matching(competitionCode)
+            .map(l -> new LeagueBinding(l.id(), l.seasonId()))
+            .toList();
+    }
+
+    private Stream<League> matching(String competitionCode) {
         if (competitionCode == null || competitionCode.isBlank()) {
-            return List.of();
+            return Stream.empty();
         }
         return leagues.all().stream()
-            .filter(l -> Objects.equals(l.competitionCode(), competitionCode))
-            .map(League::id)
-            .toList();
+            .filter(l -> Objects.equals(l.competitionCode(), competitionCode));
     }
 }

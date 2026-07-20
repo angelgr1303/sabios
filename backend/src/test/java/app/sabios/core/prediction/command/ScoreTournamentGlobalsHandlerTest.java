@@ -1,5 +1,6 @@
 package app.sabios.core.prediction.command;
 
+import app.sabios.core.prediction.application.LeaguesForCompetition;
 import app.sabios.core.prediction.application.command.ScoreTournamentGlobalsHandler;
 import app.sabios.core.prediction.application.payload.PredictionPayloads;
 import app.sabios.core.prediction.application.scoring.ResolvedTournamentResult;
@@ -31,6 +32,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -40,13 +43,16 @@ import static org.mockito.Mockito.when;
 /**
  * Unit tests for {@link ScoreTournamentGlobalsHandler}: verifies that each
  * global prediction type is (re)scored from the resolved result, that a type
- * whose truth value is absent is skipped (not zeroed), and that re-running is
- * idempotent.
+ * whose truth value is absent is skipped (not zeroed), that only WC-bound
+ * leagues are touched, and that re-running is idempotent.
  */
 class ScoreTournamentGlobalsHandlerTest {
 
+    private static final List<String> WC_LEAGUES = List.of("league1");
+
     private PredictionRepository repository;
     private TournamentResultProvider resultProvider;
+    private LeaguesForCompetition leaguesForCompetition;
     private ScoringService scoringService;
     private ScoreTournamentGlobalsHandler handler;
     private PredictionPayloads payloads;
@@ -55,6 +61,8 @@ class ScoreTournamentGlobalsHandlerTest {
     void setUp() {
         repository = mock(PredictionRepository.class);
         resultProvider = mock(TournamentResultProvider.class);
+        leaguesForCompetition = mock(LeaguesForCompetition.class);
+        when(leaguesForCompetition.leagueIdsFor("WC")).thenReturn(WC_LEAGUES);
         payloads = new PredictionPayloads(new ObjectMapper());
 
         ScoringRuleRepository rules = mock(ScoringRuleRepository.class);
@@ -74,16 +82,24 @@ class ScoreTournamentGlobalsHandlerTest {
         scoringService.refresh();
 
         Clock clock = Clock.fixed(Instant.parse("2026-07-19T20:00:00Z"), ZoneOffset.UTC);
-        handler = new ScoreTournamentGlobalsHandler(repository, scoringService, resultProvider, clock);
+        handler = new ScoreTournamentGlobalsHandler(
+            repository, scoringService, resultProvider, leaguesForCompetition, clock);
 
         // By default every type resolves to no predictions unless a test stubs it.
-        when(repository.findByType(anyString())).thenReturn(List.of());
+        when(repository.findByLeaguesAndTypeAndTarget(anyCollection(), anyString(), any()))
+            .thenReturn(List.of());
+    }
+
+    /** Stubs the WC-scoped lookup for one global type (globals carry a null targetId). */
+    private void givenPredictions(String type, Prediction... preds) {
+        when(repository.findByLeaguesAndTypeAndTarget(WC_LEAGUES, type, null))
+            .thenReturn(List.of(preds));
     }
 
     @Test
     void scores_semifinalists_two_of_four_correct_as_8() {
         Prediction sf = semifinalistsPrediction(List.of("arg", "fra", "bra", "esp"));
-        when(repository.findByType(PredictionType.SEMIFINALISTS)).thenReturn(List.of(sf));
+        givenPredictions(PredictionType.SEMIFINALISTS, sf);
         when(resultProvider.resolve()).thenReturn(result()
             .semifinalists(Set.of("arg", "fra", "mar", "ned")).build());
 
@@ -100,9 +116,9 @@ class ScoreTournamentGlobalsHandlerTest {
         Prediction winner = tournamentWinnerPrediction("arg");
         Prediction finalists = finalMatchupPrediction("arg", "fra");
         Prediction mvp = playerPickPrediction(PredictionType.MVP, "messi");
-        when(repository.findByType(PredictionType.TOURNAMENT_WINNER)).thenReturn(List.of(winner));
-        when(repository.findByType(PredictionType.FINAL_MATCHUP)).thenReturn(List.of(finalists));
-        when(repository.findByType(PredictionType.MVP)).thenReturn(List.of(mvp));
+        givenPredictions(PredictionType.TOURNAMENT_WINNER, winner);
+        givenPredictions(PredictionType.FINAL_MATCHUP, finalists);
+        givenPredictions(PredictionType.MVP, mvp);
         when(resultProvider.resolve()).thenReturn(result()
             .winnerTeamId("arg")
             .finalists(Set.of("fra", "arg"))
@@ -119,7 +135,7 @@ class ScoreTournamentGlobalsHandlerTest {
     @Test
     void wrong_pick_is_scored_zero_not_left_pending() {
         Prediction winner = tournamentWinnerPrediction("bra");   // actual winner is arg
-        when(repository.findByType(PredictionType.TOURNAMENT_WINNER)).thenReturn(List.of(winner));
+        givenPredictions(PredictionType.TOURNAMENT_WINNER, winner);
         when(resultProvider.resolve()).thenReturn(result().winnerTeamId("arg").build());
 
         handler.handle(new ScoreTournamentGlobals());
@@ -132,21 +148,35 @@ class ScoreTournamentGlobalsHandlerTest {
     @Test
     void type_with_absent_truth_is_skipped_entirely() {
         Prediction winner = tournamentWinnerPrediction("arg");
-        when(repository.findByType(PredictionType.TOURNAMENT_WINNER)).thenReturn(List.of(winner));
+        givenPredictions(PredictionType.TOURNAMENT_WINNER, winner);
         when(resultProvider.resolve()).thenReturn(result().build()); // winnerTeamId null
 
         Object scored = handler.handle(new ScoreTournamentGlobals());
 
         assertThat(winner.scoredAt()).isNull();
-        verify(repository, never()).findByType(PredictionType.TOURNAMENT_WINNER);
+        verify(repository, never())
+            .findByLeaguesAndTypeAndTarget(WC_LEAGUES, PredictionType.TOURNAMENT_WINNER, null);
         verify(repository, never()).save(winner);
         assertThat((int) scored).isZero();
     }
 
     @Test
+    void without_wc_leagues_nothing_is_scored_even_with_truth_available() {
+        // Club-only install: PD/CL leagues share types like top_scorer, but the
+        // WC pass must never touch them (their truth is another competition's).
+        when(leaguesForCompetition.leagueIdsFor("WC")).thenReturn(List.of());
+        when(resultProvider.resolve()).thenReturn(result().winnerTeamId("arg").build());
+
+        Object scored = handler.handle(new ScoreTournamentGlobals());
+
+        assertThat((int) scored).isZero();
+        verify(repository, never()).findByLeaguesAndTypeAndTarget(anyCollection(), anyString(), any());
+    }
+
+    @Test
     void rerun_is_idempotent() {
         Prediction winner = tournamentWinnerPrediction("arg");
-        when(repository.findByType(PredictionType.TOURNAMENT_WINNER)).thenReturn(List.of(winner));
+        givenPredictions(PredictionType.TOURNAMENT_WINNER, winner);
         when(resultProvider.resolve()).thenReturn(result().winnerTeamId("arg").build());
 
         handler.handle(new ScoreTournamentGlobals());

@@ -15,4 +15,16 @@ public interface LeaguesForCompetition {
 
     /** League ids bound to {@code competitionCode}. Empty when none / unknown. */
     List<String> leagueIdsFor(String competitionCode);
+
+    /**
+     * League ids bound to {@code competitionCode} together with each league's
+     * bound season id ({@code null} for legacy leagues bound before the feed
+     * delivered season ids). Used by the club season resolution so every league
+     * is scored against the truth of ITS OWN season, never a neighbour's.
+     */
+    List<LeagueBinding> leaguesFor(String competitionCode);
+
+    /** A league id + the season it is bound to ({@code seasonId} nullable). */
+    record LeagueBinding(String leagueId, Integer seasonId) {
+    }
 }
