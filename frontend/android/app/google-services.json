@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1044922736674",
+    "project_id": "sabios-71ff6",
+    "storage_bucket": "sabios-71ff6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1044922736674:android:b53e08702909cee7076a7b",
+        "android_client_info": {
+          "package_name": "app.sabios"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbVKOpstAp_5v_bb1ELPGDaVyKLWNBJuQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
