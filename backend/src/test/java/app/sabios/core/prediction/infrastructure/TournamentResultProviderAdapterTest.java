@@ -89,7 +89,9 @@ class TournamentResultProviderAdapterTest {
     }
 
     @Test
-    void top_scorer_derived_from_stats_with_team() {
+    void top_scorer_derived_from_stats_with_team_once_final_is_finished() {
+        Match theFinal = match(MatchStage.finalStage(), MatchStatus.finished(), "arg", "fra", 2, 1, "arg");
+        when(matches.all()).thenReturn(List.of(theFinal));
         when(players.topScorers(1)).thenReturn(List.of(player("messi", "arg", 8, 0)));
 
         ResolvedTournamentResult r = adapter.resolve();
@@ -99,7 +101,25 @@ class TournamentResultProviderAdapterTest {
     }
 
     @Test
+    void top_scorer_and_assister_not_resolved_until_final_is_finished() {
+        // Mid-tournament: the final exists but is still to be played. The
+        // provisional pichichi/assister must NOT become the scoring truth.
+        Match theFinal = match(MatchStage.finalStage(), MatchStatus.scheduled(), "arg", "fra", null, null, null);
+        when(matches.all()).thenReturn(List.of(theFinal));
+        when(players.topScorers(1)).thenReturn(List.of(player("messi", "arg", 8, 0)));
+        when(players.topAssisters(1)).thenReturn(List.of(player("debruyne", "bel", 0, 5)));
+
+        ResolvedTournamentResult r = adapter.resolve();
+
+        assertThat(r.topScorerPlayerId()).isNull();
+        assertThat(r.topScorerTeamId()).isNull();
+        assertThat(r.topAssisterPlayerId()).isNull();
+    }
+
+    @Test
     void top_scorer_not_resolved_when_no_goals_tracked() {
+        Match theFinal = match(MatchStage.finalStage(), MatchStatus.finished(), "arg", "fra", 2, 1, "arg");
+        when(matches.all()).thenReturn(List.of(theFinal));
         when(players.topScorers(1)).thenReturn(List.of(player("messi", "arg", 0, 0)));
 
         ResolvedTournamentResult r = adapter.resolve();

@@ -89,18 +89,26 @@ public class TournamentResultProviderAdapter implements TournamentResultProvider
         if (semifinalists.isEmpty()) semifinalists = null;
 
         // --- Top scorer / assister (derived from synced stats) -----------------
+        // Only resolvable once the final is played: the goal/assist tallies keep
+        // moving until the last match, so an earlier scoring pass would freeze a
+        // provisional leader as the final truth.
+        boolean tournamentDecided = finalMatch != null
+            && finalMatch.status() != null && finalMatch.status().isFinished();
+
         String topScorerPlayerId = null;
         String topScorerTeamId = null;
-        Player topScorer = firstOrNull(players.topScorers(1));
-        if (topScorer != null && topScorer.tournamentGoals() > 0) {
-            topScorerPlayerId = topScorer.id();
-            topScorerTeamId = topScorer.teamId();
-        }
-
         String topAssisterPlayerId = null;
-        Player topAssister = firstOrNull(players.topAssisters(1));
-        if (topAssister != null && topAssister.tournamentAssists() > 0) {
-            topAssisterPlayerId = topAssister.id();
+        if (tournamentDecided) {
+            Player topScorer = firstOrNull(players.topScorers(1));
+            if (topScorer != null && topScorer.tournamentGoals() > 0) {
+                topScorerPlayerId = topScorer.id();
+                topScorerTeamId = topScorer.teamId();
+            }
+
+            Player topAssister = firstOrNull(players.topAssisters(1));
+            if (topAssister != null && topAssister.tournamentAssists() > 0) {
+                topAssisterPlayerId = topAssister.id();
+            }
         }
 
         // --- Jury awards + manual overrides (admin-entered) --------------------
