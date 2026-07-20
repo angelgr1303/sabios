@@ -31,7 +31,7 @@ interface Faq {
       <article class="max-w-2xl mx-auto py-6 text-sabios-primary text-sm leading-relaxed">
 
         <h1 class="font-display text-2xl font-extrabold mb-2">
-          Preguntas frecuentes sobre Sabios y la porra del Mundial
+          Preguntas frecuentes sobre Sabios y la porra de LaLiga
         </h1>
         <p class="text-sabios-muted mb-6">
           Todo lo que necesitas saber para jugar con tranquilidad.
@@ -90,11 +90,11 @@ export class PreguntasFrecuentesPage implements OnInit {
 
   public readonly faqs: Faq[] = [
     {
-      q: '¿Qué es una porra del Mundial?',
+      q: '¿Qué es una porra de fútbol?',
       a:
         'Una porra (o quiniela) es un juego entre amigos en el que cada participante predice los resultados ' +
-        'de los partidos y de la competición. Quien más acierta, gana. En Sabios todo es digital: las ' +
-        'predicciones, la puntuación y el ranking se gestionan solos dentro de la app.',
+        'de los partidos y de la competición — en Sabios, LaLiga y la Champions. Quien más acierta, gana. ' +
+        'Todo es digital: las predicciones, la puntuación y el ranking se gestionan solos dentro de la app.',
     },
     {
       q: '¿Sabios es una casa de apuestas? ¿Se juega con dinero real?',
@@ -125,17 +125,19 @@ export class PreguntasFrecuentesPage implements OnInit {
     {
       q: '¿Qué puedo predecir?',
       a:
-        'El marcador exacto de cada partido, el primero y segundo de cada grupo, el campeón, los finalistas y ' +
-        'el Pichichi. En PRO y PLATINUM se añaden semifinalistas, MVP, equipo revelación, total de goles y el ' +
-        'marcador de la final, entre otras. Consulta el ' +
+        'El marcador exacto de cada partido de la jornada y, a nivel de temporada, el campeón y el Pichichi. ' +
+        'En PRO y PLATINUM se añaden el podio, los puestos de Europa, el descenso, el primer entrenador ' +
+        'destituido, el MVP del mes y los picks de partido (goleador, asistente, MVP, tarjetas), entre otras. ' +
+        'Consulta el ' +
         '<a href="/reglas-puntuacion" class="text-sabios-accent underline">sistema de puntuación</a>.',
     },
     {
       q: '¿Cuándo se cierran las predicciones?',
       a:
-        'Cada predicción se bloquea en su hora de cierre: el marcador de un partido, en el pitido inicial; las ' +
-        'predicciones de torneo (campeón, Pichichi…), al arrancar el Mundial. Una vez cerradas no se pueden ' +
-        'modificar, para garantizar el juego limpio.',
+        'Cada predicción se bloquea en su hora de cierre: los marcadores de una jornada, cuando arranca su ' +
+        'primer partido; las predicciones de temporada (campeón, Pichichi…), al arrancar la competición; y el ' +
+        'MVP del mes, con el primer partido de ese mes. Una vez cerradas no se pueden modificar, para ' +
+        'garantizar el juego limpio — aunque con SabiCoins existen potenciadores para cambiar un pick.',
     },
     {
       q: '¿Cómo se calculan los puntos?',
@@ -147,15 +149,15 @@ export class PreguntasFrecuentesPage implements OnInit {
     {
       q: '¿De dónde salen los resultados de los partidos?',
       a:
-        'Los datos del Mundial (equipos, partidos y resultados) provienen de football-data.org, que utiliza ' +
-        'datos oficiales de la FIFA. Se actualizan automáticamente cada pocos minutos durante el torneo.',
+        'Los datos de LaLiga y de la Champions (equipos, calendario y resultados) provienen de ' +
+        'football-data.org. Se actualizan automáticamente cada pocos minutos mientras hay partidos.',
     },
     {
       q: '¿Qué diferencia hay entre FREE, PRO y PLATINUM?',
       a:
-        'FREE es gratis, hasta 5 miembros y con anuncios. PRO (€10) amplía a 10 miembros, quita los anuncios y ' +
-        'añade joker y predicciones avanzadas. PLATINUM (€15) deja los miembros ilimitados y desbloquea el ' +
-        'marcador de la final y el total de goles. El pago es único y por liga.',
+        'FREE es gratis, hasta 5 miembros y con anuncios. PRO (10 €) amplía a 10 miembros, quita los anuncios y ' +
+        'añade joker y predicciones de temporada avanzadas. PLATINUM (15 €) deja los miembros ilimitados y ' +
+        'desbloquea los picks de partido y la tabla final completa. El pago es único, por liga y por temporada.',
     },
     {
       q: '¿Cómo se realiza el pago? ¿Es seguro?',
@@ -166,14 +168,45 @@ export class PreguntasFrecuentesPage implements OnInit {
     {
       q: '¿Puedo pedir un reembolso?',
       a:
-        'Sí. Si tienes cualquier problema con un pago, escríbenos a contacto@sabiosporra.com y lo resolvemos. ' +
-        'Encontrarás más detalles en la página de <a href="/contact" class="text-sabios-accent underline">contacto</a>.',
+        'Si tienes cualquier problema con un pago web, escríbenos a contacto@sabiosporra.com y lo resolvemos. ' +
+        'Las compras hechas dentro de la app (packs de SabiCoins) se gestionan además con las políticas de ' +
+        'reembolso del App Store o de Google Play. Más detalles en la página de ' +
+        '<a href="/contact" class="text-sabios-accent underline">contacto</a>.',
     },
     {
       q: '¿Necesito instalar una app?',
       a:
-        'Sabios funciona desde el navegador y también se puede instalar en tu móvil como aplicación (PWA) para ' +
-        'tenerla a mano en la pantalla de inicio. No ocupa apenas espacio.',
+        'Sí: Sabios es una app para iPhone y Android, disponible en el App Store y en Google Play. La web te ' +
+        'sirve para conocer el juego y consultar contenidos; la porra completa (predicciones, SabiCoins, ' +
+        'notificaciones) vive en la app.',
+    },
+    {
+      q: '¿Qué son los SabiCoins?',
+      a:
+        'La moneda virtual de Sabios. Se gana jugando (aciertos, rachas, podios de jornada) y se gasta en ' +
+        'potenciadores: escudo, sabotaje, doble o nada, espía o cambiar un pick fuera de plazo. No tienen ' +
+        'valor monetario ni se pueden canjear por dinero: son parte del juego.',
+    },
+    {
+      q: '¿Puedo jugar LaLiga y la Champions a la vez?',
+      a:
+        'Sí. Cada liga de amigos se crea para una competición concreta (LaLiga o Champions), y puedes ' +
+        'participar en tantas ligas como quieras — por ejemplo, una porra de LaLiga con tu peña y otra de ' +
+        'Champions con los del trabajo.',
+    },
+    {
+      q: '¿Qué pasa cuando acaba la temporada?',
+      a:
+        'La liga no se borra: queda archivada en modo consulta, con su clasificación final, la gráfica y el ' +
+        'histórico de predicciones de todos los miembros. Para jugar la temporada siguiente se crea una liga ' +
+        'nueva.',
+    },
+    {
+      q: 'Jugué la porra del Mundial con Sabios, ¿me sirve la misma cuenta?',
+      a:
+        'Sí. Tu cuenta es la misma: entra en la app con tu email y contraseña (o con tu cuenta de Google) y ' +
+        'encontrarás tu liga del Mundial archivada con todo su histórico, lista para presumir de palmarés. ' +
+        'Y desde ahí, a por la porra de LaLiga.',
     },
     {
       q: '¿Qué pasa con mis datos personales?',
@@ -191,12 +224,12 @@ export class PreguntasFrecuentesPage implements OnInit {
   ];
 
   public ngOnInit(): void {
-    this.title.setTitle('Preguntas frecuentes — Porra del Mundial 2026 | Sabios');
+    this.title.setTitle('Preguntas frecuentes — Porra de LaLiga y Champions | Sabios');
     this.meta.updateTag({
       name: 'description',
       content:
-        'Preguntas frecuentes sobre Sabios: cómo funciona la porra del Mundial 2026, si es gratis, niveles ' +
-        'FREE/PRO/PLATINUM, pagos, privacidad y juego limpio. Resolvemos todas tus dudas.',
+        'Preguntas frecuentes sobre Sabios: cómo funciona la porra de LaLiga 2026/27 y de la Champions, si es ' +
+        'gratis, niveles FREE/PRO/PLATINUM, SabiCoins, pagos, privacidad y juego limpio.',
     });
   }
 }

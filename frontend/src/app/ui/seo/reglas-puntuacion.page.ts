@@ -16,9 +16,9 @@ interface ScoreRow {
 /**
  * Public SEO/content page: "Reglas y sistema de puntuación".
  *
- * Original content unique to Sabios — the full weighted scoring table. Values
- * mirror SABIOS.md (the source of truth) and the tier caps from the product
- * (FREE 5 / PRO 10 / PLATINUM ilimitado). Rendered statically for crawlers.
+ * Original content unique to Sabios — the full weighted scoring table for the
+ * club era (LaLiga + Champions). Values mirror SeedScoringRulesHandler (the
+ * source of truth). Rendered statically for crawlers.
  */
 @Component({
   selector: 'app-reglas-puntuacion-page',
@@ -34,18 +34,19 @@ interface ScoreRow {
           Reglas y sistema de puntuación de la porra
         </h1>
         <p class="text-sabios-muted mb-6">
-          Cuántos puntos vale cada acierto en tu porra del Mundial 2026.
+          Cuántos puntos vale cada acierto en tu porra de LaLiga o de la Champions.
         </p>
 
         <p class="mb-4">
           En Sabios cada predicción suma puntos según lo difícil que sea acertarla. El sistema está
           <strong>ponderado</strong>: clavar el marcador exacto de un partido vale más que acertar solo
-          quién gana, y las grandes predicciones del torneo —campeón, Pichichi— pueden decidir la liga
-          en el último día. Aquí tienes el desglose completo.
+          quién gana, un gol de un defensa vale más que uno de un delantero, y las predicciones de
+          temporada —campeón, Pichichi, descenso— pueden decidir la porra en la última jornada.
+          Aquí tienes el desglose completo.
         </p>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Puntos por partido</h2>
-        <p class="mb-3">Para cada partido de la fase de grupos predices el marcador exacto:</p>
+        <p class="mb-3">En cada partido de la jornada predices el marcador exacto:</p>
         <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
           <table class="w-full text-left">
             <tbody>
@@ -59,49 +60,87 @@ interface ScoreRow {
         </div>
         <p class="mb-4 text-sabios-muted">
           Es decir: aciertas el marcador justo → máximo; aciertas solo el ganador (o que era empate)
-          pero no el resultado → puntos parciales; fallas → cero.
+          pero no el resultado → puntos parciales; fallas → cero. Las predicciones de una jornada se
+          cierran cuando arranca su primer partido.
         </p>
 
-        <h2 class="font-display text-lg font-bold mt-8 mb-3">Tarjetas del partido <span class="text-xs align-middle font-bold text-amber-600">PLATINUM</span></h2>
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">Picks del partido <span class="text-xs align-middle font-bold text-amber-600">PLATINUM</span></h2>
+        <p class="mb-3">
+          En las ligas PLATINUM cada partido tiene picks extra, y el goleador puntúa según la
+          posición del jugador — cuanto más raro es el gol, más vale:
+        </p>
+        <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
+          <table class="w-full text-left">
+            <tbody>
+              <tr *ngFor="let r of matchExtraRows; let i = index"
+                  [class.bg-sabios-bg]="i % 2 === 1">
+                <td class="p-3">{{ r.what }}</td>
+                <td class="p-3 text-right font-bold whitespace-nowrap">{{ r.points }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-4 text-sabios-muted">
+          El goleador puntúa <strong>por cada gol</strong>: si tu jugador marca un doblete, cobras el
+          valor dos veces. En el recuento de tarjetas, una roja cuenta como dos tarjetas.
+        </p>
+
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">Eliminatorias de la Champions</h2>
+        <p class="mb-3">
+          En las rondas KO de la Champions, si predices empate también eliges quién pasa —
+          y cómo:
+        </p>
+        <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
+          <table class="w-full text-left">
+            <tbody>
+              <tr *ngFor="let r of knockoutRows; let i = index"
+                  [class.bg-sabios-bg]="i % 2 === 1">
+                <td class="p-3">
+                  {{ r.what }}
+                  <span *ngIf="r.tier" class="inline-block ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sabios-accent/20 text-sabios-gold-dk align-middle">{{ r.tier }}</span>
+                </td>
+                <td class="p-3 text-right font-bold whitespace-nowrap">{{ r.points }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-4 text-sabios-muted">
+          En LaLiga no hay prórrogas ni penaltis, así que estos picks solo aparecen en las
+          eliminatorias europeas.
+        </p>
+
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">Predicciones de temporada</h2>
+        <p class="mb-3">
+          Se hacen antes de que arranque la competición y reparten los puntos más altos al final
+          de temporada:
+        </p>
+        <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
+          <table class="w-full text-left">
+            <tbody>
+              <tr *ngFor="let r of seasonRows; let i = index"
+                  [class.bg-sabios-bg]="i % 2 === 1">
+                <td class="p-3">
+                  {{ r.what }}
+                  <span *ngIf="r.tier" class="inline-block ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sabios-accent/20 text-sabios-gold-dk align-middle">{{ r.tier }}</span>
+                </td>
+                <td class="p-3 text-right font-bold whitespace-nowrap">{{ r.points }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-4 text-sabios-muted">
+          El MVP del mes es un pick independiente cada mes: se cierra con el primer partido del mes
+          y al resolverse se revela lo que votó cada miembro de la liga.
+        </p>
+
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">Tramos de la temporada (solo LaLiga)</h2>
         <p class="mb-4">
-          En las ligas PLATINUM puedes predecir el rango de tarjetas de cada partido: <strong>menos de 3</strong>,
-          <strong>entre 3 y 5</strong> o <strong>más de 5</strong>. A efectos de este recuento, una
-          <strong>tarjeta roja cuenta como dos tarjetas</strong>.
+          Una temporada de 38 jornadas es larga, así que en LaLiga la liga se puede partir en
+          <strong>tramos</strong> (1, 3 o 4 bloques de jornadas) con su propia clasificación: quien
+          empieza torcido puede ganar el siguiente tramo. La clasificación <strong>Total</strong> lo
+          suma todo, y las predicciones de temporada cuentan solo para la general — nunca para un
+          tramo. La Champions no tiene tramos.
         </p>
-
-        <h2 class="font-display text-lg font-bold mt-8 mb-3">Clasificación de los grupos</h2>
-        <p class="mb-3">Predice el primero y el segundo de cada uno de los 12 grupos:</p>
-        <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
-          <table class="w-full text-left">
-            <tbody>
-              <tr *ngFor="let r of groupRows; let i = index"
-                  [class.bg-sabios-bg]="i % 2 === 1">
-                <td class="p-3">
-                  {{ r.what }}
-                  <span *ngIf="r.tier" class="inline-block ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sabios-accent/20 text-sabios-gold-dk align-middle">{{ r.tier }}</span>
-                </td>
-                <td class="p-3 text-right font-bold whitespace-nowrap">{{ r.points }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h2 class="font-display text-lg font-bold mt-8 mb-3">Predicciones de torneo</h2>
-        <p class="mb-3">Se cierran al arrancar el Mundial y reparten los puntos más altos:</p>
-        <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200 mb-4">
-          <table class="w-full text-left">
-            <tbody>
-              <tr *ngFor="let r of tourneyRows; let i = index"
-                  [class.bg-sabios-bg]="i % 2 === 1">
-                <td class="p-3">
-                  {{ r.what }}
-                  <span *ngIf="r.tier" class="inline-block ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sabios-accent/20 text-sabios-gold-dk align-middle">{{ r.tier }}</span>
-                </td>
-                <td class="p-3 text-right font-bold whitespace-nowrap">{{ r.points }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">El joker (comodín ×2)</h2>
         <p class="mb-4">
@@ -111,18 +150,27 @@ interface ScoreRow {
           que más confíes.
         </p>
 
+        <h2 class="font-display text-lg font-bold mt-8 mb-3">SabiCoins y potenciadores</h2>
+        <p class="mb-4">
+          Jugando (aciertos, rachas, podios de jornada) se ganan <strong>SabiCoins</strong>, la moneda
+          virtual de Sabios, que se gastan en potenciadores: escudo, sabotaje, doble o nada, espía,
+          cambiar un pick fuera de plazo… El administrador de cada liga decide qué potenciadores están
+          permitidos. Los SabiCoins no tienen valor monetario ni se canjean por dinero.
+        </p>
+
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Niveles de liga</h2>
         <p class="mb-3">
-          El pago es <strong>único y por liga</strong> (nunca por persona ni una suscripción), y solo
-          desbloquea funciones de la app — nunca premios en dinero.
+          El pago es <strong>único, por liga y por temporada</strong> (nunca por persona ni una
+          suscripción), y solo desbloquea funciones de la app — nunca premios en dinero.
         </p>
         <ul class="list-disc pl-5 space-y-2 mb-4">
-          <li><strong>FREE</strong> — gratis, hasta 5 miembros. Marcador exacto, ganadores de grupo,
-              campeón y Pichichi. Con anuncios.</li>
-          <li><strong>PRO (10 €)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones avanzadas
-              (semifinalistas, MVP, equipo revelación…) y personalización de la liga.</li>
-          <li><strong>PLATINUM (15 €)</strong> — miembros ilimitados, todo lo de PRO más el marcador exacto
-              de la final y el total de goles del torneo.</li>
+          <li><strong>FREE</strong> — gratis, hasta 5 miembros. Marcador exacto de cada jornada y el
+              campeón de la temporada. Con anuncios.</li>
+          <li><strong>PRO (10 €)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones de
+              temporada avanzadas (podio, Europa, descenso, Pichichi…) y personalización de la liga.</li>
+          <li><strong>PLATINUM (15 €)</strong> — miembros ilimitados, todo lo de PRO más los picks de
+              partido (goleador, asistente, MVP, tarjetas), la tabla final completa y los penaltis de
+              las eliminatorias europeas.</li>
         </ul>
 
         <h2 class="font-display text-lg font-bold mt-8 mb-3">Empates en el ranking</h2>
@@ -135,8 +183,8 @@ interface ScoreRow {
         <p class="mb-4">
           ¿Aún no sabes por dónde empezar? Lee
           <a routerLink="/como-jugar" class="text-sabios-accent underline">cómo jugar paso a paso</a>
-          o repasa los
-          <a routerLink="/mundial/grupos" class="text-sabios-accent underline">grupos del Mundial 2026</a>.
+          o repasa la
+          <a routerLink="/laliga/clasificacion" class="text-sabios-accent underline">clasificación de LaLiga</a>.
         </p>
 
         <app-content-footer current="reglas-puntuacion"></app-content-footer>
@@ -161,35 +209,44 @@ export class ReglasPuntuacionPage implements OnInit {
     { what: 'Empate acertado (marcador fallado)', points: '2 pts' },
   ];
 
-  public readonly groupRows: ScoreRow[] = [
-    { what: 'Primero de grupo acertado', points: '4 pts' },
-    { what: 'Segundo de grupo acertado', points: '3 pts' },
-    { what: 'Acertar primero y segundo (bonus)', points: '+3 pts' },
-    { what: 'Tercero de grupo acertado', points: '2 pts', tier: 'PRO' },
+  public readonly matchExtraRows: ScoreRow[] = [
+    { what: 'Goleador acertado — portero', points: '10 pts/gol' },
+    { what: 'Goleador acertado — defensa', points: '7 pts/gol' },
+    { what: 'Goleador acertado — centrocampista', points: '5 pts/gol' },
+    { what: 'Goleador acertado — delantero', points: '3 pts/gol' },
+    { what: 'Asistente del partido acertado', points: '4 pts/asistencia' },
+    { what: 'MVP del partido acertado', points: '4 pts' },
+    { what: 'Rango de tarjetas (<3, 3–5, >5)', points: '3 pts' },
   ];
 
-  public readonly tourneyRows: ScoreRow[] = [
-    { what: 'Campeón del Mundial', points: '25 pts' },
-    { what: 'Pichichi (máximo goleador)', points: '15 pts' },
-    { what: 'Los dos finalistas (cualquier orden)', points: '12 pts' },
-    { what: 'Equipo del Pichichi', points: '6 pts' },
-    { what: 'Cada semifinalista (máx. 16)', points: '4 pts', tier: 'PRO' },
-    { what: 'MVP del torneo', points: '10 pts', tier: 'PRO' },
-    { what: 'Portero menos goleado', points: '10 pts', tier: 'PRO' },
-    { what: 'Equipo revelación', points: '8 pts', tier: 'PRO' },
-    { what: 'Primer eliminado de grupos', points: '8 pts', tier: 'PRO' },
-    { what: 'Total de goles del torneo (exacto)', points: '10 pts', tier: 'PRO' },
-    { what: 'MVP de partido de eliminatorias', points: '5 pts', tier: 'PRO' },
-    { what: 'Marcador exacto de la final', points: '30 pts', tier: 'PLATINUM' },
+  public readonly knockoutRows: ScoreRow[] = [
+    { what: 'Quién pasa ganando en la prórroga', points: '6 pts', tier: 'PRO' },
+    { what: 'Quién pasa en los penaltis', points: '6 pts', tier: 'PLATINUM' },
+    { what: 'Acertar que hubo penaltis (ganador fallado)', points: '2 pts', tier: 'PLATINUM' },
+  ];
+
+  public readonly seasonRows: ScoreRow[] = [
+    { what: 'Campeón de la temporada', points: '30 pts' },
+    { what: 'Subcampeón', points: '20 pts', tier: 'PRO' },
+    { what: 'Tercer clasificado', points: '15 pts', tier: 'PRO' },
+    { what: 'Pichichi (máximo goleador)', points: '20 pts' },
+    { what: 'Máximo asistente', points: '10 pts', tier: 'PRO' },
+    { what: 'Cada equipo de Europa League acertado', points: '10 pts', tier: 'PRO' },
+    { what: 'Equipo de Conference acertado', points: '10 pts', tier: 'PRO' },
+    { what: 'Cada equipo del descenso acertado', points: '10 pts', tier: 'PRO' },
+    { what: 'Primer entrenador destituido (equipo)', points: '15 pts', tier: 'PRO' },
+    { what: 'MVP del mes (cada mes)', points: '8 pts', tier: 'PRO' },
+    { what: 'Tabla final: cada posición exacta', points: '5 pts', tier: 'PLATINUM' },
   ];
 
   public ngOnInit(): void {
-    this.title.setTitle('Reglas y sistema de puntuación de la porra del Mundial 2026 | Sabios');
+    this.title.setTitle('Reglas y sistema de puntuación de la porra de LaLiga y Champions | Sabios');
     this.meta.updateTag({
       name: 'description',
       content:
-        'Sistema de puntuación de la porra del Mundial 2026: marcador exacto 5 pts, ganadores de grupo, ' +
-        'campeón 25 pts, Pichichi 15 pts, joker ×2 y predicciones avanzadas. Reglas, niveles y desempates.',
+        'Sistema de puntuación de la porra de LaLiga 2026/27 y Champions: marcador exacto 5 pts, ' +
+        'campeón 30 pts, Pichichi 20 pts, goleador por posición, joker ×2, tramos y SabiCoins. ' +
+        'Reglas completas, niveles y desempates.',
     });
   }
 }

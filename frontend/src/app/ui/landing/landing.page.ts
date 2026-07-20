@@ -86,7 +86,7 @@ interface InternalLink {
           <div class="ld-hero__inner">
             <div class="ld-hero__copy">
               <p class="ld-overline ld-rise" style="--d: 0ms">
-                LaLiga · Champions · Mundial
+                LaLiga · Champions
               </p>
               <h1 class="ld-hero__title font-display ld-rise" style="--d: 60ms">
                 La porra de<br />
@@ -354,6 +354,8 @@ interface InternalLink {
             <a routerLink="/preguntas-frecuentes">FAQ</a>
             <a routerLink="/blog">Blog</a>
             <a routerLink="/auth/register">Crear cuenta</a>
+            <a routerLink="/privacy">Privacidad</a>
+            <a routerLink="/terminos">Términos</a>
           </nav>
           <p class="ld-footer__meta">Sabios · v{{ version }} · hola&#64;sabiosporra.com</p>
         </footer>
@@ -972,7 +974,7 @@ export class LandingPage extends BasePage implements OnInit {
     {
       icon: '⏱️',
       title: 'Prórroga y penaltis',
-      body: 'En las eliminatorias de Champions y Mundial también predices cómo se decide el cruce. En LaLiga, nunca.',
+      body: 'En las eliminatorias de la Champions también predices cómo se decide el cruce: prórroga o penaltis. En LaLiga, nunca.',
       featured: true,
     },
     {
@@ -1094,11 +1096,11 @@ export class LandingPage extends BasePage implements OnInit {
         'oficiales llegan solos a la app y el ranking de tu liga se mueve con cada gol.',
     },
     {
-      q: '¿Puedo hacer predicciones de la Champions y del Mundial?',
+      q: '¿Puedo hacer predicciones de la Champions además de LaLiga?',
       a:
-        'Sí. Además de LaLiga, Sabios incluye <strong>predicciones de Champions</strong> y del Mundial. ' +
-        'En sus eliminatorias también predices si el cruce se decide en la prórroga o en los penaltis — algo ' +
-        'que en LaLiga no existe. Cada competición tiene su propia porra con tu misma peña.',
+        'Sí. Cada liga de amigos se crea para una competición: LaLiga o <strong>Champions</strong>. En las ' +
+        'eliminatorias europeas también predices si el cruce se decide en la prórroga o en los penaltis — algo ' +
+        'que en LaLiga no existe. Puedes tener las dos porras a la vez con la misma peña.',
     },
     {
       q: '¿Cuánto cuesta? ¿Es una suscripción?',
@@ -1179,14 +1181,14 @@ export class LandingPage extends BasePage implements OnInit {
     this.meta.updateTag({
       name: 'description',
       content:
-        'Descarga Sabios, la app de la porra de fútbol entre amigos: predice LaLiga, la Champions y el ' +
-        'Mundial con tu peña. Puntos automáticos, ranking en vivo y sin dinero real. Gratis en Google Play y App Store.',
+        'Descarga Sabios, la app de la porra de fútbol entre amigos: predice LaLiga 2026/27 y la Champions ' +
+        'con tu peña. Puntos automáticos, ranking en vivo y sin dinero real. Gratis en Google Play y App Store.',
     });
     this.meta.updateTag({
       name: 'keywords',
       content:
-        'porra de fútbol, porra entre amigos, app porra LaLiga, predicciones Champions, ' +
-        'quiniela entre amigos, porra Mundial, app porra fútbol',
+        'porra de fútbol, porra entre amigos, app porra LaLiga, porra LaLiga 2026 2027, ' +
+        'predicciones Champions, quiniela entre amigos, app porra fútbol',
     });
   }
 }

@@ -41,22 +41,22 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/blog/como-organizar-porra-mundial-2026</loc>
+    <loc>https://sabiosporra.com/blog/como-organizar-porra-laliga-2026-27</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/blog/favoritos-mundial-2026</loc>
+    <loc>https://sabiosporra.com/blog/favoritos-laliga-2026-27</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/blog/estrategia-ganar-porra-mundial</loc>
+    <loc>https://sabiosporra.com/blog/estrategia-ganar-porra-laliga</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://sabiosporra.com/blog/ideas-premios-normas-porra</loc>
+    <loc>https://sabiosporra.com/blog/guia-champions-2026-27-porra</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -72,6 +72,11 @@
   </url>
   <url>
     <loc>https://sabiosporra.com/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://sabiosporra.com/terminos</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
