@@ -100,10 +100,11 @@ interface InternalLink {
 
               <div class="ld-badges ld-rise" style="--d: 180ms">
                 <a
-                  href="https://play.google.com/store/apps/details?id=app.sabios"
+                  href="#"
+                  (click)="$event.preventDefault()"
                   class="ld-badge"
-                  rel="noopener"
-                  aria-label="Descargar Sabios en Google Play">
+                  data-pending="true"
+                  aria-label="Muy pronto en Google Play">
                   <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                     <path d="M4.1 2.3 13.9 12 4.1 21.7c-.4-.2-.6-.6-.6-1.2V3.5c0-.6.2-1 .6-1.2z" fill="#4ecde6"/>
                     <path d="m17 8.9-2.4 2.4-9.8-9.7c.3-.2.8-.2 1.3.1L17 8.9z" fill="#3ddc84"/>
@@ -111,7 +112,7 @@ interface InternalLink {
                     <path d="m20.4 13-3.4 2.1-2.7-2.6 2.7-2.6L20.4 11c1 .6 1 1.4 0 2z" fill="#e8574c"/>
                   </svg>
                   <span class="ld-badge__text">
-                    <small>Disponible en</small>
+                    <small>Muy pronto en</small>
                     <strong>Google Play</strong>
                   </span>
                 </a>
@@ -287,10 +288,11 @@ interface InternalLink {
           </p>
           <div class="ld-badges ld-badges--dark">
             <a
-              href="https://play.google.com/store/apps/details?id=app.sabios"
+              href="#"
+              (click)="$event.preventDefault()"
               class="ld-badge ld-badge--onGold"
-              rel="noopener"
-              aria-label="Descargar Sabios en Google Play">
+              data-pending="true"
+              aria-label="Muy pronto en Google Play">
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 <path d="M4.1 2.3 13.9 12 4.1 21.7c-.4-.2-.6-.6-.6-1.2V3.5c0-.6.2-1 .6-1.2z" fill="#4ecde6"/>
                 <path d="m17 8.9-2.4 2.4-9.8-9.7c.3-.2.8-.2 1.3.1L17 8.9z" fill="#3ddc84"/>
@@ -298,7 +300,7 @@ interface InternalLink {
                 <path d="m20.4 13-3.4 2.1-2.7-2.6 2.7-2.6L20.4 11c1 .6 1 1.4 0 2z" fill="#e8574c"/>
               </svg>
               <span class="ld-badge__text">
-                <small>Disponible en</small>
+                <small>Muy pronto en</small>
                 <strong>Google Play</strong>
               </span>
             </a>
