@@ -495,7 +495,7 @@ export const ES: Translation = {
     },
     reopenUpsell: {
       title: '🔓 ¿Te quedaste sin tiempo?',
-      message: '¿No te ha dado tiempo a completar tus predicciones globales o de los grupos que ya han empezado? Con la liga PLATINUM puedes reabrirlas.',
+      message: '¿Se te cerró alguna predicción sin completar —las de temporada o una jornada que ya arrancó—? Con la liga PLATINUM puedes reabrirlas.',
       cta: 'Descubrir PLATINUM',
       dismiss: 'Ahora no',
     },

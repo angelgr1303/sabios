@@ -16,7 +16,9 @@ import { AppFooterComponent } from '@app/ui/shared/components/app-footer.compone
 import { AuthStore } from '@domain/store/auth/auth.store';
 import { LeagueApi } from '@domain/service/api/league.api';
 import { HapticsService } from '@domain/service/haptics/haptics.service';
-import { League, isPro as leagueIsPro } from '@domain/model/league.model';
+import { League, isPro as leagueIsPro, competitionOf } from '@domain/model/league.model';
+import { Match, isLocked as matchKickedOff } from '@domain/model/match.model';
+import { MatchApi } from '@domain/service/api/match.api';
 import { defer } from '@domain/function/promise.helper';
 import { shareLeagueInvite } from '@domain/function/invite-share.helper';
 import { AdSuppressionService } from '@domain/service/ads/ad-suppression.service';
@@ -304,6 +306,9 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
 export class LeagueDetailPage extends BasePage implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly leagueApi = inject(LeagueApi);
+  private readonly matchApi = inject(MatchApi);
+  /** Fixtures cache to decide whether the reopen-upsell makes sense yet. */
+  private matches: Match[] = [];
   private readonly transloco = inject(TranslocoService);
   private readonly haptics = inject(HapticsService);
   private readonly adSuppression = inject(AdSuppressionService);
@@ -330,6 +335,10 @@ export class LeagueDetailPage extends BasePage implements OnInit {
       this.subscribe(this.leagueApi.byId$(this.leagueId), (l) => {
         this.league = l;
         this.syncAdSuppression();
+        this.maybeShowReopenUpsell();
+      });
+      this.subscribe(this.matchApi.all$(), (matches) => {
+        this.matches = matches ?? [];
         this.maybeShowReopenUpsell();
       });
       defer(async () => {
@@ -557,6 +566,15 @@ export class LeagueDetailPage extends BasePage implements OnInit {
     const userId = this.currentUserId();
     if (!league || !userId) return;
     if (league.tier !== 'free' && league.tier !== 'pro') return;
+    // Nothing to "reopen" until the league's competition has actually kicked
+    // off: on a fresh pre-season league the pitch is empty and the modal is
+    // pure noise. No latch here — a mid-season visit can still trigger it.
+    const code = competitionOf(league);
+    const now = new Date();
+    const seasonStarted = this.matches.some(
+      (m) => (m.competitionCode ?? 'WC') === code && matchKickedOff(m, now),
+    );
+    if (!seasonStarted) return;
     this.reopenUpsellChecked = true;
     const key = `${REOPEN_UPSELL_KEY}_${userId}_${league.id}`;
     if (localStorage.getItem(key)) return;
