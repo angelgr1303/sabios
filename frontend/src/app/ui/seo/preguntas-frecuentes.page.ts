@@ -155,8 +155,8 @@ export class PreguntasFrecuentesPage implements OnInit {
     {
       q: '¿Qué diferencia hay entre FREE, PRO y PLATINUM?',
       a:
-        'FREE es gratis, hasta 5 miembros y con anuncios. PRO (10 €) amplía a 10 miembros, quita los anuncios y ' +
-        'añade joker y predicciones de temporada avanzadas. PLATINUM (15 €) deja los miembros ilimitados y ' +
+        'FREE es gratis, hasta 5 miembros y con anuncios. PRO (9,99 €) amplía a 10 miembros, quita los anuncios y ' +
+        'añade joker y predicciones de temporada avanzadas. PLATINUM (14,99 €) deja los miembros ilimitados y ' +
         'desbloquea los picks de partido y la tabla final completa. El pago es único, por liga y por temporada.',
     },
     {

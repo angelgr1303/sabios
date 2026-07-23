@@ -787,7 +787,7 @@ export const ES: Translation = {
   ads: {
     house: {
       text1: 'Sin anuncios + joker + predicciones extra',
-      cta1: 'PRO desde 10 €',
+      cta1: 'PRO desde 9,99 €',
       text2: '¿Sabías que PRO te da 10 miembros por liga?',
       cta2: 'Ver planes',
       text3: 'Predicciones avanzadas solo en PRO 🎯',
@@ -991,7 +991,7 @@ export const ES: Translation = {
       },
       "q3": {
         "question": "¿Es gratis crear una porra entre amigos?",
-        "answer": "Sí. La liga FREE permite hasta 5 miembros y 2 ligas sin coste alguno. Para grupos más grandes existen los planes PRO (10 miembros, 10 €) y Platinum (ilimitado, 15 €). Es un pago único por liga, no una suscripción."
+        "answer": "Sí. La liga FREE permite hasta 5 miembros y 2 ligas sin coste alguno. Para grupos más grandes existen los planes PRO (10 miembros, 9,99 €) y Platinum (ilimitado, 14,99 €). Es un pago único por liga, no una suscripción."
       },
       "q4": {
         "question": "¿Cuántos tipos de predicciones hay?",

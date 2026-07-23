@@ -166,9 +166,9 @@ interface ScoreRow {
         <ul class="list-disc pl-5 space-y-2 mb-4">
           <li><strong>FREE</strong> — gratis, hasta 5 miembros. Marcador exacto de cada jornada y el
               campeón de la temporada. Con anuncios.</li>
-          <li><strong>PRO (10 €)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones de
+          <li><strong>PRO (9,99 €)</strong> — hasta 10 miembros, sin anuncios, joker, predicciones de
               temporada avanzadas (podio, Europa, descenso, Pichichi…) y personalización de la liga.</li>
-          <li><strong>PLATINUM (15 €)</strong> — miembros ilimitados, todo lo de PRO más los picks de
+          <li><strong>PLATINUM (14,99 €)</strong> — miembros ilimitados, todo lo de PRO más los picks de
               partido (goleador, asistente, MVP, tarjetas), la tabla final completa y los penaltis de
               las eliminatorias europeas.</li>
         </ul>

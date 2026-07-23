@@ -1048,7 +1048,7 @@ export class LandingPage extends BasePage implements OnInit {
     },
     {
       name: 'PRO',
-      price: '10 €',
+      price: '9,99 €',
       tagline: 'La porra completa, sin anuncios',
       highlight: true,
       features: [
@@ -1060,7 +1060,7 @@ export class LandingPage extends BasePage implements OnInit {
     },
     {
       name: 'PLATINUM',
-      price: '15 €',
+      price: '14,99 €',
       tagline: 'Para las peñas grandes',
       highlight: false,
       features: [
@@ -1107,8 +1107,8 @@ export class LandingPage extends BasePage implements OnInit {
     {
       q: '¿Cuánto cuesta? ¿Es una suscripción?',
       a:
-        'Empezar es gratis: una liga FREE admite hasta 5 miembros. Si tu peña es mayor, la liga PRO (10 €) sube ' +
-        'el aforo a 10 miembros y quita los anuncios, y la PLATINUM (15 €) lo deja ilimitado con todos los ' +
+        'Empezar es gratis: una liga FREE admite hasta 5 miembros. Si tu peña es mayor, la liga PRO (9,99 €) sube ' +
+        'el aforo a 10 miembros y quita los anuncios, y la PLATINUM (14,99 €) lo deja ilimitado con todos los ' +
         'extras. Es un <strong>pago único por liga y temporada</strong>, no por persona, y <strong>no es una suscripción</strong>: al terminar la temporada la liga se queda en modo consulta con todo tu histórico.',
     },
     {

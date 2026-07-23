@@ -113,7 +113,7 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
               </div>
 
               <div class="flex items-baseline gap-1 mb-4 mt-1">
-                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">10</span>
+                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">9,99</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
                 <span class="text-xs text-sabios-muted ml-2">{{ t('premium.pro.perPayment') }}</span>
               </div>
@@ -170,7 +170,7 @@ const PLATINUM_BENEFITS: BenefitLine[] = [
               </div>
 
               <div class="flex items-baseline gap-1 mb-4 mt-1">
-                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">15</span>
+                <span class="font-display text-5xl font-extrabold leading-none text-sabios-primary">14,99</span>
                 <span class="font-display text-2xl font-extrabold text-sabios-primary">€</span>
                 <span class="text-xs text-sabios-muted ml-2">{{ t('premium.platinum.perPayment') }}</span>
               </div>
