@@ -12,9 +12,12 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -90,7 +93,15 @@ public class SecurityConfiguration {
                 .addHeaderWriter(new StaticHeadersWriter("Content-Security-Policy", CSP))
                 .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
                 // Cross-origin isolation for any future SharedArrayBuffer / WebWorker usage.
-                .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-site"))
+                // EXCEPT /uploads: avatars and league crests are embedded as <img> by the
+                // native app, whose capacitor://localhost origin is a different "site" —
+                // with same-site WebKit fetches the bytes and then refuses to render them.
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                    new AntPathRequestMatcher("/uploads/**"),
+                    new StaticHeadersWriter("Cross-Origin-Resource-Policy", "cross-origin")))
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                    new NegatedRequestMatcher(new AntPathRequestMatcher("/uploads/**")),
+                    new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-site")))
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/webhook/**").permitAll()
