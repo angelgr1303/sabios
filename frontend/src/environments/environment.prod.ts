@@ -24,10 +24,11 @@ export const environment = {
   // Google Analytics 4 Measurement ID (GA4 → Admin → Data Streams → Web).
   // Property: sabiosporra.com. Empty = analytics off.
   gaMeasurementId: 'G-G17GLV5CSP',
-  // Native In-App Purchases (SabiCoins) via RevenueCat — see environment.ts.
-  // Flip iapEnabled:true once App Store / Play products + RevenueCat are live.
-  iapEnabled: false,
-  revenueCatApiKeyApple: '',
+  // Native In-App Purchases (SabiCoins + tiers) via RevenueCat. iOS is LIVE
+  // (App Store products + RevenueCat connected 2026-07-23); Android stays
+  // hidden until its key lands — the service gates per-platform on the key.
+  iapEnabled: true,
+  revenueCatApiKeyApple: 'appl_FgngVuSbQXXvbVChzxVfhcTUtvv',
   revenueCatApiKeyGoogle: '',
   // Native ads (AdMob). OFF until real AdMob app + unit ids are set; then flip
   // adsEnabled:true and replace the test ids below with the real ones.
