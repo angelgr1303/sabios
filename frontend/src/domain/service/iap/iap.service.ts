@@ -144,7 +144,14 @@ export class IapService {
   }
 
   private isUserCancelled(err: unknown): boolean {
-    const e = err as { code?: string; userCancelled?: boolean } | null;
-    return !!e && (e.userCancelled === true || e.code === 'PurchaseCancelledError');
+    // The RevenueCat Capacitor plugin surfaces a user-cancelled purchase in
+    // several shapes depending on platform/version: `userCancelled: true`,
+    // numeric PURCHASE_CANCELLED code ("1"), or just the message text.
+    const e = err as { code?: string | number; userCancelled?: boolean; message?: string } | null;
+    if (!e) return false;
+    if (e.userCancelled === true) return true;
+    const code = String(e.code ?? '');
+    if (code === '1' || code === 'PURCHASE_CANCELLED' || code === 'PurchaseCancelledError') return true;
+    return /cancel/i.test(e.message ?? '');
   }
 }
