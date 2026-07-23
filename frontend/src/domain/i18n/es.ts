@@ -722,6 +722,11 @@ export const ES: Translation = {
       goBack: 'Vuelve a tu liga y descubre las nuevas predicciones premium.',
       inviteMore: 'Invita a más amigos: ahora caben hasta {{limit}}.',
       cta: 'Volver a la liga',
+      coinsSubtitle: '¡SabiCoins en el monedero!',
+      coinsUnlocked: 'Tu saldo se acredita en unos segundos.',
+      coinsGoBack: 'Gástalos en potenciadores: escudo, sabotaje, espía o doble o nada.',
+      coinsSpend: 'Los potenciadores se activan desde cada partido y cada liga.',
+      coinsCta: 'Ir a la Tienda',
     },
     cancel: {
       title: 'Cancelado',

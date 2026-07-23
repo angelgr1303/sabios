@@ -49,10 +49,10 @@ import { TranslocoModule } from '@ngneat/transloco';
             </p>
             <h1 class="font-display text-3xl font-extrabold tracking-tight
                        bg-gradient-to-b from-white to-sabios-accent bg-clip-text text-transparent">
-              {{ t('premium.success.subtitle', { tier: tierLabel() }) }}
+              {{ isCoins ? t('premium.success.coinsSubtitle') : t('premium.success.subtitle', { tier: tierLabel() }) }}
             </h1>
             <p class="text-sm text-white/70 max-w-xs mx-auto mt-2">
-              {{ t('premium.success.unlocked') }}
+              {{ isCoins ? t('premium.success.coinsUnlocked') : t('premium.success.unlocked') }}
             </p>
           </div>
 
@@ -64,11 +64,11 @@ import { TranslocoModule } from '@ngneat/transloco';
             <ul class="space-y-2 text-sm text-white/85">
               <li class="flex items-start gap-2">
                 <ion-icon name="sparkles" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>{{ t('premium.success.goBack') }}</span>
+                <span>{{ isCoins ? t('premium.success.coinsGoBack') : t('premium.success.goBack') }}</span>
               </li>
               <li class="flex items-start gap-2">
-                <ion-icon name="people" class="text-sabios-accent mt-0.5"></ion-icon>
-                <span>{{ t('premium.success.inviteMore', { limit: tier === 'platinum' ? 'los que quieras' : '10' }) }}</span>
+                <ion-icon [name]="isCoins ? 'flash' : 'people'" class="text-sabios-accent mt-0.5"></ion-icon>
+                <span>{{ isCoins ? t('premium.success.coinsSpend') : t('premium.success.inviteMore', { limit: tier === 'platinum' ? 'los que quieras' : '10' }) }}</span>
               </li>
             </ul>
           </div>
@@ -78,7 +78,7 @@ import { TranslocoModule } from '@ngneat/transloco';
             (click)="goBackToLeague()"
             class="sb-btn sb-btn-gold mt-2 w-full max-w-sm tracking-wide">
             <ion-icon name="arrow-forward"></ion-icon>
-            {{ t('premium.success.cta') }}
+            {{ isCoins ? t('premium.success.coinsCta') : t('premium.success.cta') }}
           </button>
         </div>
       </div>
@@ -101,12 +101,15 @@ export class PremiumSuccessPage extends BasePage implements OnInit {
   public leagueId: string | null = null;
   public tier: string = 'pro';
   public sessionId: string | null = null;
+  /** True when Stripe redirected here after a SabiCoins pack checkout. */
+  public isCoins = false;
 
   public ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     this.leagueId = qp.get('leagueId');
     this.tier = (qp.get('tier') || 'pro').toLowerCase();
     this.sessionId = qp.get('session_id');
+    this.isCoins = qp.get('product') === 'coinpack';
 
     // Rare celebration moment — one-shot success haptic alongside the pop-in.
     this.haptics.success();
@@ -144,6 +147,10 @@ export class PremiumSuccessPage extends BasePage implements OnInit {
   }
 
   protected async goBackToLeague(): Promise<void> {
+    if (this.isCoins) {
+      await this.router.navigate(['/home/tienda']);
+      return;
+    }
     if (this.leagueId) {
       await this.router.navigate(['/leagues', this.leagueId]);
       return;
