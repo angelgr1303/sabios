@@ -29,7 +29,7 @@ export const environment = {
   // hidden until its key lands — the service gates per-platform on the key.
   iapEnabled: true,
   revenueCatApiKeyApple: 'appl_FgngVuSbQXXvbVChzxVfhcTUtvv',
-  revenueCatApiKeyGoogle: '',
+  revenueCatApiKeyGoogle: 'goog_kaoqUvytiREdPAwIdKlcwPSSKxp',
   // Native ads (AdMob). OFF until real AdMob app + unit ids are set; then flip
   // adsEnabled:true and replace the test ids below with the real ones.
   adsEnabled: false,
