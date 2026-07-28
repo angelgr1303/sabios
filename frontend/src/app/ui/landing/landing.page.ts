@@ -117,16 +117,15 @@ interface InternalLink {
                   </span>
                 </a>
                 <a
-                  href="#"
-                  (click)="$event.preventDefault()"
+                  href="https://apps.apple.com/es/app/id6793873047"
                   class="ld-badge"
-                  data-pending="true"
-                  aria-label="Muy pronto en el App Store">
+                  rel="noopener"
+                  aria-label="Descargar Sabios en el App Store">
                   <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                     <path d="M16.365 12.79c-.024-2.44 1.994-3.61 2.085-3.668-1.136-1.662-2.903-1.89-3.53-1.915-1.503-.152-2.933.885-3.695.885-.76 0-1.938-.863-3.186-.84-1.64.024-3.152.953-3.995 2.42-1.704 2.953-.435 7.326 1.224 9.723.81 1.173 1.775 2.49 3.042 2.443 1.22-.049 1.681-.79 3.157-.79 1.475 0 1.89.79 3.185.766 1.316-.024 2.148-1.196 2.953-2.373.93-1.36 1.313-2.677 1.335-2.745-.029-.013-2.561-.983-2.575-3.906zM13.94 5.62c.672-.815 1.126-1.947 1.002-3.075-.968.04-2.14.645-2.835 1.458-.622.72-1.167 1.872-1.02 2.976 1.08.084 2.18-.548 2.853-1.36z"/>
                   </svg>
                   <span class="ld-badge__text">
-                    <small>Muy pronto en el</small>
+                    <small>Disponible en el</small>
                     <strong>App Store</strong>
                   </span>
                 </a>
@@ -305,16 +304,15 @@ interface InternalLink {
               </span>
             </a>
             <a
-              href="#"
-              (click)="$event.preventDefault()"
+              href="https://apps.apple.com/es/app/id6793873047"
               class="ld-badge ld-badge--onGold"
-              data-pending="true"
-              aria-label="Muy pronto en el App Store">
+              rel="noopener"
+              aria-label="Descargar Sabios en el App Store">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                 <path d="M16.365 12.79c-.024-2.44 1.994-3.61 2.085-3.668-1.136-1.662-2.903-1.89-3.53-1.915-1.503-.152-2.933.885-3.695.885-.76 0-1.938-.863-3.186-.84-1.64.024-3.152.953-3.995 2.42-1.704 2.953-.435 7.326 1.224 9.723.81 1.173 1.775 2.49 3.042 2.443 1.22-.049 1.681-.79 3.157-.79 1.475 0 1.89.79 3.185.766 1.316-.024 2.148-1.196 2.953-2.373.93-1.36 1.313-2.677 1.335-2.745-.029-.013-2.561-.983-2.575-3.906zM13.94 5.62c.672-.815 1.126-1.947 1.002-3.075-.968.04-2.14.645-2.835 1.458-.622.72-1.167 1.872-1.02 2.976 1.08.084 2.18-.548 2.853-1.36z"/>
               </svg>
               <span class="ld-badge__text">
-                <small>Muy pronto en el</small>
+                <small>Disponible en el</small>
                 <strong>App Store</strong>
               </span>
             </a>
