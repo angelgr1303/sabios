@@ -210,19 +210,6 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         }
       </div>
 
-      @if (showUpgradeCta()) {
-        <div class="fixed left-0 right-0 px-3 pb-2 pointer-events-none z-30"
-             style="bottom: calc(72px + env(safe-area-inset-bottom));">
-          <button
-            type="button"
-            (click)="goUpgrade()"
-            class="sb-btn sb-btn-gold pointer-events-auto w-full tracking-wide">
-            <span class="text-xl">👑</span>
-            {{ upgradeCtaLabel() }}
-            <ion-icon name="sparkles" class="text-lg"></ion-icon>
-          </button>
-        </div>
-      }
       @if (showReopenUpsell) {
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
              (click)="dismissReopenUpsell()">
@@ -273,6 +260,22 @@ interface SegmentTab { key: SegmentKey; label: string; icon: string }
         </div>
       }
     </ion-content>
+    <!-- CTA anclado FUERA de ion-content (como app-footer): dentro del
+         contenido, position:fixed acaba dentro del scroller de Ionic y
+         scrollea con la página tapando lo que tenga debajo. -->
+    @if (showUpgradeCta()) {
+      <div class="fixed left-0 right-0 px-3 pb-2 pointer-events-none z-30"
+           style="bottom: calc(72px + env(safe-area-inset-bottom));">
+        <button
+          type="button"
+          (click)="goUpgrade()"
+          class="sb-btn sb-btn-gold pointer-events-auto w-full tracking-wide">
+          <span class="text-xl">👑</span>
+          {{ upgradeCtaLabel() }}
+          <ion-icon name="sparkles" class="text-lg"></ion-icon>
+        </button>
+      </div>
+    }
     <app-footer active="leagues"></app-footer>
     </ng-container>
   `,

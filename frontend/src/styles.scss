@@ -315,14 +315,11 @@ ion-content::part(scroll)::-webkit-scrollbar {
   height: 0;
 }
 
-/* Promote sticky page wrappers to their own GPU layer too — otherwise iOS
- * Safari recomposites the gradient every scroll frame. */
-.bg-sabios-hero {
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
+/* NOTA: aquí vivía un translate3d(0,0,0) para promover los fondos hero a su
+ * propia capa de GPU. NUNCA volver a añadirlo: un transform en el wrapper de
+ * página convierte al hero en containing block y rompe TODOS los
+ * position:fixed descendientes (FABs, CTAs anclados) — pasan a scrollear con
+ * el contenido. El coste de recomposición del gradiente es asumible. */
 
 /* Containment on the league/match/prediction cards. The browser knows
  * they're independent so it doesn't re-layout the whole page when one
