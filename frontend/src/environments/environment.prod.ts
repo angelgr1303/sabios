@@ -30,15 +30,20 @@ export const environment = {
   iapEnabled: true,
   revenueCatApiKeyApple: 'appl_FgngVuSbQXXvbVChzxVfhcTUtvv',
   revenueCatApiKeyGoogle: 'goog_kaoqUvytiREdPAwIdKlcwPSSKxp',
-  // Native ads (AdMob). OFF until real AdMob app + unit ids are set; then flip
-  // adsEnabled:true and replace the test ids below with the real ones.
-  adsEnabled: false,
+  // Native ads (AdMob), real unit ids (G9 hecha 2026-07-30). Per-platform
+  // flags because each flips ONLY when its binary carries the REAL
+  // GADApplicationIdentifier / APPLICATION_ID (mixing the test app id with
+  // real unit ids serves nothing):
+  //  - iOS: flip when the 1.0.1 binary (real App ID ~4029759783) is approved.
+  //  - Android: flip when production launches with versionCode 4.
+  adsEnabledIos: false,
+  adsEnabledAndroid: false,
   admob: {
-    bannerIos: 'ca-app-pub-3940256099942544/2934735716',
-    bannerAndroid: 'ca-app-pub-3940256099942544/6300978111',
-    interstitialIos: 'ca-app-pub-3940256099942544/4411468910',
-    interstitialAndroid: 'ca-app-pub-3940256099942544/1033173712',
-    rewardedIos: 'ca-app-pub-3940256099942544/1712485313',
-    rewardedAndroid: 'ca-app-pub-3940256099942544/5224354917',
+    bannerIos: 'ca-app-pub-7167111924143466/1715421785',
+    bannerAndroid: 'ca-app-pub-7167111924143466/3858635329',
+    interstitialIos: 'ca-app-pub-7167111924143466/8472401821',
+    interstitialAndroid: 'ca-app-pub-7167111924143466/9569292858',
+    rewardedIos: 'ca-app-pub-7167111924143466/3068297835',
+    rewardedAndroid: 'ca-app-pub-7167111924143466/1735603088',
   },
 };

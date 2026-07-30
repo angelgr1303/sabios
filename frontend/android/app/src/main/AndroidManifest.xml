@@ -33,7 +33,7 @@
         <!-- AdMob: TEST app id (replace with the real one before release). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-7167111924143466~9831202643" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

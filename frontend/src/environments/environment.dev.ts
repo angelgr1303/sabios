@@ -20,7 +20,8 @@ export const environment = {
   revenueCatApiKeyApple: '',
   revenueCatApiKeyGoogle: '',
   // Native ads (AdMob) — Google TEST unit ids; enabled on dev for verification.
-  adsEnabled: true,
+  adsEnabledIos: true,
+  adsEnabledAndroid: true,
   admob: {
     bannerIos: 'ca-app-pub-3940256099942544/2934735716',
     bannerAndroid: 'ca-app-pub-3940256099942544/6300978111',

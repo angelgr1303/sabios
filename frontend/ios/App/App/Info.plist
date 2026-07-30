@@ -67,7 +67,7 @@
 	<false/>
 	<!-- AdMob: TEST app id (replace with the real one before release). -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-7167111924143466~4029759783</string>
 	<!-- Shown if AdMob requests App Tracking Transparency for personalised ads. -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Usamos este identificador para mostrarte anuncios más relevantes. Puedes seguir usando la app igual si no lo permites.</string>

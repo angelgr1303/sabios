@@ -45,7 +45,8 @@ export const environment = {
   // Native ads (AdMob). `adsEnabled:true` + Google's official TEST unit ids so
   // ads render in the simulator without a real account. Swap to real ids and
   // keep enabled for prod (prod env ships adsEnabled:false until then).
-  adsEnabled: true,
+  adsEnabledIos: true,
+  adsEnabledAndroid: true,
   admob: {
     bannerIos: 'ca-app-pub-3940256099942544/2934735716',
     bannerAndroid: 'ca-app-pub-3940256099942544/6300978111',

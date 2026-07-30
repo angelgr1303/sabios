@@ -43,9 +43,11 @@ export class AdMobService {
   /** Minimum gap between interstitials (ms). Keeps ads from spamming the user. */
   private static readonly INTERSTITIAL_MIN_INTERVAL_MS = 5 * 60_000;
 
-  /** Whether native ads can be used right now. */
+  /** Whether native ads can be used right now (per-platform flag: each
+   *  platform flips only when its binary ships the real AdMob App ID). */
   public isAvailable(): boolean {
-    return this.platform.isNative && environment.adsEnabled;
+    if (!this.platform.isNative) return false;
+    return this.platform.isIOS ? environment.adsEnabledIos : environment.adsEnabledAndroid;
   }
 
   /**
