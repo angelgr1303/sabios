@@ -62,25 +62,26 @@ interface LeagueSummary {
         </div>
 
         <div class="flex-1 min-w-0">
-          <div class="flex items-start gap-2 mb-1">
-            <!-- Nombres largos: hasta 2 líneas partiendo por espacios (nunca a
-                 media palabra) y elipsis solo si aún no cabe (QA M-01). El
-                 min-w-0 + flex-1 dan al título todo el ancho que los badges
-                 (shrink-0) no usan. -->
-            <h3 class="font-display font-extrabold text-xl tracking-tight line-clamp-2 min-w-0 flex-1">
-              {{ league?.name || 'Liga' }}
-            </h3>
-            @if (league?.tier === 'pro' || league?.tier === 'platinum') {
-              <app-pro-badge class="shrink-0" [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
-            }
-            @if (league?.seasonFinished) {
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
-                           bg-white/15 backdrop-blur-md ring-1 ring-white/25
-                           text-[10px] font-extrabold uppercase tracking-wider shrink-0">
-                🏁 Finalizada
-              </span>
-            }
-          </div>
+          <!-- Nombre a ancho completo (hasta 2 líneas, corte por palabras) y
+               badges DEBAJO en su propia fila: con PRO + FINALIZADA compartiendo
+               fila, cualquier reparto flex estrangula el título (QA M-01). -->
+          <h3 class="font-display font-extrabold text-xl tracking-tight line-clamp-2 mb-1">
+            {{ league?.name || 'Liga' }}
+          </h3>
+          @if (league?.tier === 'pro' || league?.tier === 'platinum' || league?.seasonFinished) {
+            <div class="flex items-center gap-2 mb-1">
+              @if (league?.tier === 'pro' || league?.tier === 'platinum') {
+                <app-pro-badge [tier]="league?.tier === 'platinum' ? 'platinum' : 'pro'"></app-pro-badge>
+              }
+              @if (league?.seasonFinished) {
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                             bg-white/15 backdrop-blur-md ring-1 ring-white/25
+                             text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                  🏁 Finalizada
+                </span>
+              }
+            </div>
+          }
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
                          bg-white/15 backdrop-blur-md ring-1 ring-white/20
