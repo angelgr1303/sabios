@@ -63,7 +63,9 @@ interface LeagueSummary {
 
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-1">
-            <h3 class="font-display font-extrabold text-xl truncate tracking-tight">
+            <!-- line-clamp-2: los nombres largos parten a segunda línea en vez
+                 de cortarse a media palabra (QA M-01). -->
+            <h3 class="font-display font-extrabold text-xl tracking-tight line-clamp-2 break-words">
               {{ league?.name || 'Liga' }}
             </h3>
             @if (league?.tier === 'pro' || league?.tier === 'platinum') {
