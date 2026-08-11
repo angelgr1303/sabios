@@ -37,7 +37,7 @@ export const environment = {
   //  - iOS: flip when the 1.0.1 binary (real App ID ~4029759783) is approved.
   //  - Android: flip when production launches with versionCode 4.
   adsEnabledIos: true,
-  adsEnabledAndroid: false,
+  adsEnabledAndroid: true,
   admob: {
     bannerIos: 'ca-app-pub-7167111924143466/1715421785',
     bannerAndroid: 'ca-app-pub-7167111924143466/3858635329',
