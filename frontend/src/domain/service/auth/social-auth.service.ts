@@ -33,9 +33,13 @@ export class SocialAuthService {
 
   /** True si el botón "Continuar con Google" debe mostrarse en esta plataforma. */
   public googleAvailable(): boolean {
+    // Gate maestro: OFF hasta completar la config OAuth (client id iOS +
+    // URL scheme invertido en Info.plist, y huella SHA-1 del APK registrada
+    // en Google Cloud para Android). Sin esto el botón falla al pulsarlo.
+    if (!environment.googleLoginEnabled) return false;
     if (!environment.googleClientId) return false;
     if (this.platform.isIOS) return !!environment.googleIosClientId;
-    return true; // web (GIS) y Android (webClientId) solo necesitan el client id web
+    return true;
   }
 
   /**
@@ -91,7 +95,10 @@ export class SocialAuthService {
 
   private async ensureInitialized(): Promise<void> {
     if (this.initialized) return;
-    await SocialLogin.initialize({
+    // Apple solo se registra en iOS: en Android el SDK de Apple no existe y
+    // pasarle `apple` al initialize revienta con un error de proveedor Apple
+    // que además impide el login de Google.
+    const config: Parameters<typeof SocialLogin.initialize>[0] = {
       google: {
         webClientId: environment.googleClientId,
         iOSClientId: environment.googleIosClientId,
@@ -99,8 +106,9 @@ export class SocialAuthService {
         // backend lo valide con app.auth.google-client-id.
         iOSServerClientId: environment.googleClientId,
       },
-      apple: {},
-    });
+    };
+    if (this.platform.isIOS) config.apple = {};
+    await SocialLogin.initialize(config);
     this.initialized = true;
   }
 }

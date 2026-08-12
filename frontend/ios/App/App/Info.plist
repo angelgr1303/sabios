@@ -55,6 +55,14 @@
 				<string>sabios</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google-signin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.102695343543-e5t6sks6bb05kica9uhbmmct5b0mbldg</string>
+			</array>
+		</dict>
 	</array>
 	<!-- Required so APNs can wake the app for remote (push) notifications. -->
 	<key>UIBackgroundModes</key>

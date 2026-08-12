@@ -12,11 +12,12 @@ export const environment = {
   // Client ID de tipo "iOS" del mismo proyecto de Google Cloud (crear en
   // console.cloud.google.com → Credentials → OAuth client ID → iOS, bundle
   // app.sabios). Vacío = botón de Google oculto en la app de iOS.
-  googleIosClientId: '',
+  googleIosClientId: '102695343543-e5t6sks6bb05kica9uhbmmct5b0mbldg.apps.googleusercontent.com',
   // Flip a true cuando la capability "Sign in with Apple" esté activada en el
   // App ID de developer.apple.com (obligatoria para App Review al ofrecer
   // login de Google).
-  appleLoginEnabled: false,
+  appleLoginEnabled: true,
+  googleLoginEnabled: true,
   // Push nativo (APNs/FCM). OFF hasta que exista la key de APNs en Apple y
   // google-services.json de Firebase en android/app — con el flag off la app
   // nunca lanza el diálogo de permiso del SO ni intenta registrarse.

@@ -11,6 +11,7 @@ import { SabiosLogoComponent } from '@app/ui/shared/components/sabios-logo.compo
 import { SabiosHeaderComponent } from '@app/ui/shared/components/sabios-header.component';
 import { AuthApi } from '@domain/service/api/auth.api';
 import { GoogleAuthService } from '@domain/service/google/google-auth.service';
+import { environment } from '@env/environment';
 import { FormBuilderService } from '@domain/service/form/form.builder';
 import { Login, emptyLogin } from '@domain/command/auth/login.command';
 import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/function/bus.helper';
@@ -53,7 +54,8 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
             <p class="text-sm text-white/70">{{ t('auth.login.subtitle') }}</p>
           </div>
 
-          <!-- Google sign-in -->
+          <!-- Google sign-in (solo si la config OAuth está lista) -->
+          @if (googleVisible) {
           <div class="w-full max-w-md flex flex-col items-center gap-4 mb-2">
             <button
               type="button"
@@ -77,6 +79,7 @@ import { defaultError, isNetworkError, isHttpBusErrorResponse } from '@domain/fu
               <div class="flex-1 h-px bg-white/15"></div>
             </div>
           </div>
+          }
 
           <!-- Glass card -->
           <div class="w-full max-w-md rounded-3xl bg-white/8 backdrop-blur-xl
@@ -179,6 +182,12 @@ export class LoginPage extends BasePage implements OnInit {
       { key: 'email', validators: [Validators.required, Validators.email] },
       { key: 'password', validators: [Validators.required, Validators.minLength(1)] },
     ]);
+  }
+
+  /** Botón Google visible solo si la config OAuth está lista (web usa GIS
+   *  con el client id web; el gate maestro es environment.googleLoginEnabled). */
+  protected get googleVisible(): boolean {
+    return !!environment.googleLoginEnabled && !!environment.googleClientId;
   }
 
   public async onGoogleLogin(): Promise<void> {

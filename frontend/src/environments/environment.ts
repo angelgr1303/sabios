@@ -30,6 +30,7 @@ export const environment = {
   // esté habilitada en el App ID (developer.apple.com) — sin eso el diálogo
   // nativo falla. El botón solo se muestra en iOS con el flag a true.
   appleLoginEnabled: false,
+  googleLoginEnabled: false, // OFF hasta completar OAuth (G7)
   // Push nativo (APNs/FCM). OFF hasta que exista la key de APNs en Apple y
   // google-services.json de Firebase en android/app — con el flag off la app
   // nunca lanza el diálogo de permiso del SO ni intenta registrarse.
