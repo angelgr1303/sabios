@@ -27,7 +27,7 @@ import { PredictionApi } from '@domain/service/api/prediction.api';
 import { TeamStore } from '@domain/store/team.store';
 import { PlayerStore } from '@domain/store/player.store';
 import { Match } from '@domain/model/match.model';
-import { League, isPro, coinsEnabled, competitionOf } from '@domain/model/league.model';
+import { League, isPro, coinsEnabled, competitionOf, isWorldCup } from '@domain/model/league.model';
 import { Player } from '@domain/model/player.model';
 import { matchdayLocked } from '@domain/function/lock.helper';
 import { matchContextLabel } from '@domain/function/match-label.helper';
@@ -239,7 +239,7 @@ interface MatchLike {
               <div class="mb-2 px-3 py-2 rounded-xl bg-sabios-accent/10 ring-1 ring-sabios-accent/20
                           text-xs text-sabios-primary flex items-center gap-2">
                 <ion-icon name="time-outline" class="text-sabios-accent text-base shrink-0"></ion-icon>
-                <span>{{ t('predictions.editDeadline', { when: kickoffLabel() }) }}</span>
+                <span>{{ t('predictions.editDeadline', { when: lockDeadlineLabel() }) }}</span>
               </div>
             }
 
@@ -2650,6 +2650,31 @@ export class MatchDetailPage extends BasePage implements OnInit {
 
   protected kickoffLabel(): string {
     return this.match?.kickoffAt ? formatKickoff(this.match.kickoffAt, { long: true }) : '';
+  }
+
+  /**
+   * Cuándo se cierra la predicción de ESTE partido. En LaLiga/Champions la
+   * jornada entera se bloquea con el PRIMER partido de la jornada, así que el
+   * aviso debe mostrar ese kickoff (no el de este partido). En el Mundial se
+   * bloquea partido a partido → coincide con el kickoff propio.
+   */
+  protected lockDeadlineLabel(): string {
+    const own = this.match?.kickoffAt;
+    if (isWorldCup(this.selectedLeague)) {
+      return own ? formatKickoff(own, { long: true }) : '';
+    }
+    const raw = this.rawMatch;
+    if (!raw?.matchday) return own ? formatKickoff(own, { long: true }) : '';
+    const code = raw.competitionCode ?? 'WC';
+    const firstKickoff = this.allMatches
+      .filter((m) => (m.competitionCode ?? 'WC') === code
+        && m.matchday === raw.matchday
+        && (raw.seasonId == null || m.seasonId === raw.seasonId)
+        && !!m.kickoffAt)
+      .map((m) => m.kickoffAt as string)
+      .sort()
+      .at(0);
+    return formatKickoff(firstKickoff ?? own ?? '', { long: true });
   }
 
   // ---- MOTM player resolution ------------------------------------------------
