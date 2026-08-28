@@ -33,11 +33,10 @@ end
 target 'App' do
   capacitor_pods
   # Add your Pods here
-  # Pin Google's UMP SDK to 2.x: @capacitor-community/admob@6.2.0 still uses the
-  # old `UMPConsentStatus` API, which UMP 3.x renamed to `ConsentStatus` (breaks
-  # the build). Google-Mobile-Ads-SDK 11.3.0 only requires UMP >= 1.1, so 2.x is
-  # compatible. Remove this pin when the plugin updates to UMP 3.
-  pod 'GoogleUserMessagingPlatform', '~> 2.3'
+  # @capacitor-community/admob@7.2.0 depends on GoogleUserMessagingPlatform 3.0.0
+  # (new `ConsentStatus` API) and Google-Mobile-Ads-SDK 12.12.0, so the previous
+  # UMP 2.x pin (needed only for admob 6.x's old `UMPConsentStatus` API) is gone
+  # — the plugin's podspec now drives the UMP version.
 end
 
 post_install do |installer|
