@@ -14,10 +14,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.client.ClientHttpRequestFactorySettings;
+import org.springframework.boot.web.client.ClientHttpRequestFactories;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,8 +55,17 @@ public class FootballDataHttpClient implements FootballDataProvider {
     public FootballDataHttpClient(@Value("${app.football.base-url:" + DEFAULT_BASE_URL + "}") String baseUrl,
                                   @Value("${app.football.api-key:}") String apiKey) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
+        // Timeouts OBLIGATORIOS: sin ellos una conexión colgada a football-data
+        // bloquea el ÚNICO hilo del scheduler para siempre y congela toda la
+        // ingesta hasta reiniciar (incidente 2026-08-28: el poller murió a las
+        // 06:22 y los partidos de la tarde nunca se sincronizaron). Con timeout,
+        // una llamada lenta falla rápido y el siguiente tick sigue normal.
+        ClientHttpRequestFactorySettings timeouts = ClientHttpRequestFactorySettings.DEFAULTS
+            .withConnectTimeout(Duration.ofSeconds(10))
+            .withReadTimeout(Duration.ofSeconds(20));
         this.http = RestClient.builder()
             .baseUrl(baseUrl)
+            .requestFactory(ClientHttpRequestFactories.get(timeouts))
             .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
             .build();
     }
