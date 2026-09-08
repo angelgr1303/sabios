@@ -476,14 +476,17 @@ export class HomeMePage extends BasePage implements OnInit {
       this.pushNotifications = me?.pushNotificationsEnabled ?? true;
       this.isAdmin = me?.roles?.includes('ROLE_ADMIN') ?? false;
     });
-    // Determine whether the user owns at least one PRO/PLATINUM league —
-    // that gates the avatar upload button. The leagues list is already
-    // cached by the home tab, so this typically resolves synchronously.
+    // Whether the user belongs to a PRO/PLATINUM league — gates the avatar
+    // upload. Refetch on entering this tab: relying only on the cached list
+    // left members blocked when the owner upgraded the league AFTER their last
+    // sync (their cache still said "free"), or when they opened this tab before
+    // the leagues tab had populated the cache. Reported 2026-09-08.
     this.subscribe(this.leagueApi.all$(), (leagues) => {
       this.hasProLeague = leagues.some((l) => isPro(l));
       this.firstLeagueId = leagues[0]?.id ?? null;
       this.cdr.markForCheck();
     });
+    this.leagueApi.fetchAll().catch(() => { /* la caché sirve de respaldo */ });
 
     // Show the soft push permission prompt if applicable.
     this.showPushPrompt = this.push.shouldShowPrompt();
