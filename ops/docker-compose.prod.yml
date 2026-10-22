@@ -106,7 +106,9 @@ services:
       - letsencrypt-certs:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
     # Substitute ${DOMAIN} into the template at start-up, then run nginx in the foreground.
-    command: /bin/sh -c "envsubst '$$DOMAIN' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"
+    # Reload every 12h so certs renewed by the certbot container are picked up
+    # (otherwise nginx keeps serving the old cert from memory until it expires).
+    command: /bin/sh -c "envsubst '$$DOMAIN' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf || exit 1; (while :; do sleep 12h; nginx -s reload; done) & exec nginx -g 'daemon off;'"
     networks:
       - sabios-net
 
