@@ -98,9 +98,11 @@ services:
       - backend
     environment:
       DOMAIN: ${DOMAIN}
+    # IPv4 only: tailscaled (tailscale serve) holds port 80 on the box's tailnet
+    # IPv6 address, so binding [::]:80 fails. The domain has no AAAA record.
     ports:
-      - "80:80"
-      - "443:443"
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
     volumes:
       - ./nginx/sabios.conf.template:/etc/nginx/templates/default.conf.template:ro
       - letsencrypt-certs:/etc/letsencrypt
